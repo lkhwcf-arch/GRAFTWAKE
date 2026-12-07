@@ -15,7 +15,9 @@ namespace N3.Shared.Config
     {
         public const string Local = "local";
         public const string Cloud = "cloud";
-        public static readonly string[] Names = { Local, Cloud };
+        /// <summary>다른 작업자가 개발자 PC의 로컬 Docker로 접속하는 팀 테스트용</summary>
+        public const string Team = "team";
+        public static readonly string[] Names = { Local, Team, Cloud };
 
         /// <summary>이 빌드가 접속할 서버 설정</summary>
         public static NetworkProfile LoadActive() => Load(AppBuild.Info.NetworkProfile);

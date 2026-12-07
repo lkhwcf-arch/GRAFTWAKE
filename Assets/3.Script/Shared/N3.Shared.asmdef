@@ -3,7 +3,8 @@
     "rootNamespace": "N3.Shared",
     "references": [
         "Mirror",
-        "N3.Protocol"
+        "N3.Protocol",
+        "Mirror.Transports"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

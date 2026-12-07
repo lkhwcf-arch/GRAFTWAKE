@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
+using Google.Protobuf;
+using N3.Protocol.V1;
+using UnityEngine;
+
+namespace N3.Server
+{
+    public enum SetupStatus { Ok, NotFound, Failed }
+
+    /// <summary>
+    /// 메인 서버 내부 API(/internal/battles/*) 호출. 본문은 Protobuf, 헤더 x-internal-key.
+    /// 응답 코드별 동작은 설계 5.2를 따릅니다.
+    /// UnityWebRequest 대신 HttpClient를 씁니다: 컨테이너 안의 http://server:3000 호출이 Unity의 HTTP 차단 설정과 무관하게 동작합니다.
+    /// </summary>
+    public sealed class MainServerApi : IDisposable
+    {
+        const string ContentType = "application/x-protobuf";
+        static readonly int[] SetupRetryDelaysMs = { 500, 1000 };
+        static readonly int[] ResultRetryDelaysMs = { 1000, 2000, 4000, 8000 };
+
+        readonly HttpClient _http;
+
+        public MainServerApi(ServerSettings settings)
+        {
+            _http = new HttpClient { BaseAddress = new Uri(settings.MainServerUrl + "/"), Timeout = TimeSpan.FromSeconds(10) };
+            _http.DefaultRequestHeaders.Add("x-internal-key", settings.InternalApiKey);
+        }
+
+        /// <summary>시작된 방의 참가자와 맵을 받습니다. 연결 실패·5xx는 짧게 재시도합니다.</summary>
+        public async Task<(SetupStatus Status, BattleSetup Setup)> FetchSetupAsync(string roomId)
+        {
+            var request = new BattleSetupRequest { RoomId = roomId };
+            for (var attempt = 0; ; attempt++)
+            {
+                var (code, body) = await PostAsync("internal/battles/setup", request);
+                if (code == HttpStatusCode.OK) return (SetupStatus.Ok, BattleSetup.Parser.ParseFrom(body));
+                if (code == HttpStatusCode.NotFound) return (SetupStatus.NotFound, null);
+                if (code == HttpStatusCode.Unauthorized)
+                {
+                    Debug.LogError("[MainServerApi] 내부 키가 메인 서버와 다릅니다 (401). INTERNAL_API_KEY를 확인하세요.");
+                    return (SetupStatus.Failed, null);
+                }
+                if (!IsRetryable(code) || attempt >= SetupRetryDelaysMs.Length)
+                {
+                    Debug.LogError($"[MainServerApi] 전투 준비 정보 조회 실패: 방 {roomId}, 응답 {Describe(code)}");
+                    return (SetupStatus.Failed, null);
+                }
+                await Task.Delay(SetupRetryDelaysMs[attempt]);
+            }
+        }
+
+        /// <summary>전투 결과를 보고합니다. 같은 결과 재전송은 메인 서버가 204로 처리하므로 실패 시 같은 내용으로 재시도합니다.</summary>
+        public async Task<bool> ReportResultAsync(string roomId, IEnumerable<string> winnerIds)
+        {
+            var result = new BattleResult { RoomId = roomId };
+            result.WinnerIds.AddRange(winnerIds);
+            for (var attempt = 0; ; attempt++)
+            {
+                var (code, _) = await PostAsync("internal/battles/result", result);
+                if (code == HttpStatusCode.NoContent) return true;
+                if (code == HttpStatusCode.Conflict)
+                {
+                    Debug.LogError($"[MainServerApi] 방 {roomId}에 이미 다른 결과가 저장되어 있습니다 (409).");
+                    return false;
+                }
+                if (code == HttpStatusCode.NotFound)
+                {
+                    Debug.LogError($"[MainServerApi] 방 {roomId}가 메인 서버에 없습니다 (404, 시작 후 1시간 경과 등).");
+                    return false;
+                }
+                if (!IsRetryable(code) || attempt >= ResultRetryDelaysMs.Length)
+                {
+                    Debug.LogError($"[MainServerApi] 전투 결과 보고 실패: 방 {roomId}, 응답 {Describe(code)}");
+                    return false;
+                }
+                await Task.Delay(ResultRetryDelaysMs[attempt]);
+            }
+        }
+
+        // 연결 실패는 상태 코드 0으로 돌려줍니다.
+        async Task<(HttpStatusCode Code, byte[] Body)> PostAsync(string path, IMessage message)
+        {
+            try
+            {
+                var content = new ByteArrayContent(message.ToByteArray());
+                content.Headers.ContentType = new MediaTypeHeaderValue(ContentType);
+                using var response = await _http.PostAsync(path, content);
+                return (response.StatusCode, await response.Content.ReadAsByteArrayAsync());
+            }
+            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException)
+            {
+                Debug.LogWarning($"[MainServerApi] {path} 연결 실패: {e.Message}");
+                return (0, null);
+            }
+        }
+
+        static bool IsRetryable(HttpStatusCode code) => code == 0 || (int)code >= 500;
+
+        static string Describe(HttpStatusCode code) => code == 0 ? "연결 실패" : ((int)code).ToString();
+
+        public void Dispose() => _http.Dispose();
+    }
+}

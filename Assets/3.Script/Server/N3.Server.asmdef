@@ -4,7 +4,8 @@
     "references": [
         "Mirror",
         "N3.Shared",
-        "N3.Protocol"
+        "N3.Protocol",
+        "Mirror.Components"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

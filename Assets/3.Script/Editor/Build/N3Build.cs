@@ -17,7 +17,7 @@ namespace N3.EditorTools
     /// - 메뉴: N3 > 빌드
     /// - 명령줄·CI: -executeMethod N3.EditorTools.N3Build.BuildFromCommandLine
     ///     -n3Target client|server (기본 client)
-    ///     -n3Network local|cloud  (client만, 기본 local)
+    ///     -n3Network local|team|cloud  (client만, 기본 local)
     ///     -n3Version &lt;버전&gt;      (기본 local-yyyyMMdd-HHmm)
     ///     -n3Output &lt;실행 파일 경로&gt; (기본 Builds/...)
     /// 빌드 정보(StreamingAssets/BuildInfo.pb)를 기록하고, 빌드가 끝나면 지웁니다.
@@ -42,7 +42,10 @@ namespace N3.EditorTools
         [MenuItem("N3/빌드/클라이언트 (local)", false, 1)]
         static void BuildClientLocal() => BuildFromMenu(AppTarget.Client, NetworkProfiles.Local);
 
-        [MenuItem("N3/빌드/클라이언트 (cloud)", false, 2)]
+        [MenuItem("N3/빌드/클라이언트 (team: 개발자 PC Docker)", false, 2)]
+        static void BuildClientTeam() => BuildFromMenu(AppTarget.Client, NetworkProfiles.Team);
+
+        [MenuItem("N3/빌드/클라이언트 (cloud)", false, 3)]
         static void BuildClientCloud() => BuildFromMenu(AppTarget.Client, NetworkProfiles.Cloud);
 
         [MenuItem("N3/빌드/전투 서버 (Linux)", false, 20)]
@@ -111,6 +114,10 @@ namespace N3.EditorTools
             var streamingAssets = Application.streamingAssetsPath;
             var createdStreamingAssets = !Directory.Exists(streamingAssets);
             var originalVersion = PlayerSettings.bundleVersion;
+            // 다른 플랫폼(특히 Dedicated Server)으로 빌드하면 Unity가 에디터의 활성 플랫폼을 바꿔 둡니다.
+            // 그대로 두면 에디터에 UNITY_SERVER가 정의되어 Client 어셈블리가 빠지므로 빌드 후 되돌립니다.
+            var originalTarget = EditorUserBuildSettings.activeBuildTarget;
+            var originalSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
             _running = true;
             try
             {
@@ -140,6 +147,17 @@ namespace N3.EditorTools
                     Directory.Delete(streamingAssets);
                     DeleteFile(streamingAssets + ".meta");
                 }
+                RestoreActiveTarget(originalTarget, originalSubtarget);
+            }
+        }
+
+        static void RestoreActiveTarget(BuildTarget target, StandaloneBuildSubtarget subtarget)
+        {
+            if (EditorUserBuildSettings.activeBuildTarget == target && EditorUserBuildSettings.standaloneBuildSubtarget == subtarget) return;
+            EditorUserBuildSettings.standaloneBuildSubtarget = subtarget;
+            if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(target), target))
+            {
+                Debug.LogWarning($"[N3Build] 에디터 플랫폼을 {target}로 되돌리지 못했습니다. Build Profiles에서 직접 전환하세요.");
             }
         }
 

@@ -1,0 +1,186 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Mirror;
+using N3.Protocol.V1;
+using N3.Shared.Network;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace N3.Server
+{
+    /// <summary>
+    /// 전투 서버 본체. 한 프로세스가 여러 방을 맡습니다 (현재 운영 기준 10방 이하, 강제 상한 아님).
+    /// 입장 확인 → 전원 접속 시 전투 시작 → 끊김 처리(재접속 대기·횟수) → 결과 보고.
+    /// 설계: N3_Server/docs/BATTLE_SERVER_DESIGN.md 3.3, 5장
+    /// </summary>
+    public sealed class BattleServer : MonoBehaviour
+    {
+        public static BattleServer Instance { get; private set; }
+
+        ServerSettings _settings;
+        MainServerApi _api;
+        readonly Dictionary<string, BattleRoom> _rooms = new();
+        // 같은 방에 동시에 들어온 플레이어가 전투 준비 정보를 한 번만 조회하도록 진행 중인 조회를 공유합니다.
+        readonly Dictionary<string, Task<(SetupStatus Status, BattleSetup Setup)>> _pendingSetups = new();
+        readonly Dictionary<int, (BattleRoom Room, string PlayerId)> _byConnection = new();
+
+        public static void Run(ServerSettings settings)
+        {
+            var manager = BattleNetwork.CreateManager<ServerNetworkManager, ServerBattleAuthenticator>(settings.Port);
+            var server = manager.gameObject.AddComponent<BattleServer>();
+            server._settings = settings;
+            server._api = new MainServerApi(settings);
+            Instance = server;
+            manager.StartServer();
+            Debug.Log($"[BattleServer] 시작: {settings}");
+        }
+
+        void OnDestroy()
+        {
+            _api?.Dispose();
+            if (Instance == this) Instance = null;
+        }
+
+        /// <summary>입장 요청 처리. 수락하면 연결을 방에 등록합니다.</summary>
+        public async Task<JoinBattleResult> JoinAsync(NetworkConnectionToClient connection, JoinBattleRequest request)
+        {
+            if (!_rooms.TryGetValue(request.RoomId, out var room))
+            {
+                if (!_pendingSetups.TryGetValue(request.RoomId, out var pending))
+                {
+                    pending = _api.FetchSetupAsync(request.RoomId);
+                    _pendingSetups[request.RoomId] = pending;
+                }
+                var (status, setup) = await pending;
+                _pendingSetups.Remove(request.RoomId);
+                if (status == SetupStatus.NotFound) return JoinBattleResult.RoomNotFound;
+                if (status == SetupStatus.Failed) return JoinBattleResult.ServerError;
+                // 기다리는 동안 같은 방의 다른 입장이 먼저 방을 만들었을 수 있습니다.
+                if (!_rooms.TryGetValue(request.RoomId, out room)) room = CreateRoom(setup);
+            }
+            if (!NetworkServer.connections.ContainsKey(connection.connectionId)) return JoinBattleResult.ServerError;
+
+            if (room.State == BattleRoomState.Finished) return JoinBattleResult.BattleFinished;
+            if (!room.Players.TryGetValue(request.PlayerId, out var slot)) return JoinBattleResult.NotAParticipant;
+            if (slot.Left) return JoinBattleResult.Left;
+            if (slot.Connected) return JoinBattleResult.AlreadyConnected;
+
+            if (slot.EverConnected)
+            {
+                slot.Reconnects++;
+                Debug.Log($"[BattleServer] 재접속: 방 {room.RoomId}, {slot.PlayerId} ({slot.Reconnects}/{_settings.ReconnectLimit})");
+            }
+            slot.Connection = connection;
+            slot.EverConnected = true;
+            _byConnection[connection.connectionId] = (room, slot.PlayerId);
+            return JoinBattleResult.Accepted;
+        }
+
+        /// <summary>입장 수락 응답을 보낸 뒤 호출합니다. 전원이 모이면 전투를 시작하고, 진행 중이면 재접속한 플레이어에게 다시 보냅니다.</summary>
+        public void OnJoined(NetworkConnectionToClient connection)
+        {
+            if (!_byConnection.TryGetValue(connection.connectionId, out var entry)) return;
+            var room = entry.Room;
+            if (room.State == BattleRoomState.InBattle)
+            {
+                connection.Send(new BattleStartPacket { Data = BattleNetwork.Pack(room.CreateBattleStart()) });
+            }
+            else if (room.State == BattleRoomState.WaitingPlayers && room.AllConnected)
+            {
+                room.State = BattleRoomState.InBattle;
+                var packet = new BattleStartPacket { Data = BattleNetwork.Pack(room.CreateBattleStart()) };
+                foreach (var each in room.Connections) each.Send(packet);
+                Debug.Log($"[BattleServer] 전투 시작: 방 {room.RoomId}, 참가자 {string.Join(", ", room.Players.Keys)}");
+            }
+        }
+
+        public void OnDisconnected(NetworkConnectionToClient connection)
+        {
+            if (!_byConnection.Remove(connection.connectionId, out var entry)) return;
+            var room = entry.Room;
+            var slot = room.Players[entry.PlayerId];
+            slot.Connection = null;
+            if (room.State == BattleRoomState.Finished) return;
+            if (slot.Reconnects >= _settings.ReconnectLimit)
+            {
+                MarkLeft(room, slot, "재접속 횟수 초과");
+                return;
+            }
+            slot.DisconnectedAt = Time.realtimeSinceStartup;
+            Debug.Log($"[BattleServer] 연결 끊김: 방 {room.RoomId}, {slot.PlayerId}. {_settings.ReconnectWaitSeconds}초 동안 재접속을 기다립니다.");
+        }
+
+        void Update()
+        {
+            var now = Time.realtimeSinceStartup;
+            foreach (var room in _rooms.Values.ToList())
+            {
+                if (room.State == BattleRoomState.Finished) continue;
+                foreach (var slot in room.Players.Values)
+                {
+                    if (slot.EverConnected && !slot.Connected && !slot.Left
+                        && now - slot.DisconnectedAt >= _settings.ReconnectWaitSeconds)
+                    {
+                        MarkLeft(room, slot, "재접속 대기 시간 초과");
+                    }
+                }
+            }
+        }
+
+        // 이탈 시 승패 처리는 기획 확정 전이라 기록만 합니다 (설계 5.4). 모두 이탈하면 결과 보고 없이 방을 닫습니다.
+        void MarkLeft(BattleRoom room, BattleRoom.PlayerSlot slot, string reason)
+        {
+            slot.Left = true;
+            Debug.Log($"[BattleServer] 이탈 처리: 방 {room.RoomId}, {slot.PlayerId} ({reason})");
+            if (room.AllLeft)
+            {
+                Debug.Log($"[BattleServer] 모든 참가자가 이탈해 방 {room.RoomId}을 닫습니다. 결과는 보고하지 않습니다 (이탈 시 승패 규칙 미정).");
+                CloseRoom(room);
+            }
+        }
+
+        /// <summary>전투 종료: 클라이언트에 알리고 메인 서버에 결과를 보고한 뒤 방을 닫습니다. 전투 계산 코드가 호출합니다.</summary>
+        public async Task FinishAsync(BattleRoom room, IReadOnlyList<string> winnerIds)
+        {
+            if (room.State == BattleRoomState.Finished) return;
+            room.State = BattleRoomState.Finished;
+            var end = new BattleEnd();
+            end.WinnerIds.AddRange(winnerIds);
+            var packet = new BattleEndPacket { Data = BattleNetwork.Pack(end) };
+            foreach (var connection in room.Connections) connection.Send(packet);
+
+            var reported = await _api.ReportResultAsync(room.RoomId, winnerIds);
+            Debug.Log($"[BattleServer] 전투 종료: 방 {room.RoomId}, 승자 {string.Join(", ", winnerIds)}, 결과 보고 {(reported ? "완료" : "실패")}");
+            CloseRoom(room);
+        }
+
+        BattleRoom CreateRoom(BattleSetup setup)
+        {
+            var scene = SceneManager.CreateScene("Battle_" + setup.RoomId, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            var room = new BattleRoom(setup, scene);
+            _rooms[room.RoomId] = room;
+            Debug.Log($"[BattleServer] 방 생성: {room.RoomId}, 참가자 {string.Join(", ", setup.PlayerIds)}, 진행 중인 방 {_rooms.Count}개");
+            if (_rooms.Count > _settings.RoomWarn)
+            {
+                Debug.LogWarning($"[BattleServer] 진행 중인 방이 {_rooms.Count}개로 운영 기준 {_settings.RoomWarn}개를 넘었습니다.");
+            }
+            return room;
+        }
+
+        void CloseRoom(BattleRoom room)
+        {
+            room.State = BattleRoomState.Finished;
+            foreach (var slot in room.Players.Values)
+            {
+                if (!slot.Connected) continue;
+                _byConnection.Remove(slot.Connection.connectionId);
+                slot.Connection.Disconnect();
+                slot.Connection = null;
+            }
+            _rooms.Remove(room.RoomId);
+            if (room.Scene.IsValid()) SceneManager.UnloadSceneAsync(room.Scene);
+            Debug.Log($"[BattleServer] 방 닫음: {room.RoomId}, 진행 중인 방 {_rooms.Count}개");
+        }
+    }
+}
