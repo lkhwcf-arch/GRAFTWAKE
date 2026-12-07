@@ -1,0 +1,182 @@
+name: GRAFTWAKE 빌드
+run-name: ${{ inputs.target }} 빌드 (${{ inputs.target == 'server' && 'Docker 이미지' || inputs.network }}) · ${{ github.ref_name }}
+
+# 같은 커밋에서 인자만 바꿔 클라이언트(local/team/cloud)와 전투 서버(Docker 이미지)를 만듭니다.
+# 빌드 진입점: Assets/3.Script/Editor/Build/N3Build.cs (BuildFromCommandLine)
+# 설계: N3_Server/docs/BATTLE_SERVER_DESIGN.md 7장
+# 필요한 저장소(또는 조직) 시크릿: UNITY_EMAIL, UNITY_PASSWORD, UNITY_LICENSE (인귀와 같은 Unity 계정)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'client: Windows 클라이언트 / server: 전투 서버 Docker 이미지(GHCR) / both: 둘 다'
+        type: choice
+        options: [client, server, both]
+        default: client
+      network:
+        description: '클라이언트 접속 설정. local: 내 PC Docker / team: 개발자 PC Docker(사내망) / cloud: 클라우드 (server만 빌드할 때는 무시)'
+        type: choice
+        options: [local, team, cloud]
+        default: team
+
+permissions:
+  contents: read
+
+concurrency:
+  group: graftwake-build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VERSION: 0.1.${{ github.run_number }}
+  # GHCR 이미지 이름은 소문자여야 합니다.
+  BATTLE_IMAGE: ghcr.io/lkhwcf-arch/graftwake-battle
+
+jobs:
+  secrets:
+    name: Unity 인증 정보 등록 확인
+    runs-on: ubuntu-latest
+    steps:
+      - name: 시크릿 등록 여부 확인 (값은 출력하지 않음)
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        shell: python
+        run: |
+          import os, sys
+          missing = [n for n in ("UNITY_EMAIL", "UNITY_PASSWORD", "UNITY_LICENSE") if not os.environ.get(n, "").strip()]
+          if missing:
+              sys.exit("필요한 GitHub 시크릿이 없습니다: " + ", ".join(missing) + " (Settings > Secrets and variables > Actions)")
+          print("Unity 인증 시크릿 등록을 확인했습니다. 실제 인증은 빌드 단계에서 확인합니다.")
+
+  client:
+    name: Windows 클라이언트 (${{ inputs.network }})
+    needs: secrets
+    if: inputs.target == 'client' || inputs.target == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 코드 받기
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Unity Library 캐시
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-StandaloneWindows64-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-StandaloneWindows64-
+      - name: 빌드 결과물 소유자 확인
+        id: owner
+        run: echo "uid-gid=$(id -u):$(id -g)" >> "$GITHUB_OUTPUT"
+      - name: Unity로 클라이언트 빌드
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          unityVersion: auto
+          # Unity 6.3(6000.3.x) 에디터 이미지는 game-ci 4번대로만 배포됩니다 (기본값 3이면 이미지를 찾지 못함).
+          containerRegistryImageVersion: 4
+          targetPlatform: StandaloneWindows64
+          buildMethod: N3.EditorTools.N3Build.BuildFromCommandLine
+          versioning: None
+          chownFilesTo: ${{ steps.owner.outputs.uid-gid }}
+          customParameters: -n3Target client -n3Network ${{ inputs.network }} -n3Version ${{ env.VERSION }} -n3Output build/Client/GRAFTWAKE.exe
+      - name: 결과물 정리와 빌드 정보 기록
+        env:
+          NETWORK: ${{ inputs.network }}
+        run: |
+          # Burst 디버그 정보는 Unity가 배포 금지(DoNotShip)로 따로 만드는 폴더라 결과물에서 뺍니다.
+          rm -rf build/Client/*_BurstDebugInformation_DoNotShip
+          test -f build/Client/GRAFTWAKE.exe
+          printf 'GRAFTWAKE 클라이언트\n버전: %s\n접속 설정: %s\n커밋: %s\n실행 기록: %s/%s/actions/runs/%s\n' \
+            "$VERSION" "$NETWORK" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "build/Client/빌드 정보.txt"
+          echo "## 클라이언트 빌드: 버전 \`$VERSION\`, 접속 설정 \`$NETWORK\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: 클라이언트 결과물 보관
+        uses: actions/upload-artifact@v4
+        with:
+          name: GRAFTWAKE-Client-${{ inputs.network }}-${{ env.VERSION }}
+          path: build/Client/
+          if-no-files-found: error
+          retention-days: 7
+
+  server:
+    name: 전투 서버 Docker 이미지
+    needs: secrets
+    if: inputs.target == 'server' || inputs.target == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: 코드 받기
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Unity Library 캐시
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-LinuxServer-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-LinuxServer-
+      - name: 빌드 결과물 소유자 확인
+        id: owner
+        run: echo "uid-gid=$(id -u):$(id -g)" >> "$GITHUB_OUTPUT"
+      - name: Unity로 Linux Dedicated Server 빌드
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          unityVersion: auto
+          containerRegistryImageVersion: 4
+          # linux-il2cpp 이미지에는 Linux Dedicated Server 모듈이 함께 설치됩니다. 서버 대상(Server 하위 대상)은 N3Build가 지정합니다.
+          targetPlatform: StandaloneLinux64
+          buildMethod: N3.EditorTools.N3Build.BuildFromCommandLine
+          versioning: None
+          chownFilesTo: ${{ steps.owner.outputs.uid-gid }}
+          customParameters: -n3Target server -n3Version ${{ env.VERSION }} -n3Output build/Server/GRAFTWAKEServer.x86_64
+      - name: 서버 빌드 결과 확인
+        run: test -f build/Server/GRAFTWAKEServer.x86_64 && test -d build/Server/GRAFTWAKEServer_Data
+      - name: 이미지 태그 정하기
+        id: tags
+        run: |
+          # 기본 브랜치(Dev) 빌드만 latest를 갱신합니다. 다른 브랜치는 브랜치 이름 태그를 씁니다.
+          branch=$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9.-' '-' | sed 's/-*$//')
+          tags="$BATTLE_IMAGE:$VERSION,$BATTLE_IMAGE:sha-${GITHUB_SHA::12},$BATTLE_IMAGE:$branch"
+          if [ "$GITHUB_REF_NAME" = "${{ github.event.repository.default_branch }}" ]; then tags="$tags,$BATTLE_IMAGE:latest"; fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      - name: GHCR 로그인
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Docker Buildx 준비
+        uses: docker/setup-buildx-action@v3
+      - name: 전투 서버 이미지 빌드와 업로드
+        uses: docker/build-push-action@v6
+        with:
+          context: build/Server
+          file: Docker/BattleServer/Dockerfile
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+      - name: 결과 요약
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          {
+            echo "## 전투 서버 이미지: 버전 \`$VERSION\`"
+            echo "$TAGS" | tr ',' '\n' | sed 's/^/- `/; s/$/`/'
+            echo ""
+            echo "로컬 반영: N3_Server \`.env\`에 \`BATTLE_IMAGE=$BATTLE_IMAGE:<태그>\`를 넣고 \`npm run docker:battle:pull\`"
+          } >> "$GITHUB_STEP_SUMMARY"

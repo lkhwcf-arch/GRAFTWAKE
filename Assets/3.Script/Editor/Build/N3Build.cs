@@ -153,6 +153,8 @@ namespace N3.EditorTools
 
         static void RestoreActiveTarget(BuildTarget target, StandaloneBuildSubtarget subtarget)
         {
+            // CI(명령줄)는 빌드 후 바로 종료하므로 플랫폼 전환(에셋 다시 가져오기)에 시간을 쓰지 않습니다.
+            if (Application.isBatchMode) return;
             if (EditorUserBuildSettings.activeBuildTarget == target && EditorUserBuildSettings.standaloneBuildSubtarget == subtarget) return;
             EditorUserBuildSettings.standaloneBuildSubtarget = subtarget;
             if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(target), target))
