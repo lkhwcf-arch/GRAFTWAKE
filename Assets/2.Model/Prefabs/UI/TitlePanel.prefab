@@ -209,12 +209,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a69ab7bc81a9c84c86bfc04cdfa288a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuButtonHighlight
-  label: {fileID: 842237889427245653}
-  indicator: {fileID: 4940452514105765064}
-  normalColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
-  highlightColor: {r: 1, g: 1, b: 1, a: 1}
-  highlightScale: 1.15
-  speed: 12
 --- !u!1 &1036702505589240484
 GameObject:
   m_ObjectHideFlags: 0
@@ -349,12 +343,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a69ab7bc81a9c84c86bfc04cdfa288a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuButtonHighlight
-  label: {fileID: 9179026865349288143}
-  indicator: {fileID: 1170845937425188117}
-  normalColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
-  highlightColor: {r: 1, g: 1, b: 1, a: 1}
-  highlightScale: 1.15
-  speed: 12
 --- !u!1 &1081187515122645640
 GameObject:
   m_ObjectHideFlags: 0
@@ -415,7 +403,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5773585, g: 0.57657194, b: 0.56537557, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -424,7 +412,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: e555deb3c7e68574396f3abb4e5c9ca1, type: 3}
-    m_FontSize: 50
+    m_FontSize: 70
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 0
@@ -510,7 +498,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5773585, g: 0.57657194, b: 0.56537557, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -519,7 +507,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: e555deb3c7e68574396f3abb4e5c9ca1, type: 3}
-    m_FontSize: 50
+    m_FontSize: 70
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 0
@@ -908,12 +896,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a69ab7bc81a9c84c86bfc04cdfa288a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuButtonHighlight
-  label: {fileID: 1696226038826526005}
-  indicator: {fileID: 8633965771970550778}
-  normalColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
-  highlightColor: {r: 1, g: 1, b: 1, a: 1}
-  highlightScale: 1.15
-  speed: 12
 --- !u!1 &4503893070191671004
 GameObject:
   m_ObjectHideFlags: 0
@@ -974,7 +956,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5773585, g: 0.57657194, b: 0.56537557, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -983,7 +965,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: e555deb3c7e68574396f3abb4e5c9ca1, type: 3}
-    m_FontSize: 50
+    m_FontSize: 70
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 0
@@ -1277,7 +1259,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5773585, g: 0.57657194, b: 0.56537557, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1286,7 +1268,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: e555deb3c7e68574396f3abb4e5c9ca1, type: 3}
-    m_FontSize: 50
+    m_FontSize: 70
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 0
@@ -1446,9 +1428,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a69ab7bc81a9c84c86bfc04cdfa288a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuButtonHighlight
-  label: {fileID: 5522273563872383229}
-  indicator: {fileID: 3911985341314823257}
-  normalColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
-  highlightColor: {r: 1, g: 1, b: 1, a: 1}
-  highlightScale: 1.15
-  speed: 12
