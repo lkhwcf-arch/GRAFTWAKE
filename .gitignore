@@ -138,3 +138,7 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]ceneDependencyCache*
 .vscode
 ProjectSettings/EditorBuildSettings.asset
+
+# N3: 빌드 때 콘텐츠 JSON에서 변환되는 Protobuf 바이너리 (Assets/3.Script/Editor/ContentBuilder.cs)
+/[Aa]ssets/[Ss]treaming[Aa]ssets/Content/
+/[Aa]ssets/[Ss]treaming[Aa]ssets/Content.meta

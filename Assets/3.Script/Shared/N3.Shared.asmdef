@@ -1,0 +1,17 @@
+{
+    "name": "N3.Shared",
+    "rootNamespace": "N3.Shared",
+    "references": [
+        "Mirror",
+        "N3.Protocol"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

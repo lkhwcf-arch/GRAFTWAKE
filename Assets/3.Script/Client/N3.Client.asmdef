@@ -1,0 +1,21 @@
+{
+    "name": "N3.Client",
+    "rootNamespace": "N3.Client",
+    "references": [
+        "Mirror",
+        "N3.Shared",
+        "N3.Protocol",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "!UNITY_SERVER"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

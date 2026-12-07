@@ -1,0 +1,20 @@
+{
+    "name": "N3.Server",
+    "rootNamespace": "N3.Server",
+    "references": [
+        "Mirror",
+        "N3.Shared",
+        "N3.Protocol"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_SERVER || UNITY_EDITOR"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

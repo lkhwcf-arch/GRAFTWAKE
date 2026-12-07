@@ -1,0 +1,19 @@
+{
+    "name": "N3.Editor",
+    "rootNamespace": "N3.EditorTools",
+    "references": [
+        "N3.Protocol",
+        "N3.Shared"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
