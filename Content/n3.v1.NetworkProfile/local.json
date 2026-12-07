@@ -1,0 +1,5 @@
+{
+  "mainServerUrl": "http://localhost:3000",
+  "battleServerHost": "127.0.0.1",
+  "battleServerPort": 7777
+}

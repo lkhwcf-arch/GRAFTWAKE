@@ -1,0 +1,21 @@
+# 전투 서버(Unity Linux Dedicated Server) 실행 이미지.
+# Unity 빌드는 이미지 밖(개발자 PC, CI)에서 하고 결과만 복사합니다. 컨테이너 안에서는 Unity 라이선스가 필요 없습니다.
+# 빌드 컨텍스트: GRAFTWAKE/Builds/Server (Unity 메뉴 N3 > 빌드 > 전투 서버 결과)
+# 로컬 실행: N3_Server 폴더에서 docker compose --profile battle up -d --build
+# 설계: N3_Server/docs/BATTLE_SERVER_DESIGN.md 7장
+FROM ubuntu:24.04
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --create-home --uid 10001 n3
+
+WORKDIR /app
+COPY --chown=n3:n3 . .
+RUN chmod +x GRAFTWAKEServer.x86_64
+
+USER n3
+EXPOSE 7777/udp
+
+# 로그를 표준 출력으로 보내 docker logs 로 확인합니다.
+ENTRYPOINT ["./GRAFTWAKEServer.x86_64", "-batchmode", "-nographics", "-logFile", "-"]

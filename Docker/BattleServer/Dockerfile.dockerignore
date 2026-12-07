@@ -1,0 +1,3 @@
+# 빌드 컨텍스트(Builds/Server)에서 이미지에 넣지 않을 파일
+# Burst 디버그 정보: Unity가 "배포하지 말 것(DoNotShip)"으로 따로 만드는 폴더
+*_BurstDebugInformation_DoNotShip

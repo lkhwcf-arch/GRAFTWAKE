@@ -1,0 +1,185 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Google.Protobuf;
+using N3.Protocol.V1;
+using N3.Shared.Config;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace N3.EditorTools
+{
+    /// <summary>
+    /// GRAFTWAKE 빌드 진입점. 같은 커밋에서 인자만 바꿔 클라이언트(local/cloud)와 전투 서버를 만듭니다.
+    /// - 메뉴: N3 > 빌드
+    /// - 명령줄·CI: -executeMethod N3.EditorTools.N3Build.BuildFromCommandLine
+    ///     -n3Target client|server (기본 client)
+    ///     -n3Network local|cloud  (client만, 기본 local)
+    ///     -n3Version &lt;버전&gt;      (기본 local-yyyyMMdd-HHmm)
+    ///     -n3Output &lt;실행 파일 경로&gt; (기본 Builds/...)
+    /// 빌드 정보(StreamingAssets/BuildInfo.pb)를 기록하고, 빌드가 끝나면 지웁니다.
+    /// 설계: N3_Server/docs/BATTLE_SERVER_DESIGN.md 4장
+    /// </summary>
+    public sealed class N3Build : IPreprocessBuildWithReport
+    {
+        // 콘텐츠 변환(ContentBuilder, 0)보다 먼저 검사합니다.
+        public int callbackOrder => -100;
+
+        static bool _running;
+
+        // Unity 기본 Build 버튼으로 빌드하면 빌드 정보가 없어 실행 시 접속 설정을 찾지 못하므로 막습니다.
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            if (!_running)
+            {
+                throw new BuildFailedException("GRAFTWAKE는 메뉴 N3 > 빌드로 빌드하세요. 빌드 정보와 접속 설정을 기록해야 합니다.");
+            }
+        }
+
+        [MenuItem("N3/빌드/클라이언트 (local)", false, 1)]
+        static void BuildClientLocal() => BuildFromMenu(AppTarget.Client, NetworkProfiles.Local);
+
+        [MenuItem("N3/빌드/클라이언트 (cloud)", false, 2)]
+        static void BuildClientCloud() => BuildFromMenu(AppTarget.Client, NetworkProfiles.Cloud);
+
+        [MenuItem("N3/빌드/전투 서버 (Linux)", false, 20)]
+        static void BuildServer() => BuildFromMenu(AppTarget.Server, "");
+
+        static void BuildFromMenu(AppTarget target, string network)
+        {
+            try
+            {
+                EditorUtility.RevealInFinder(Build(target, network, LocalVersion(), null));
+            }
+            catch (BuildFailedException e)
+            {
+                Debug.LogError(e.Message);
+                EditorUtility.DisplayDialog("N3 빌드 실패", e.Message, "확인");
+            }
+        }
+
+        public static void BuildFromCommandLine()
+        {
+            try
+            {
+                var target = ReadArgument("-n3Target", "client") switch
+                {
+                    "client" => AppTarget.Client,
+                    "server" => AppTarget.Server,
+                    var value => throw new BuildFailedException($"-n3Target은 client 또는 server입니다: '{value}'"),
+                };
+                var network = target == AppTarget.Client ? ReadArgument("-n3Network", NetworkProfiles.Local) : "";
+                Build(target, network, ReadArgument("-n3Version", LocalVersion()), ReadArgument("-n3Output", null));
+                EditorApplication.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError(e.Message);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        /// <summary>빌드하고 실행 파일 경로를 돌려줍니다. 실패하면 BuildFailedException.</summary>
+        public static string Build(AppTarget target, string network, string version, string output)
+        {
+            if (target == AppTarget.Client) CheckNetworkProfile(network);
+
+            var buildTarget = target == AppTarget.Client ? BuildTarget.StandaloneWindows64 : BuildTarget.StandaloneLinux64;
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, buildTarget))
+            {
+                throw new BuildFailedException(target == AppTarget.Client
+                    ? "Windows 빌드 모듈이 없습니다. Unity Hub에서 Windows Build Support를 설치하세요."
+                    : "Linux 빌드 모듈이 없습니다. Unity Hub에서 Linux Build Support (Mono)와 Linux Dedicated Server Build Support를 설치하세요.");
+            }
+
+            var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
+            if (scenes.Length == 0) throw new BuildFailedException("빌드할 씬이 없습니다. Build Profiles의 Scene List를 확인하세요.");
+
+            output = Path.GetFullPath(output ?? DefaultOutput(target, network));
+            var options = new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = output,
+                target = buildTarget,
+                targetGroup = BuildTargetGroup.Standalone,
+                subtarget = (int)(target == AppTarget.Server ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
+            };
+
+            var streamingAssets = Application.streamingAssetsPath;
+            var createdStreamingAssets = !Directory.Exists(streamingAssets);
+            var originalVersion = PlayerSettings.bundleVersion;
+            _running = true;
+            try
+            {
+                PlayerSettings.bundleVersion = version;
+                Directory.CreateDirectory(streamingAssets);
+                var info = new BuildInfo { Version = version, Target = target, NetworkProfile = network };
+                File.WriteAllBytes(AppBuild.FilePath, info.ToByteArray());
+
+                var summary = BuildPipeline.BuildPlayer(options).summary;
+                if (summary.result != BuildResult.Succeeded)
+                {
+                    throw new BuildFailedException($"빌드 실패 ({summary.result}, 오류 {summary.totalErrors}개). Console을 확인하세요.");
+                }
+                Debug.Log($"[N3Build] {Describe(target, network)} 빌드 완료: 버전 {version}, {output}");
+                return output;
+            }
+            finally
+            {
+                _running = false;
+                PlayerSettings.bundleVersion = originalVersion;
+                // 빌드 중 Unity가 빌드 버전이 들어간 설정을 파일에 저장하므로, 되돌린 값을 다시 저장해 커밋 대상에 남지 않게 합니다.
+                AssetDatabase.SaveAssets();
+                DeleteFile(AppBuild.FilePath);
+                if (createdStreamingAssets && Directory.Exists(streamingAssets)
+                    && Directory.GetFileSystemEntries(streamingAssets).Length == 0)
+                {
+                    Directory.Delete(streamingAssets);
+                    DeleteFile(streamingAssets + ".meta");
+                }
+            }
+        }
+
+        // 빌드 전에 접속 설정을 검사해 실행해 봐야 알 수 있는 설정 오류(빈 cloud 주소 등)를 막습니다.
+        static void CheckNetworkProfile(string network)
+        {
+            try
+            {
+                NetworkProfiles.Load(network);
+            }
+            catch (Exception e) when (e is IOException || e is InvalidDataException || e is InvalidProtocolBufferException)
+            {
+                throw new BuildFailedException($"접속 설정 'Content/n3.v1.NetworkProfile/{network}.json'을 확인하세요.\n{e.Message}");
+            }
+        }
+
+        static string DefaultOutput(AppTarget target, string network)
+        {
+            var root = Path.Combine(Application.dataPath, "..", "Builds");
+            return target == AppTarget.Client
+                ? Path.Combine(root, "Client-" + network, "GRAFTWAKE.exe")
+                : Path.Combine(root, "Server", "GRAFTWAKEServer.x86_64");
+        }
+
+        static string Describe(AppTarget target, string network) =>
+            target == AppTarget.Client ? $"클라이언트({network})" : "전투 서버";
+
+        public static string LocalVersion() => "local-" + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
+
+        static string ReadArgument(string name, string fallback)
+        {
+            var args = Environment.GetCommandLineArgs();
+            var index = Array.IndexOf(args, name);
+            return index >= 0 && index + 1 < args.Length ? args[index + 1] : fallback;
+        }
+
+        static void DeleteFile(string path)
+        {
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(path + ".meta")) File.Delete(path + ".meta");
+        }
+    }
+}
