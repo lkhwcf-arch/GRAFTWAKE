@@ -1,0 +1,45 @@
+﻿FBX material,Source map,Relative file,Color space
+S2 | mechanical book 3d model,Base Color,Textures/mechanical_book_3d_model_basecolor_25b20a942b.jpg,sRGB
+S2 | mechanical book 3d model,Metallic,Textures/mechanical_book_3d_model_metallic_fd97454093.jpg,Non-Color
+S2 | mechanical book 3d model,Roughness,Textures/mechanical_book_3d_model_roughness_79116ff7bb.jpg,Non-Color
+S2 | mechanical book 3d model,Normal,Textures/mechanical_book_3d_model_normal_b66c0ba91f.jpg,Non-Color
+S2 | platform stage 3d model,Base Color,Textures/platform_stage_3d_model_basecolor_8ecd58afe9.jpg,sRGB
+S2 | platform stage 3d model,Metallic,Textures/platform_stage_3d_model_metallic_864acb29c4.jpg,Non-Color
+S2 | platform stage 3d model,Roughness,Textures/platform_stage_3d_model_roughness_ace32e0e2d.jpg,Non-Color
+S2 | platform stage 3d model,Normal,Textures/platform_stage_3d_model_normal_0230dbee55.jpg,Non-Color
+S2 | platform stage 3d model.001,Base Color,Textures/platform_stage_3d_model_basecolor_8ecd58afe9.jpg,sRGB
+S2 | platform stage 3d model.001,Metallic,Textures/platform_stage_3d_model_metallic_864acb29c4.jpg,Non-Color
+S2 | platform stage 3d model.001,Roughness,Textures/platform_stage_3d_model_roughness_ace32e0e2d.jpg,Non-Color
+S2 | platform stage 3d model.001,Normal,Textures/platform_stage_3d_model_normal_0230dbee55.jpg,Non-Color
+S2 | platform stage 3d model.002,Base Color,Textures/platform_stage_3d_model_basecolor_8ecd58afe9.jpg,sRGB
+S2 | platform stage 3d model.002,Metallic,Textures/platform_stage_3d_model_metallic_864acb29c4.jpg,Non-Color
+S2 | platform stage 3d model.002,Roughness,Textures/platform_stage_3d_model_roughness_ace32e0e2d.jpg,Non-Color
+S2 | platform stage 3d model.002,Normal,Textures/platform_stage_3d_model_normal_0230dbee55.jpg,Non-Color
+S2 | sci-fi platform 3d model,Base Color,Textures/sci-fi_platform_3d_model_basecolor_52b23732e8.jpg,sRGB
+S2 | sci-fi platform 3d model,Metallic,Textures/sci-fi_platform_3d_model_metallic_1536087460.jpg,Non-Color
+S2 | sci-fi platform 3d model,Roughness,Textures/sci-fi_platform_3d_model_roughness_66d70a220e.jpg,Non-Color
+S2 | sci-fi platform 3d model,Normal,Textures/sci-fi_platform_3d_model_normal_0a89464725.jpg,Non-Color
+S2 | sci-fi portal 3d model,Base Color,Textures/sci-fi_portal_3d_model_basecolor_84b4caffce.jpg,sRGB
+S2 | sci-fi portal 3d model,Metallic,Textures/sci-fi_portal_3d_model_metallic_7f9635f2da.jpg,Non-Color
+S2 | sci-fi portal 3d model,Roughness,Textures/sci-fi_portal_3d_model_roughness_e38aaf1b08.jpg,Non-Color
+S2 | sci-fi portal 3d model,Normal,Textures/sci-fi_portal_3d_model_normal_24fd3381ed.jpg,Non-Color
+S2 | sci-fi tower 3d model,Base Color,Textures/sci-fi_tower_3d_model_basecolor_45f02afc64.jpg,sRGB
+S2 | sci-fi tower 3d model,Metallic,Textures/sci-fi_tower_3d_model_metallic_4072a2bff2.jpg,Non-Color
+S2 | sci-fi tower 3d model,Roughness,Textures/sci-fi_tower_3d_model_roughness_9eaca7fb3e.jpg,Non-Color
+S2 | sci-fi tower 3d model,Normal,Textures/sci-fi_tower_3d_model_normal_5f23a1ed93.jpg,Non-Color
+S2 | steampunk canister 3d model,Base Color,Textures/steampunk_canister_3d_model_basecolor_e84be1d50d.jpg,sRGB
+S2 | steampunk canister 3d model,Metallic,Textures/steampunk_canister_3d_model_metallic_e0a646d924.jpg,Non-Color
+S2 | steampunk canister 3d model,Roughness,Textures/steampunk_canister_3d_model_roughness_e9e20ac024.jpg,Non-Color
+S2 | steampunk canister 3d model,Normal,Textures/steampunk_canister_3d_model_normal_fc55e6fde3.jpg,Non-Color
+S2 | steampunk machine 3d model,Base Color,Textures/steampunk_machine_3d_model_basecolor_fdbfa36bdd.jpg,sRGB
+S2 | steampunk machine 3d model,Metallic,Textures/steampunk_machine_3d_model_metallic_ee16758ce1.jpg,Non-Color
+S2 | steampunk machine 3d model,Roughness,Textures/steampunk_machine_3d_model_roughness_3bd3451f82.jpg,Non-Color
+S2 | steampunk machine 3d model,Normal,Textures/steampunk_machine_3d_model_normal_77d6c198a7.jpg,Non-Color
+Tripo | East return building,Base Color,Textures/Tripo_East_return_building_basecolor_7202b4892b.jpg,sRGB
+Tripo | East return building,Roughness,Textures/Tripo_East_return_building_roughness_015f1554ca.jpg,Non-Color
+Tripo | East return building,Metallic,Textures/Tripo_East_return_building_metallic_d9453e0dc9.jpg,Non-Color
+Tripo | East return building,Normal,Textures/Tripo_East_return_building_normal_886027394d.jpg,Non-Color
+Tripo | West filtration building,Base Color,Textures/Tripo_West_filtration_building_basecolor_38d7b5afb4.jpg,sRGB
+Tripo | West filtration building,Roughness,Textures/Tripo_West_filtration_building_roughness_354da5fdb3.jpg,Non-Color
+Tripo | West filtration building,Metallic,Textures/Tripo_West_filtration_building_metallic_4ebc2801c7.jpg,Non-Color
+Tripo | West filtration building,Normal,Textures/Tripo_West_filtration_building_normal_40add1ddcf.jpg,Non-Color
