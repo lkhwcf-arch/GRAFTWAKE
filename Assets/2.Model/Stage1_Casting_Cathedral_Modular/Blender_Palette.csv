@@ -1,0 +1,46 @@
+﻿Material,R,G,B,Smoothness,Emission R,Emission G,Emission B
+Arena support pier | Tripo PBR,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Arena support pier | Tripo PBR.001,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Arena support pier | Tripo PBR.002,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Arena support pier | Tripo PBR.003,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Arena support pier | Tripo PBR.004,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Arena support pier | Tripo PBR.005,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Ash steel,0.57487,0.56573,0.55639,0.3456,0.0,0.0,0.0
+Blackened cast iron,0.33183,0.3133,0.30944,0.3456,0.0,0.0,0.0
+Blackened cast iron.001,0.33183,0.3133,0.30944,0.3456,0.0,0.0,0.0
+Cold brine,0.11207,0.67998,0.64996,0.3456,0.1569,0.95197,0.90994
+Cold brine.001,0.11207,0.67998,0.64996,0.3456,0.1569,0.95197,0.90994
+Entry gate | Blackened rolled steel,0.21508,0.20285,0.19642,0.4104,0.0,0.0,0.0
+Entry gate | Deep red status lamp,0.81525,0.1641,0.07847,0.4104,1.18211,0.23794,0.11378
+Entry gate | Oxidized fasteners,0.30353,0.22377,0.17924,0.4104,0.0,0.0,0.0
+Entry gate | Recesses,0.14733,0.13817,0.13335,0.4104,0.0,0.0,0.0
+Entry gate | Worn reinforcing steel,0.28707,0.2717,0.24269,0.4104,0.0,0.0,0.0
+Furnace seams,0.97769,0.25031,0.11207,0.3456,1.41765,0.36295,0.16251
+Furnace seams.001,0.97769,0.25031,0.11207,0.3456,1.41765,0.36295,0.16251
+Hand mold | Blackened cast iron,0.30353,0.29129,0.27841,0.3744,0.0,0.0,0.0
+Hand mold | Oxidized machined edges,0.42091,0.35254,0.29129,0.4104,0.0,0.0,0.0
+Handoff | Amber inspection lens,1.0,0.60124,0.26712,0.504,1.45,0.8718,0.38732
+Handoff | Blackened service steel,0.30153,0.32087,0.32822,0.3024,0.0,0.0,0.0
+Handoff | Refractory ceramic caps,0.70837,0.63425,0.52711,0.1872,0.0,0.0,0.0
+Handoff | Teal perfusion lens,0.14733,0.81525,0.70837,0.4896,0.21363,1.18211,1.02714
+Red auxiliary pier | Tripo PBR,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Red condenser | Tripo PBR,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Red condenser | Tripo PBR.001,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S1 FBX | Wave | Closing corridor warning,0.46136,0.17184,0.11207,0.36,0.0,0.0,0.0
+S1 FBX | Wave | Release warning,0.46136,0.17184,0.11207,0.36,0.0,0.0,0.0
+Start threshold | Ember red,0.60124,0.11774,0.05071,0.36,1.45,0.31187,0.12485
+Suspended service catwalk | Tripo PBR,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | industrial_metal_pillar_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | industrial_pillar_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | metal_bridge_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | metal_door_frame_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | metal_ring_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | portal_frame_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | sci-fi_metal_platform_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | sci-fi_platform_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | steampunk_metal_pipe_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | stone_face_relief_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | stone_monolith_3d_model_basecolor,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Vitrified porcelain,0.78578,0.72203,0.63425,0.3456,0.0,0.0,0.0
+Worn edges,0.51688,0.46136,0.42358,0.3456,0.0,0.0,0.0
+Worn edges.001,0.51688,0.46136,0.42358,0.3456,0.0,0.0,0.0

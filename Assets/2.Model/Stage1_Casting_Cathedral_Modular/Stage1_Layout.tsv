@@ -1,0 +1,63 @@
+Anchor	Module	Source	Type	Blender X	Blender Y	Blender Z
+S1A_001	Modules/01_Arena_Deck.fbx	Arena Deck	assembly	0.0	0.0	0.0
+S1A_002	Modules/02_Condenser_Service_Balcony.fbx	Condenser Service Balcony	assembly	0.0	0.0	0.0
+S1A_003	Modules/03_Entry_Frame_Hinge_Hardware.fbx	Entry Frame Hinge Hardware	assembly	0.0	0.0	0.0
+S1A_004	Modules/04_Exit_Bridge_Service_Fittings.fbx	Exit Bridge Service Fittings	assembly	0.0	0.0	0.0
+S1A_005	Modules/05_Long_east.fbx	Long east	moving	4.68	0.0	-1.22
+S1A_006	Modules/06_Long_west.fbx	Long west	moving	-4.68	0.0	-1.22
+S1A_007	Modules/07_Start_Room.fbx	Start Room	assembly	0.0	0.0	0.0
+S1A_008	Modules/08_Transfer_Frame_Services.fbx	Transfer Frame Services	assembly	0.0	0.0	0.0
+S1A_009	Modules/09_Underdeck_Circulation_Assembly.fbx	Underdeck Circulation Assembly	assembly	0.0	0.0	0.0
+S1A_010	Modules/10_Wave_Boundary_Fixed_Track.fbx	Wave Boundary Fixed Track	assembly	0.0	0.0	0.0
+S1A_011	Modules/11_Wide_north.fbx	Wide north	moving	0.0	6.15	0.0
+S1A_012	Modules/12_Wide_south.fbx	Wide south	moving	0.0	-6.15	0.0
+S1A_013	Modules/13_Arena_gate_Left_door_leaf.fbx	Arena gate | Left door leaf	animated	-1.715	-9.84	0.0
+S1A_014	Modules/14_Arena_gate_Right_door_leaf.fbx	Arena gate | Right door leaf	animated	2.215	-9.84	0.0
+S1A_015	Modules/15_Bridge_Stage_1_to_Stage_2.fbx	Bridge • Stage 1 to Stage 2	mesh	-0.02061	18.200733	-0.54534
+S1A_016	Modules/16_Compression_ring.fbx	Compression ring	mesh	-0.00116	13.398552	10.2
+S1A_017	Modules/17_Cover_block_Reused_as_service_valve_housing.fbx	Cover block | Reused as service valve housing	mesh	-15.26	4.5	-0.61609
+S1A_018	Modules/17_Cover_block_Reused_as_service_valve_housing.fbx	Cover block.001	mesh	7.171246	4.807286	-0.343116
+S1A_019	Modules/18_Face_seal_fixed_guides.fbx	Face seal • fixed guides	mesh	-0.000792	11.453449	-0.293405
+S1A_020	Modules/19_Face_seal_independent_rising_slab.fbx	Face seal • independent rising slab	animated	-0.000792	10.044065	-0.16
+S1A_021	Modules/20_Paired_corner_pylon.fbx	Paired corner pylon	mesh	-6.499987	-8.000206	-0.359045
+S1A_022	Modules/20_Paired_corner_pylon.fbx	Paired corner pylon | Reused as service support	mesh	-12.87	4.52	-0.6196
+S1A_023	Modules/20_Paired_corner_pylon.fbx	Paired corner pylon.002	mesh	6.539488	-8.000206	-0.363902
+S1A_024	Modules/20_Paired_corner_pylon.fbx	Paired corner pylon.003	mesh	7.138535	7.900207	-0.365414
+S1A_025	Modules/21_Press_crossbeam.fbx	Press crossbeam	mesh	-0.001968	11.622074	16.27223
+S1A_026	Modules/22_Press_ram.fbx	Press ram	mesh	0.037549	11.575764	10.900912
+S1A_027	Modules/23_Press_support_tower.fbx	Press support tower	mesh	-11.500191	11.943365	-17.200001
+S1A_028	Modules/23_Press_support_tower.fbx	Press support tower.001	mesh	11.499809	11.790217	-18.877623
+S1A_029	Modules/24_Red_condenser_01.fbx	Red condenser 01	mesh	15.978689	-9.01484	-7.5
+S1A_030	Modules/24_Red_condenser_01.fbx	Red condenser 01.001	mesh	-17.055466	-9.01484	-7.5
+S1A_031	Modules/24_Red_condenser_01.fbx	Red condenser 02	mesh	15.978689	0.0	-7.5
+S1A_032	Modules/24_Red_condenser_01.fbx	Red condenser 02.001	mesh	-17.055466	0.0	-7.5
+S1A_033	Modules/24_Red_condenser_01.fbx	Red condenser 03	mesh	15.978689	9.01484	-7.5
+S1A_034	Modules/24_Red_condenser_01.fbx	Red condenser 03.001	mesh	-17.055466	9.01484	-7.5
+S1A_035	Modules/25_Return_elbow.fbx	Return elbow	mesh	19.534573	-7.0	-2.39
+S1A_036	Modules/26_Return_elbow_001.fbx	Return elbow.001	mesh	19.534573	0.0	-2.39
+S1A_037	Modules/27_Return_elbow_002.fbx	Return elbow.002	mesh	19.534573	7.0	-2.39
+S1A_038	Modules/28_Return_main.fbx	Return main	mesh	20.53616	1.0	-2.31799
+S1A_039	Modules/29_South_spawn_bulkhead_frame.fbx	South spawn bulkhead frame	mesh	0.352494	-10.131447	-0.332969
+S1A_040	Modules/30_Tripo_Arena_support_pier_01.fbx	Tripo | Arena support pier 01	mesh	-10.00018	-6.524055	-24.0
+S1A_041	Modules/30_Tripo_Arena_support_pier_01.fbx	Tripo | Arena support pier 01.001	mesh	-0.00018	-8.0	-24.0
+S1A_042	Modules/30_Tripo_Arena_support_pier_01.fbx	Tripo | Arena support pier 01.002	mesh	-0.00018	8.0	-24.0
+S1A_043	Modules/30_Tripo_Arena_support_pier_01.fbx	Tripo | Arena support pier 01.003	mesh	-0.00018	1.0	-24.0
+S1A_044	Modules/30_Tripo_Arena_support_pier_01.fbx	Tripo | Arena support pier 01.004	mesh	9.99982	1.0	-24.0
+S1A_045	Modules/30_Tripo_Arena_support_pier_01.fbx	Tripo | Arena support pier 02	mesh	-10.00018	5.69143	-24.0
+S1A_046	Modules/30_Tripo_Arena_support_pier_01.fbx	Tripo | Arena support pier 02.001	mesh	-10.00018	1.0	-24.0
+S1A_047	Modules/30_Tripo_Arena_support_pier_01.fbx	Tripo | Arena support pier 03	mesh	9.99982	-5.637336	-24.0
+S1A_048	Modules/30_Tripo_Arena_support_pier_01.fbx	Tripo | Arena support pier 04	mesh	9.99982	5.650188	-24.0
+S1A_049	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 01	mesh	-16.0	-12.0	-27.0
+S1A_050	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 02	mesh	-17.0	-5.0	-27.0
+S1A_051	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 03	mesh	-18.0	2.0	-27.0
+S1A_052	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 04	mesh	-16.0	9.0	-27.0
+S1A_053	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 05	mesh	-17.0	16.0	-27.0
+S1A_054	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 06	mesh	-18.0	23.0	-27.0
+S1A_055	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 07	mesh	16.0	-12.0	-27.0
+S1A_056	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 08	mesh	17.0	-5.0	-27.0
+S1A_057	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 09	mesh	18.0	2.0	-27.0
+S1A_058	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 10	mesh	16.0	9.0	-27.0
+S1A_059	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 11	mesh	17.0	16.0	-27.0
+S1A_060	Modules/31_Tripo_Red_auxiliary_pier_01.fbx	Tripo | Red auxiliary pier 12	mesh	18.0	23.0	-27.0
+S1A_061	Modules/32_Tripo_Suspended_service_catwalk_01.fbx	Tripo | Suspended service catwalk 01	mesh	-0.784706	-15.370577	-2.687817
+S1A_062	Modules/32_Tripo_Suspended_service_catwalk_01.fbx	Tripo | Suspended service catwalk 02	mesh	1.374587	-15.405415	-2.677667
