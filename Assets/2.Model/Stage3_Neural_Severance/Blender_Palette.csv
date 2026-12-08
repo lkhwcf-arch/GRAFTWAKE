@@ -1,0 +1,32 @@
+﻿Material,R,G,B,Smoothness,Emission R,Emission G,Emission B
+Amber rail signal,0.77357,0.49561,0.20598,0.2592,0.77357,0.49561,0.20598
+Black coupling rails,0.20907,0.23746,0.25031,0.2592,0.0,0.0,0.0
+Chasm | Black structural aggregate,0.21508,0.22936,0.25279,0.1008,0.0,0.0,0.0
+Chasm | Deep atmospheric strata,0.90633,0.90633,0.90633,0.2736,0,0,0
+Chasm | Depth-graded particulate haze,0.90633,0.90633,0.90633,0.2736,0,0,0
+Chasm | Muted indicator glass,0.25279,0.52711,0.50318,0.3384,0.13903,0.28991,0.27675
+Chasm | Oxidized structural skin,0.26479,0.28919,0.30749,0.2232,0.0,0.0,0.0
+Chasm | Patinated return conduit,0.29952,0.26712,0.23209,0.288,0.0,0.0,0.0
+Chasm | Recessed steel,0.14733,0.1641,0.19966,0.1224,0.0,0.0,0.0
+Chasm | Warm remote indicator,0.74838,0.41687,0.19642,0.3744,0.42658,0.23762,0.11196
+Chasm | Worn oxide truss plates,0.35749,0.31522,0.27841,0.2088,0.0,0.0,0.0
+Gunmetal structural steel,0.30153,0.32087,0.3458,0.2592,0.0,0.0,0.0
+S3 | control machine upload,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | giant metal blade,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | industrial beam,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | industrial letter t,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | industrial machine,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | industrial platform,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | industrial tower,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | lift guide upload,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | mask relief,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | metal platform,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | organic root structure,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | sci-fi portal,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S3 | stylized mask door,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Teal control signal,0.18281,0.70141,0.64996,0.2592,0.25594,0.98197,0.90994
+Track | Amber guide lens,0.95935,0.50639,0.20598,0.3384,1.39105,0.73426,0.29868
+Track | Blackened cast steel,0.30552,0.32087,0.33715,0.3384,0.0,0.0,0.0
+Track | Heat worn floor plate,0.5371,0.50211,0.46136,0.3384,0.0,0.0,0.0
+Track | Lower landing red lens,0.86504,0.18281,0.1641,0.3384,1.25431,0.26508,0.23794
+Track | Refractory ceramic,0.70141,0.64217,0.56573,0.1728,0.0,0.0,0.0

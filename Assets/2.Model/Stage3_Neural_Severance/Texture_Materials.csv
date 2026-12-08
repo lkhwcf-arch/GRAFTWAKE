@@ -1,0 +1,53 @@
+﻿FBX material,Source map,Relative file,Color space
+S3 | control machine upload,Base Color,Textures/industrial_machine_3d_model_basecolor.001_c26f40d232.jpg,sRGB
+S3 | control machine upload,Roughness,Textures/industrial_machine_3d_model_roughness.001_1b6ad773e7.jpg,Non-Color
+S3 | control machine upload,Metallic,Textures/industrial_machine_3d_model_metallic.001_bc5d97be4a.jpg,Non-Color
+S3 | control machine upload,Normal,Textures/industrial_machine_3d_model_normal.001_ad7976b07f.jpg,Non-Color
+S3 | giant metal blade,Base Color,Textures/giant_metal_blade_3d_model_basecolor_fe10716945.jpg,sRGB
+S3 | giant metal blade,Roughness,Textures/giant_metal_blade_3d_model_roughness_091c471046.jpg,Non-Color
+S3 | giant metal blade,Metallic,Textures/giant_metal_blade_3d_model_metallic_550aaa7cbb.jpg,Non-Color
+S3 | giant metal blade,Normal,Textures/giant_metal_blade_3d_model_normal_dfe9760d5c.jpg,Non-Color
+S3 | industrial beam,Base Color,Textures/industrial_beam_3d_model_basecolor_b80faf9174.jpg,sRGB
+S3 | industrial beam,Roughness,Textures/industrial_beam_3d_model_roughness_3df338575f.jpg,Non-Color
+S3 | industrial beam,Metallic,Textures/industrial_beam_3d_model_metallic_577280e786.jpg,Non-Color
+S3 | industrial beam,Normal,Textures/industrial_beam_3d_model_normal_0224187228.jpg,Non-Color
+S3 | industrial letter t,Base Color,Textures/industrial_letter_t_3d_model_basecolor_d946adf668.jpg,sRGB
+S3 | industrial letter t,Roughness,Textures/industrial_letter_t_3d_model_roughness_3b1faaa6ed.jpg,Non-Color
+S3 | industrial letter t,Metallic,Textures/industrial_letter_t_3d_model_metallic_23715f5699.jpg,Non-Color
+S3 | industrial letter t,Normal,Textures/industrial_letter_t_3d_model_normal_e1b1bef9e1.jpg,Non-Color
+S3 | industrial machine,Base Color,Textures/industrial_machine_3d_model_basecolor_5d51b246c5.jpg,sRGB
+S3 | industrial machine,Roughness,Textures/industrial_machine_3d_model_roughness_81316a109c.jpg,Non-Color
+S3 | industrial machine,Metallic,Textures/industrial_machine_3d_model_metallic_696ed6a109.jpg,Non-Color
+S3 | industrial machine,Normal,Textures/industrial_machine_3d_model_normal_a68f6fdf99.jpg,Non-Color
+S3 | industrial platform,Base Color,Textures/industrial_platform_3d_model_basecolor_a190df74d2.jpg,sRGB
+S3 | industrial platform,Roughness,Textures/industrial_platform_3d_model_roughness_f3842bdbc4.jpg,Non-Color
+S3 | industrial platform,Metallic,Textures/industrial_platform_3d_model_metallic_128ea8942a.jpg,Non-Color
+S3 | industrial platform,Normal,Textures/industrial_platform_3d_model_normal_4cbe844ffb.jpg,Non-Color
+S3 | industrial tower,Base Color,Textures/industrial_tower_3d_model_basecolor_f4dbc332f8.jpg,sRGB
+S3 | industrial tower,Roughness,Textures/industrial_tower_3d_model_roughness_dc8b0388f5.jpg,Non-Color
+S3 | industrial tower,Metallic,Textures/industrial_tower_3d_model_metallic_fbf09a31b6.jpg,Non-Color
+S3 | industrial tower,Normal,Textures/industrial_tower_3d_model_normal_f04bab73a8.jpg,Non-Color
+S3 | lift guide upload,Base Color,Textures/f03435c1-9f92-469b-9877-610d7a5ce335_basecolor_fb62d8e65a.jpg,sRGB
+S3 | lift guide upload,Roughness,Textures/f03435c1-9f92-469b-9877-610d7a5ce335_roughness_fa4abd5f29.jpg,Non-Color
+S3 | lift guide upload,Metallic,Textures/f03435c1-9f92-469b-9877-610d7a5ce335_metallic_d0920c8de7.jpg,Non-Color
+S3 | lift guide upload,Normal,Textures/f03435c1-9f92-469b-9877-610d7a5ce335_normal_f593cd2e2c.jpg,Non-Color
+S3 | mask relief,Base Color,Textures/mask_relief_3d_model_basecolor_d71d988c21.jpg,sRGB
+S3 | mask relief,Roughness,Textures/mask_relief_3d_model_roughness_bdfd37a501.jpg,Non-Color
+S3 | mask relief,Metallic,Textures/mask_relief_3d_model_metallic_84b5095bb7.jpg,Non-Color
+S3 | mask relief,Normal,Textures/mask_relief_3d_model_normal_e760fb7585.jpg,Non-Color
+S3 | metal platform,Base Color,Textures/metal_platform_3d_model_basecolor_77c74e54c7.jpg,sRGB
+S3 | metal platform,Roughness,Textures/metal_platform_3d_model_roughness_d31af00e84.jpg,Non-Color
+S3 | metal platform,Metallic,Textures/metal_platform_3d_model_metallic_761a733c9d.jpg,Non-Color
+S3 | metal platform,Normal,Textures/metal_platform_3d_model_normal_95952ba378.jpg,Non-Color
+S3 | organic root structure,Base Color,Textures/organic_root_structure_3d_model_basecolor_81716120f0.jpg,sRGB
+S3 | organic root structure,Roughness,Textures/organic_root_structure_3d_model_roughness_289c8a57ea.jpg,Non-Color
+S3 | organic root structure,Metallic,Textures/organic_root_structure_3d_model_metallic_b3bf9a9356.jpg,Non-Color
+S3 | organic root structure,Normal,Textures/organic_root_structure_3d_model_normal_2c2982574d.jpg,Non-Color
+S3 | sci-fi portal,Base Color,Textures/sci-fi_portal_3d_model_basecolor_505bf042e8.jpg,sRGB
+S3 | sci-fi portal,Roughness,Textures/sci-fi_portal_3d_model_roughness_99d5a3644f.jpg,Non-Color
+S3 | sci-fi portal,Metallic,Textures/sci-fi_portal_3d_model_metallic_ba820f36d1.jpg,Non-Color
+S3 | sci-fi portal,Normal,Textures/sci-fi_portal_3d_model_normal_f519a5f260.jpg,Non-Color
+S3 | stylized mask door,Base Color,Textures/stylized_mask_door_3d_model_basecolor_6e7901ffc7.jpg,sRGB
+S3 | stylized mask door,Roughness,Textures/stylized_mask_door_3d_model_roughness_ea4cadf6af.jpg,Non-Color
+S3 | stylized mask door,Metallic,Textures/stylized_mask_door_3d_model_metallic_9e9bd82634.jpg,Non-Color
+S3 | stylized mask door,Normal,Textures/stylized_mask_door_3d_model_normal_d2b74eb312.jpg,Non-Color
