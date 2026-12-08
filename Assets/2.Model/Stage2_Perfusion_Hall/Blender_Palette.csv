@@ -1,0 +1,48 @@
+﻿Material,R,G,B,Smoothness,Emission R,Emission G,Emission B
+Arcade | Warm worn edges,0.542,0.45775,0.35749,0.4104,0.0,0.0,0.0
+Arcade | Weathered blackened iron,0.37343,0.37031,0.3458,0.36,0.0,0.0,0.0
+Exterior | Amber service lamp,0.94052,0.57487,0.2121,0.4608,0.0,0.0,0.0
+Exterior | Burnt blue-grey structural iron,0.34919,0.38709,0.38109,0.3312,0.0,0.0,0.0
+Exterior | Cyan pressure line,0.1641,0.56573,0.489,0.4752,0.0,0.0,0.0
+Exterior | Deep green enamel pipe,0.17184,0.43663,0.39005,0.432,0.0,0.0,0.0
+Exterior | Distant iron,0.24009,0.28493,0.2806,0.144,0.0,0.0,0.0
+Exterior | Patinated fasteners,0.57487,0.46136,0.33003,0.396,0.0,0.0,0.0
+Exterior | Recessed steel cladding,0.25279,0.29544,0.28493,0.3312,0.0,0.0,0.0
+Exterior | Refractory pressure ribs,0.69436,0.65763,0.58383,0.2232,0.0,0.0,0.0
+Floor finish | Bronze interface tabs,0.47887,0.39876,0.29952,0.2736,0.0,0.0,0.0
+Floor finish | Cold teal mineral deposits,0.17558,0.33539,0.29952,0.4896,0.0,0.0,0.0
+Floor finish | Recessed graphite service engraving,0.31138,0.30353,0.28707,0.2736,0.0,0.0,0.0
+Floor finish | Threshold scuff,0.40019,0.3475,0.28278,0.4896,0.0,0.0,0.0
+Flow | Animated teal pressure pulse,0.2478,0.62621,0.55639,0.36,0.055,0.52,0.38
+Handoff | Amber inspection lens,1.0,0.60124,0.26712,0.504,1.45,0.8718,0.38732
+Handoff | Blackened service steel,0.30153,0.32087,0.32822,0.3024,0.0,0.0,0.0
+Handoff | Refractory ceramic caps,0.70837,0.63425,0.52711,0.1872,0.0,0.0,0.0
+Handoff | Slate relay lens,0.43663,0.63425,0.75478,0.4752,0.63311,0.91967,1.09443
+Handoff | Teal perfusion lens,0.14733,0.81525,0.70837,0.4896,0.21363,1.18211,1.02714
+Lower works | Diffused maintenance glass,0.2717,0.61803,0.59262,0.36,0.2717,0.61803,0.59262
+Lower works | Thin teal shaft mist,0.90633,0.90633,0.90633,0.2736,0,0,0
+Perfusion | Circulation channel light,0.15595,0.64996,0.58383,0.4392,0.22613,0.94244,0.84656
+Perfusion | Oxidized structural iron,0.26007,0.29544,0.29337,0.36,0.0,0.0,0.0
+Perfusion | Service light,0.91132,0.55545,0.25279,0.432,1.32141,0.8054,0.36654
+Perfusion | Warm bronze fittings,0.41002,0.33539,0.25767,0.36,0.0,0.0,0.0
+S2 | East pressure chase 01,0.99116,0.41687,0.17184,0.4176,0.0,0.0,0.0
+S2 | East pressure chase 02,0.99116,0.41687,0.17184,0.4176,0.0,0.0,0.0
+S2 | East pressure chase 03,0.99116,0.41687,0.17184,0.4176,0.0,0.0,0.0
+S2 | East pressure chase 04,0.99116,0.41687,0.17184,0.4176,0.0,0.0,0.0
+S2 | East pressure chase 05,0.99116,0.41687,0.17184,0.4176,0.0,0.0,0.0
+S2 | East pressure chase 06,0.99116,0.41687,0.17184,0.4176,0.0,0.0,0.0
+S2 | Graphite edge inlay,0.25031,0.2806,0.2806,0.3024,0.0,0.0,0.0
+S2 | Oxide yellow safety paint,0.60971,0.43918,0.22658,0.1872,0.0,0.0,0.0
+S2 | Scuffed bronze index,0.66519,0.52203,0.32457,0.3024,0.0,0.0,0.0
+S2 | Worn charcoal floor ink,0.28919,0.30353,0.28919,0.144,0.0,0.0,0.0
+S2 | mechanical book 3d model,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S2 | platform stage 3d model,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S2 | platform stage 3d model.001,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S2 | platform stage 3d model.002,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S2 | sci-fi platform 3d model,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S2 | sci-fi portal 3d model,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S2 | sci-fi tower 3d model,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S2 | steampunk canister 3d model,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+S2 | steampunk machine 3d model,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | East return building,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
+Tripo | West filtration building,0.90633,0.90633,0.90633,0.36,0.0,0.0,0.0
