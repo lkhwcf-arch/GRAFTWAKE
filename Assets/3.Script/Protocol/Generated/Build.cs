@@ -28,15 +28,16 @@ namespace N3.Protocol.V1 {
             "FwoPbWFpbl9zZXJ2ZXJfdXJsGAEgASgJEhoKEmJhdHRsZV9zZXJ2ZXJfaG9z",
             "dBgCIAEoCRIaChJiYXR0bGVfc2VydmVyX3BvcnQYAyABKA0iVwoJQnVpbGRJ",
             "bmZvEg8KB3ZlcnNpb24YASABKAkSIAoGdGFyZ2V0GAIgASgOMhAubjMudjEu",
-            "QXBwVGFyZ2V0EhcKD25ldHdvcmtfcHJvZmlsZRgDIAEoCSpVCglBcHBUYXJn",
-            "ZXQSGgoWQVBQX1RBUkdFVF9VTlNQRUNJRklFRBAAEhUKEUFQUF9UQVJHRVRf",
-            "Q0xJRU5UEAESFQoRQVBQX1RBUkdFVF9TRVJWRVIQAkIRqgIOTjMuUHJvdG9j",
-            "b2wuVjFiBnByb3RvMw=="));
+            "QXBwVGFyZ2V0EhcKD25ldHdvcmtfcHJvZmlsZRgDIAEoCSIdCgtCdWlsZFNj",
+            "ZW5lcxIOCgZzY2VuZXMYASADKAkqVQoJQXBwVGFyZ2V0EhoKFkFQUF9UQVJH",
+            "RVRfVU5TUEVDSUZJRUQQABIVChFBUFBfVEFSR0VUX0NMSUVOVBABEhUKEUFQ",
+            "UF9UQVJHRVRfU0VSVkVSEAJCEaoCDk4zLlByb3RvY29sLlYxYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.AppTarget), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.NetworkProfile), global::N3.Protocol.V1.NetworkProfile.Parser, new[]{ "MainServerUrl", "BattleServerHost", "BattleServerPort" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BuildInfo), global::N3.Protocol.V1.BuildInfo.Parser, new[]{ "Version", "Target", "NetworkProfile" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BuildInfo), global::N3.Protocol.V1.BuildInfo.Parser, new[]{ "Version", "Target", "NetworkProfile" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BuildScenes), global::N3.Protocol.V1.BuildScenes.Parser, new[]{ "Scenes" }, null, null, null, null)
           }));
     }
     #endregion
@@ -618,6 +619,201 @@ namespace N3.Protocol.V1 {
           }
           case 26: {
             NetworkProfile = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// 빌드에 넣을 씬 목록. 원본은 GRAFTWAKE/Content/n3.v1.BuildScenes/&lt;client|server>.json (커밋됨).
+  /// 에디터의 Build Profiles Scene List(ProjectSettings/EditorBuildSettings.asset, git 제외) 대신 이 목록으로 빌드해
+  /// 작업자 PC와 CI가 같은 씬으로 빌드된다.
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class BuildScenes : pb::IMessage<BuildScenes>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<BuildScenes> _parser = new pb::MessageParser<BuildScenes>(() => new BuildScenes());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<BuildScenes> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.BuildReflection.Descriptor.MessageTypes[2]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BuildScenes() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BuildScenes(BuildScenes other) : this() {
+      scenes_ = other.scenes_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BuildScenes Clone() {
+      return new BuildScenes(this);
+    }
+
+    /// <summary>Field number for the "scenes" field.</summary>
+    public const int ScenesFieldNumber = 1;
+    private static readonly pb::FieldCodec<string> _repeated_scenes_codec
+        = pb::FieldCodec.ForString(10);
+    private readonly pbc::RepeatedField<string> scenes_ = new pbc::RepeatedField<string>();
+    /// <summary>
+    /// Assets/... .unity 경로. 첫 번째가 시작 씬
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> Scenes {
+      get { return scenes_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as BuildScenes);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(BuildScenes other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if(!scenes_.Equals(other.scenes_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      hash ^= scenes_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      scenes_.WriteTo(output, _repeated_scenes_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      scenes_.WriteTo(ref output, _repeated_scenes_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      size += scenes_.CalculateSize(_repeated_scenes_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(BuildScenes other) {
+      if (other == null) {
+        return;
+      }
+      scenes_.Add(other.scenes_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            scenes_.AddEntriesFrom(input, _repeated_scenes_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            scenes_.AddEntriesFrom(ref input, _repeated_scenes_codec);
             break;
           }
         }

@@ -30,8 +30,10 @@ namespace N3.Shared.Network
             gameObject.SetActive(false);
             var transport = gameObject.AddComponent<KcpTransport>();
             transport.port = port;
-            var authenticator = gameObject.AddComponent<TAuthenticator>();
+            // NetworkManager를 Authenticator보다 먼저 붙입니다. Authenticator는 [RequireComponent(NetworkManager)]라서
+            // 먼저 붙이면 기본 NetworkManager가 자동으로 생기고, 우리 NetworkManager 하위 클래스는 붙지 않습니다.
             var manager = gameObject.AddComponent<TManager>();
+            var authenticator = gameObject.AddComponent<TAuthenticator>();
             manager.transport = transport;
             manager.authenticator = authenticator;
             manager.autoCreatePlayer = false;

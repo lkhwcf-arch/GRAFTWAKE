@@ -5,6 +5,7 @@ using System.Linq;
 using Google.Protobuf;
 using N3.Protocol.V1;
 using N3.Shared.Config;
+using N3.Shared.Content;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -98,8 +99,7 @@ namespace N3.EditorTools
                     : "Linux 빌드 모듈이 없습니다. Unity Hub에서 Linux Build Support (Mono)와 Linux Dedicated Server Build Support를 설치하세요.");
             }
 
-            var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
-            if (scenes.Length == 0) throw new BuildFailedException("빌드할 씬이 없습니다. Build Profiles의 Scene List를 확인하세요.");
+            var scenes = LoadScenes(target);
 
             output = Path.GetFullPath(output ?? DefaultOutput(target, network));
             var options = new BuildPlayerOptions
@@ -174,6 +174,33 @@ namespace N3.EditorTools
             {
                 throw new BuildFailedException($"접속 설정 'Content/n3.v1.NetworkProfile/{network}.json'을 확인하세요.\n{e.Message}");
             }
+        }
+
+        /// <summary>
+        /// 빌드할 씬 목록. 에디터 Scene List(EditorBuildSettings, git 제외)가 아니라 커밋된
+        /// Content/n3.v1.BuildScenes/&lt;client|server&gt;.json 을 씁니다. 그래서 작업자 PC와 CI가 같은 씬으로 빌드됩니다.
+        /// </summary>
+        static string[] LoadScenes(AppTarget target)
+        {
+            var name = target == AppTarget.Client ? "client" : "server";
+            var file = $"Content/n3.v1.BuildScenes/{name}.json";
+            BuildScenes list;
+            try
+            {
+                list = ContentStore.Load<BuildScenes>(name);
+            }
+            catch (Exception e) when (e is IOException || e is InvalidProtocolBufferException)
+            {
+                throw new BuildFailedException($"빌드 씬 목록 '{file}'을 확인하세요.\n{e.Message}");
+            }
+            var scenes = list.Scenes.ToArray();
+            if (scenes.Length == 0) throw new BuildFailedException($"빌드할 씬이 없습니다. '{file}'에 씬 경로를 넣으세요.");
+            var missing = scenes.Where(path => AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null).ToArray();
+            if (missing.Length > 0)
+            {
+                throw new BuildFailedException($"'{file}'의 씬이 프로젝트에 없습니다:\n" + string.Join("\n", missing));
+            }
+            return scenes;
         }
 
         static string DefaultOutput(AppTarget target, string network)

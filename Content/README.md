@@ -21,3 +21,10 @@ Content/
 - Unity 메뉴 **N3 > 콘텐츠 > JSON 검사**: 빌드 없이 모든 JSON을 검사합니다.
 - 에디터 플레이 중에는 JSON을 바로 읽으므로 수정 내용이 다음 로드부터 반영됩니다.
 - 코드에서 읽기: `ContentStore.Load<MapInfo>("forest")`
+
+## 폴더 목록
+
+| 폴더 | 내용 |
+| --- | --- |
+| `n3.v1.NetworkProfile/` | 클라이언트 접속 설정 (local, team, cloud) |
+| `n3.v1.BuildScenes/` | 빌드에 넣을 씬 목록 (client, server). 에디터 Scene List 대신 빌드 스크립트가 이 목록을 씀. 첫 번째가 시작 씬 |

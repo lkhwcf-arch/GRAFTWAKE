@@ -62,6 +62,8 @@ namespace N3.EditorTools
             {
                 WorkingDirectory = ServerProject,
                 UseShellExecute = false,
+                // 입력 핸들이 없으면 docker CLI가 compose 플러그인을 실행하지 못합니다 ("fork/exec ... The handle is invalid").
+                RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
@@ -70,6 +72,7 @@ namespace N3.EditorTools
             try
             {
                 using var process = Process.Start(start);
+                process.StandardInput.Close(); // 입력은 쓰지 않음
                 var output = process.StandardOutput.ReadToEndAsync();
                 var error = process.StandardError.ReadToEndAsync();
                 if (!process.WaitForExit(TimeoutMs))
