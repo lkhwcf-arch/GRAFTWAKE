@@ -27,11 +27,12 @@ namespace N3.Protocol.V1 {
             "ChJuMy92MS9jb21tb24ucHJvdG8SBW4zLnYxIkAKDUVycm9yUmVzcG9uc2US",
             "HgoEY29kZRgBIAEoDjIQLm4zLnYxLkVycm9yQ29kZRIPCgdtZXNzYWdlGAIg",
             "ASgJIjgKDkhlYWx0aFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoCRIWCg5zZXJ2",
-            "ZXJfdGltZV9tcxgCIAEoAyqTAQoJRXJyb3JDb2RlEhoKFkVSUk9SX0NPREVf",
+            "ZXJfdGltZV9tcxgCIAEoAyq1AQoJRXJyb3JDb2RlEhoKFkVSUk9SX0NPREVf",
             "VU5TUEVDSUZJRUQQABIaChZFUlJPUl9DT0RFX0JBRF9SRVFVRVNUEAESGwoX",
             "RVJST1JfQ09ERV9VTkFVVEhPUklaRUQQAhIYChRFUlJPUl9DT0RFX05PVF9G",
-            "T1VORBADEhcKE0VSUk9SX0NPREVfSU5URVJOQUwQBEIRqgIOTjMuUHJvdG9j",
-            "b2wuVjFiBnByb3RvMw=="));
+            "T1VORBADEhcKE0VSUk9SX0NPREVfSU5URVJOQUwQBBIgChxFUlJPUl9DT0RF",
+            "X1RPT19NQU5ZX1JFUVVFU1RTEAVCEaoCDk4zLlByb3RvY29sLlYxYgZwcm90",
+            "bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.ErrorCode), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -52,6 +53,10 @@ namespace N3.Protocol.V1 {
     [pbr::OriginalName("ERROR_CODE_UNAUTHORIZED")] Unauthorized = 2,
     [pbr::OriginalName("ERROR_CODE_NOT_FOUND")] NotFound = 3,
     [pbr::OriginalName("ERROR_CODE_INTERNAL")] Internal = 4,
+    /// <summary>
+    /// HTTP 429. 잠시 뒤 다시 시도
+    /// </summary>
+    [pbr::OriginalName("ERROR_CODE_TOO_MANY_REQUESTS")] TooManyRequests = 5,
   }
 
   #endregion

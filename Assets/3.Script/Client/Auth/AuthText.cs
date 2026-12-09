@@ -27,8 +27,9 @@ namespace N3.Client.Auth
         public static string Of(LoginError result) => Result("auth.login_result", result);
         public static string Of(RegisterError result) => Result("auth.register_result", result);
 
-        public static string Of(MainServerException e) => e.IsConnectionFailure
-            ? Texts.Get("network.connection_failed")
+        public static string Of(MainServerException e) =>
+            e.IsConnectionFailure ? Texts.Get("network.connection_failed")
+            : e.StatusCode == 429 ? Texts.Get("network.too_many_requests")
             : Texts.Get("network.server_error", e.StatusCode);
 
         // 문구표에 없는 결과 코드는 <prefix>.Unknown 문구에 코드를 넣어 보여 줍니다.
