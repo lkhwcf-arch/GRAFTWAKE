@@ -5,7 +5,8 @@
         "Mirror",
         "N3.Shared",
         "N3.Protocol",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

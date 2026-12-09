@@ -28,3 +28,4 @@ Content/
 | --- | --- |
 | `n3.v1.NetworkProfile/` | 클라이언트 접속 설정 (local, team, cloud) |
 | `n3.v1.BuildScenes/` | 빌드에 넣을 씬 목록 (client, server). 에디터 Scene List 대신 빌드 스크립트가 이 목록을 씀. 첫 번째가 시작 씬 |
+| `n3.v1.TextTable/` | 클라이언트 화면 문구표. 파일 이름이 언어 (`ko.json`). 코드는 키로만 찾으므로 문구 수정은 이 JSON만 고침 |
