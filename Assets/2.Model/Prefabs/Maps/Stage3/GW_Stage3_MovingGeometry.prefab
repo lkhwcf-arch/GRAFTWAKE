@@ -1,0 +1,159 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &461102383779442989
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8624731554495896329}
+  m_Layer: 0
+  m_Name: GW_Stage3_MovingGeometry
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8624731554495896329
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 461102383779442989}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4161545137061262125}
+  - {fileID: 6129308541392444068}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1480970641800349413
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8624731554495896329}
+    m_Modifications:
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7189042334499246459, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+      propertyPath: m_Name
+      value: GW_S3_Motion_Traction_Decks
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+--- !u!4 &4161545137061262125 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3264460687673439688, guid: 10d464942b3fd3745a7100234a9ef2ce, type: 3}
+  m_PrefabInstance: {fileID: 1480970641800349413}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2315244865842160773
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8624731554495896329}
+    m_Modifications:
+    - target: {fileID: 6119401836845325844, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_Name
+      value: GW_S3_Motion_Elevator
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+--- !u!4 &6129308541392444068 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8443909915367931425, guid: f6a69ff5a8f379949aeada0624ed5b8c, type: 3}
+  m_PrefabInstance: {fileID: 2315244865842160773}
+  m_PrefabAsset: {fileID: 0}
