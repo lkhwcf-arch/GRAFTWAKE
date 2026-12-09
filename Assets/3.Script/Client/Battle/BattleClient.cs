@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Google.Protobuf;
 using Mirror;
+using N3.Client.Network;
 using N3.Protocol.V1;
 using N3.Shared.Config;
 using N3.Shared.Network;
@@ -10,7 +11,9 @@ using UnityEngine;
 namespace N3.Client.Battle
 {
     /// <summary>
-    /// 전투 서버 접속. 메인 서버에서 방이 ROOM_STATE_STARTED가 되면 room_id·player_id로 Connect를 호출합니다.
+    /// 전투 서버 접속. 메인 서버에서 방이 ROOM_STATE_STARTED가 되면 Connect를 호출합니다.
+    /// 접속(재접속 포함)할 때마다 메인 서버에서 새 입장권(POST rooms/battle-ticket, 1회용)을 받아 보냅니다.
+    /// 전투 서버는 입장권 안의 방·플레이어만 믿습니다. room_id·player_id 인자는 표시와 로그용입니다.
     /// 주소는 접속 설정(NetworkProfiles.LoadActive)에서 읽습니다. 끊기면 최대 3번 다시 접속합니다 (임시 규칙, 설계 5.4).
     /// 서버가 보낸 BattleStart/BattleEnd만 상태로 보관합니다. 이동·맵 단계 동기화는 계약이 없어 구현하지 않습니다.
     ///
@@ -235,6 +238,15 @@ namespace N3.Client.Battle
             NetworkClient.UnregisterHandler<BattleSnapshotPacket>();
         }
 
+        /// <summary>메인 서버에서 이 접속에 쓸 입장권을 받습니다 (로그인 토큰 필요).</summary>
+        internal static Task<BattleTicket> FetchTicketAsync() => MainServerClient.PostAsync<BattleTicket>("rooms/battle-ticket");
+
+        /// <summary>입장 요청을 보내기 전에 실패했을 때 (입장권 발급 실패 등)</summary>
+        internal static void FailJoin(ClientNetworkManager owner, string reason)
+        {
+            if (IsCurrentSession(owner)) Close(reason);
+        }
+
         // Mirror의 OnClientDisconnect 안에서 호출됩니다. 여기서는 StopClient/StartClient/Destroy를 하지 않습니다.
         internal static async void OnDisconnected(ClientNetworkManager owner)
         {
@@ -410,12 +422,25 @@ namespace N3.Client.Battle
             if (BattleClient.ReleaseJoinHandler(Owner)) NetworkClient.UnregisterHandler<JoinBattleResponsePacket>();
         }
 
-        public override void OnClientAuthenticate()
+        // 접속할 때마다 새 입장권을 받아 보냅니다 (1회용). 받는 동안 세션이 바뀌거나 연결이 끊겼으면 보내지 않습니다.
+        public override async void OnClientAuthenticate()
         {
-            if (!BattleClient.IsCurrentSession(Owner)) return;
+            var owner = Owner;
+            if (!BattleClient.IsCurrentSession(owner)) return;
+            BattleTicket ticket;
+            try
+            {
+                ticket = await BattleClient.FetchTicketAsync();
+            }
+            catch (Exception e)
+            {
+                BattleClient.FailJoin(owner, "입장권을 받지 못했습니다: " + e.Message);
+                return;
+            }
+            if (!BattleClient.IsCurrentSession(owner) || !NetworkClient.isConnected) return;
             NetworkClient.Send(new JoinBattleRequestPacket
             {
-                Data = BattleNetwork.Pack(new JoinBattleRequest { RoomId = BattleClient.RoomId, PlayerId = BattleClient.PlayerId }),
+                Data = BattleNetwork.Pack(new JoinBattleRequest { Ticket = ticket }),
             });
         }
     }

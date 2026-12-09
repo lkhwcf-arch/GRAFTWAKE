@@ -12,6 +12,8 @@ namespace N3.Server
     {
         public string MainServerUrl { get; private set; }
         public string InternalApiKey { get; private set; }
+        /// <summary>입장권 확인 공개키 (key_id → Ed25519 공개키 32바이트). BATTLE_TICKET_PUBLIC_KEYS="id:base64[,id:base64]"</summary>
+        public IReadOnlyDictionary<string, byte[]> TicketPublicKeys { get; private set; } = new Dictionary<string, byte[]>();
         public ushort Port { get; private set; } = BattleNetwork.DefaultPort;
         public int RoomWarn { get; private set; } = 10;
 
@@ -37,6 +39,7 @@ namespace N3.Server
             }
             // 값은 로그에 남기지 않습니다.
             if (string.IsNullOrEmpty(settings.InternalApiKey)) errors.Add("INTERNAL_API_KEY가 비어 있습니다.");
+            settings.TicketPublicKeys = ParsePublicKeys(read("BATTLE_TICKET_PUBLIC_KEYS"), errors);
 
             var port = read("BATTLE_PORT");
             if (!string.IsNullOrEmpty(port))
@@ -55,7 +58,30 @@ namespace N3.Server
             return settings;
         }
 
+        static Dictionary<string, byte[]> ParsePublicKeys(string value, List<string> errors)
+        {
+            var keys = new Dictionary<string, byte[]>();
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                errors.Add("BATTLE_TICKET_PUBLIC_KEYS가 비어 있습니다 (N3_Server: npm run keys:battle-ticket).");
+                return keys;
+            }
+            foreach (var entry in value.Split(','))
+            {
+                var parts = entry.Trim().Split(':');
+                byte[] key = null;
+                if (parts.Length == 2 && parts[0].Length > 0)
+                {
+                    try { key = Convert.FromBase64String(parts[1]); }
+                    catch (FormatException) { }
+                }
+                if (key == null || key.Length != 32) errors.Add($"BATTLE_TICKET_PUBLIC_KEYS 항목 형식이 틀립니다 (<key_id>:<32바이트 base64>): '{parts[0]}'");
+                else keys[parts[0]] = key;
+            }
+            return keys;
+        }
+
         public override string ToString() =>
-            $"메인 서버 {MainServerUrl}, 포트 {Port}/udp, 방 경고 기준 {RoomWarn}, 재접속 대기 {ReconnectWaitSeconds}초·{ReconnectLimit}회";
+            $"메인 서버 {MainServerUrl}, 입장권 키 {string.Join("/", TicketPublicKeys.Keys)}, 포트 {Port}/udp, 방 경고 기준 {RoomWarn}, 재접속 대기 {ReconnectWaitSeconds}초·{ReconnectLimit}회";
     }
 }

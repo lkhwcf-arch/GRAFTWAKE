@@ -20,6 +20,8 @@ namespace N3.Server
 
         ServerSettings _settings;
         MainServerApi _api;
+        /// <summary>입장권 확인 (메인 서버 공개키)</summary>
+        public BattleTicketVerifier Tickets { get; private set; }
         readonly Dictionary<string, BattleRoom> _rooms = new();
         // 같은 방에 동시에 들어온 플레이어가 전투 준비 정보를 한 번만 조회하도록 진행 중인 조회를 공유합니다.
         readonly Dictionary<string, Task<(SetupStatus Status, BattleSetup Setup)>> _pendingSetups = new();
@@ -36,6 +38,7 @@ namespace N3.Server
             var server = manager.gameObject.AddComponent<BattleServer>();
             server._settings = settings;
             server._api = new MainServerApi(settings);
+            server.Tickets = new BattleTicketVerifier(settings.TicketPublicKeys);
             Instance = server;
             manager.StartServer();
             NetworkServer.RegisterHandler<PlayerInputPacket>((connection, packet) => server.OnInput(connection, packet.Data));
@@ -48,27 +51,27 @@ namespace N3.Server
             if (Instance == this) Instance = null;
         }
 
-        /// <summary>입장 요청 처리. 수락하면 연결을 방에 등록합니다.</summary>
-        public async Task<JoinBattleResult> JoinAsync(NetworkConnectionToClient connection, JoinBattleRequest request)
+        /// <summary>입장 처리 (입장권 확인 뒤). 수락하면 연결을 방에 등록합니다.</summary>
+        public async Task<JoinBattleResult> JoinAsync(NetworkConnectionToClient connection, string roomId, string playerId)
         {
-            if (!_rooms.TryGetValue(request.RoomId, out var room))
+            if (!_rooms.TryGetValue(roomId, out var room))
             {
-                if (!_pendingSetups.TryGetValue(request.RoomId, out var pending))
+                if (!_pendingSetups.TryGetValue(roomId, out var pending))
                 {
-                    pending = _api.FetchSetupAsync(request.RoomId);
-                    _pendingSetups[request.RoomId] = pending;
+                    pending = _api.FetchSetupAsync(roomId);
+                    _pendingSetups[roomId] = pending;
                 }
                 var (status, setup) = await pending;
-                _pendingSetups.Remove(request.RoomId);
+                _pendingSetups.Remove(roomId);
                 if (status == SetupStatus.NotFound) return JoinBattleResult.RoomNotFound;
                 if (status == SetupStatus.Failed) return JoinBattleResult.ServerError;
                 // 기다리는 동안 같은 방의 다른 입장이 먼저 방을 만들었을 수 있습니다.
-                if (!_rooms.TryGetValue(request.RoomId, out room)) room = CreateRoom(setup);
+                if (!_rooms.TryGetValue(roomId, out room)) room = CreateRoom(setup);
             }
             if (!NetworkServer.connections.ContainsKey(connection.connectionId)) return JoinBattleResult.ServerError;
 
             if (room.State == BattleRoomState.Finished) return JoinBattleResult.BattleFinished;
-            if (!room.Players.TryGetValue(request.PlayerId, out var slot)) return JoinBattleResult.NotAParticipant;
+            if (!room.Players.TryGetValue(playerId, out var slot)) return JoinBattleResult.NotAParticipant;
             if (slot.Left) return JoinBattleResult.Left;
             if (slot.Connected) return JoinBattleResult.AlreadyConnected;
 

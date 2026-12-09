@@ -9,8 +9,8 @@ using UnityEngine;
 namespace N3.Server
 {
     /// <summary>
-    /// 입장 확인. 클라이언트가 보낸 JoinBattleRequest(room_id, player_id)를 메인 서버의 전투 준비 정보와 비교합니다.
-    /// 현재는 player_id를 그대로 믿습니다 (메인 서버에도 로그인이 없음). 입장권 도입은 설계 8.1의 미정 사항입니다.
+    /// 입장 확인. JoinBattleRequest의 입장권(메인 서버 서명)을 먼저 확인하고, 맞을 때만 입장권 안의 방·플레이어로
+    /// 메인 서버의 전투 준비 정보와 비교합니다. 클라이언트가 보낸 아이디를 따로 믿지 않습니다.
     /// </summary>
     public sealed class ServerBattleAuthenticator : NetworkAuthenticator
     {
@@ -33,8 +33,17 @@ namespace N3.Server
             try
             {
                 var request = JoinBattleRequest.Parser.ParseFrom(packet.Data);
-                result = await BattleServer.Instance.JoinAsync(connection, request);
-                Debug.Log($"[BattleServer] 입장 요청: 방 {request.RoomId}, {request.PlayerId} → {result}");
+                // 서명을 먼저 확인합니다. 틀린 입장권으로는 메인 서버를 부르지 않습니다.
+                if (!BattleServer.Instance.Tickets.TryVerify(request.Ticket, out var ticket, out var reason))
+                {
+                    Debug.LogWarning($"[BattleServer] 입장권 거절: 연결 {connection.connectionId}, {reason}");
+                    result = JoinBattleResult.InvalidTicket;
+                }
+                else
+                {
+                    result = await BattleServer.Instance.JoinAsync(connection, ticket.RoomId, ticket.PlayerId);
+                    Debug.Log($"[BattleServer] 입장 요청: 방 {ticket.RoomId}, {ticket.PlayerId} → {result}");
+                }
             }
             catch (Exception e) when (e is InvalidProtocolBufferException || e is ArgumentException)
             {

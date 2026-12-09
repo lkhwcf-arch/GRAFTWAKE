@@ -24,29 +24,31 @@ namespace N3.Protocol.V1 {
     static BattleReflection() {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
-            "ChJuMy92MS9iYXR0bGUucHJvdG8SBW4zLnYxGg9uMy92MS9tYXAucHJvdG8i",
-            "NwoRSm9pbkJhdHRsZVJlcXVlc3QSDwoHcm9vbV9pZBgBIAEoCRIRCglwbGF5",
-            "ZXJfaWQYAiABKAkiPQoSSm9pbkJhdHRsZVJlc3BvbnNlEicKBnJlc3VsdBgB",
-            "IAEoDjIXLm4zLnYxLkpvaW5CYXR0bGVSZXN1bHQiPgoLQmF0dGxlU3RhcnQS",
-            "EgoKcGxheWVyX2lkcxgBIAMoCRIbCgNtYXAYAiABKAsyDi5uMy52MS5NYXBJ",
-            "bmZvIh8KCUJhdHRsZUVuZBISCgp3aW5uZXJfaWRzGAEgAygJIicKBFZlYzMS",
-            "CQoBeBgBIAEoAhIJCgF5GAIgASgCEgkKAXoYAyABKAIiLQoLUGxheWVySW5w",
-            "dXQSDgoGbW92ZV94GAEgASgCEg4KBm1vdmVfehgCIAEoAiI/CgtQbGF5ZXJT",
-            "dGF0ZRIRCglwbGF5ZXJfaWQYASABKAkSHQoIcG9zaXRpb24YAiABKAsyCy5u",
-            "My52MS5WZWMzIkMKDkJhdHRsZVNuYXBzaG90EgwKBHRpY2sYASABKA0SIwoH",
-            "cGxheWVycxgCIAMoCzISLm4zLnYxLlBsYXllclN0YXRlKrwCChBKb2luQmF0",
-            "dGxlUmVzdWx0EiIKHkpPSU5fQkFUVExFX1JFU1VMVF9VTlNQRUNJRklFRBAA",
-            "Eh8KG0pPSU5fQkFUVExFX1JFU1VMVF9BQ0NFUFRFRBABEiUKIUpPSU5fQkFU",
-            "VExFX1JFU1VMVF9ST09NX05PVF9GT1VORBACEigKJEpPSU5fQkFUVExFX1JF",
-            "U1VMVF9OT1RfQV9QQVJUSUNJUEFOVBADEigKJEpPSU5fQkFUVExFX1JFU1VM",
-            "VF9BTFJFQURZX0NPTk5FQ1RFRBAEEhsKF0pPSU5fQkFUVExFX1JFU1VMVF9M",
-            "RUZUEAUSJgoiSk9JTl9CQVRUTEVfUkVTVUxUX0JBVFRMRV9GSU5JU0hFRBAG",
-            "EiMKH0pPSU5fQkFUVExFX1JFU1VMVF9TRVJWRVJfRVJST1IQB0IRqgIOTjMu",
-            "UHJvdG9jb2wuVjFiBnByb3RvMw=="));
+            "ChJuMy92MS9iYXR0bGUucHJvdG8SBW4zLnYxGg9uMy92MS9tYXAucHJvdG8a",
+            "Em4zL3YxL3RpY2tldC5wcm90byJYChFKb2luQmF0dGxlUmVxdWVzdBIjCgZ0",
+            "aWNrZXQYAyABKAsyEy5uMy52MS5CYXR0bGVUaWNrZXRKBAgBEAJKBAgCEANS",
+            "B3Jvb21faWRSCXBsYXllcl9pZCI9ChJKb2luQmF0dGxlUmVzcG9uc2USJwoG",
+            "cmVzdWx0GAEgASgOMhcubjMudjEuSm9pbkJhdHRsZVJlc3VsdCI+CgtCYXR0",
+            "bGVTdGFydBISCgpwbGF5ZXJfaWRzGAEgAygJEhsKA21hcBgCIAEoCzIOLm4z",
+            "LnYxLk1hcEluZm8iHwoJQmF0dGxlRW5kEhIKCndpbm5lcl9pZHMYASADKAki",
+            "JwoEVmVjMxIJCgF4GAEgASgCEgkKAXkYAiABKAISCQoBehgDIAEoAiItCgtQ",
+            "bGF5ZXJJbnB1dBIOCgZtb3ZlX3gYASABKAISDgoGbW92ZV96GAIgASgCIj8K",
+            "C1BsYXllclN0YXRlEhEKCXBsYXllcl9pZBgBIAEoCRIdCghwb3NpdGlvbhgC",
+            "IAEoCzILLm4zLnYxLlZlYzMiQwoOQmF0dGxlU25hcHNob3QSDAoEdGljaxgB",
+            "IAEoDRIjCgdwbGF5ZXJzGAIgAygLMhIubjMudjEuUGxheWVyU3RhdGUq4wIK",
+            "EEpvaW5CYXR0bGVSZXN1bHQSIgoeSk9JTl9CQVRUTEVfUkVTVUxUX1VOU1BF",
+            "Q0lGSUVEEAASHwobSk9JTl9CQVRUTEVfUkVTVUxUX0FDQ0VQVEVEEAESJQoh",
+            "Sk9JTl9CQVRUTEVfUkVTVUxUX1JPT01fTk9UX0ZPVU5EEAISKAokSk9JTl9C",
+            "QVRUTEVfUkVTVUxUX05PVF9BX1BBUlRJQ0lQQU5UEAMSKAokSk9JTl9CQVRU",
+            "TEVfUkVTVUxUX0FMUkVBRFlfQ09OTkVDVEVEEAQSGwoXSk9JTl9CQVRUTEVf",
+            "UkVTVUxUX0xFRlQQBRImCiJKT0lOX0JBVFRMRV9SRVNVTFRfQkFUVExFX0ZJ",
+            "TklTSEVEEAYSIwofSk9JTl9CQVRUTEVfUkVTVUxUX1NFUlZFUl9FUlJPUhAH",
+            "EiUKIUpPSU5fQkFUVExFX1JFU1VMVF9JTlZBTElEX1RJQ0tFVBAIQhGqAg5O",
+            "My5Qcm90b2NvbC5WMWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
-          new pbr::FileDescriptor[] { global::N3.Protocol.V1.MapReflection.Descriptor, },
+          new pbr::FileDescriptor[] { global::N3.Protocol.V1.MapReflection.Descriptor, global::N3.Protocol.V1.TicketReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.JoinBattleResult), }, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinBattleRequest), global::N3.Protocol.V1.JoinBattleRequest.Parser, new[]{ "RoomId", "PlayerId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinBattleRequest), global::N3.Protocol.V1.JoinBattleRequest.Parser, new[]{ "Ticket" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinBattleResponse), global::N3.Protocol.V1.JoinBattleResponse.Parser, new[]{ "Result" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleStart), global::N3.Protocol.V1.BattleStart.Parser, new[]{ "PlayerIds", "Map" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleEnd), global::N3.Protocol.V1.BattleEnd.Parser, new[]{ "WinnerIds" }, null, null, null, null),
@@ -87,13 +89,17 @@ namespace N3.Protocol.V1 {
     /// 메인 서버 연결 실패 등
     /// </summary>
     [pbr::OriginalName("JOIN_BATTLE_RESULT_SERVER_ERROR")] ServerError = 7,
+    /// <summary>
+    /// 입장권이 없거나, 서명이 틀렸거나, 만료됐거나, 이미 쓴 입장권
+    /// </summary>
+    [pbr::OriginalName("JOIN_BATTLE_RESULT_INVALID_TICKET")] InvalidTicket = 8,
   }
 
   #endregion
 
   #region Messages
   /// <summary>
-  /// 클라이언트 -> 전투 서버: 접속 직후 입장 요청
+  /// 클라이언트 -> 전투 서버: 접속 직후 입장 요청. 방과 플레이어는 입장권 안의 값만 쓴다
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class JoinBattleRequest : pb::IMessage<JoinBattleRequest>
@@ -130,8 +136,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public JoinBattleRequest(JoinBattleRequest other) : this() {
-      roomId_ = other.roomId_;
-      playerId_ = other.playerId_;
+      ticket_ = other.ticket_ != null ? other.ticket_.Clone() : null;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -141,27 +146,18 @@ namespace N3.Protocol.V1 {
       return new JoinBattleRequest(this);
     }
 
-    /// <summary>Field number for the "room_id" field.</summary>
-    public const int RoomIdFieldNumber = 1;
-    private string roomId_ = "";
+    /// <summary>Field number for the "ticket" field.</summary>
+    public const int TicketFieldNumber = 3;
+    private global::N3.Protocol.V1.BattleTicket ticket_;
+    /// <summary>
+    /// 메인 서버 POST /rooms/battle-ticket 응답 그대로
+    /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string RoomId {
-      get { return roomId_; }
+    public global::N3.Protocol.V1.BattleTicket Ticket {
+      get { return ticket_; }
       set {
-        roomId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
-      }
-    }
-
-    /// <summary>Field number for the "player_id" field.</summary>
-    public const int PlayerIdFieldNumber = 2;
-    private string playerId_ = "";
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string PlayerId {
-      get { return playerId_; }
-      set {
-        playerId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        ticket_ = value;
       }
     }
 
@@ -180,8 +176,7 @@ namespace N3.Protocol.V1 {
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (RoomId != other.RoomId) return false;
-      if (PlayerId != other.PlayerId) return false;
+      if (!object.Equals(Ticket, other.Ticket)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -189,8 +184,7 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
-      if (PlayerId.Length != 0) hash ^= PlayerId.GetHashCode();
+      if (ticket_ != null) hash ^= Ticket.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -209,13 +203,9 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (RoomId.Length != 0) {
-        output.WriteRawTag(10);
-        output.WriteString(RoomId);
-      }
-      if (PlayerId.Length != 0) {
-        output.WriteRawTag(18);
-        output.WriteString(PlayerId);
+      if (ticket_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Ticket);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -227,13 +217,9 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (RoomId.Length != 0) {
-        output.WriteRawTag(10);
-        output.WriteString(RoomId);
-      }
-      if (PlayerId.Length != 0) {
-        output.WriteRawTag(18);
-        output.WriteString(PlayerId);
+      if (ticket_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Ticket);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -245,11 +231,8 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (RoomId.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
-      }
-      if (PlayerId.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(PlayerId);
+      if (ticket_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Ticket);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -263,11 +246,11 @@ namespace N3.Protocol.V1 {
       if (other == null) {
         return;
       }
-      if (other.RoomId.Length != 0) {
-        RoomId = other.RoomId;
-      }
-      if (other.PlayerId.Length != 0) {
-        PlayerId = other.PlayerId;
+      if (other.ticket_ != null) {
+        if (ticket_ == null) {
+          Ticket = new global::N3.Protocol.V1.BattleTicket();
+        }
+        Ticket.MergeFrom(other.Ticket);
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -288,12 +271,11 @@ namespace N3.Protocol.V1 {
           default:
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
-          case 10: {
-            RoomId = input.ReadString();
-            break;
-          }
-          case 18: {
-            PlayerId = input.ReadString();
+          case 26: {
+            if (ticket_ == null) {
+              Ticket = new global::N3.Protocol.V1.BattleTicket();
+            }
+            input.ReadMessage(Ticket);
             break;
           }
         }
@@ -315,12 +297,11 @@ namespace N3.Protocol.V1 {
           default:
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
-          case 10: {
-            RoomId = input.ReadString();
-            break;
-          }
-          case 18: {
-            PlayerId = input.ReadString();
+          case 26: {
+            if (ticket_ == null) {
+              Ticket = new global::N3.Protocol.V1.BattleTicket();
+            }
+            input.ReadMessage(Ticket);
             break;
           }
         }
