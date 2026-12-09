@@ -1,0 +1,27 @@
+{
+  "name": "GwLocalQa.Client",
+  "rootNamespace": "",
+  "references": [
+    "Mirror",
+    "Mirror.Transports",
+    "N3.Shared",
+    "N3.Protocol",
+    "GwLocalQa.Shared",
+    "N3.Client",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Google.Protobuf.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "!UNITY_SERVER",
+    "UNITY_EDITOR"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,22 @@
+{
+    "sourceCamera": "GW_QuarterView_04_Perspective35_FOV45",
+    "sourceCube": "GW_PlayerSize_S_0.6x1.5x0.6",
+    "cameraEuler": {
+        "x": 52.99231719970703,
+        "y": 225.0,
+        "z": 0.0
+    },
+    "orthographic": false,
+    "fieldOfView": 45.0,
+    "orthographicSize": 11.0,
+    "nearClip": 0.30000001192092898,
+    "farClip": 250.0,
+    "distance": 25.44130516052246,
+    "cubeY": 0.41642630100250246,
+    "cubeScale": {
+        "x": 0.6000000238418579,
+        "y": 1.5,
+        "z": 0.6000000238418579
+    },
+    "mapRendererCount": 309
+}
