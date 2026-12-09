@@ -7,12 +7,13 @@ namespace N3.Client.Battle
     /// 임시 전투 접속 테스트 창 (로비 UI가 생기면 삭제).
     /// N3_Server에서 npm run dev:room 으로 시작된 방을 만들고, 출력된 room_id와 플레이어 ID(p1/p2)를 넣어 접속합니다.
     /// cloud 빌드에는 나오지 않습니다. F1로 숨기기/보이기.
+    /// 로그인 여부와 무관하게 숨긴 채 시작합니다. 사용자가 F1을 눌러야만 테스트 창과 연결 기능이 활성화됩니다.
     /// </summary>
     public sealed class BattleConnectTester : MonoBehaviour
     {
         string _roomId = "";
         string _playerId = "p1";
-        bool _visible = true;
+        bool _visible;
         string _address;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -24,7 +25,9 @@ namespace N3.Client.Battle
             gameObject.AddComponent<BattleConnectTester>();
         }
 
-        void Start()
+        void Awake() => _visible = false;
+
+        void LoadAddress()
         {
             try
             {
@@ -41,7 +44,7 @@ namespace N3.Client.Battle
         {
             if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.F1)
             {
-                _visible = !_visible;
+                SetVisible(!_visible);
                 Event.current.Use();
             }
             if (!_visible) return;
@@ -65,6 +68,15 @@ namespace N3.Client.Battle
             GUILayout.EndHorizontal();
             GUILayout.Label("상태: " + BattleClient.Status);
             GUILayout.EndArea();
+        }
+
+        void SetVisible(bool visible)
+        {
+            _visible = visible;
+            if (_visible && string.IsNullOrEmpty(_address))
+                LoadAddress();
+            if (!_visible && BattleClient.IsActive)
+                BattleClient.Disconnect();
         }
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using N3.Client.Network;
@@ -21,7 +22,16 @@ namespace N3.Client.Auth
     /// <summary>로그인한 플레이어 아이디. 토큰이 생기기 전까지 방·초대·전투 서버 입장에 player_id로 씁니다.</summary>
     public static class PlayerSession
     {
-        public static string PlayerId { get; internal set; }
+        public static string PlayerId { get; private set; }
+
+        /// <summary>로그인 성공 시 (인자: 아이디)</summary>
+        public static event Action<string> LoggedIn;
+
+        internal static void SetLoggedIn(string playerId)
+        {
+            PlayerId = playerId;
+            LoggedIn?.Invoke(playerId);
+        }
     }
 
     /// <summary>
@@ -34,14 +44,16 @@ namespace N3.Client.Auth
 
         public static async Task<AuthResult> LoginAsync(string id, string password)
         {
+            // 로그인은 빈칸만 확인하고 판단(없는 아이디·틀린 비밀번호)은 서버에 맡깁니다.
+            // 가입 규칙으로 막으면 "없는 아이디" 대신 형식 오류가 나와 원인을 알 수 없게 됩니다.
             id = id.Trim();
-            if (!IdPattern.IsMatch(id)) return new AuthResult(false, AuthText.InvalidId);
-            if (!IsValidPassword(password)) return new AuthResult(false, AuthText.InvalidPassword);
+            if (id.Length == 0) return new AuthResult(false, AuthText.EmptyId);
+            if (password.Length == 0) return new AuthResult(false, AuthText.EmptyPassword);
             try
             {
                 var res = await MainServerClient.PostAsync<LoginResponse>("auth/login", new LoginRequest { Id = id, Password = password });
                 var ok = res.Error == LoginError.Unspecified;
-                if (ok) PlayerSession.PlayerId = id;
+                if (ok) PlayerSession.SetLoggedIn(id);
                 return new AuthResult(ok, AuthText.Of(res.Error));
             }
             catch (MainServerException e)
@@ -50,12 +62,11 @@ namespace N3.Client.Auth
             }
         }
 
-        public static async Task<AuthResult> RegisterAsync(string id, string password, string passwordConfirm)
+        public static async Task<AuthResult> RegisterAsync(string id, string password)
         {
             id = id.Trim();
             if (!IdPattern.IsMatch(id)) return new AuthResult(false, AuthText.InvalidId);
             if (!IsValidPassword(password)) return new AuthResult(false, AuthText.InvalidPassword);
-            if (password != passwordConfirm) return new AuthResult(false, AuthText.PasswordMismatch);
             try
             {
                 var res = await MainServerClient.PostAsync<RegisterResponse>("auth/register", new RegisterRequest { Id = id, Password = password });

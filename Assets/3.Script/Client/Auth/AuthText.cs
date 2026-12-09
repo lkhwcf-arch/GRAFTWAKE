@@ -16,9 +16,10 @@ namespace N3.Client.Auth
         public static string PasswordConfirm => Texts.Get("auth.password_confirm");
         public static string Login => Texts.Get("auth.login");
         public static string Register => Texts.Get("auth.register");
-        public static string ToRegister => Texts.Get("auth.to_register");
         public static string ToLogin => Texts.Get("auth.to_login");
         public static string Sending => Texts.Get("auth.sending");
+        public static string EmptyId => Texts.Get("auth.empty_id");
+        public static string EmptyPassword => Texts.Get("auth.empty_password");
         public static string InvalidId => Texts.Get("auth.invalid_id");
         public static string InvalidPassword => Texts.Get("auth.invalid_password");
         public static string PasswordMismatch => Texts.Get("auth.password_mismatch");

@@ -1,5 +1,6 @@
 {
   "scenes": [
+    "Assets/1.Scene/Login.unity",
     "Assets/1.Scene/Stage1_Casting_Cathedral.unity",
     "Assets/1.Scene/Stage1_Hell.unity",
     "Assets/1.Scene/Stage2_Perfusion_Hall.unity",
