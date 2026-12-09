@@ -69,7 +69,7 @@ namespace N3.Client.Battle
             if ((_inputTimer += Time.deltaTime) < InputInterval) return;
             _inputTimer = 0f;
             var direction = CameraRelative(_move.ReadValue<Vector2>());
-            BattleClient.SendInput(new PlayerInput { MoveX = direction.x, MoveZ = direction.z });
+            BattleClient.SendInput(new N3.Protocol.V1.PlayerInput { MoveX = direction.x, MoveZ = direction.z });
         }
 
         // 메인 서버 → 전투 서버 → 클라이언트로 온 맵 데이터 확인용 로그 (맵 변화·웨이브 연출은 아직 없음)
