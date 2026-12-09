@@ -5,6 +5,7 @@ using N3.Client.Flow;
 using N3.Protocol.V1;
 using UnityEngine;
 using UnityEngine.UI;
+using N3.Client.UI;
 using static N3.Client.UI.Panels;
 
 namespace N3.Client.Lobby
@@ -29,6 +30,7 @@ namespace N3.Client.Lobby
 
         void Awake()
         {
+            UiTheme.Apply(transform);
             create.onClick.AddListener(() => Request(RoomApi.Create));
             ApplyTexts();
         }

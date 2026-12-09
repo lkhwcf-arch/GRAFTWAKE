@@ -13,7 +13,7 @@ namespace N3.Client.UI
 {
     /// <summary>
     /// 프리팹·씬 생성 메뉴(AuthPanelBuilder, LobbyPanelBuilder)가 같이 쓰는 부품.
-    /// 모든 이미지 자리는 빈 Image라 나중에 Source Image만 넣으면 됩니다. 글꼴은 Unity 기본 글꼴, 색은 지정하지 않습니다.
+    /// 모든 이미지 자리는 코드 테마가 적용되는 Image입니다. 글꼴과 색상은 런타임 공통 테마에서 관리합니다.
     /// </summary>
     internal static class UiBuilder
     {
@@ -40,7 +40,9 @@ namespace N3.Client.UI
 
             var background = Node("Background", root.transform, typeof(Image));
             Stretch(background);
-            background.GetComponent<Image>().color = Color.clear; // 이미지 넣기 전까지 투명 (클릭은 막음)
+            var backgroundImage = background.GetComponent<Image>();
+            backgroundImage.color = Color.clear;
+            backgroundImage.raycastTarget = false;
 
             var window = Node("Window", root.transform, typeof(Image));
             window.sizeDelta = new Vector2(520, 0);
