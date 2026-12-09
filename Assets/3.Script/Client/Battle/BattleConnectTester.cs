@@ -46,7 +46,7 @@ namespace N3.Client.Battle
             }
             if (!_visible) return;
 
-            GUILayout.BeginArea(new Rect(10, 10, 520, 190), "전투 접속 테스트 (임시, F1)", GUI.skin.window);
+            GUILayout.BeginArea(new Rect(10, 10, 520, 260), "전투 접속 테스트 (임시, F1)", GUI.skin.window);
             GUILayout.Label(_address);
             GUILayout.BeginHorizontal();
             GUILayout.Label("room_id", GUILayout.Width(70));
@@ -64,6 +64,11 @@ namespace N3.Client.Battle
             GUI.enabled = true;
             GUILayout.EndHorizontal();
             GUILayout.Label("상태: " + BattleClient.Status);
+            GUILayout.Label("서버 전투 진행: " + (BattleClient.IsBattleActive ? "예" : "아니오"));
+            var start = BattleClient.LatestBattleStart;
+            GUILayout.Label("BattleStart 참가자: " + (start == null ? "-" : string.Join(", ", start.PlayerIds) + (start.Map == null ? " (map 없음)" : " (map 수신)")));
+            var end = BattleClient.LatestBattleEnd;
+            GUILayout.Label("BattleEnd 승자: " + (end == null ? "-" : string.Join(", ", end.WinnerIds)));
             GUILayout.EndArea();
         }
     }
