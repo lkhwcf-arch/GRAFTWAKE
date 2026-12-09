@@ -69,6 +69,12 @@ namespace N3.Server
                 _pendingSetups.Remove(roomId);
                 if (status == SetupStatus.NotFound) return JoinBattleResult.RoomNotFound;
                 if (status == SetupStatus.Failed) return JoinBattleResult.ServerError;
+                // 2인 전용: 명단이 2명이 아니면 방을 만들지 않습니다 (메인 서버 오류 방어)
+                if (!BattleRoom.IsValidRoster(setup))
+                {
+                    Debug.LogError($"[BattleServer] 방 {roomId}: 참가자 명단이 2인 방이 아닙니다 ({setup.PlayerIds.Count}명). 입장을 거절합니다.");
+                    return JoinBattleResult.ServerError;
+                }
                 // 기다리는 동안 같은 방의 다른 입장이 먼저 방을 만들었을 수 있습니다.
                 if (!_rooms.TryGetValue(roomId, out room)) room = CreateRoom(setup);
             }

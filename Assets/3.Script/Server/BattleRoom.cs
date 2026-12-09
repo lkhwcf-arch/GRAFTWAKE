@@ -29,6 +29,15 @@ namespace N3.Server
             public bool Connected => Connection != null;
         }
 
+        /// <summary>한 방의 인원 (2인 플레이 확정). 메인 서버 명단이 정확히 이 인원이어야 방을 만듭니다.</summary>
+        public const int Capacity = 2;
+
+        /// <summary>메인 서버 명단이 2인 방으로 쓸 수 있는지: 정확히 Capacity명, 빈 아이디·중복 없음</summary>
+        public static bool IsValidRoster(BattleSetup setup) =>
+            setup.PlayerIds.Count == Capacity
+            && setup.PlayerIds.All(id => !string.IsNullOrEmpty(id))
+            && setup.PlayerIds.Distinct().Count() == Capacity;
+
         public readonly BattleSetup Setup;
         public readonly Scene Scene;
         public readonly Dictionary<string, PlayerSlot> Players;
