@@ -12,6 +12,8 @@ namespace N3.Shared.Network
     public struct JoinBattleResponsePacket : NetworkMessage { public byte[] Data; }
     public struct BattleStartPacket : NetworkMessage { public byte[] Data; }
     public struct BattleEndPacket : NetworkMessage { public byte[] Data; }
+    public struct PlayerInputPacket : NetworkMessage { public byte[] Data; }    // 클라 → 서버, 비신뢰 채널
+    public struct BattleSnapshotPacket : NetworkMessage { public byte[] Data; } // 서버 → 클라, 비신뢰 채널
 
     public static class BattleNetwork
     {

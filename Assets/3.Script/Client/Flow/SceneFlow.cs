@@ -50,6 +50,7 @@ namespace N3.Client.Flow
             try
             {
                 await Load(BattleScene);
+                new GameObject("N3 BattleWorld").AddComponent<BattleWorld>(); // 서버 스냅샷으로 플레이어 표시, 입력 전송
                 BattleClient.Closed -= OnBattleClosed;
                 BattleClient.Closed += OnBattleClosed;
                 BattleClient.Connect(roomId, PlayerSession.PlayerId);

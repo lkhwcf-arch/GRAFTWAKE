@@ -44,6 +44,8 @@ namespace N3.Client.Battle
         public static event Action<JoinBattleResult> JoinResult;
         public static event Action<BattleStart> BattleStarted;
         public static event Action<BattleEnd> BattleEnded;
+        /// <summary>서버가 보낸 방 상태 (초당 20회). 위치는 서버가 계산한 값입니다.</summary>
+        public static event Action<BattleSnapshot> SnapshotReceived;
         /// <summary>재접속을 포기했거나 전투가 끝나 연결이 닫히고, 이전 매니저 정리까지 끝났을 때. 로비로 돌아가 폴링을 재개합니다.</summary>
         public static event Action<string> Closed;
 
@@ -193,12 +195,35 @@ namespace N3.Client.Battle
             if (IsCurrentSession(owner)) Close("전투 종료, 승자: " + string.Join(", ", end.WinnerIds));
         }
 
+        internal static void HandleSnapshot(ClientNetworkManager owner, byte[] data)
+        {
+            if (!IsCurrentSession(owner) || !_battleActive) return;
+            BattleSnapshot snapshot;
+            try
+            {
+                snapshot = BattleSnapshot.Parser.ParseFrom(data);
+            }
+            catch (Exception e) when (e is InvalidProtocolBufferException || e is ArgumentNullException)
+            {
+                return; // 비신뢰 채널이라 다음 스냅샷을 기다림
+            }
+            SnapshotReceived?.Invoke(snapshot);
+        }
+
+        /// <summary>이동 입력을 서버로 보냅니다 (전투 중일 때만). 위치는 서버가 계산합니다.</summary>
+        public static void SendInput(PlayerInput input)
+        {
+            if (!_battleActive || !NetworkClient.isConnected) return;
+            NetworkClient.Send(new PlayerInputPacket { Data = BattleNetwork.Pack(input) }, Channels.Unreliable);
+        }
+
         internal static void RegisterBattleHandlers(ClientNetworkManager owner)
         {
             if (!IsCurrentSession(owner)) return;
             _battleHandlerOwner = owner;
             NetworkClient.ReplaceHandler<BattleStartPacket>(packet => HandleBattleStart(owner, packet.Data));
             NetworkClient.ReplaceHandler<BattleEndPacket>(packet => HandleBattleEnd(owner, packet.Data));
+            NetworkClient.ReplaceHandler<BattleSnapshotPacket>(packet => HandleSnapshot(owner, packet.Data));
         }
 
         internal static void UnregisterBattleHandlers(ClientNetworkManager owner)
@@ -207,6 +232,7 @@ namespace N3.Client.Battle
             _battleHandlerOwner = null;
             NetworkClient.UnregisterHandler<BattleStartPacket>();
             NetworkClient.UnregisterHandler<BattleEndPacket>();
+            NetworkClient.UnregisterHandler<BattleSnapshotPacket>();
         }
 
         // Mirror의 OnClientDisconnect 안에서 호출됩니다. 여기서는 StopClient/StartClient/Destroy를 하지 않습니다.

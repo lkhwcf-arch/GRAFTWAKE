@@ -25,6 +25,11 @@ namespace N3.Server
         readonly Dictionary<string, Task<(SetupStatus Status, BattleSetup Setup)>> _pendingSetups = new();
         readonly Dictionary<int, (BattleRoom Room, string PlayerId)> _byConnection = new();
 
+        // 임시 이동 규칙 (스테이지·캐릭터 데이터 확정 전). 스냅샷은 초당 20회
+        const float MoveSpeed = 6f;
+        const float SnapshotInterval = 0.05f;
+        float _snapshotTimer;
+
         public static void Run(ServerSettings settings)
         {
             var manager = BattleNetwork.CreateManager<ServerNetworkManager, ServerBattleAuthenticator>(settings.Port);
@@ -33,6 +38,7 @@ namespace N3.Server
             server._api = new MainServerApi(settings);
             Instance = server;
             manager.StartServer();
+            NetworkServer.RegisterHandler<PlayerInputPacket>((connection, packet) => server.OnInput(connection, packet.Data));
             Debug.Log($"[BattleServer] 시작: {settings}");
         }
 
@@ -111,9 +117,33 @@ namespace N3.Server
             Debug.Log($"[BattleServer] 연결 끊김: 방 {room.RoomId}, {slot.PlayerId}. {_settings.ReconnectWaitSeconds}초 동안 재접속을 기다립니다.");
         }
 
+        /// <summary>이동 입력: 전투 중인 방의 자기 슬롯에만 반영합니다. 잘못된 값은 무시합니다.</summary>
+        void OnInput(NetworkConnectionToClient connection, byte[] data)
+        {
+            if (!_byConnection.TryGetValue(connection.connectionId, out var entry)) return;
+            if (entry.Room.State != BattleRoomState.InBattle) return;
+            PlayerInput input;
+            try { input = PlayerInput.Parser.ParseFrom(data); }
+            catch (Google.Protobuf.InvalidProtocolBufferException) { return; }
+            var move = new Vector2(input.MoveX, input.MoveZ);
+            if (float.IsNaN(move.x) || float.IsNaN(move.y)) return;
+            entry.Room.Players[entry.PlayerId].Move = Vector2.ClampMagnitude(move, 1f);
+        }
+
         void Update()
         {
             var now = Time.realtimeSinceStartup;
+            var snapshotDue = (_snapshotTimer += Time.deltaTime) >= SnapshotInterval;
+            if (snapshotDue) _snapshotTimer = 0f;
+            foreach (var room in _rooms.Values)
+            {
+                if (room.State != BattleRoomState.InBattle) continue;
+                room.Simulate(Time.deltaTime, MoveSpeed);
+                if (!snapshotDue) continue;
+                var packet = new BattleSnapshotPacket { Data = BattleNetwork.Pack(room.CreateSnapshot()) };
+                foreach (var each in room.Connections) each.Send(packet, Channels.Unreliable);
+            }
+
             foreach (var room in _rooms.Values.ToList())
             {
                 if (room.State == BattleRoomState.Finished) continue;

@@ -19,6 +19,10 @@ namespace N3.Server
             public int Reconnects;
             public float DisconnectedAt;
             public bool Left;
+            /// <summary>서버가 계산한 위치 (전투 구역 기준점 기준). 클라이언트는 입력만 보냄</summary>
+            public UnityEngine.Vector3 Position;
+            /// <summary>마지막으로 받은 이동 입력 (길이 1 이하). 끊기면 0</summary>
+            public UnityEngine.Vector2 Move;
 
             public PlayerSlot(string playerId) => PlayerId = playerId;
 
@@ -35,6 +39,35 @@ namespace N3.Server
             Setup = setup;
             Scene = scene;
             Players = setup.PlayerIds.ToDictionary(id => id, id => new PlayerSlot(id));
+            // 임시 스폰: 기준점에서 X축으로 2m 간격 (스테이지 데이터 확정 전)
+            var index = 0;
+            foreach (var slot in Players.Values) slot.Position = new UnityEngine.Vector3((index++ - (Players.Count - 1) / 2f) * 2f, 0f, 0f);
+        }
+
+        public uint Tick;
+
+        /// <summary>입력대로 위치를 옮깁니다 (충돌 없음: 서버에 스테이지 지형이 아직 없음).</summary>
+        public void Simulate(float deltaSeconds, float moveSpeed)
+        {
+            foreach (var slot in Players.Values)
+            {
+                if (!slot.Connected) slot.Move = UnityEngine.Vector2.zero;
+                slot.Position += new UnityEngine.Vector3(slot.Move.x, 0f, slot.Move.y) * (moveSpeed * deltaSeconds);
+            }
+        }
+
+        public BattleSnapshot CreateSnapshot()
+        {
+            var snapshot = new BattleSnapshot { Tick = ++Tick };
+            foreach (var slot in Players.Values)
+            {
+                snapshot.Players.Add(new PlayerState
+                {
+                    PlayerId = slot.PlayerId,
+                    Position = new Vec3 { X = slot.Position.x, Y = slot.Position.y, Z = slot.Position.z },
+                });
+            }
+            return snapshot;
         }
 
         public string RoomId => Setup.RoomId;
