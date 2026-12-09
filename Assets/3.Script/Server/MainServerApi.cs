@@ -15,7 +15,7 @@ namespace N3.Server
     /// <summary>
     /// 메인 서버 내부 API(/internal/battles/*) 호출. 본문은 Protobuf, 헤더 x-internal-key.
     /// 응답 코드별 동작은 설계 5.2를 따릅니다.
-    /// UnityWebRequest 대신 HttpClient를 씁니다: 컨테이너 안의 http://server:3000 호출이 Unity의 HTTP 차단 설정과 무관하게 동작합니다.
+    /// UnityWebRequest 대신 HttpClient를 씁니다: 컨테이너 안의 http://server:3001(메인 서버 내부 포트) 호출이 Unity의 HTTP 차단 설정과 무관하게 동작합니다.
     /// </summary>
     public sealed class MainServerApi : IDisposable
     {
