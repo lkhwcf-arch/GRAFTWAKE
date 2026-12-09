@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using N3.Client.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -88,25 +89,7 @@ namespace N3.Client.Auth
         }
 
         /// <summary>씬에 있는 다른 패널(꺼져 있어도 찾음)을 켜고 이 패널을 끕니다.</summary>
-        protected T Open<T>() where T : AuthPanelBase
-        {
-            var panel = FindAnyObjectByType<T>(FindObjectsInactive.Include);
-            if (panel == null)
-            {
-                Debug.LogWarning($"[Auth] 씬에 {typeof(T).Name} 프리팹이 없습니다.");
-                return null;
-            }
-            panel.gameObject.SetActive(true);
-            gameObject.SetActive(false);
-            return panel;
-        }
-
-        protected static void SetLabel(Button button, string text) => button.GetComponentInChildren<Text>().text = text;
-
-        protected static void SetPlaceholder(InputField field, string text)
-        {
-            if (field.placeholder is Text placeholder) placeholder.text = text;
-        }
+        protected T Open<T>() where T : AuthPanelBase => Panels.Show<T>(this);
 
         void ConfigureInputFields()
         {

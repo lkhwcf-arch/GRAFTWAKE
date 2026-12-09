@@ -25,6 +25,26 @@
     "auth.register_result.Unknown": "회원가입에 실패했습니다. ({0})",
 
     "network.connection_failed": "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
-    "network.server_error": "서버 오류가 발생했습니다. ({0})"
+    "network.server_error": "서버 오류가 발생했습니다. ({0})",
+
+    "lobby.create": "방 만들기",
+    "lobby.empty": "열린 방이 없습니다. 방을 만들어 보세요.",
+    "lobby.room_item": "{0}의 방  ({1}명)",
+    "room.ready": "준비",
+    "room.unready": "준비 취소",
+    "room.start": "시작",
+    "room.leave": "나가기",
+    "room.member_host": "{0}  (방장)",
+    "room.member_ready": "{0}  준비 완료",
+    "room.member_waiting": "{0}  준비 중",
+    "room.entering_battle": "전투에 입장합니다…",
+    "room.create_error.400": "이미 다른 방에 있습니다.",
+    "room.join_error.400": "방이 가득 찼거나 이미 다른 방에 있습니다.",
+    "room.join_error.404": "방을 찾을 수 없습니다.",
+    "room.ready_error.404": "방이 사라졌습니다.",
+    "room.start_error.403": "방장만 시작할 수 있습니다.",
+    "room.start_error.409": "다른 플레이어가 아직 준비되지 않았습니다.",
+    "room.mine_error.404": "방이 사라졌습니다.",
+    "battle.closed": "전투 연결이 종료되었습니다: {0}"
   }
 }

@@ -1,0 +1,31 @@
+using N3.Client.Localization;
+using N3.Client.Network;
+
+namespace N3.Client.Lobby
+{
+    /// <summary>
+    /// 로비·방 문구 키. 문구 자체는 Content/n3.v1.TextTable/&lt;언어&gt;.json 에 있습니다.
+    /// 서버 오류는 "room.&lt;요청&gt;_error.&lt;HTTP 상태&gt;" 키로 찾고, 없으면 공통 서버 오류 문구를 씁니다.
+    /// </summary>
+    public static class RoomText
+    {
+        public static string Create => Texts.Get("lobby.create");
+        public static string Empty => Texts.Get("lobby.empty");
+        public static string Item(string hostId, int members) => Texts.Get("lobby.room_item", hostId, members);
+        public static string Ready => Texts.Get("room.ready");
+        public static string Unready => Texts.Get("room.unready");
+        public static string Start => Texts.Get("room.start");
+        public static string Leave => Texts.Get("room.leave");
+        public static string Host(string playerId) => Texts.Get("room.member_host", playerId);
+        public static string Member(string playerId, bool ready) => Texts.Get(ready ? "room.member_ready" : "room.member_waiting", playerId);
+        public static string EnteringBattle => Texts.Get("room.entering_battle");
+        public static string BattleClosed(string reason) => Texts.Get("battle.closed", reason);
+
+        public static string Error(string action, MainServerException e)
+        {
+            if (e.IsConnectionFailure) return Texts.Get("network.connection_failed");
+            var key = $"room.{action}_error.{e.StatusCode}";
+            return Texts.Has(key) ? Texts.Get(key) : Texts.Get("network.server_error", e.StatusCode);
+        }
+    }
+}

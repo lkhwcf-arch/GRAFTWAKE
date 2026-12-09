@@ -1,14 +1,16 @@
 using System.Threading.Tasks;
+using N3.Client.Flow;
 using UnityEngine.Events;
 using UnityEngine;
 using UnityEngine.UI;
+using static N3.Client.UI.Panels;
 
 namespace N3.Client.Auth
 {
     /// <summary>
     /// 로그인 프리팹 (Assets/2.Model/Prefabs/UI/LoginPanel.prefab).
     /// [회원가입] 버튼을 누르면 이 패널을 끄고 RegisterPanel을 켭니다.
-    /// 로그인 성공 시 onLoggedIn(아이디)을 부르니 다음 화면 전환은 여기에 연결하세요.
+    /// 로그인에 성공하면 onLoggedIn(아이디)을 부른 뒤 로비 씬으로 이동합니다.
     /// </summary>
     public sealed class LoginPanel : AuthPanelBase
     {
@@ -29,7 +31,11 @@ namespace N3.Client.Auth
 
         protected override Task<AuthResult> Send() => AuthApi.LoginAsync(id.text, password.text);
 
-        protected override void OnSuccess(AuthResult result) => onLoggedIn.Invoke(PlayerSession.PlayerId);
+        protected override void OnSuccess(AuthResult result)
+        {
+            onLoggedIn.Invoke(PlayerSession.PlayerId);
+            SceneFlow.ToLobby();
+        }
 
         protected override void OnSwitch() => Open<RegisterPanel>();
 

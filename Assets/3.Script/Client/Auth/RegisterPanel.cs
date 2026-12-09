@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
+using static N3.Client.UI.Panels;
 
 namespace N3.Client.Auth
 {
