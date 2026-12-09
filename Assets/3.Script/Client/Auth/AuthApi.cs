@@ -19,7 +19,10 @@ namespace N3.Client.Auth
         }
     }
 
-    /// <summary>로그인한 플레이어 아이디. 토큰이 생기기 전까지 방·초대·전투 서버 입장에 player_id로 씁니다.</summary>
+    /// <summary>
+    /// 로그인한 플레이어 아이디 (화면 표시, 내 캐릭터 구분용).
+    /// 서버에 신원을 알리는 것은 액세스 토큰(MainServerClient.AccessToken)이며, 아이디를 요청에 넣지 않습니다.
+    /// </summary>
     public static class PlayerSession
     {
         public static string PlayerId { get; private set; }
@@ -53,7 +56,11 @@ namespace N3.Client.Auth
             {
                 var res = await MainServerClient.PostAsync<LoginResponse>("auth/login", new LoginRequest { Id = id, Password = password });
                 var ok = res.Error == LoginError.Unspecified;
-                if (ok) PlayerSession.SetLoggedIn(id);
+                if (ok)
+                {
+                    MainServerClient.AccessToken = res.AccessToken;
+                    PlayerSession.SetLoggedIn(id);
+                }
                 return new AuthResult(ok, AuthText.Of(res.Error));
             }
             catch (MainServerException e)

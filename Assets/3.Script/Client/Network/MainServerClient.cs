@@ -34,13 +34,19 @@ namespace N3.Client.Network
             Timeout = TimeSpan.FromSeconds(10),
         };
 
-        /// <summary>POST 후 응답 본문을 TResponse로 읽습니다.</summary>
-        public static async Task<TResponse> PostAsync<TResponse>(string path, IMessage request)
+        /// <summary>
+        /// 로그인으로 받은 액세스 토큰. 있으면 모든 요청에 Authorization: Bearer 로 붙습니다.
+        /// 메모리에만 두며 저장하지 않습니다. 다시 접속하면 다시 로그인해 새로 받습니다.
+        /// </summary>
+        public static string AccessToken { private get; set; }
+
+        /// <summary>POST 후 응답 본문을 TResponse로 읽습니다. request가 null이면 본문 없이 보냅니다.</summary>
+        public static async Task<TResponse> PostAsync<TResponse>(string path, IMessage request = null)
             where TResponse : IMessage<TResponse>, new()
             => Parse<TResponse>(await SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = Body(request) }));
 
-        /// <summary>응답 본문이 없는 POST (예: 204)</summary>
-        public static Task PostAsync(string path, IMessage request)
+        /// <summary>응답 본문이 없는 POST (예: 204). request가 null이면 본문 없이 보냅니다.</summary>
+        public static Task PostAsync(string path, IMessage request = null)
             => SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = Body(request) });
 
         public static async Task<TResponse> GetAsync<TResponse>(string path)
@@ -51,6 +57,8 @@ namespace N3.Client.Network
         {
             try
             {
+                if (!string.IsNullOrEmpty(AccessToken))
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", AccessToken);
                 using (request)
                 using (var response = await Http.SendAsync(request))
                 {
@@ -66,6 +74,7 @@ namespace N3.Client.Network
 
         static ByteArrayContent Body(IMessage request)
         {
+            if (request == null) return null;
             var content = new ByteArrayContent(request.ToByteArray());
             content.Headers.ContentType = new MediaTypeHeaderValue("application/x-protobuf");
             return content;

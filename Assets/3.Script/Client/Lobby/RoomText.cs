@@ -24,6 +24,7 @@ namespace N3.Client.Lobby
         public static string Error(string action, MainServerException e)
         {
             if (e.IsConnectionFailure) return Texts.Get("network.connection_failed");
+            if (e.StatusCode == 401) return Texts.Get("network.unauthorized");
             var key = $"room.{action}_error.{e.StatusCode}";
             return Texts.Has(key) ? Texts.Get(key) : Texts.Get("network.server_error", e.StatusCode);
         }

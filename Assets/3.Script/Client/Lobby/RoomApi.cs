@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using N3.Client.Auth;
 using N3.Client.Network;
 using N3.Protocol.V1;
 
@@ -24,7 +23,7 @@ namespace N3.Client.Lobby
     }
 
     /// <summary>
-    /// 방 API (N3_Server proto/n3/v1/room.proto, README "HTTP API"). 요청에는 로그인한 아이디(PlayerSession)를 씁니다.
+    /// 방 API (N3_Server proto/n3/v1/room.proto, README "HTTP API"). 요청자는 서버가 액세스 토큰으로 정합니다 (본문에 아이디 없음).
     /// 방에 있는 동안 1~3초마다 Mine을 호출해야 합니다 (15초 넘게 요청이 없으면 서버가 방에서 내보냄).
     /// </summary>
     public static class RoomApi
@@ -32,29 +31,27 @@ namespace N3.Client.Lobby
         public static Task<RoomResult<RoomList>> List() => Call("list", () => MainServerClient.GetAsync<RoomList>("rooms"));
 
         public static Task<RoomResult<Room>> Create() =>
-            Call("create", () => MainServerClient.PostAsync<Room>("rooms/create", Me()));
+            Call("create", () => MainServerClient.PostAsync<Room>("rooms/create"));
 
         public static Task<RoomResult<Room>> Join(string roomId) =>
-            Call("join", () => MainServerClient.PostAsync<Room>("rooms/join", new JoinRoomRequest { PlayerId = PlayerSession.PlayerId, RoomId = roomId }));
+            Call("join", () => MainServerClient.PostAsync<Room>("rooms/join", new JoinRoomRequest { RoomId = roomId }));
 
         public static Task<RoomResult<Room>> SetReady(bool ready) =>
-            Call("ready", () => MainServerClient.PostAsync<Room>("rooms/ready", new SetReadyRequest { PlayerId = PlayerSession.PlayerId, Ready = ready }));
+            Call("ready", () => MainServerClient.PostAsync<Room>("rooms/ready", new SetReadyRequest { Ready = ready }));
 
         /// <summary>방장 전용. 성공하면 state가 STARTED인 방이 옵니다.</summary>
         public static Task<RoomResult<Room>> Start() =>
-            Call("start", () => MainServerClient.PostAsync<Room>("rooms/start", Me()));
+            Call("start", () => MainServerClient.PostAsync<Room>("rooms/start"));
 
         public static Task<RoomResult<Room>> Mine() =>
-            Call("mine", () => MainServerClient.PostAsync<Room>("rooms/mine", Me()));
+            Call("mine", () => MainServerClient.PostAsync<Room>("rooms/mine"));
 
         public static Task<RoomResult<bool>> Leave() =>
             Call("leave", async () =>
             {
-                await MainServerClient.PostAsync("rooms/leave", Me());
+                await MainServerClient.PostAsync("rooms/leave");
                 return true;
             });
-
-        static PlayerRequest Me() => new PlayerRequest { PlayerId = PlayerSession.PlayerId };
 
         static async Task<RoomResult<T>> Call<T>(string action, Func<Task<T>> send)
         {

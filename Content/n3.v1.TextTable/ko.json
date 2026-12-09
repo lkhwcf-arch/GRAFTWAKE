@@ -26,6 +26,7 @@
 
     "network.connection_failed": "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
     "network.server_error": "서버 오류가 발생했습니다. ({0})",
+    "network.unauthorized": "로그인이 만료되었거나 다른 곳에서 로그인했습니다. 다시 로그인해 주세요.",
 
     "lobby.create": "방 만들기",
     "lobby.empty": "열린 방이 없습니다. 방을 만들어 보세요.",

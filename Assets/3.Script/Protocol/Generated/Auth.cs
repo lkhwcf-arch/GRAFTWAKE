@@ -27,9 +27,10 @@ namespace N3.Protocol.V1 {
             "ChBuMy92MS9hdXRoLnByb3RvEgVuMy52MSIvCg9SZWdpc3RlclJlcXVlc3QS",
             "CgoCaWQYASABKAkSEAoIcGFzc3dvcmQYAiABKAkiNwoQUmVnaXN0ZXJSZXNw",
             "b25zZRIjCgVlcnJvchgBIAEoDjIULm4zLnYxLlJlZ2lzdGVyRXJyb3IiLAoM",
-            "TG9naW5SZXF1ZXN0EgoKAmlkGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIjEK",
+            "TG9naW5SZXF1ZXN0EgoKAmlkGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIl4K",
             "DUxvZ2luUmVzcG9uc2USIAoFZXJyb3IYASABKA4yES5uMy52MS5Mb2dpbkVy",
-            "cm9yKpABCg1SZWdpc3RlckVycm9yEh4KGlJFR0lTVEVSX0VSUk9SX1VOU1BF",
+            "cm9yEhQKDGFjY2Vzc190b2tlbhgCIAEoCRIVCg1leHBpcmVzX2F0X21zGAMg",
+            "ASgDKpABCg1SZWdpc3RlckVycm9yEh4KGlJFR0lTVEVSX0VSUk9SX1VOU1BF",
             "Q0lGSUVEEAASGwoXUkVHSVNURVJfRVJST1JfSURfVEFLRU4QARIdChlSRUdJ",
             "U1RFUl9FUlJPUl9JTlZBTElEX0lEEAISIwofUkVHSVNURVJfRVJST1JfSU5W",
             "QUxJRF9QQVNTV09SRBADKmcKCkxvZ2luRXJyb3ISGwoXTE9HSU5fRVJST1Jf",
@@ -42,7 +43,7 @@ namespace N3.Protocol.V1 {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.RegisterRequest), global::N3.Protocol.V1.RegisterRequest.Parser, new[]{ "Id", "Password" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.RegisterResponse), global::N3.Protocol.V1.RegisterResponse.Parser, new[]{ "Error" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.LoginRequest), global::N3.Protocol.V1.LoginRequest.Parser, new[]{ "Id", "Password" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.LoginResponse), global::N3.Protocol.V1.LoginResponse.Parser, new[]{ "Error" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.LoginResponse), global::N3.Protocol.V1.LoginResponse.Parser, new[]{ "Error", "AccessToken", "ExpiresAtMs" }, null, null, null, null)
           }));
     }
     #endregion
@@ -808,6 +809,8 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public LoginResponse(LoginResponse other) : this() {
       error_ = other.error_;
+      accessToken_ = other.accessToken_;
+      expiresAtMs_ = other.expiresAtMs_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -829,6 +832,36 @@ namespace N3.Protocol.V1 {
       }
     }
 
+    /// <summary>Field number for the "access_token" field.</summary>
+    public const int AccessTokenFieldNumber = 2;
+    private string accessToken_ = "";
+    /// <summary>
+    /// 성공했을 때만. 그대로 Bearer 헤더에 넣는다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AccessToken {
+      get { return accessToken_; }
+      set {
+        accessToken_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "expires_at_ms" field.</summary>
+    public const int ExpiresAtMsFieldNumber = 3;
+    private long expiresAtMs_;
+    /// <summary>
+    /// 토큰 만료 시각 (Unix ms). 성공했을 때만
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public long ExpiresAtMs {
+      get { return expiresAtMs_; }
+      set {
+        expiresAtMs_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -845,6 +878,8 @@ namespace N3.Protocol.V1 {
         return true;
       }
       if (Error != other.Error) return false;
+      if (AccessToken != other.AccessToken) return false;
+      if (ExpiresAtMs != other.ExpiresAtMs) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -853,6 +888,8 @@ namespace N3.Protocol.V1 {
     public override int GetHashCode() {
       int hash = 1;
       if (Error != global::N3.Protocol.V1.LoginError.Unspecified) hash ^= Error.GetHashCode();
+      if (AccessToken.Length != 0) hash ^= AccessToken.GetHashCode();
+      if (ExpiresAtMs != 0L) hash ^= ExpiresAtMs.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -875,6 +912,14 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(8);
         output.WriteEnum((int) Error);
       }
+      if (AccessToken.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(AccessToken);
+      }
+      if (ExpiresAtMs != 0L) {
+        output.WriteRawTag(24);
+        output.WriteInt64(ExpiresAtMs);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -889,6 +934,14 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(8);
         output.WriteEnum((int) Error);
       }
+      if (AccessToken.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(AccessToken);
+      }
+      if (ExpiresAtMs != 0L) {
+        output.WriteRawTag(24);
+        output.WriteInt64(ExpiresAtMs);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -901,6 +954,12 @@ namespace N3.Protocol.V1 {
       int size = 0;
       if (Error != global::N3.Protocol.V1.LoginError.Unspecified) {
         size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) Error);
+      }
+      if (AccessToken.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(AccessToken);
+      }
+      if (ExpiresAtMs != 0L) {
+        size += 1 + pb::CodedOutputStream.ComputeInt64Size(ExpiresAtMs);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -916,6 +975,12 @@ namespace N3.Protocol.V1 {
       }
       if (other.Error != global::N3.Protocol.V1.LoginError.Unspecified) {
         Error = other.Error;
+      }
+      if (other.AccessToken.Length != 0) {
+        AccessToken = other.AccessToken;
+      }
+      if (other.ExpiresAtMs != 0L) {
+        ExpiresAtMs = other.ExpiresAtMs;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -940,6 +1005,14 @@ namespace N3.Protocol.V1 {
             Error = (global::N3.Protocol.V1.LoginError) input.ReadEnum();
             break;
           }
+          case 18: {
+            AccessToken = input.ReadString();
+            break;
+          }
+          case 24: {
+            ExpiresAtMs = input.ReadInt64();
+            break;
+          }
         }
       }
     #endif
@@ -961,6 +1034,14 @@ namespace N3.Protocol.V1 {
             break;
           case 8: {
             Error = (global::N3.Protocol.V1.LoginError) input.ReadEnum();
+            break;
+          }
+          case 18: {
+            AccessToken = input.ReadString();
+            break;
+          }
+          case 24: {
+            ExpiresAtMs = input.ReadInt64();
             break;
           }
         }
