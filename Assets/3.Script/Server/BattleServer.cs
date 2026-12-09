@@ -30,6 +30,10 @@ namespace N3.Server
         // 임시 이동 규칙 (스테이지·캐릭터 데이터 확정 전). 스냅샷은 초당 20회
         const float MoveSpeed = 6f;
         const float SnapshotInterval = 0.05f;
+        // 입력 메시지 상한. 클라이언트는 초당 20회 보내므로 넉넉히 두 배. 넘는 입력은 버립니다.
+        const int InputMaxBytes = 64;
+        const int InputsPerSecond = 40;
+        readonly Dictionary<int, (float WindowStart, int Count)> _inputRate = new();
         float _snapshotTimer;
 
         public static void Run(ServerSettings settings)
@@ -106,6 +110,7 @@ namespace N3.Server
 
         public void OnDisconnected(NetworkConnectionToClient connection)
         {
+            _inputRate.Remove(connection.connectionId);
             if (!_byConnection.Remove(connection.connectionId, out var entry)) return;
             var room = entry.Room;
             var slot = room.Players[entry.PlayerId];
@@ -125,12 +130,24 @@ namespace N3.Server
         {
             if (!_byConnection.TryGetValue(connection.connectionId, out var entry)) return;
             if (entry.Room.State != BattleRoomState.InBattle) return;
+            if (data == null || data.Length > InputMaxBytes || !AllowInput(connection.connectionId)) return;
             PlayerInput input;
             try { input = PlayerInput.Parser.ParseFrom(data); }
             catch (Google.Protobuf.InvalidProtocolBufferException) { return; }
             var move = new Vector2(input.MoveX, input.MoveZ);
-            if (float.IsNaN(move.x) || float.IsNaN(move.y)) return;
+            // NaN·무한대는 버립니다 (무한대는 ClampMagnitude 뒤 NaN이 되어 위치가 깨짐)
+            if (!float.IsFinite(move.x) || !float.IsFinite(move.y)) return;
             entry.Room.Players[entry.PlayerId].Move = Vector2.ClampMagnitude(move, 1f);
+        }
+
+        /// <summary>연결별 1초 창에 InputsPerSecond 개까지 허용합니다.</summary>
+        bool AllowInput(int connectionId)
+        {
+            var now = Time.realtimeSinceStartup;
+            var (start, count) = _inputRate.TryGetValue(connectionId, out var rate) ? rate : (now, 0);
+            if (now - start >= 1f) (start, count) = (now, 0);
+            _inputRate[connectionId] = (start, count + 1);
+            return count < InputsPerSecond;
         }
 
         void Update()

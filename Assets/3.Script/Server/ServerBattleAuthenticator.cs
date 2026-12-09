@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Google.Protobuf;
 using Mirror;
@@ -16,6 +17,13 @@ namespace N3.Server
     {
         // 거절 응답이 클라이언트에 도착할 시간을 준 뒤 연결을 끊습니다.
         const int RejectDelayMs = 1000;
+        // 접속 후 이 시간 안에 입장이 끝나지 않으면 끊습니다 (클라이언트가 입장권을 받는 시간 포함).
+        const int AuthTimeoutMs = 10_000;
+        // 입장 요청 최대 크기. 입장권은 200바이트 안팎입니다.
+        const int JoinRequestMaxBytes = 1024;
+
+        // 입장 요청을 처리 중이거나 거절해 끊기를 기다리는 연결. 한 연결의 요청은 한 번만 처리합니다.
+        readonly HashSet<NetworkConnectionToClient> _handling = new();
 
         public override void OnStartServer() =>
             NetworkServer.RegisterHandler<JoinBattleRequestPacket>(OnJoinRequest, false);
@@ -23,13 +31,47 @@ namespace N3.Server
         public override void OnStopServer() =>
             NetworkServer.UnregisterHandler<JoinBattleRequestPacket>();
 
-        // 입장 요청 메시지를 기다립니다.
-        public override void OnServerAuthenticate(NetworkConnectionToClient connection) { }
+        // 입장 요청 메시지를 기다립니다. 시간 안에 입장하지 않으면 끊습니다.
+        public override async void OnServerAuthenticate(NetworkConnectionToClient connection)
+        {
+            await Task.Delay(AuthTimeoutMs);
+            if (connection.isAuthenticated || !IsOpen(connection)) return;
+            Debug.LogWarning($"[BattleServer] 입장 시간 초과: 연결 {connection.connectionId}");
+            _handling.Remove(connection);
+            ServerReject(connection);
+        }
+
+        static bool IsOpen(NetworkConnectionToClient connection) =>
+            NetworkServer.connections.TryGetValue(connection.connectionId, out var current) && ReferenceEquals(current, connection);
 
         async void OnJoinRequest(NetworkConnectionToClient connection, JoinBattleRequestPacket packet)
         {
             if (connection.isAuthenticated) return;
+            if (!_handling.Add(connection)) return; // 처리 중에 또 온 요청은 무시
+            try
+            {
+                await HandleJoinAsync(connection, packet);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                if (IsOpen(connection) && !connection.isAuthenticated) ServerReject(connection);
+            }
+            finally
+            {
+                _handling.Remove(connection);
+            }
+        }
+
+        async Task HandleJoinAsync(NetworkConnectionToClient connection, JoinBattleRequestPacket packet)
+        {
             JoinBattleResult result;
+            if (packet.Data == null || packet.Data.Length > JoinRequestMaxBytes)
+            {
+                Debug.LogWarning($"[BattleServer] 입장 요청 크기 초과: 연결 {connection.connectionId}, {packet.Data?.Length ?? 0}바이트");
+                ServerReject(connection);
+                return;
+            }
             try
             {
                 var request = JoinBattleRequest.Parser.ParseFrom(packet.Data);
@@ -50,7 +92,7 @@ namespace N3.Server
                 Debug.LogWarning($"[BattleServer] 잘못된 입장 요청: 연결 {connection.connectionId}, {e.Message}");
                 result = JoinBattleResult.ServerError;
             }
-            if (!NetworkServer.connections.ContainsKey(connection.connectionId)) return;
+            if (!IsOpen(connection)) return;
 
             connection.Send(new JoinBattleResponsePacket { Data = BattleNetwork.Pack(new JoinBattleResponse { Result = result }) });
             if (result == JoinBattleResult.Accepted)
@@ -60,7 +102,7 @@ namespace N3.Server
                 return;
             }
             await Task.Delay(RejectDelayMs);
-            if (NetworkServer.connections.ContainsKey(connection.connectionId)) ServerReject(connection);
+            if (IsOpen(connection)) ServerReject(connection);
         }
     }
 }
