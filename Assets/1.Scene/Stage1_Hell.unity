@@ -950,7 +950,7 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage:
+  m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
@@ -2356,7 +2356,7 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage:
+  m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
@@ -2558,6 +2558,10 @@ PrefabInstance:
     - target: {fileID: 4820379105783632646, guid: 4d7b47275f582a441afb98d9d6785b8c, type: 3}
       propertyPath: m_Name
       value: GW_Stage1_1_2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4820379105783632646, guid: 4d7b47275f582a441afb98d9d6785b8c, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7929633786833352551, guid: 4d7b47275f582a441afb98d9d6785b8c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -3750,7 +3754,7 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage:
+  m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
