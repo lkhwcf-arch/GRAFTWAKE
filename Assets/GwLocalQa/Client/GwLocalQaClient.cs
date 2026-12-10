@@ -58,13 +58,14 @@ namespace GwLocalQa.Client
 
         float Now => Time.realtimeSinceStartup;
 
-        // Editor Play in the real Stage1 scene (GRAFTWAKE project): no command line, so boot as P1 there only.
+        // Opt-in editor network QA for Stage 1. Ordinary scene Play runs the local arena preview.
         const string EditorAutoP1Scene = "Stage1_Casting_Cathedral";
         const string EditorAssetDir = "Assets/GwLocalQa/EditorPlay/";
 
         static bool EditorAutoP1 =>
 #if UNITY_EDITOR
-            QaArgs.Get("-qaPlayer") == null && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == EditorAutoP1Scene;
+            QaArgs.Has("-qaEditorAutoP1") && QaArgs.Get("-qaPlayer") == null &&
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == EditorAutoP1Scene;
 #else
             false;
 #endif
@@ -73,7 +74,7 @@ namespace GwLocalQa.Client
         static void Boot()
         {
 #if UNITY_EDITOR
-            if (QaArgs.Get("-qaPlayer") == null && !EditorAutoP1) return; // other editor scenes untouched
+            if (QaArgs.Get("-qaPlayer") == null && !EditorAutoP1) return;
 #endif
             if (FindAnyObjectByType<GwLocalQaClient>() != null) return;
             var go = new GameObject("GwLocalQaClient");

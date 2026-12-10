@@ -75,7 +75,7 @@ namespace N3.Client.Testing
                 return;
             }
 
-            _arenaPreview?.Advance(Time.deltaTime, transform.position);
+            _arenaPreview?.Advance(Time.deltaTime);
             Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
             if (input.sqrMagnitude <= 0f)
             {
