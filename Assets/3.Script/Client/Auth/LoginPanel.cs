@@ -1,8 +1,6 @@
 using System.Threading.Tasks;
 using N3.Client.Flow;
 using UnityEngine.Events;
-using UnityEngine;
-using UnityEngine.UI;
 using static N3.Client.UI.Panels;
 
 namespace N3.Client.Auth
@@ -14,14 +12,11 @@ namespace N3.Client.Auth
     /// </summary>
     public sealed class LoginPanel : AuthPanelBase
     {
-        [SerializeField] InputField id;
-        [SerializeField] InputField password;
-
         public UnityEvent<string> onLoggedIn = new UnityEvent<string>();
 
-        protected override InputField[] Fields => new[] { id, password };
+        protected override string SwitchButtonName => "RegisterButton";
 
-        protected internal override void ApplyTexts()
+        protected override void ApplyTexts()
         {
             SetPlaceholder(id, AuthText.Id);
             SetPlaceholder(password, AuthText.Password);

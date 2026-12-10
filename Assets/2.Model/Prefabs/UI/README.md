@@ -1,13 +1,15 @@
-# 로비·방 UI 수정 안내 (기획·아트)
+# 로그인·로비·방 UI 수정 안내 (기획·아트)
 
 기준: 2026-12-10
 
-로그인 뒤에 나오는 로비 화면과 방 안 화면을 바꿀 때 보는 문서입니다.
+로그인·회원가입 화면, 로비 화면, 방 안 화면을 바꿀 때 보는 문서입니다.
 코드는 기능(버튼 동작, 목록 채우기)만 맡고, **겉모습은 전부 프리팹에서 직접 바꿉니다.**
 코드가 색·글꼴·크기를 덮어쓰지 않으므로, 프리팹에서 바꾼 그대로 게임에 나옵니다.
 
 | 화면 | 프리팹 |
 | --- | --- |
+| 로그인 | `Assets/2.Model/Prefabs/UI/LoginPanel.prefab` |
+| 회원가입 | `Assets/2.Model/Prefabs/UI/RegisterPanel.prefab` |
 | 로비 (방 목록, 방 만들기) | `Assets/2.Model/Prefabs/UI/LobbyPanel.prefab` |
 | 방 안 (참가자, 준비·시작·나가기) | `Assets/2.Model/Prefabs/UI/RoomPanel.prefab` |
 
@@ -18,6 +20,21 @@
 - 이름을 바꾸거나 지우면 그 기능이 동작하지 않습니다. 이때 Console 창에 `[UI] LobbyPanel에 'PrevButton' (Button)가 없습니다.`처럼 무엇이 없는지 빨간 오류가 나옵니다.
 - 이름 오브젝트를 다른 부모 밑으로 옮기는 것은 괜찮습니다. 같은 프리팹 안이면 어디에 있어도 찾습니다.
 - 표의 이름을 다른 오브젝트에 중복해서 쓰지 마세요 (같은 종류끼리 겹치면 어느 쪽이 잡힐지 알 수 없습니다).
+
+### LoginPanel / RegisterPanel
+
+| 이름 | 종류 | 역할 |
+| --- | --- | --- |
+| `Id` | InputField | 아이디 입력칸 |
+| `Password` | InputField | 비밀번호 입력칸 |
+| `Submit` | Button | 로그인 / 가입하기 (Enter 키도 같은 동작) |
+| `RegisterButton` | Button | (LoginPanel) 회원가입 화면으로 |
+| `BackToLoginButton` | Button | (RegisterPanel) 로그인 화면으로 |
+| `Message` | Text | 결과·오류 문구 |
+
+Tab 키는 `Id` → `Password` 순서로 옮겨 갑니다. 두 버튼을 가로로 묶은 `Actions`는 배치용이라 이름을 바꾸거나 없애도 됩니다.
+
+Login 씬(`Assets/1.Scene/Login.unity`)에서 프리팹 값을 덮어쓴 부분(색, 위치)이 있습니다. 씬에서 바꾼 값은 씬에만 적용되므로, 다른 씬에서도 같게 보이게 하려면 프리팹에서 바꾸세요.
 
 ### LobbyPanel
 
@@ -75,7 +92,7 @@ LobbyPanel 루트 오브젝트의 LobbyPanel 컴포넌트에 있는 **Cards Per 
 버튼 글자와 안내 문구는 프리팹이 아니라 문구표에서 바꿉니다. 게임을 실행하면 프리팹에 적힌 글자 대신 문구표 내용으로 바뀝니다.
 
 - 파일: `Content/n3.v1.TextTable/ko.json`
-- 로비는 `lobby.`, 방 안은 `room.`으로 시작하는 항목입니다. `{0}`, `{1}` 자리에는 아이디·번호 같은 값이 들어가므로 지우지 마세요.
+- 로그인·회원가입은 `auth.`, 로비는 `lobby.`, 방 안은 `room.`으로 시작하는 항목입니다. `{0}`, `{1}` 자리에는 아이디·번호 같은 값이 들어가므로 지우지 마세요.
 
 | 항목 | 지금 문구 |
 | --- | --- |

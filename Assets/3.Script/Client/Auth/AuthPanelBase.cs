@@ -12,30 +12,38 @@ namespace N3.Client.Auth
     /// LoginPanel·RegisterPanel 공통 동작: 제출(버튼·Enter), 다음 칸(Tab), 다른 패널로 전환, 결과 문구 표시.
     /// 키 입력은 Input System 액션의 performed 이벤트로 받고, 패널이 켜져 있을 때만 동작합니다.
     /// 화면 글자는 모두 실행 시 AuthText(문구표)에서 채웁니다.
+    /// 프리팹 안 오브젝트는 이름으로 찾습니다 (Id, Password, Submit, Message, SwitchButtonName). 이름 규칙: Assets/2.Model/Prefabs/UI/README.md
     /// </summary>
     public abstract class AuthPanelBase : MonoBehaviour
     {
-        [SerializeField] protected Button submit;
-        [SerializeField] protected Button switchPanel;
-        [SerializeField] protected Text message;
+        protected InputField id, password;
+        protected Button submit, switchPanel;
+        protected Text message;
 
         InputAction _submitKey;
         InputAction _nextFieldKey;
 
-        /// <summary>Tab 순서대로의 입력칸</summary>
-        protected abstract InputField[] Fields { get; }
-        /// <summary>문구표의 글자를 화면에 넣습니다. 프리팹 생성기도 미리보기 글자로 한 번 부릅니다.</summary>
-        protected internal abstract void ApplyTexts();
+        /// <summary>다른 패널로 넘어가는 버튼의 오브젝트 이름</summary>
+        protected abstract string SwitchButtonName { get; }
+        /// <summary>문구표의 글자를 화면에 넣습니다.</summary>
+        protected abstract void ApplyTexts();
         protected abstract Task<AuthResult> Send();
         protected abstract void OnSuccess(AuthResult result);
         protected abstract void OnSwitch();
 
-        protected virtual void Awake()
+        /// <summary>Tab 순서대로의 입력칸</summary>
+        InputField[] Fields => new[] { id, password };
+
+        void Awake()
         {
+            id = Panels.Child<InputField>(this, "Id");
+            password = Panels.Child<InputField>(this, "Password");
+            submit = Panels.Child<Button>(this, "Submit");
+            switchPanel = Panels.Child<Button>(this, SwitchButtonName);
+            message = Panels.Child<Text>(this, "Message");
+
             submit.onClick.AddListener(Submit);
             switchPanel.onClick.AddListener(OnSwitch);
-            ArrangeActionButtons();
-            ConfigureInputFields();
             _submitKey = new InputAction("Submit", InputActionType.Button);
             _submitKey.AddBinding("<Keyboard>/enter");
             _submitKey.AddBinding("<Keyboard>/numpadEnter");
@@ -90,58 +98,6 @@ namespace N3.Client.Auth
 
         /// <summary>씬에 있는 다른 패널(꺼져 있어도 찾음)을 켜고 이 패널을 끕니다.</summary>
         protected T Open<T>() where T : AuthPanelBase => Panels.Show<T>(this);
-
-        void ConfigureInputFields()
-        {
-            var background = transform.Find("Background")?.GetComponent<Image>();
-            if (background != null)
-                background.raycastTarget = false;
-
-            foreach (var field in Fields)
-            {
-                if (field == null)
-                {
-                    Debug.LogError($"[{GetType().Name}] 입력 필드 참조가 비어 있습니다.", this);
-                    continue;
-                }
-
-                field.interactable = true;
-                if (field.targetGraphic == null)
-                    field.targetGraphic = field.GetComponent<Image>();
-
-                var outline = field.GetComponent<Outline>() ?? field.gameObject.AddComponent<Outline>();
-                outline.effectColor = new Color(0.12f, 0.12f, 0.12f, 0.9f);
-                outline.effectDistance = new Vector2(2f, 2f);
-                outline.useGraphicAlpha = false;
-            }
-        }
-
-        /// <summary>확인·화면전환 버튼을 같은 행에 배치합니다. 프리팹의 이벤트 연결에 의존하지 않습니다.</summary>
-        void ArrangeActionButtons()
-        {
-            if (submit == null || switchPanel == null || submit.transform.parent != switchPanel.transform.parent)
-                return;
-
-            var parent = submit.transform.parent;
-            if (parent.name == "Actions" || parent.Find("Actions") != null)
-                return;
-
-            var firstIndex = Mathf.Min(submit.transform.GetSiblingIndex(), switchPanel.transform.GetSiblingIndex());
-            var actions = new GameObject("Actions", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-            var actionsRect = (RectTransform)actions.transform;
-            actionsRect.SetParent(parent, false);
-            actionsRect.SetSiblingIndex(firstIndex);
-
-            var layout = actions.GetComponent<HorizontalLayoutGroup>();
-            layout.spacing = 14;
-            layout.childControlWidth = layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-            actions.GetComponent<LayoutElement>().preferredHeight = 50;
-
-            submit.transform.SetParent(actionsRect, false);
-            switchPanel.transform.SetParent(actionsRect, false);
-        }
 
         void FocusNextField()
         {
