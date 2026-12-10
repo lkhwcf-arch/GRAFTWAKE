@@ -15,7 +15,13 @@ namespace N3.Client.Battle
     /// 접속(재접속 포함)할 때마다 메인 서버에서 새 입장권(POST rooms/battle-ticket, 1회용)을 받아 보냅니다.
     /// 전투 서버는 입장권 안의 방·플레이어만 믿습니다. room_id·player_id 인자는 표시와 로그용입니다.
     /// 주소는 접속 설정(NetworkProfiles.LoadActive)에서 읽습니다. 끊기면 최대 3번 다시 접속합니다 (임시 규칙, 설계 5.4).
-    /// 서버가 보낸 BattleStart/BattleEnd만 상태로 보관합니다. 이동·맵 단계 동기화는 계약이 없어 구현하지 않습니다.
+    /// 서버가 보낸 BattleStart/BattleEnd와 마지막으로 받아들인 BattleSnapshot을 사본으로 보관합니다.
+    /// 이동은 PlayerInput(의도) → 서버 계산 → BattleSnapshot(전체 상태) 계약을 따릅니다. 공격·피해·AI·웨이브·맵 변화는 계약이 없어 구현하지 않습니다.
+    ///
+    /// 스냅샷 계약 (비신뢰 채널, 초당 20회):
+    /// - 전투 중일 때만 받습니다. tick은 uint32 순환 비교로 이전 값보다 새로울 때만 받고, 늦게 온 것·중복은 버립니다.
+    /// - 패킷 전체를 검사한 뒤에만 상태를 바꿉니다: 빈/중복 player_id, BattleStart 명단에 없는 id, 위치 없음, NaN/무한대 좌표면 통째로 버립니다.
+    /// - tick 기준·보관 사본은 BeginSession, BattleStart(재접속 포함), 연결 끊김, BattleEnd, Close, 정적 초기화 때 비웁니다.
     ///
     /// 종료 계약:
     /// - Close는 세션 소유권만 즉시 풀고 매니저를 단일 종료 소유자(_closing)로 넘깁니다. 이후 패킷/콜백은 무시됩니다.
@@ -39,6 +45,7 @@ namespace N3.Client.Battle
         static bool _battleActive;
         static BattleStart _latestStart;
         static BattleEnd _latestEnd;
+        static BattleSnapshot _latestSnapshot;
 
         public static string RoomId { get; private set; }
         public static string PlayerId { get; private set; }
@@ -47,7 +54,7 @@ namespace N3.Client.Battle
         public static event Action<JoinBattleResult> JoinResult;
         public static event Action<BattleStart> BattleStarted;
         public static event Action<BattleEnd> BattleEnded;
-        /// <summary>서버가 보낸 방 상태 (초당 20회). 위치는 서버가 계산한 값입니다.</summary>
+        /// <summary>검사를 통과한 새 tick의 방 전체 상태 (초당 20회). 위치는 서버가 계산한 값입니다. 인자는 보관본과 별개 객체입니다.</summary>
         public static event Action<BattleSnapshot> SnapshotReceived;
         /// <summary>재접속을 포기했거나 전투가 끝나 연결이 닫히고, 이전 매니저 정리까지 끝났을 때. 로비로 돌아가 폴링을 재개합니다.</summary>
         public static event Action<string> Closed;
@@ -62,6 +69,8 @@ namespace N3.Client.Battle
         public static BattleStart LatestBattleStart => _latestStart?.Clone();
         /// <summary>마지막으로 받은 서버 BattleEnd 사본 (없으면 null).</summary>
         public static BattleEnd LatestBattleEnd => _latestEnd?.Clone();
+        /// <summary>현재 전투에서 마지막으로 받아들인 BattleSnapshot 사본 (없거나 비운 뒤면 null).</summary>
+        public static BattleSnapshot LatestSnapshot => _latestSnapshot?.Clone();
 
         public static void Connect(string roomId, string playerId)
         {
@@ -108,6 +117,7 @@ namespace N3.Client.Battle
             _battleActive = false;
             _latestStart = null;
             _latestEnd = null;
+            _latestSnapshot = null;
         }
 
         internal static bool IsCurrentSession(ClientNetworkManager owner) =>
@@ -174,6 +184,7 @@ namespace N3.Client.Battle
                 return;
             }
             _latestStart = start.Clone();
+            _latestSnapshot = null; // 새 전투·재접속: 이전 tick 기준을 버림
             _battleActive = true;
             SetStatus("전투 중: " + string.Join(", ", start.PlayerIds));
             BattleStarted?.Invoke(start);
@@ -194,6 +205,7 @@ namespace N3.Client.Battle
             }
             _latestEnd = end.Clone();
             _battleActive = false;
+            _latestSnapshot = null;
             BattleEnded?.Invoke(end);
             if (IsCurrentSession(owner)) Close("전투 종료, 승자: " + string.Join(", ", end.WinnerIds));
         }
@@ -208,16 +220,69 @@ namespace N3.Client.Battle
             }
             catch (Exception e) when (e is InvalidProtocolBufferException || e is ArgumentNullException)
             {
+                Debug.LogWarning("[BattleClient] 잘못된 스냅샷 무시: " + e.Message);
                 return; // 비신뢰 채널이라 다음 스냅샷을 기다림
             }
+            // 늦게 도착했거나 중복된 tick은 조용히 버립니다 (비신뢰 채널의 정상 상황).
+            if (_latestSnapshot != null && !IsNewerTick(snapshot.Tick, _latestSnapshot.Tick)) return;
+            var invalid = FindSnapshotError(snapshot);
+            if (invalid != null)
+            {
+                Debug.LogWarning($"[BattleClient] 스냅샷 무시 (tick {snapshot.Tick}): {invalid}");
+                return; // tick·보관본을 바꾸지 않음
+            }
+            _latestSnapshot = snapshot.Clone();
             SnapshotReceived?.Invoke(snapshot);
         }
 
-        /// <summary>이동 입력을 서버로 보냅니다 (전투 중일 때만). 위치는 서버가 계산합니다.</summary>
+        /// <summary>uint32 순환을 고려해 tick이 last보다 뒤면 true (차이 2^31 미만을 앞으로 봄).</summary>
+        internal static bool IsNewerTick(uint tick, uint last) => unchecked((int)(tick - last)) > 0;
+
+        /// <summary>스냅샷 전체를 검사합니다. 문제가 없으면 null, 있으면 첫 번째 사유.</summary>
+        static string FindSnapshotError(BattleSnapshot snapshot)
+        {
+            var roster = _latestStart?.PlayerIds;
+            var seen = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+            foreach (var state in snapshot.Players)
+            {
+                if (state == null) return "빈 플레이어 상태";
+                var id = state.PlayerId;
+                if (string.IsNullOrWhiteSpace(id)) return "빈 player_id";
+                if (!seen.Add(id)) return "중복 player_id: " + id;
+                if (roster != null && roster.Count > 0 && !roster.Contains(id)) return "참가자가 아닌 player_id: " + id;
+                var p = state.Position;
+                if (p == null) return "위치 없음: " + id;
+                if (!float.IsFinite(p.X) || !float.IsFinite(p.Y) || !float.IsFinite(p.Z)) return "유한하지 않은 위치: " + id;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 이동 의도를 서버로 보냅니다 (전투 중·연결 중일 때만, 비신뢰 채널). 위치·최종 검증은 서버가 합니다.
+        /// null·NaN·무한대 입력은 보내지 않고, 방향 길이는 1 이하로 줄여 보냅니다. 비신뢰 채널이라 정지(0) 입력도 도착이 보장되지 않습니다.
+        /// </summary>
         public static void SendInput(PlayerInput input)
         {
+            if (!TryNormalizeInput(input, out var moveX, out var moveZ)) return;
             if (!_battleActive || !NetworkClient.isConnected) return;
-            NetworkClient.Send(new PlayerInputPacket { Data = BattleNetwork.Pack(input) }, Channels.Unreliable);
+            NetworkClient.Send(new PlayerInputPacket { Data = BattleNetwork.Pack(new PlayerInput { MoveX = moveX, MoveZ = moveZ }) }, Channels.Unreliable);
+        }
+
+        /// <summary>입력이 null이거나 유한하지 않으면 false. 길이가 1을 넘으면 방향을 유지한 채 1로 줄입니다 (큰 값 오버플로 방지로 double 계산).</summary>
+        internal static bool TryNormalizeInput(PlayerInput input, out float moveX, out float moveZ)
+        {
+            moveX = moveZ = 0f;
+            if (input == null || !float.IsFinite(input.MoveX) || !float.IsFinite(input.MoveZ)) return false;
+            double x = input.MoveX, z = input.MoveZ;
+            var length = Math.Sqrt(x * x + z * z);
+            if (length > 1d)
+            {
+                x /= length;
+                z /= length;
+            }
+            moveX = (float)x;
+            moveZ = (float)z;
+            return true;
         }
 
         internal static void RegisterBattleHandlers(ClientNetworkManager owner)
@@ -250,7 +315,11 @@ namespace N3.Client.Battle
         // Mirror의 OnClientDisconnect 안에서 호출됩니다. 여기서는 StopClient/StartClient/Destroy를 하지 않습니다.
         internal static async void OnDisconnected(ClientNetworkManager owner)
         {
-            if (!IsCurrentSession(owner) || _reconnectPending) return;
+            if (!IsCurrentSession(owner)) return;
+            // 끊긴 즉시 입력·스냅샷을 멈춥니다. 재접속에 성공하면 서버가 BattleStart를 다시 보내 활성화합니다.
+            _battleActive = false;
+            _latestSnapshot = null;
+            if (_reconnectPending) return;
             // 입장 전에 끊긴 경우(서버 없음 등)와 재접속 횟수를 넘긴 경우는 다시 시도하지 않습니다.
             if (!_joined || _reconnects >= ReconnectLimit)
             {
@@ -292,6 +361,7 @@ namespace N3.Client.Battle
             _manager = null;
             _reconnectPending = false;
             _battleActive = false;
+            _latestSnapshot = null;
             UnregisterBattleHandlers(manager);
             if (ReleaseJoinHandler(manager)) NetworkClient.UnregisterHandler<JoinBattleResponsePacket>();
             SetStatus("종료 중: " + reason);
@@ -367,6 +437,7 @@ namespace N3.Client.Battle
             _battleActive = false;
             _latestStart = null;
             _latestEnd = null;
+            _latestSnapshot = null;
             RoomId = null;
             PlayerId = null;
             Status = "대기";
