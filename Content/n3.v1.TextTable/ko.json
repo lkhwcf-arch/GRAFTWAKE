@@ -39,6 +39,7 @@
     "lobby.prev": "< 이전",
     "lobby.next": "다음 >",
     "lobby.page": "{0} / {1}",
+    "room.header": "{0}. {1}",
     "room.ready": "준비",
     "room.unready": "준비 취소",
     "room.start": "시작",

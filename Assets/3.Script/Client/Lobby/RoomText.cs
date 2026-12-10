@@ -19,6 +19,7 @@ namespace N3.Client.Lobby
         public static string Prev => Texts.Get("lobby.prev");
         public static string Next => Texts.Get("lobby.next");
         public static string Page(int page, int pages) => Texts.Get("lobby.page", page, pages);
+        public static string RoomHeader(uint roomNo, string title) => Texts.Get("room.header", roomNo, title);
         public static string Ready => Texts.Get("room.ready");
         public static string Unready => Texts.Get("room.unready");
         public static string Start => Texts.Get("room.start");

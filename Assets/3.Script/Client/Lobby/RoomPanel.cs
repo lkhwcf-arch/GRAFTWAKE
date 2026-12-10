@@ -6,7 +6,6 @@ using N3.Client.Flow;
 using N3.Protocol.V1;
 using UnityEngine;
 using UnityEngine.UI;
-using N3.Client.UI;
 using static N3.Client.UI.Panels;
 
 namespace N3.Client.Lobby
@@ -21,11 +20,9 @@ namespace N3.Client.Lobby
     {
         const float RefreshSeconds = 1f;
 
-        [SerializeField] Text members;
-        [SerializeField] Button ready;
-        [SerializeField] Button start;
-        [SerializeField] Button leave;
-        [SerializeField] Text message;
+        // 프리팹 안 오브젝트는 이름으로 찾습니다 (Awake). 이름 규칙: Assets/2.Model/Prefabs/UI/README.md
+        Text roomTitle, members, message; // roomTitle: "번호. 제목"
+        Button ready, start, leave;
 
         Room _room;
         bool _refreshing;
@@ -37,7 +34,13 @@ namespace N3.Client.Lobby
 
         void Awake()
         {
-            UiTheme.Apply(transform);
+            roomTitle = Child<Text>(this, "RoomTitle");
+            members = Child<Text>(this, "Members");
+            ready = Child<Button>(this, "ReadyButton");
+            start = Child<Button>(this, "StartButton");
+            leave = Child<Button>(this, "LeaveButton");
+            message = Child<Text>(this, "Message");
+
             ready.onClick.AddListener(() => Request(() => RoomApi.SetReady(!IsReady)));
             start.onClick.AddListener(() => Request(RoomApi.Start));
             leave.onClick.AddListener(Leave);
@@ -69,6 +72,7 @@ namespace N3.Client.Lobby
                 EnterBattle();
                 return;
             }
+            roomTitle.text = RoomText.RoomHeader(room.RoomNo, RoomText.Title(room.Title, room.HostId));
             members.text = string.Join("\n", room.Members.Select(m =>
                 m.PlayerId == room.HostId ? RoomText.Host(m.PlayerId) : RoomText.Member(m.PlayerId, m.Ready)));
             ready.gameObject.SetActive(!IsHost);
