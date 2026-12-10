@@ -63,13 +63,13 @@ namespace N3.Client.Testing
             return new Stage1ArenaPreview(walls, gates);
         }
 
-        internal void Advance(float deltaTime, Vector3 player)
+        internal void Advance(float deltaTime)
         {
             elapsed += deltaTime;
-            // Keep the outgoing lane available while the player returns to the next lane.
-            if (phase == 0 && elapsed >= 6f && Contains(wide, player)) SetPhase(1);
+            // The local walkthrough runs even when the viewer leaves the player at spawn.
+            if (phase == 0 && elapsed >= 6f) SetPhase(1);
             else if (phase == 1 && elapsed >= 8f) SetPhase(2);
-            else if (phase == 2 && elapsed >= 2f && Contains(longLane, player)) SetPhase(3);
+            else if (phase == 2 && elapsed >= 2f) SetPhase(3);
             else if (phase == 3 && elapsed >= 8f)
             {
                 SetPhase(4);
@@ -91,6 +91,8 @@ namespace N3.Client.Testing
             if (phase == 0 && !Contains(full, current)) return next;
             if (phase == 4 && elapsed >= TransitionSeconds) return next;
             var area = phase == 1 ? wide : phase == 3 ? longLane : full;
+            // Outside the active lane, allow the player to walk back in without snapping.
+            if (!Contains(area, current)) return next;
             next.x = Mathf.Clamp(next.x, area.xMin, area.xMax);
             next.z = Mathf.Clamp(next.z, area.yMin, area.yMax);
             return next;
