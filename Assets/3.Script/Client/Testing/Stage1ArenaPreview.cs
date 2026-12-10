@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -13,6 +14,16 @@ namespace N3.Client.Testing
         readonly Vector3[] lowered;
         readonly Vector3[] raised;
         readonly Animator[] gates;
+        // Original poses of borrowed objects this preview changes; restored by Release().
+        readonly Vector3[] original;
+        readonly List<Animator> played = new List<Animator>();
+        readonly List<int> playedState = new List<int>();
+        readonly List<float> playedTime = new List<float>();
+        readonly List<Transform> parts = new List<Transform>();
+        readonly List<Vector3> partPosition = new List<Vector3>();
+        readonly List<Quaternion> partRotation = new List<Quaternion>();
+        readonly List<Vector3> partScale = new List<Vector3>();
+        bool released;
         readonly Rect full;
         readonly Rect wide;
         readonly Rect longLane;
@@ -25,6 +36,7 @@ namespace N3.Client.Testing
             this.gates = gates;
             lowered = new Vector3[walls.Length];
             raised = new Vector3[walls.Length];
+            original = walls.Select(wall => wall.position).ToArray();
             var deck = walls[0].parent;
             var center = deck.position;
             var scale = Mathf.Abs(deck.lossyScale.x);
@@ -112,7 +124,58 @@ namespace N3.Client.Testing
                 string name = controller.name;
                 if (exit ? name.StartsWith("GW_S1_19_", StringComparison.Ordinal) :
                     name.StartsWith("GW_S1_13_", StringComparison.Ordinal) || name.StartsWith("GW_S1_14_", StringComparison.Ordinal))
+                {
+                    if (!played.Contains(gate))
+                    {
+                        var state = gate.isInitialized ? gate.GetCurrentAnimatorStateInfo(0) : default(AnimatorStateInfo);
+                        played.Add(gate);
+                        playedState.Add(state.fullPathHash);
+                        playedTime.Add(state.normalizedTime);
+                        foreach (var part in gate.GetComponentsInChildren<Transform>(true))
+                        {
+                            parts.Add(part);
+                            partPosition.Add(part.localPosition);
+                            partRotation.Add(part.localRotation);
+                            partScale.Add(part.localScale);
+                        }
+                    }
                     gate.Play("Base Layer.Transform", 0, 0);
+                }
+            }
+        }
+
+        // Idempotent: puts borrowed walls and played gates back to their pre-preview pose/state.
+        internal void Release()
+        {
+            if (released) return;
+            released = true;
+            // Restore first so a Rebind captures the original pose as its defaults.
+            RestorePoses();
+            // Flush each gate's graph to its recorded state now, so a later Animator update
+            // cannot reapply the preview animation over the restored pose.
+            for (int i = 0; i < played.Count; i++)
+            {
+                var gate = played[i];
+                if (!gate) continue;
+                if (playedState[i] != 0 && gate.HasState(0, playedState[i]))
+                    gate.Play(playedState[i], 0, playedTime[i]);
+                else
+                    gate.Rebind(); // No prior running state existed; controller default is safe.
+                if (gate.isActiveAndEnabled) gate.Update(0f);
+            }
+            RestorePoses();
+        }
+
+        void RestorePoses()
+        {
+            for (int i = 0; i < walls.Length; i++)
+                if (walls[i]) walls[i].position = original[i];
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (!parts[i]) continue;
+                parts[i].localPosition = partPosition[i];
+                parts[i].localRotation = partRotation[i];
+                parts[i].localScale = partScale[i];
             }
         }
 
