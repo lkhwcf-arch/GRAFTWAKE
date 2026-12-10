@@ -15,6 +15,7 @@ namespace N3.Client.Testing
         [SerializeField] private Camera viewCamera;
         [SerializeField, Min(0f)] private float moveSpeed = 6f;
 
+        private Stage1ArenaPreview _arenaPreview;
         private InputActionAsset _runtimeActions;
         private InputAction _moveAction;
 
@@ -48,6 +49,8 @@ namespace N3.Client.Testing
             }
         }
 
+        private void Start() => _arenaPreview = Stage1ArenaPreview.Create(gameObject);
+
         private void Update()
         {
             if (viewCamera == null)
@@ -57,6 +60,7 @@ namespace N3.Client.Testing
                 return;
             }
 
+            _arenaPreview?.Advance(Time.deltaTime, transform.position);
             Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
             if (input.sqrMagnitude <= 0f)
             {
@@ -84,7 +88,7 @@ namespace N3.Client.Testing
             Vector3 position = transform.position;
             position.x += delta.x;
             position.z += delta.z;
-            transform.position = position;
+            transform.position = _arenaPreview?.Restrict(transform.position, position) ?? position;
         }
 
         private bool TryInitialize()
