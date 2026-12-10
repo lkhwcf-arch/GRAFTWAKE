@@ -8,7 +8,7 @@
 
 | 계약 | 클라이언트 처리 |
 | --- | --- |
-| `JoinBattleRequest` | 인증 콜백에서 방·플레이어 ID 전송 |
+| `JoinBattleRequest` | 인증 콜백에서 메인 서버 `rooms/battle-ticket`으로 새 입장권을 받아 `ticket` 전송 (접속·재접속마다, 설계 5.1) |
 | `JoinBattleResponse` | 승인 시 Mirror 인증 완료, `JoinResult` 알림 |
 | `BattleStart` | `LatestBattleStart` 사본 보관, `IsBattleActive=true`, `BattleStarted` 알림 |
 | `BattleEnd` | `LatestBattleEnd` 사본 보관, 활성 상태 해제, `BattleEnded` 후 연결 정리 |
