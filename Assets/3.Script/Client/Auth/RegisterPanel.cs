@@ -1,6 +1,4 @@
 using System.Threading.Tasks;
-using UnityEngine;
-using UnityEngine.UI;
 using static N3.Client.UI.Panels;
 
 namespace N3.Client.Auth
@@ -12,23 +10,9 @@ namespace N3.Client.Auth
     /// </summary>
     public sealed class RegisterPanel : AuthPanelBase
     {
-        [SerializeField] InputField id;
-        [SerializeField] InputField password;
+        protected override string SwitchButtonName => "BackToLoginButton";
 
-        protected override InputField[] Fields => new[] { id, password };
-
-        protected override void Awake()
-        {
-            base.Awake();
-
-            // 이전 프리팹에 남아 있는 확인 입력은 새 회원가입 계약(id + password)과 맞지 않으므로
-            // 씬을 다시 만들지 않아도 런타임에서 제거합니다.
-            var legacyConfirmation = transform.Find("Window/PasswordConfirm");
-            if (legacyConfirmation != null)
-                legacyConfirmation.gameObject.SetActive(false);
-        }
-
-        protected internal override void ApplyTexts()
+        protected override void ApplyTexts()
         {
             SetPlaceholder(id, AuthText.Id);
             SetPlaceholder(password, AuthText.Password);
