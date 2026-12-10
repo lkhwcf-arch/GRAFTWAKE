@@ -1,5 +1,7 @@
 # Stage1 Casting Cathedral — 배치·분할·프리팹 1차
 
+현재 기준: `9568d38`에서 `Stage1_Casting_Cathedral.unity`로 통합. `Stage1_Hell.unity`는 삭제됐다. 아래 Hell 관련 배치·검증 수치는 삭제 이전 작업 기록이다.
+
 작업일: 2026-12-08 KST. 원본 기준: GRAFTWAKE `7db75d1`.
 
 ## 열기
@@ -196,3 +198,17 @@ GW_Stage1_Progression
 - **사용자 재개 지시 전까지 추가 자료 탐색·경계벽 애니메이션/구동 구현·재생 검사 진행하지 않는다.** 임의 이동 거리·속도·주기를 추가하지 않았다.
 
 실제 Claude Code가 작성한 개인 검사 코드: `Temp/Stage1AllAnimation/Inventory.txt`, `VerifyAllGates.txt`. 실행 근거: 같은 폴더 `verification-results.json`. 제품에 검사 스크립트·컴포넌트를 추가하지 않았다.
+
+## 2026-12-10 제공 클립 재검증
+
+최근 3개 커밋(`c627a39`, `800ca90`, `9568d38`)의 변경과 프로젝트 전체 모델 89개·AnimationClip 11개를 재검색했다. 1스테이지에 제공된 클립 3개의 실제 대상은 다음과 같다.
+
+| 원본 FBX (`Modules/`) | 길이 | 실제 대상 | 현재 씬 배치 수 |
+| --- | ---: | --- | ---: |
+| `13_Arena_gate_Left_door_leaf.fbx` | 1.3333초 | 왼쪽 시작문, 89° 회전 | 1 |
+| `14_Arena_gate_Right_door_leaf.fbx` | 1.3333초 | 오른쪽 시작문, 89° 회전 | 1 |
+| `19_Face_seal_independent_rising_slab.fbx` | 3.5417초 | 1-1·1-2·1-3 출구 게이트, 각각 약 8.85U 상승 | 3 |
+
+현재 Casting 씬의 Animator 5개를 격리해 0·중간·끝 시각에서 2회 샘플링했다. 총 17개 곡선 바인딩의 대상 누락 0, 반복 차이 0, 원래 자세 복구 오차 0. 위 이동량은 현재 씬 배율 1.5 기준이다. Play 프레임 진행·물리·서버 트리거 검증은 이번 검사에 포함하지 않는다.
+
+네 방향 경계벽 `05_Long_east`·`06_Long_west`·`11_Wide_north`·`12_Wide_south`는 별도 모듈이다. 모두 `importAnimation: 1`이지만 내장 클립 0개이며 위 3개 클립의 바인딩 대상에도 없다. 이번 재검증에서 경계벽용 클립 연결 누락으로 수리할 참조는 발견하지 못했다. 경계벽 연출 추가에는 원본 클립 또는 확정한 이동 방향·거리·시간이 필요하다.
