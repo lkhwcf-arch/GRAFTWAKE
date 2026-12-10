@@ -5,14 +5,13 @@ using static N3.Client.UI.UiBuilder;
 namespace N3.Client.Lobby
 {
     /// <summary>
-    /// LobbyPanel·RoomPanel 프리팹과 로비 씬을 처음 한 번 만드는 메뉴. 이후에는 프리팹을 직접 고쳐 쓰세요.
+    /// LobbyPanel·RoomPanel 프리팹을 처음 한 번 만드는 메뉴. 이후에는 프리팹을 직접 고쳐 쓰세요.
     /// 글자는 편집 화면 미리보기용으로 현재 문구표 값을 넣어 두고, 실행 시 패널이 문구표에서 다시 채웁니다.
     /// </summary>
     static class LobbyPanelBuilder
     {
         const string LobbyPath = PrefabFolder + "LobbyPanel.prefab";
         const string RoomPath = PrefabFolder + "RoomPanel.prefab";
-        const string ScenePath = SceneFolder + "Lobby.unity";
 
         [MenuItem("N3/UI/로비 프리팹 생성")]
         static void BuildPrefabs()
@@ -46,10 +45,6 @@ namespace N3.Client.Lobby
             room.SetActive(false); // LobbyPanel에서 방을 만들거나 고르면 켜짐
             SavePrefab(room, RoomPath);
         }
-
-        /// <summary>로비 씬: LobbyPanel + RoomPanel(꺼짐). 로그인에 성공하면 이 씬으로 옵니다.</summary>
-        [MenuItem("N3/UI/로비 씬 생성")]
-        static void BuildScene() => SaveScene(ScenePath, LobbyPath, RoomPath);
     }
 }
 #endif

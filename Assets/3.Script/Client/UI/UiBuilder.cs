@@ -2,23 +2,19 @@
 using System;
 using System.IO;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace N3.Client.UI
 {
     /// <summary>
-    /// 프리팹·씬 생성 메뉴(AuthPanelBuilder, LobbyPanelBuilder)가 같이 쓰는 부품.
+    /// 프리팹 생성 메뉴(AuthPanelBuilder, LobbyPanelBuilder)가 같이 쓰는 부품.
     /// 모든 이미지 자리는 코드 테마가 적용되는 Image입니다. 글꼴과 색상은 런타임 공통 테마에서 관리합니다.
     /// </summary>
     internal static class UiBuilder
     {
         public const string PrefabFolder = "Assets/2.Model/Prefabs/UI/";
-        public const string SceneFolder = "Assets/1.Scene/";
 
         /// <summary>이미 있으면 덮어쓸지 묻습니다.</summary>
         public static bool ConfirmOverwrite(params string[] paths)
@@ -116,25 +112,6 @@ namespace N3.Client.UI
         {
             PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
-            Debug.Log($"[UiBuilder] 생성: {path}");
-        }
-
-        /// <summary>카메라·조명 + 프리팹들 + EventSystem(새 Input System)으로 씬을 만들어 저장합니다.</summary>
-        public static void SaveScene(string path, params string[] prefabPaths)
-        {
-            var prefabs = Array.ConvertAll(prefabPaths, AssetDatabase.LoadAssetAtPath<GameObject>);
-            var missing = Array.FindIndex(prefabs, p => p == null);
-            if (missing >= 0)
-            {
-                Debug.LogError($"[UiBuilder] 프리팹이 없습니다: {prefabPaths[missing]}. 먼저 프리팹 생성 메뉴를 실행하세요.");
-                return;
-            }
-            if (!ConfirmOverwrite(path) || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            foreach (var prefab in prefabs) PrefabUtility.InstantiatePrefab(prefab, scene);
-            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            EditorSceneManager.SaveScene(scene, path);
             Debug.Log($"[UiBuilder] 생성: {path}");
         }
 

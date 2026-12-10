@@ -78,7 +78,7 @@ namespace N3.Client.Flow
         {
 #if UNITY_EDITOR
             if (!System.IO.File.Exists(path))
-                throw new InvalidOperationException($"씬이 없습니다: {path}. N3 > UI 메뉴에서 씬 생성을 먼저 실행하세요.");
+                throw new InvalidOperationException($"씬이 없습니다: {path}. 저장소에서 씬 파일을 받았는지 확인하세요.");
             var op = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
 #else
             var op = SceneManager.LoadSceneAsync(path);
