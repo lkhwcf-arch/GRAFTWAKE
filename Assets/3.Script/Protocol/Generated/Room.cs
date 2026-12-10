@@ -25,27 +25,30 @@ namespace N3.Protocol.V1 {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
             "ChBuMy92MS9yb29tLnByb3RvEgVuMy52MSIuCgpSb29tTWVtYmVyEhEKCXBs",
-            "YXllcl9pZBgBIAEoCRINCgVyZWFkeRgCIAEoCCKXAQoEUm9vbRIPCgdyb29t",
+            "YXllcl9pZBgBIAEoCRINCgVyZWFkeRgCIAEoCCK3AQoEUm9vbRIPCgdyb29t",
             "X2lkGAEgASgJEg8KB2hvc3RfaWQYAiABKAkSIgoHbWVtYmVycxgDIAMoCzIR",
             "Lm4zLnYxLlJvb21NZW1iZXISHwoFc3RhdGUYBCABKA4yEC5uMy52MS5Sb29t",
-            "U3RhdGUSEQoJY2FuX3N0YXJ0GAcgASgISgQIBRAGSgQIBhAHUgRzZWVkUgNt",
-            "YXAiOwoGSW52aXRlEhEKCWludml0ZV9pZBgBIAEoCRIPCgdmcm9tX2lkGAIg",
-            "ASgJEg0KBXRvX2lkGAMgASgJIjMKD0pvaW5Sb29tUmVxdWVzdBIPCgdyb29t",
-            "X2lkGAIgASgJSgQIARACUglwbGF5ZXJfaWQiMQoPU2V0UmVhZHlSZXF1ZXN0",
-            "Eg0KBXJlYWR5GAIgASgISgQIARACUglwbGF5ZXJfaWQiMwoNSW52aXRlUmVx",
-            "dWVzdBIRCgl0YXJnZXRfaWQYAiABKAlKBAgBEAJSCXBsYXllcl9pZCI5ChNB",
-            "Y2NlcHRJbnZpdGVSZXF1ZXN0EhEKCWludml0ZV9pZBgCIAEoCUoECAEQAlIJ",
-            "cGxheWVyX2lkIiYKCFJvb21MaXN0EhoKBXJvb21zGAEgAygLMgsubjMudjEu",
-            "Um9vbSIsCgpJbnZpdGVMaXN0Eh4KB2ludml0ZXMYASADKAsyDS5uMy52MS5J",
-            "bnZpdGUqVwoJUm9vbVN0YXRlEhoKFlJPT01fU1RBVEVfVU5TUEVDSUZJRUQQ",
-            "ABIWChJST09NX1NUQVRFX1dBSVRJTkcQARIWChJST09NX1NUQVRFX1NUQVJU",
-            "RUQQAkIRqgIOTjMuUHJvdG9jb2wuVjFiBnByb3RvMw=="));
+            "U3RhdGUSEQoJY2FuX3N0YXJ0GAcgASgIEg8KB3Jvb21fbm8YCCABKA0SDQoF",
+            "dGl0bGUYCSABKAlKBAgFEAZKBAgGEAdSBHNlZWRSA21hcCI7CgZJbnZpdGUS",
+            "EQoJaW52aXRlX2lkGAEgASgJEg8KB2Zyb21faWQYAiABKAkSDQoFdG9faWQY",
+            "AyABKAkiIgoRQ3JlYXRlUm9vbVJlcXVlc3QSDQoFdGl0bGUYASABKAkiMwoP",
+            "Sm9pblJvb21SZXF1ZXN0Eg8KB3Jvb21faWQYAiABKAlKBAgBEAJSCXBsYXll",
+            "cl9pZCIxCg9TZXRSZWFkeVJlcXVlc3QSDQoFcmVhZHkYAiABKAhKBAgBEAJS",
+            "CXBsYXllcl9pZCIzCg1JbnZpdGVSZXF1ZXN0EhEKCXRhcmdldF9pZBgCIAEo",
+            "CUoECAEQAlIJcGxheWVyX2lkIjkKE0FjY2VwdEludml0ZVJlcXVlc3QSEQoJ",
+            "aW52aXRlX2lkGAIgASgJSgQIARACUglwbGF5ZXJfaWQiJgoIUm9vbUxpc3QS",
+            "GgoFcm9vbXMYASADKAsyCy5uMy52MS5Sb29tIiwKCkludml0ZUxpc3QSHgoH",
+            "aW52aXRlcxgBIAMoCzINLm4zLnYxLkludml0ZSpXCglSb29tU3RhdGUSGgoW",
+            "Uk9PTV9TVEFURV9VTlNQRUNJRklFRBAAEhYKElJPT01fU1RBVEVfV0FJVElO",
+            "RxABEhYKElJPT01fU1RBVEVfU1RBUlRFRBACQhGqAg5OMy5Qcm90b2NvbC5W",
+            "MWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.RoomState), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.RoomMember), global::N3.Protocol.V1.RoomMember.Parser, new[]{ "PlayerId", "Ready" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.Room), global::N3.Protocol.V1.Room.Parser, new[]{ "RoomId", "HostId", "Members", "State", "CanStart" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.Room), global::N3.Protocol.V1.Room.Parser, new[]{ "RoomId", "HostId", "Members", "State", "CanStart", "RoomNo", "Title" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.Invite), global::N3.Protocol.V1.Invite.Parser, new[]{ "InviteId", "FromId", "ToId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.CreateRoomRequest), global::N3.Protocol.V1.CreateRoomRequest.Parser, new[]{ "Title" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinRoomRequest), global::N3.Protocol.V1.JoinRoomRequest.Parser, new[]{ "RoomId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.SetReadyRequest), global::N3.Protocol.V1.SetReadyRequest.Parser, new[]{ "Ready" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.InviteRequest), global::N3.Protocol.V1.InviteRequest.Parser, new[]{ "TargetId" }, null, null, null, null),
@@ -355,6 +358,8 @@ namespace N3.Protocol.V1 {
       members_ = other.members_.Clone();
       state_ = other.state_;
       canStart_ = other.canStart_;
+      roomNo_ = other.roomNo_;
+      title_ = other.title_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -427,6 +432,36 @@ namespace N3.Protocol.V1 {
       }
     }
 
+    /// <summary>Field number for the "room_no" field.</summary>
+    public const int RoomNoFieldNumber = 8;
+    private uint roomNo_;
+    /// <summary>
+    /// 로비에 보이는 방 번호. 지금 있는 방이 쓰지 않는 가장 작은 번호(1부터)를 받고, 방이 없어지면 다시 쓴다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RoomNo {
+      get { return roomNo_; }
+      set {
+        roomNo_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "title" field.</summary>
+    public const int TitleFieldNumber = 9;
+    private string title_ = "";
+    /// <summary>
+    /// 방 제목 (만들 때 정함, 앞뒤 공백 제거). 비어 있으면 클라이언트가 기본 제목을 보여 준다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Title {
+      get { return title_; }
+      set {
+        title_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -447,6 +482,8 @@ namespace N3.Protocol.V1 {
       if(!members_.Equals(other.members_)) return false;
       if (State != other.State) return false;
       if (CanStart != other.CanStart) return false;
+      if (RoomNo != other.RoomNo) return false;
+      if (Title != other.Title) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -459,6 +496,8 @@ namespace N3.Protocol.V1 {
       hash ^= members_.GetHashCode();
       if (State != global::N3.Protocol.V1.RoomState.Unspecified) hash ^= State.GetHashCode();
       if (CanStart != false) hash ^= CanStart.GetHashCode();
+      if (RoomNo != 0) hash ^= RoomNo.GetHashCode();
+      if (Title.Length != 0) hash ^= Title.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -494,6 +533,14 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(56);
         output.WriteBool(CanStart);
       }
+      if (RoomNo != 0) {
+        output.WriteRawTag(64);
+        output.WriteUInt32(RoomNo);
+      }
+      if (Title.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(Title);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -521,6 +568,14 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(56);
         output.WriteBool(CanStart);
       }
+      if (RoomNo != 0) {
+        output.WriteRawTag(64);
+        output.WriteUInt32(RoomNo);
+      }
+      if (Title.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(Title);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -543,6 +598,12 @@ namespace N3.Protocol.V1 {
       }
       if (CanStart != false) {
         size += 1 + 1;
+      }
+      if (RoomNo != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RoomNo);
+      }
+      if (Title.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Title);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -568,6 +629,12 @@ namespace N3.Protocol.V1 {
       }
       if (other.CanStart != false) {
         CanStart = other.CanStart;
+      }
+      if (other.RoomNo != 0) {
+        RoomNo = other.RoomNo;
+      }
+      if (other.Title.Length != 0) {
+        Title = other.Title;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -608,6 +675,14 @@ namespace N3.Protocol.V1 {
             CanStart = input.ReadBool();
             break;
           }
+          case 64: {
+            RoomNo = input.ReadUInt32();
+            break;
+          }
+          case 74: {
+            Title = input.ReadString();
+            break;
+          }
         }
       }
     #endif
@@ -645,6 +720,14 @@ namespace N3.Protocol.V1 {
           }
           case 56: {
             CanStart = input.ReadBool();
+            break;
+          }
+          case 64: {
+            RoomNo = input.ReadUInt32();
+            break;
+          }
+          case 74: {
+            Title = input.ReadString();
             break;
           }
         }
@@ -926,6 +1009,207 @@ namespace N3.Protocol.V1 {
 
   }
 
+  /// <summary>
+  /// /rooms/create 본문. 본문 없이 보내도 된다 (제목 없음). 제목이 20자를 넘으면 400
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class CreateRoomRequest : pb::IMessage<CreateRoomRequest>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<CreateRoomRequest> _parser = new pb::MessageParser<CreateRoomRequest>(() => new CreateRoomRequest());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<CreateRoomRequest> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[3]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public CreateRoomRequest() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public CreateRoomRequest(CreateRoomRequest other) : this() {
+      title_ = other.title_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public CreateRoomRequest Clone() {
+      return new CreateRoomRequest(this);
+    }
+
+    /// <summary>Field number for the "title" field.</summary>
+    public const int TitleFieldNumber = 1;
+    private string title_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Title {
+      get { return title_; }
+      set {
+        title_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as CreateRoomRequest);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(CreateRoomRequest other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Title != other.Title) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Title.Length != 0) hash ^= Title.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Title.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Title);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Title.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Title);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Title.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Title);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(CreateRoomRequest other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Title.Length != 0) {
+        Title = other.Title;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Title = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Title = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class JoinRoomRequest : pb::IMessage<JoinRoomRequest>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
@@ -941,7 +1225,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[3]; }
+      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[4]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1142,7 +1426,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[4]; }
+      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[5]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1340,7 +1624,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[5]; }
+      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[6]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1538,7 +1822,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[6]; }
+      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[7]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1736,7 +2020,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[7]; }
+      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[8]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1923,7 +2207,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[8]; }
+      get { return global::N3.Protocol.V1.RoomReflection.Descriptor.MessageTypes[9]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]

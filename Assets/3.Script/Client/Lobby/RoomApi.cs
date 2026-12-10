@@ -30,8 +30,9 @@ namespace N3.Client.Lobby
     {
         public static Task<RoomResult<RoomList>> List() => Call("list", () => MainServerClient.GetAsync<RoomList>("rooms"));
 
-        public static Task<RoomResult<Room>> Create() =>
-            Call("create", () => MainServerClient.PostAsync<Room>("rooms/create"));
+        /// <summary>제목은 비워도 됩니다 (로비에 기본 제목 표시). 서버가 앞뒤 공백을 지우고, 20자를 넘으면 400.</summary>
+        public static Task<RoomResult<Room>> Create(string title) =>
+            Call("create", () => MainServerClient.PostAsync<Room>("rooms/create", new CreateRoomRequest { Title = title ?? "" }));
 
         public static Task<RoomResult<Room>> Join(string roomId) =>
             Call("join", () => MainServerClient.PostAsync<Room>("rooms/join", new JoinRoomRequest { RoomId = roomId }));

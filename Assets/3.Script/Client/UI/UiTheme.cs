@@ -9,17 +9,22 @@ namespace N3.Client.UI
     /// </summary>
     public static class UiTheme
     {
-        static readonly Color Background = new Color(0.035f, 0.055f, 0.10f, 0.96f);
-        static readonly Color Window = new Color(0.075f, 0.12f, 0.21f, 0.98f);
-        static readonly Color List = new Color(0.045f, 0.075f, 0.14f, 0.98f);
-        static readonly Color Button = new Color(0.12f, 0.32f, 0.52f, 1f);
-        static readonly Color ButtonHighlight = new Color(0.20f, 0.50f, 0.72f, 1f);
-        static readonly Color ButtonPressed = new Color(0.07f, 0.20f, 0.34f, 1f);
-        static readonly Color Input = new Color(0.90f, 0.94f, 0.98f, 1f);
-        static readonly Color InputText = new Color(0.04f, 0.07f, 0.12f, 1f);
-        static readonly Color PrimaryText = new Color(0.94f, 0.97f, 1f, 1f);
-        static readonly Color SecondaryText = new Color(0.65f, 0.74f, 0.86f, 1f);
-        static readonly Color OutlineColor = new Color(0.35f, 0.62f, 0.86f, 0.95f);
+        // 이미지 패널을 추가해도 색이 충돌하지 않도록 표면은 무채색으로 유지합니다.
+        // 청록 포인트는 실제 조작 요소에만 사용합니다.
+        static readonly Color Background = new Color(0.025f, 0.030f, 0.040f, 0.94f);
+        static readonly Color Window = new Color(0.075f, 0.085f, 0.105f, 0.98f);
+        static readonly Color List = new Color(0.050f, 0.058f, 0.072f, 0.98f);
+        static readonly Color Card = new Color(0.105f, 0.115f, 0.135f, 1f);
+        static readonly Color CardHighlight = new Color(0.145f, 0.175f, 0.180f, 1f);
+        static readonly Color CardPressed = new Color(0.075f, 0.100f, 0.105f, 1f);
+        static readonly Color Button = new Color(0.10f, 0.39f, 0.40f, 1f);
+        static readonly Color ButtonHighlight = new Color(0.14f, 0.52f, 0.52f, 1f);
+        static readonly Color ButtonPressed = new Color(0.07f, 0.27f, 0.28f, 1f);
+        static readonly Color Input = new Color(0.88f, 0.89f, 0.88f, 1f);
+        static readonly Color InputText = new Color(0.055f, 0.065f, 0.070f, 1f);
+        static readonly Color PrimaryText = new Color(0.94f, 0.94f, 0.91f, 1f);
+        static readonly Color SecondaryText = new Color(0.68f, 0.70f, 0.69f, 1f);
+        static readonly Color OutlineColor = new Color(0.30f, 0.36f, 0.36f, 0.90f);
 
         public static void Apply(Transform root)
         {
@@ -32,7 +37,7 @@ namespace N3.Client.UI
             foreach (var image in root.GetComponentsInChildren<Image>(true))
             {
                 if (image.name == "Background" || image.name == "Window" || image.name == "RoomList") continue;
-                if (image.GetComponent<Button>() != null) StyleButton(image.GetComponent<Button>());
+                if (image.GetComponent<Button>() is Button button) StyleButton(button);
             }
 
             foreach (var field in root.GetComponentsInChildren<InputField>(true))
@@ -55,20 +60,25 @@ namespace N3.Client.UI
 
         static void StyleButton(Button button)
         {
+            var isRoomCard = button.name == "RoomItem" || button.name.StartsWith("RoomItem(");
+            var normal = isRoomCard ? Card : Button;
+            var highlighted = isRoomCard ? CardHighlight : ButtonHighlight;
+            var pressed = isRoomCard ? CardPressed : ButtonPressed;
+
             button.interactable = true;
             if (button.targetGraphic is Graphic graphic)
             {
-                graphic.color = Button;
+                graphic.color = normal;
                 graphic.raycastTarget = true;
-                AddOutline(graphic.gameObject, OutlineColor, 2f);
+                AddOutline(graphic.gameObject, isRoomCard ? OutlineColor : ButtonHighlight, 1.5f);
             }
 
             var colors = button.colors;
-            colors.normalColor = Button;
-            colors.highlightedColor = ButtonHighlight;
-            colors.pressedColor = ButtonPressed;
-            colors.selectedColor = ButtonHighlight;
-            colors.disabledColor = new Color(Button.r, Button.g, Button.b, 0.45f);
+            colors.normalColor = normal;
+            colors.highlightedColor = highlighted;
+            colors.pressedColor = pressed;
+            colors.selectedColor = highlighted;
+            colors.disabledColor = new Color(normal.r, normal.g, normal.b, 0.45f);
             button.colors = colors;
         }
 

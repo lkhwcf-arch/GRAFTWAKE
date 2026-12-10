@@ -11,7 +11,14 @@ namespace N3.Client.Lobby
     {
         public static string Create => Texts.Get("lobby.create");
         public static string Empty => Texts.Get("lobby.empty");
-        public static string Item(string hostId, int members) => Texts.Get("lobby.room_item", hostId, members);
+        public static string TitlePlaceholder => Texts.Get("lobby.title_placeholder");
+        public static string Title(string title, string hostId) => string.IsNullOrEmpty(title) ? Texts.Get("lobby.default_title", hostId) : title;
+        public static string RoomHost(string hostId) => Texts.Get("lobby.room_host", hostId);
+        public static string RoomCount(int members, int size) => Texts.Get("lobby.room_count", members, size);
+        public static string RoomWaiting => Texts.Get("lobby.room_waiting");
+        public static string Prev => Texts.Get("lobby.prev");
+        public static string Next => Texts.Get("lobby.next");
+        public static string Page(int page, int pages) => Texts.Get("lobby.page", page, pages);
         public static string Ready => Texts.Get("room.ready");
         public static string Unready => Texts.Get("room.unready");
         public static string Start => Texts.Get("room.start");
