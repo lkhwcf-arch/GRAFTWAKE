@@ -13,16 +13,21 @@ namespace N3.Client.Testing
         readonly Vector3[] lowered;
         readonly Vector3[] raised;
         readonly Animator[] gates;
+        readonly Transform connector, secondArea;
+        float secondAreaTime;
+        bool themeExitOpened;
         readonly Rect full;
         readonly Rect wide;
         readonly Rect longLane;
         float elapsed;
         int phase;
 
-        Stage1ArenaPreview(Transform[] walls, Animator[] gates)
+        Stage1ArenaPreview(Transform[] walls, Animator[] gates, Transform connector, Transform secondArea)
         {
             this.walls = walls;
             this.gates = gates;
+            this.connector = connector;
+            this.secondArea = secondArea;
             lowered = new Vector3[walls.Length];
             raised = new Vector3[walls.Length];
             var deck = walls[0].parent;
@@ -60,7 +65,9 @@ namespace N3.Client.Testing
                 return null;
             }
             var gates = roots.SelectMany(root => root.GetComponentsInChildren<Animator>(true)).ToArray();
-            return new Stage1ArenaPreview(walls, gates);
+            return new Stage1ArenaPreview(walls, gates,
+                Array.Find(anchors, t => t.name == "GW_Stage1_1_1_ConnectorGate"),
+                Array.Find(anchors, t => t.name == "GW_Stage1_1_2"));
         }
 
         internal void Advance(float deltaTime)
@@ -105,15 +112,35 @@ namespace N3.Client.Testing
             Debug.Log($"Stage 1 preview: {(next == 1 ? "wide lane" : next == 3 ? "long lane" : next == 4 ? "exit open" : "walls retracting")}");
         }
 
+        internal void UpdateThemeExit(float deltaTime, Vector3 player)
+        {
+            if (phase != 4 || themeExitOpened || !secondArea) return;
+            var local = secondArea.InverseTransformPoint(player);
+            if (Mathf.Abs(local.x) > 10 || Mathf.Abs(local.z) > 8)
+            {
+                secondAreaTime = 0f;
+                return;
+            }
+            secondAreaTime += deltaTime;
+            if (secondAreaTime < 6f) return;
+            themeExitOpened = true;
+            foreach (var gate in gates)
+                if (gate.isActiveAndEnabled && gate.transform.IsChildOf(secondArea) &&
+                    gate.runtimeAnimatorController && gate.runtimeAnimatorController.name.StartsWith("GW_S1_19_", StringComparison.Ordinal))
+                    gate.Play("Base Layer.Transform", 0, 0);
+        }
+
         void PlayGates(bool exit)
         {
             foreach (var gate in gates)
             {
                 var controller = gate.runtimeAnimatorController;
-                if (!controller) continue;
+                if (!controller || !gate.isActiveAndEnabled) continue;
                 string name = controller.name;
-                if (exit ? name.StartsWith("GW_S1_19_", StringComparison.Ordinal) :
-                    name.StartsWith("GW_S1_13_", StringComparison.Ordinal) || name.StartsWith("GW_S1_14_", StringComparison.Ordinal))
+                bool splitGate = name.StartsWith("GW_S1_13_", StringComparison.Ordinal) ||
+                    name.StartsWith("GW_S1_14_", StringComparison.Ordinal);
+                bool isConnector = connector && gate.transform.IsChildOf(connector);
+                if (splitGate && isConnector == exit)
                     gate.Play("Base Layer.Transform", 0, 0);
             }
         }

@@ -61,6 +61,7 @@ namespace N3.Client.Testing
             }
 
             _arenaPreview?.Advance(Time.deltaTime);
+            _arenaPreview?.UpdateThemeExit(Time.deltaTime, transform.position);
             Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
             if (input.sqrMagnitude <= 0f)
             {
