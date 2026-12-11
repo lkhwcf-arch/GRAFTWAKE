@@ -54,6 +54,7 @@
     "room.ready_error.404": "방이 사라졌습니다.",
     "room.start_error.403": "방장만 시작할 수 있습니다.",
     "room.start_error.409": "다른 플레이어가 아직 준비되지 않았습니다.",
+    "room.start_error.503": "전투 서버에 연결하지 못해 시작하지 못했습니다. 잠시 후 다시 시작해 주세요.",
     "room.mine_error.404": "방이 사라졌습니다.",
     "battle.closed": "전투 연결이 종료되었습니다: {0}"
   }

@@ -324,7 +324,9 @@ namespace N3.Client.Battle
             _battleHandlerOwner = owner;
             NetworkClient.ReplaceHandler<BattleStartPacket>(packet => HandleBattleStart(owner, packet.Data));
             NetworkClient.ReplaceHandler<BattleEndPacket>(packet => HandleBattleEnd(owner, packet.Data));
-            NetworkClient.ReplaceHandler<BattleSnapshotPacket>(packet => HandleSnapshot(owner, packet.Data));
+            // 스냅샷은 비신뢰 채널이라 신뢰 채널의 입장 승인보다 먼저 도착할 수 있습니다 (마지막 입장자: 승인과 동시에 전투 시작).
+            // 인증 필수로 두면 Mirror가 그 연결을 끊으므로 인증 전에도 받고, BattleStart 전 스냅샷은 HandleSnapshot이 버립니다.
+            NetworkClient.ReplaceHandler<BattleSnapshotPacket>(packet => HandleSnapshot(owner, packet.Data), false);
         }
 
         internal static void UnregisterBattleHandlers(ClientNetworkManager owner)

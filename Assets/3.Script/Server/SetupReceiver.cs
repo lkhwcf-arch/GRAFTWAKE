@@ -102,12 +102,14 @@ namespace N3.Server
                 }
                 if (request.ContentLength64 > MaxBodyBytes)
                 {
+                    Debug.LogWarning($"[SetupReceiver] 응답 413 (거절): 본문이 너무 큽니다 ({remote}).");
                     Error(context, 413, ErrorCode.BadRequest, "body too large");
                     return;
                 }
                 var body = await ReadBodyAsync(request.InputStream);
                 if (body == null)
                 {
+                    Debug.LogWarning($"[SetupReceiver] 응답 413 (거절): 본문이 너무 큽니다 ({remote}).");
                     Error(context, 413, ErrorCode.BadRequest, "body too large");
                     return;
                 }
@@ -125,8 +127,16 @@ namespace N3.Server
                 }
 
                 var result = await _server.RunOnMainThread(() => _server.AcceptSetup(setup));
-                if (result.Ack != null) Send(context, 200, result.Ack);
-                else Error(context, result.Status, result.Status >= 500 ? ErrorCode.Internal : ErrorCode.BadRequest, result.Message);
+                if (result.Ack != null)
+                {
+                    Send(context, 200, result.Ack);
+                    Debug.Log($"[SetupReceiver] 응답 200 (확인 완료): 방 {setup.RoomId} #{setup.RoomNo}, ack sha256 {BattleServer.Hex(result.Ack.MapSha256, 8)}…");
+                }
+                else
+                {
+                    Error(context, result.Status, result.Status >= 500 ? ErrorCode.Internal : ErrorCode.BadRequest, result.Message);
+                    Debug.LogWarning($"[SetupReceiver] 응답 {result.Status} (거절): 방 {setup.RoomId} #{setup.RoomNo}, {result.Message}. 메인 서버는 방을 WAITING으로 되돌립니다.");
+                }
             }
             catch (Exception e)
             {

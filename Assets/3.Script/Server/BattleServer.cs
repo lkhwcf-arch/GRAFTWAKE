@@ -306,7 +306,7 @@ namespace N3.Server
             return room;
         }
 
-        static string Hex(Google.Protobuf.ByteString bytes, int count) =>
+        internal static string Hex(Google.Protobuf.ByteString bytes, int count) =>
             string.Concat(bytes.Take(count).Select(b => b.ToString("x2")));
 
         void CloseRoom(BattleRoom room)

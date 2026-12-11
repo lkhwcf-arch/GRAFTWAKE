@@ -12,7 +12,9 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY --chown=n3:n3 . .
-RUN chmod +x GRAFTWAKEServer.x86_64
+RUN chmod +x GRAFTWAKEServer.x86_64 && mkdir -p /app/logs && chown n3:n3 /app/logs
+# 로그 파일 폴더 (날짜별 battle-YYYY-MM-DD.log, 한국 날짜, 3일 보관. Server/KstLogHandler.cs)
+ENV LOG_DIR=/app/logs
 
 USER n3
 EXPOSE 7777/udp

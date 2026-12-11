@@ -1,0 +1,158 @@
+using System;
+using System.Threading.Tasks;
+using N3.Client.Auth;
+using N3.Client.Battle;
+using N3.Client.Lobby;
+using N3.Protocol.V1;
+using N3.Shared.Config;
+using UnityEngine;
+
+namespace N3.Client.Testing
+{
+    /// <summary>
+    /// 개발용 자동 확인 (실제 클라이언트 경로 그대로): 로그인 → 방 STARTED 대기 → 전투 서버 접속 → BattleStart의 맵 해시 확인 → 종료.
+    /// 실행: GRAFTWAKE.exe -batchmode -nographics -n3Smoke -n3SmokeId dev_p1 -n3SmokeRole host -logFile smoke_p1.log
+    ///       GRAFTWAKE.exe -batchmode -nographics -n3Smoke -n3SmokeId dev_p2 -n3SmokeRole guest -logFile smoke_p2.log
+    /// host: 제목 smoke 방을 만들고 상대가 준비하면 시작, guest: smoke 방에 들어가 준비. 역할이 없으면 이미 시작된 방을 기다립니다.
+    /// 비밀번호는 명령줄에 남지 않도록 환경 변수 N3_SMOKE_PASSWORD로 받습니다.
+    /// 종료 코드: 0 성공, 1 실패. cloud 빌드에서는 동작하지 않습니다.
+    /// </summary>
+    static class ClientSmokeRun
+    {
+        const float TimeoutSeconds = 60f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (Application.isEditor) return;
+            var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-n3Smoke") < 0) return;
+            if (AppBuild.Info.NetworkProfile == NetworkProfiles.Cloud)
+            {
+                Debug.LogError("[Smoke] cloud 빌드에서는 사용할 수 없습니다.");
+                return;
+            }
+            _ = Run(Arg(args, "-n3SmokeId"), Environment.GetEnvironmentVariable("N3_SMOKE_PASSWORD") ?? "");
+        }
+
+        static string Arg(string[] args, string name)
+        {
+            var i = Array.IndexOf(args, name);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : "";
+        }
+
+        static async Task Run(string id, string password)
+        {
+            var started = Time.realtimeSinceStartup;
+            bool TimedOut() => Time.realtimeSinceStartup - started > TimeoutSeconds;
+            try
+            {
+                var login = await AuthApi.LoginAsync(id, password);
+                if (!login.Ok) { Finish(false, "로그인 실패: " + login.Message); return; }
+                Debug.Log($"[Smoke] 로그인: {PlayerSession.PlayerId}");
+
+                var role = Arg(Environment.GetCommandLineArgs(), "-n3SmokeRole");
+                if (role == "host" && !await Host(TimedOut)) return;
+                if (role == "guest" && !await Guest(TimedOut)) return;
+
+                Room room = null;
+                while (!TimedOut())
+                {
+                    var mine = await RoomApi.Mine();
+                    // 404: 아직 방이 없음 (방이 만들어질 때까지 로비에서 기다리는 것과 같음). 요청이 접속 유지 신호도 됩니다
+                    if (!mine.Ok && mine.Status != 404) { Finish(false, $"방 조회 실패({mine.Status}): {mine.Error}"); return; }
+                    if (mine.Ok && mine.Value.State == RoomState.Started) { room = mine.Value; break; }
+                    await Task.Delay(1000);
+                }
+                if (room == null) { Finish(false, "방이 STARTED가 되지 않음"); return; }
+                Debug.Log($"[Smoke] 방 STARTED: {room.RoomId}");
+
+                var done = new TaskCompletionSource<string>();
+                BattleClient.BattleStarted += _ => done.TrySetResult(null);
+                BattleClient.Closed += reason => done.TrySetResult("연결 종료: " + reason);
+                BattleClient.Connect(room.RoomId, PlayerSession.PlayerId);
+
+                var first = await Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromSeconds(TimeoutSeconds)));
+                if (first != done.Task) { Finish(false, "BattleStart 시간 초과 (" + BattleClient.Status + ")"); return; }
+                if (done.Task.Result != null) { Finish(false, done.Task.Result); return; }
+
+                var start = BattleClient.LatestBattleStart;
+                var map = BattleClient.LatestMap;
+                if (map == null) { Finish(false, "BattleStart는 왔지만 맵 확인 실패 (해시 불일치 또는 파싱 실패)"); return; }
+                Finish(true, $"맵 수신(해시 확인): 방 #{start.RoomNo}, mapId {map.MapId}, {start.MapData.Length}바이트, 참가자 {string.Join(", ", start.PlayerIds)}");
+            }
+            catch (Exception e)
+            {
+                Finish(false, "예외: " + e);
+            }
+        }
+
+        const string SmokeTitle = "smoke";
+
+        /// <summary>방장: 방을 만들고, 상대가 들어와 준비하면 시작합니다 (로비 화면과 같은 API 순서).</summary>
+        static async Task<bool> Host(Func<bool> timedOut)
+        {
+            var created = await RoomApi.Create(SmokeTitle);
+            if (!created.Ok) { Finish(false, $"방 만들기 실패({created.Status}): {created.Error}"); return false; }
+            Debug.Log($"[Smoke] 방 만듦: {created.Value.RoomId} #{created.Value.RoomNo}");
+            while (!timedOut())
+            {
+                var mine = await RoomApi.Mine();
+                if (!mine.Ok) { Finish(false, $"방 조회 실패({mine.Status}): {mine.Error}"); return false; }
+                if (mine.Value.CanStart)
+                {
+                    var start = await RoomApi.Start();
+                    if (!start.Ok)
+                    {
+                        // 503: 메인 서버가 전투 서버에 전투 정보를 전달하지 못함 (방은 WAITING으로 돌아감)
+                        Finish(false, $"방 시작 실패({start.Status}): {start.Error}", leaveRoom: true);
+                        return false;
+                    }
+                    Debug.Log($"[Smoke] 방 시작 요청 성공: {start.Value.RoomId} ({start.Value.State})");
+                    return true;
+                }
+                await Task.Delay(500);
+            }
+            Finish(false, "상대가 들어와 준비하지 않음", leaveRoom: true);
+            return false;
+        }
+
+        /// <summary>참가자: 제목이 smoke인 대기 방에 들어가 준비합니다.</summary>
+        static async Task<bool> Guest(Func<bool> timedOut)
+        {
+            while (!timedOut())
+            {
+                var list = await RoomApi.List();
+                if (!list.Ok) { Finish(false, $"방 목록 실패({list.Status}): {list.Error}"); return false; }
+                foreach (var r in list.Value.Rooms)
+                {
+                    if (r.Title != SmokeTitle) continue;
+                    var joined = await RoomApi.Join(r.RoomId);
+                    if (!joined.Ok) continue;
+                    var ready = await RoomApi.SetReady(true);
+                    if (!ready.Ok) { Finish(false, $"준비 실패({ready.Status}): {ready.Error}", leaveRoom: true); return false; }
+                    Debug.Log($"[Smoke] 방 들어감·준비: {r.RoomId} #{r.RoomNo}");
+                    return true;
+                }
+                await Task.Delay(500);
+            }
+            Finish(false, "들어갈 smoke 방이 없음");
+            return false;
+        }
+
+        static void Finish(bool ok, string message, bool leaveRoom = false)
+        {
+            if (ok) Debug.Log("[Smoke] 성공 - " + message);
+            else Debug.LogError("[Smoke] 실패 - " + message);
+            if (BattleClient.IsActive) BattleClient.Disconnect();
+            if (leaveRoom) _ = LeaveAndQuit(ok);
+            else Application.Quit(ok ? 0 : 1);
+        }
+
+        static async Task LeaveAndQuit(bool ok)
+        {
+            await RoomApi.Leave();
+            Application.Quit(ok ? 0 : 1);
+        }
+    }
+}

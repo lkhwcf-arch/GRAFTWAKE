@@ -33,6 +33,7 @@ namespace N3.Server
         static void Start()
         {
             Application.targetFrameRate = ServerFrameRate;
+            KstLogHandler.Install(); // 이후 로그 앞에 한국 시간
             try
             {
                 BattleServer.Run(ServerSettings.FromEnvironment());
