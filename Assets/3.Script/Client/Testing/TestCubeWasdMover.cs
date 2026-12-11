@@ -18,6 +18,7 @@ namespace N3.Client.Testing
         private Stage1ArenaPreview _arenaPreview;
         private InputActionAsset _runtimeActions;
         private InputAction _moveAction;
+        private bool _started;
 
         private void OnEnable()
         {
@@ -28,6 +29,12 @@ namespace N3.Client.Testing
             }
 
             _moveAction.Enable();
+
+            // First creation stays in Start; re-enables after Start build a fresh phase-0 preview.
+            if (_started && _arenaPreview == null)
+            {
+                _arenaPreview = Stage1ArenaPreview.Create(gameObject);
+            }
         }
 
         private void OnDisable()
@@ -36,6 +43,10 @@ namespace N3.Client.Testing
             {
                 _moveAction.Disable();
             }
+
+            Stage1ArenaPreview preview = _arenaPreview;
+            _arenaPreview = null;
+            preview?.Release();
         }
 
         private void OnDestroy()
@@ -49,7 +60,11 @@ namespace N3.Client.Testing
             }
         }
 
-        private void Start() => _arenaPreview = Stage1ArenaPreview.Create(gameObject);
+        private void Start()
+        {
+            _started = true;
+            _arenaPreview = Stage1ArenaPreview.Create(gameObject);
+        }
 
         private void Update()
         {
