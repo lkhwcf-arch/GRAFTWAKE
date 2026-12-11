@@ -42,6 +42,15 @@ namespace N3.Client.Testing
             lowered = new Vector3[walls.Length];
             raised = new Vector3[walls.Length];
             original = walls.Select(wall => wall.position).ToArray();
+            if (walls.Length == 0)
+            {
+                // 1-1 arena walls removed: skip the lane phases and open both gate sets.
+                PlayGates(false);
+                SetPhase(4);
+                elapsed = TransitionSeconds;
+                PlayGates(true);
+                return;
+            }
             var deck = walls[0].parent;
             var center = deck.position;
             var scale = Mathf.Abs(deck.lossyScale.x);
@@ -70,11 +79,12 @@ namespace N3.Client.Testing
             var roots = player.scene.GetRootGameObjects();
             var anchors = roots.SelectMany(root => root.GetComponentsInChildren<Transform>(true)).ToArray();
             var ids = new[] { "S1A_005", "S1A_006", "S1A_011", "S1A_012" };
-            var walls = ids.Select(id => Array.Find(anchors, t => t.name == id)).ToArray();
+            // Inactive walls count as removed, so no invisible lane limits remain.
+            var walls = ids.Select(id => Array.Find(anchors, t => t.name == id && t.gameObject.activeInHierarchy)).ToArray();
             if (Array.Exists(walls, wall => wall == null))
             {
-                Debug.LogWarning("Stage 1 preview could not locate all four arena wall anchors.");
-                return null;
+                Debug.LogWarning("Stage 1 preview: arena walls missing or inactive; running without lanes.");
+                walls = new Transform[0];
             }
             var gates = roots.SelectMany(root => root.GetComponentsInChildren<Animator>(true)).ToArray();
             return new Stage1ArenaPreview(walls, gates,

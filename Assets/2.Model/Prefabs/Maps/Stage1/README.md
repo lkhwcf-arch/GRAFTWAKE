@@ -242,3 +242,8 @@ GW_Stage1_Progression
 Unity 6000.3.30f1 컴파일 오류 0. 새 자동 진행 기준 실제 코드의 편집 모드 격리 검사 **56개 통과·실패 0**. 입력 없이 단계 완료, 차선 밖 스냅 방지/안쪽 제한, 벽 보간, 시작문 2·출구 3, 원복·재활성화, 명시 옵션 없는 QA 시작 조건 false를 확인했다. 기존 열린 씬·미저장 상태·원본 씬 파일 보존도 통과했다.
 
 Play 자연 프레임·실제 키 입력·런타임 OnDestroy·물리·서버 왕복은 이번 검사에 포함하지 않았다. 로컬 시연값과 서버 확정 전투/웨이브 판정을 구분한다.
+
+### 1-1 경계벽·연결 구간 램프 제거 — 2026-12-11
+
+- 사용자 지시로 1-1 경계벽 `S1A_005/006/011/012`와 `04_Exit_Bridge_Service_Fittings`의 `ModulePart_Handoff_Lamp_housing_1_06.001`·`ModulePart_Handoff_Ceramic_cap_1_06.001`를 `Stage1_Casting_Cathedral.unity`의 `GW_Stage1_CastingCathedral_Visual` 인스턴스에서 `m_IsActive: 0`으로 끈다(1-2 사본과 같은 방식). 프리팹 원본은 그대로다.
+- `Stage1ArenaPreview`는 비활성 벽을 없는 것으로 본다. 벽이 없으면 위 표의 1~3단계를 건너뛰고 시작 즉시 4단계(시작문·출구 개방, 이동 제한 없음)로 진행한다.
