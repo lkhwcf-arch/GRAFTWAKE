@@ -60,7 +60,7 @@ namespace N3.EditorTools
                 var typeName = Path.GetFileName(folder);
                 if (!types.TryGetValue(typeName, out var descriptor))
                 {
-                    errors.Add($"{typeName}/: 폴더 이름이 .proto 메시지 전체 이름이 아닙니다 (예: n3.v1.MapInfo).");
+                    errors.Add($"{typeName}/: 폴더 이름이 .proto 메시지 전체 이름이 아닙니다 (예: n3.v1.MapDefinition).");
                     continue;
                 }
                 foreach (var file in Directory.GetFiles(folder, "*" + ContentStore.SourceExtension))
@@ -91,11 +91,11 @@ namespace N3.EditorTools
             return count;
         }
 
-        /// <summary>N3.Protocol의 모든 메시지를 전체 이름(n3.v1.MapInfo)으로 찾습니다.</summary>
+        /// <summary>N3.Protocol의 모든 메시지를 전체 이름(n3.v1.MapDefinition)으로 찾습니다.</summary>
         static Dictionary<string, MessageDescriptor> MessageTypes()
         {
             var result = new Dictionary<string, MessageDescriptor>();
-            foreach (var type in typeof(N3.Protocol.V1.MapInfo).Assembly.GetTypes())
+            foreach (var type in typeof(N3.Protocol.V1.MapDefinition).Assembly.GetTypes())
             {
                 var property = type.GetProperty("Descriptor", BindingFlags.Public | BindingFlags.Static);
                 if (property?.PropertyType != typeof(FileDescriptor)) continue;

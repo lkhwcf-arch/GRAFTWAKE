@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -11,7 +13,7 @@ namespace N3.Server
 {
     /// <summary>
     /// 전투 서버 본체. 한 프로세스가 여러 방을 맡습니다 (현재 운영 기준 10방 이하, 강제 상한 아님).
-    /// 입장 확인 → 전원 접속 시 전투 시작 → 끊김 처리(재접속 대기·횟수) → 결과 보고.
+    /// 전투 정보 받기(메인 서버가 밀어 넣음, 예비로 가져옴) → 입장 확인 → 전원 접속 시 전투 시작 → 끊김 처리(재접속 대기·횟수) → 결과 보고.
     /// 설계: N3_Server/docs/BATTLE_SERVER_DESIGN.md 3.3, 5장
     /// </summary>
     public sealed class BattleServer : MonoBehaviour
@@ -26,6 +28,10 @@ namespace N3.Server
         // 같은 방에 동시에 들어온 플레이어가 전투 준비 정보를 한 번만 조회하도록 진행 중인 조회를 공유합니다.
         readonly Dictionary<string, Task<(SetupStatus Status, BattleSetup Setup)>> _pendingSetups = new();
         readonly Dictionary<int, (BattleRoom Room, string PlayerId)> _byConnection = new();
+        SetupReceiver _receiver;
+        // 다른 스레드(내부 HTTP)에서 온 작업을 Unity 메인 스레드에서 실행합니다 (Update에서 처리)
+        readonly ConcurrentQueue<Action> _mainThread = new();
+        int _sceneSerial;
 
         // 임시 이동 규칙 (스테이지·캐릭터 데이터 확정 전). 스냅샷은 초당 20회
         const float MoveSpeed = 6f;
@@ -43,6 +49,7 @@ namespace N3.Server
             server._settings = settings;
             server._api = new MainServerApi(settings);
             server.Tickets = new BattleTicketVerifier(settings.TicketPublicKeys);
+            server._receiver = SetupReceiver.Start(settings, server);
             Instance = server;
             manager.StartServer();
             NetworkServer.RegisterHandler<PlayerInputPacket>((connection, packet) => server.OnInput(connection, packet.Data));
@@ -51,8 +58,66 @@ namespace N3.Server
 
         void OnDestroy()
         {
+            _receiver?.Dispose();
             _api?.Dispose();
             if (Instance == this) Instance = null;
+        }
+
+        /// <summary>다른 스레드에서 호출: 작업을 메인 스레드에서 실행하고 결과를 돌려받습니다.</summary>
+        public Task<T> RunOnMainThread<T>(Func<T> work)
+        {
+            var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _mainThread.Enqueue(() =>
+            {
+                try { done.SetResult(work()); }
+                catch (Exception e) { done.SetException(e); }
+            });
+            return done.Task;
+        }
+
+        public readonly struct SetupResult
+        {
+            public readonly int Status;
+            public readonly string Message;
+            public readonly BattleSetupAck Ack;
+
+            SetupResult(int status, string message, BattleSetupAck ack) { Status = status; Message = message; Ack = ack; }
+
+            public static SetupResult Ok(BattleSetup setup) =>
+                new(200, null, new BattleSetupAck { RoomId = setup.RoomId, MapSha256 = BattleSetupCheck.Sha256(setup.MapData) });
+            public static SetupResult Fail(int status, string message) => new(status, message, null);
+        }
+
+        /// <summary>
+        /// 메인 서버가 밀어 넣은 전투 정보 (메인 스레드). 확인을 마치면 방을 만들고 ack를 돌려줍니다.
+        /// - 같은 방을 같은 내용으로 다시 받음(응답 유실 후 재전송): 그대로 200
+        /// - 같은 방을 다른 내용으로 받음: 아직 아무도 안 들어왔으면 새 내용으로 바꿈(방장이 실패 뒤 다시 시작), 아니면 409
+        /// </summary>
+        public SetupResult AcceptSetup(BattleSetup setup)
+        {
+            if (this == null) return SetupResult.Fail(503, "server is shutting down");
+            if (!BattleSetupCheck.TryVerify(setup, null, out var map, out var error))
+            {
+                Debug.LogError($"[BattleServer] 전투 정보 거절 (400): 방 {setup.RoomId} #{setup.RoomNo}, {error}");
+                return SetupResult.Fail(400, error);
+            }
+            if (_rooms.TryGetValue(setup.RoomId, out var existing))
+            {
+                if (BattleSetupCheck.SameContent(existing.Setup, setup))
+                {
+                    Debug.Log($"[BattleServer] 전투 정보 재전송 (같은 내용): 방 {setup.RoomId} #{setup.RoomNo}");
+                    return SetupResult.Ok(setup);
+                }
+                if (!existing.NobodyJoined)
+                {
+                    Debug.LogError($"[BattleServer] 전투 정보 거절 (409): 방 {setup.RoomId}가 다른 내용으로 이미 진행 중입니다.");
+                    return SetupResult.Fail(409, "room already in progress with different setup");
+                }
+                Debug.Log($"[BattleServer] 전투 정보 교체: 방 {setup.RoomId} (아무도 입장하지 않음, 메인 서버가 다시 시작함)");
+                CloseRoom(existing);
+            }
+            CreateRoom(setup, map, "밀어 넣기");
+            return SetupResult.Ok(setup);
         }
 
         /// <summary>입장 처리 (입장권 확인 뒤). 수락하면 연결을 방에 등록합니다.</summary>
@@ -60,23 +125,23 @@ namespace N3.Server
         {
             if (!_rooms.TryGetValue(roomId, out var room))
             {
+                // 예비 경로: 밀어 넣기를 받지 못한 방 (전투 서버 재시작, 메인 서버에 BATTLE_SERVER_URL 이 없음)
+                Debug.LogWarning($"[BattleServer] 방 {roomId}의 전투 정보가 없어 메인 서버에서 가져옵니다.");
                 if (!_pendingSetups.TryGetValue(roomId, out var pending))
                 {
-                    pending = _api.FetchSetupAsync(roomId);
+                    pending = FetchVerifiedSetupAsync(roomId);
                     _pendingSetups[roomId] = pending;
                 }
                 var (status, setup) = await pending;
                 _pendingSetups.Remove(roomId);
                 if (status == SetupStatus.NotFound) return JoinBattleResult.RoomNotFound;
                 if (status == SetupStatus.Failed) return JoinBattleResult.ServerError;
-                // 2인 전용: 명단이 2명이 아니면 방을 만들지 않습니다 (메인 서버 오류 방어)
-                if (!BattleRoom.IsValidRoster(setup))
+                // 기다리는 동안 밀어 넣기나 같은 방의 다른 입장이 먼저 방을 만들었을 수 있습니다.
+                if (!_rooms.TryGetValue(roomId, out room))
                 {
-                    Debug.LogError($"[BattleServer] 방 {roomId}: 참가자 명단이 2인 방이 아닙니다 ({setup.PlayerIds.Count}명). 입장을 거절합니다.");
-                    return JoinBattleResult.ServerError;
+                    BattleSetupCheck.TryVerify(setup, roomId, out var map, out _);
+                    room = CreateRoom(setup, map, "가져오기");
                 }
-                // 기다리는 동안 같은 방의 다른 입장이 먼저 방을 만들었을 수 있습니다.
-                if (!_rooms.TryGetValue(roomId, out room)) room = CreateRoom(setup);
             }
             if (!NetworkServer.connections.ContainsKey(connection.connectionId)) return JoinBattleResult.ServerError;
 
@@ -94,6 +159,19 @@ namespace N3.Server
             slot.EverConnected = true;
             _byConnection[connection.connectionId] = (room, slot.PlayerId);
             return JoinBattleResult.Accepted;
+        }
+
+        /// <summary>메인 서버에서 가져와 확인합니다. 확인에 실패하면(전달 중 손상 등) 한 번 더 가져오고, 그래도 틀리면 Failed.</summary>
+        async Task<(SetupStatus Status, BattleSetup Setup)> FetchVerifiedSetupAsync(string roomId)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                var (status, setup) = await _api.FetchSetupAsync(roomId);
+                if (status != SetupStatus.Ok) return (status, null);
+                if (BattleSetupCheck.TryVerify(setup, roomId, out _, out var error)) return (status, setup);
+                Debug.LogError($"[BattleServer] 가져온 전투 정보 확인 실패 ({attempt}/2): 방 {roomId}, {error}");
+                if (attempt >= 2) return (SetupStatus.Failed, null);
+            }
         }
 
         /// <summary>입장 수락 응답을 보낸 뒤 호출합니다. 전원이 모이면 전투를 시작하고, 진행 중이면 재접속한 플레이어에게 다시 보냅니다.</summary>
@@ -158,6 +236,8 @@ namespace N3.Server
 
         void Update()
         {
+            while (_mainThread.TryDequeue(out var work)) work();
+
             var now = Time.realtimeSinceStartup;
             var snapshotDue = (_snapshotTimer += Time.deltaTime) >= SnapshotInterval;
             if (snapshotDue) _snapshotTimer = 0f;
@@ -211,18 +291,23 @@ namespace N3.Server
             CloseRoom(room);
         }
 
-        BattleRoom CreateRoom(BattleSetup setup)
+        BattleRoom CreateRoom(BattleSetup setup, MapDefinition map, string source)
         {
-            var scene = SceneManager.CreateScene("Battle_" + setup.RoomId, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
-            var room = new BattleRoom(setup, scene);
+            // 교체된 방의 씬이 아직 내려가는 중일 수 있어 이름에 일련번호를 붙입니다
+            var scene = SceneManager.CreateScene($"Battle_{setup.RoomId}_{++_sceneSerial}", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            var room = new BattleRoom(setup, map, scene);
             _rooms[room.RoomId] = room;
-            Debug.Log($"[BattleServer] 방 생성: {room.RoomId}, 참가자 {string.Join(", ", setup.PlayerIds)}, 진행 중인 방 {_rooms.Count}개");
+            Debug.Log($"[BattleServer] 방 생성({source}): {room.RoomId} #{setup.RoomNo}, 참가자 {string.Join(", ", setup.PlayerIds)}, " +
+                      $"시드 {setup.Seed}, 맵 {map.MapId} ({setup.MapData.Length}바이트, sha256 {Hex(setup.MapSha256, 8)}…), 진행 중인 방 {_rooms.Count}개");
             if (_rooms.Count > _settings.RoomWarn)
             {
                 Debug.LogWarning($"[BattleServer] 진행 중인 방이 {_rooms.Count}개로 운영 기준 {_settings.RoomWarn}개를 넘었습니다.");
             }
             return room;
         }
+
+        internal static string Hex(Google.Protobuf.ByteString bytes, int count) =>
+            string.Concat(bytes.Take(count).Select(b => b.ToString("x2")));
 
         void CloseRoom(BattleRoom room)
         {

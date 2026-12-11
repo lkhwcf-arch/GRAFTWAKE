@@ -24,44 +24,411 @@ namespace N3.Protocol.V1 {
     static MapReflection() {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
-            "Cg9uMy92MS9tYXAucHJvdG8SBW4zLnYxIiwKDU1hcERlZmluaXRpb24SGwoD",
-            "bWFwGAEgASgLMg4ubjMudjEuTWFwSW5mbyKeAQoHTWFwSW5mbxIOCgZtYXBf",
-            "aWQYASABKAkSEAoIbWFwX25hbWUYAiABKAkSEgoKd2F2ZV9jb3VudBgDIAEo",
-            "DRIaCgNiZ20YBCABKAsyDS5uMy52MS5CZ21TZXQSJQoLbWFwX2NoYW5nZXMY",
-            "BSADKAsyEC5uMy52MS5NYXBDaGFuZ2USGgoFd2F2ZXMYBiADKAsyCy5uMy52",
-            "MS5XYXZlIicKBkJnbVNldBIdCgRsaXN0GAEgAygLMg8ubjMudjEuQmdtVHJh",
-            "Y2siGwoIQmdtVHJhY2sSDwoHYWRkcmVzcxgBIAEoCSJVCglNYXBDaGFuZ2US",
-            "EwoLd2F2ZV9udW1iZXIYASABKA0SDgoGdGltaW5nGAIgASgJEg4KBmFjdGlv",
-            "bhgDIAEoCRITCgt0YXJnZXRfbmFtZRgEIAEoCSJoCgRXYXZlEhMKC3dhdmVf",
-            "bnVtYmVyGAEgASgNEiUKCG1vbnN0ZXJzGAIgAygLMhMubjMudjEuTW9uc3Rl",
-            "clNwYXduEiQKBWl0ZW1zGAMgAygLMhUubjMudjEuSXRlbVNwYXduR3JvdXAi",
-            "TgoMTW9uc3RlclNwYXduEhQKDG1vbnN0ZXJfdHlwZRgBIAEoCRITCgtzcGF3",
-            "bl9jb3VudBgCIAEoDRITCgthbmNob3JfbmFtZRgDIAEoCSJFCg5JdGVtU3Bh",
-            "d25Hcm91cBIRCglpdGVtX3R5cGUYASABKAkSIAoGc3Bhd25zGAIgAygLMhAu",
-            "bjMudjEuSXRlbVNwYXduIjUKCUl0ZW1TcGF3bhITCgthbmNob3JfbmFtZRgB",
-            "IAEoCRITCgtzcGF3bl9jb3VudBgCIAEoDUIRqgIOTjMuUHJvdG9jb2wuVjFi",
-            "BnByb3RvMw=="));
+            "Cg9uMy92MS9tYXAucHJvdG8SBW4zLnYxGhxnb29nbGUvcHJvdG9idWYvc3Ry",
+            "dWN0LnByb3RvIoYGCg1NYXBEZWZpbml0aW9uEhYKDnNjaGVtYV92ZXJzaW9u",
+            "GAEgASgJEg4KBnN0YXR1cxgCIAEoCRIOCgZtYXBfaWQYAyABKAkSEgoKdGlt",
+            "ZV9iYXNpcxgEIAEoCRIbChNzdGFydF9kZWxheV9zZWNvbmRzGAUgASgCEiAK",
+            "GGludGVyX3dhdmVfZGVsYXlfc2Vjb25kcxgGIAEoAhIoCgxzcGF3bl9wb2xp",
+            "Y3kYByABKAsyEi5uMy52MS5TcGF3blBvbGljeRIoCgxjbGVhcl9wb2xpY3kY",
+            "CCABKAsyEi5uMy52MS5DbGVhclBvbGljeRIhCgVtdXNpYxgJIAEoCzISLm4z",
+            "LnYxLk11c2ljUG9saWN5EiUKB25ldHdvcmsYCiABKAsyFC5uMy52MS5OZXR3",
+            "b3JrUG9saWN5EigKCnZhbGlkYXRpb24YCyABKAsyFC5uMy52MS5NYXBWYWxp",
+            "ZGF0aW9uEigKDGd1aWRlX3JldmlldxgMIAEoCzISLm4zLnYxLkd1aWRlUmV2",
+            "aWV3EhIKCnVwZGF0ZWRfYXQYDSABKAkSKAoMc3RhcnRfcG9saWN5GA4gASgL",
+            "MhIubjMudjEuU3RhcnRQb2xpY3kSNAoSb2JqZWN0aXZlX3ByZXNzdXJlGA8g",
+            "ASgLMhgubjMudjEuT2JqZWN0aXZlUHJlc3N1cmUSMgoRdHJhbnNpdGlvbl9w",
+            "b2xpY3kYECABKAsyFy5uMy52MS5UcmFuc2l0aW9uUG9saWN5EioKDWRvd25l",
+            "ZF9wb2xpY3kYESABKAsyEy5uMy52MS5Eb3duZWRQb2xpY3kSMwoSa2lsbF9j",
+            "cmVkaXRfcG9saWN5GBIgASgLMhcubjMudjEuS2lsbENyZWRpdFBvbGljeRJB",
+            "ChlhdWRpb190cmFuc2l0aW9uX3Byb2ZpbGVzGBMgASgLMh4ubjMudjEuQXVk",
+            "aW9UcmFuc2l0aW9uUHJvZmlsZXMSLAoOY2FtcGFpZ25fcm91dGUYFCABKAsy",
+            "FC5uMy52MS5DYW1wYWlnblJvdXRlIvcDCgtTcGF3blBvbGljeRIVCg1jb3Vu",
+            "dF9tZWFuaW5nGAEgASgJEiMKG29uZV9tb25zdGVyX3Blcl9nbG9iYWxfdGlj",
+            "axgCIAEoCBImCh50aWNrX2FjY3VtdWxhdG9yX3doaWxlX2Jsb2NrZWQYAyAB",
+            "KAgSIQoZY29uY3VycmVudF9jb3VudF9pbmNsdWRlcxgEIAMoCRIaChJhbmNo",
+            "b3JfcmVzZXJ2YXRpb24YBSABKAgSGQoRb25faW52YWxpZF9hbmNob3IYBiAB",
+            "KAkSGwoTb25fcmVwZWF0ZWRfZmFpbHVyZRgHIAEoCRIUCgxzZWxlY3RfZW50",
+            "cnkYCCABKAkSHQoVc3Bhd25fZHVyaW5nX3VsdGltYXRlGAkgASgIEh8KBXdh",
+            "dmVzGAogAygLMhAubjMudjEuV2F2ZVNwYXduEhwKFG9uX2NhcGFjaXR5X3Jl",
+            "bGVhc2VkGAsgASgJEjAKEGFuY2hvcl9zZWxlY3Rpb24YDCABKAsyFi5uMy52",
+            "MS5BbmNob3JTZWxlY3Rpb24SJgoIcmVjb3ZlcnkYDSABKAsyFC5uMy52MS5T",
+            "cGF3blJlY292ZXJ5Eh0KFW5vcm1hbF93YXZlX293bmVyc2hpcBgOIAEoCRIg",
+            "ChhhbmNob3JfcmVzZXJ2YXRpb25fc2NvcGUYDyABKAkinAEKCVdhdmVTcGF3",
+            "bhITCgt3YXZlX251bWJlchgBIAEoDRITCgt0b3RhbF9jb3VudBgCIAEoDRIl",
+            "Ch1nbG9iYWxfc3Bhd25faW50ZXJ2YWxfc2Vjb25kcxgDIAEoAhIfChdtYXhf",
+            "Y29uY3VycmVudF9tb25zdGVycxgEIAEoDRIdChVtYXhfY29uY3VycmVudF9y",
+            "YW5nZWQYBSABKA0igQIKD0FuY2hvclNlbGVjdGlvbhIOCgZzb3VyY2UYASAB",
+            "KAkSJQodY2hvb3NlX25lYXJlc3RfdmFsaWRfZmFsbGJhY2sYAiABKAgSIAoY",
+            "YWxsb3dlZF90eXBlc19tdXN0X21hdGNoGAMgASgIEi8KD3dvcmxkX3Bvc2l0",
+            "aW9ucxgEIAEoCzIWLmdvb2dsZS5wcm90b2J1Zi5WYWx1ZRI7ChthbmNob3Jf",
+            "c2V0X2lkc19ieV9tYXBfc3RhdGUYBSABKAsyFi5nb29nbGUucHJvdG9idWYu",
+            "VmFsdWUSJwofdW52ZXJpZmllZF9pZHNfYXJlX3BsYWNlaG9sZGVycxgGIAEo",
+            "CCLvAwoNU3Bhd25SZWNvdmVyeRIXCg9jYW5kaWRhdGVfb3JkZXIYASABKAkS",
+            "IQoZZGlzdGFuY2VfcmVmZXJlbmNlX3N0YXR1cxgCIAEoCRItCiV2aXNpdF9l",
+            "dmVyeV9hbHRlcm5hdGl2ZV9iZWZvcmVfcmVwYWlyGAMgASgIEg4KBnJlcGFp",
+            "chgEIAEoCRIbChNyZXBhaXJfcmV0cnlfY3ljbGVzGAUgASgNEigKIHJlcGFp",
+            "cl9yZXRyeV9jeWNsZXNfY29uZmlndXJhYmxlGAYgASgIEiMKG2FmdGVyX3Vu",
+            "cmVjb3ZlcmFibGVfZmFpbHVyZRgHIAEoCRIaChJyZXR1cm5fYWZ0ZXJfcG9w",
+            "dXAYCCABKAkSHgoWcG9wdXBfZGlzbWlzc2FsX3BvbGljeRgJIAEoCRI8CjRj",
+            "YXBhY2l0eV9vcl90ZW1wb3Jhcnlfc2xvdF9idXN5X2lzX25vdF9icm9rZW5f",
+            "YW5jaG9yGAogASgIEhsKE29uX2NhcGFjaXR5X29yX2J1c3kYCyABKAkSIwob",
+            "ZmFpbGVkX3NwYXduX2NvbnN1bWVzX3F1b3RhGAwgASgIEiAKGGZhaWxlZF9z",
+            "cGF3bl9ncmFudHNfa2lsbBgNIAEoCBIZChFuZXZlcl9mb3JjZV9jbGVhchgO",
+            "IAEoCCKGBgoLQ2xlYXJQb2xpY3kSHAoUbm9ybWFsX3dhdmVfcmVxdWlyZXMY",
+            "ASADKAkSJAocbm9ybWFsX3dhdmVfY29tcGxldGVfdmlzaWJsZRgCIAEoCBIi",
+            "Chpub3JtYWxfd2F2ZV9jb21wbGV0ZV9zb3VuZBgDIAEoCBImCh5uZXh0X25v",
+            "cm1hbF93YXZlX2RlbGF5X3NlY29uZHMYBCABKAISKwojY2xlYXJfZG9lc19u",
+            "b3Rfd2FpdF9mb3JfcHJvamVjdGlsZXMYBSABKAgSLAokY2xlYXJfZG9lc19u",
+            "b3RfZ3JhbnRfaW52dWxuZXJhYmlsaXR5GAYgASgIEi0KJWxhc3Rfbm9ybWFs",
+            "X3dhdmVfZG9lc19ub3RfdW5sb2NrX2V4aXQYByABKAgSJQodb25fbGFzdF9u",
+            "b3JtYWxfd2F2ZV9jb21wbGV0ZWQYCCABKAkSFwoPZXhpdF9lbmFibGVkX2J5",
+            "GAkgASgJEkUKH2dpbW1pY2tfaW50ZXJhY3Rpb25fZm9yX3Jvb20xXzEYCiAB",
+            "KAlSHGdpbW1pY2tJbnRlcmFjdGlvbkZvclJvb20xXzESGwoTZ2ltbWlja19y",
+            "ZXNvdXJjZV9pZBgLIAEoCRIbChNvbl9vYmplY3RpdmVfc29sdmVkGAwgASgJ",
+            "EioKInJlcXVpcmVzX3ByZXNzdXJlX2VuZW1pZXNfZGVmZWF0ZWQYDSABKAgS",
+            "MQopZXhpc3RpbmdfcHJlc3N1cmVfZW5lbWllc19hZnRlcl9vYmplY3RpdmUY",
+            "DiABKAkSIgoac2FtZV9zY2VuZV9yb29tX3RyYW5zaXRpb24YDyABKAkSGAoQ",
+            "c2NlbmVfdHJhbnNpdGlvbhgQIAEoCRIqCiJzY2VuZV90cmFuc2l0aW9uX2Nv",
+            "dW50ZG93bl9zZWNvbmRzGBEgASgCEjcKL2NvbW1pdHRlZF90cmFuc2l0aW9u",
+            "X2Nhbl9iZV9jYW5jZWxlZF9ieV9sZWF2aW5nGBIgASgIEhoKEmZhaWx1cmVf",
+            "Y29uZGl0aW9ucxgTIAMoCSKmCQoLTXVzaWNQb2xpY3kSGgoSa2lsbF9jb3Vu",
+            "dGVyX3Njb3BlGAEgASgJEhAKCHJlc2V0X29uGAIgAygJEhMKC3ByZXNlcnZl",
+            "X29uGAMgAygJEhYKDmtpbGxfYXV0aG9yaXR5GAQgASgJEh0KFWVsaWdpYmxl",
+            "X2tpbGxfc291cmNlcxgFIAMoCRIdChVleGNsdWRlZF9raWxsX3NvdXJjZXMY",
+            "BiADKAkSFgoOa2lsbF9pbmNyZW1lbnQYByABKA0SHgoWbGF5ZXJzX2FkZF9l",
+            "dmVyeV9raWxscxgIIAEoDRIqCiJhbGxfc3RlbXNfcnVuX2NvbnRpbnVvdXNs",
+            "eV9pbl9zeW5jGAkgASgIEhkKEXJlc3RhcnRfb25fdW5sb2NrGAogASgIEhAK",
+            "CHF1YW50aXplGAsgASgJEicKH211c2ljX3RpbWVfYWZmZWN0ZWRfYnlfdWx0",
+            "aW1hdGUYDCABKAgSKQohbWF4aW11bV9xdWFudGl6YXRpb25fd2FpdF9zZWNv",
+            "bmRzGA0gASgCEh0KFXF1YW50aXphdGlvbl9mYWxsYmFjaxgOIAEoCRIhCgZs",
+            "YXllcnMYDyADKAsyES5uMy52MS5NdXNpY0xheWVyEh0KFXN0ZW1fYWRkcmVz",
+            "c2VzX3N0YXR1cxgQIAEoCRIcChRhZnRlcl9tYXhpbXVtX2xheWVycxgRIAEo",
+            "CRIQCghyYWdlX21peBgSIAEoCRIXCg9yb29tX3RyYW5zaXRpb24YEyABKAkS",
+            "FQoNb25fcm9vbV9yZXRyeRgUIAEoCRIgCgVjb21ibxgVIAEoCzIRLm4zLnYx",
+            "Lk11c2ljQ29tYm8SIAoYbWF4aW11bV9wcm9ncmVzc2lvbl90aWVyGBYgASgN",
+            "EhkKEXNvdXJjZV9zdGVtX2NvdW50GBcgASgNEigKIG1heF9zaW11bHRhbmVv",
+            "dXNseV9hdWRpYmxlX3N0ZW1zGBggASgNEjEKKXBlbmRpbmdfdHJhbnNpdGlv",
+            "bl91c2VzX2N1cnJlbnRfdGllcl9vbmx5GBkgASgIEh8KBXRpZXJzGBogAygL",
+            "MhAubjMudjEuTXVzaWNUaWVyEisKC2F0MTUwX2tpbGxzGBsgASgLMhYubjMu",
+            "djEuTXVzaWNUaWVyQ2hhbmdlEkkKFW1vZGVfYnlfcm9vbV9jYXRlZ29yeRgc",
+            "IAMoCzIqLm4zLnYxLk11c2ljUG9saWN5Lk1vZGVCeVJvb21DYXRlZ29yeUVu",
+            "dHJ5Ei8KEG1hcF9hdWRpb19wb2xpY3kYHSABKAsyFS5uMy52MS5NYXBBdWRp",
+            "b1BvbGljeRIgChhsYXllcl90cmFuc2l0aW9uX3Byb2ZpbGUYHiABKAkSMQoN",
+            "ZG93bl9vdmVycmlkZRgfIAEoCzIaLm4zLnYxLkRvd25lZE11c2ljT3ZlcnJp",
+            "ZGUSJAoKYm9zc19tdXNpYxggIAEoCzIQLm4zLnYxLkJvc3NNdXNpYxIcCgNo",
+            "dWQYISABKAsyDy5uMy52MS5NdXNpY0h1ZBo5ChdNb2RlQnlSb29tQ2F0ZWdv",
+            "cnlFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIoQBCgpN",
+            "dXNpY0xheWVyEg8KB2FkZHJlc3MYASABKAkSGQoRdW5sb2NrX3RlYW1fa2ls",
+            "bHMYAiABKA0SIgoVZGlzYWJsZV9hdF90ZWFtX2tpbGxzGAMgASgNSACIAQES",
+            "DAoEcm9sZRgEIAEoCUIYChZfZGlzYWJsZV9hdF90ZWFtX2tpbGxzIsUFCgpN",
+            "dXNpY0NvbWJvEhIKCmNvdW50X3R5cGUYASABKAkSFQoNc2VwYXJhdGVfZnJv",
+            "bRgCIAMoCRIiChppbmFjdGl2aXR5X3RpbWVvdXRfc2Vjb25kcxgDIAEoAhIU",
+            "Cgx0aW1lcl9zdGFydHMYBCABKAkSNgoucmVmcmVzaF90b19mdWxsX3RpbWVv",
+            "dXRfb25fZXZlcnlfZWxpZ2libGVfa2lsbBgFIAEoCBIfChd0aW1lb3V0X2Ns",
+            "ZWFyc19jb21ib190bxgGIAEoDRI9CjV0aW1lb3V0X2RvZXNfbm90X2NoYW5n",
+            "ZV90b3RhbF9raWxsc19vcl91bHRpbWF0ZV9nYXVnZRgHIAEoCBIVCg1wYXVz",
+            "ZV9yZWFzb25zGAggAygJEhMKC3Jlc3VtZV9nYXRlGAkgASgJEiUKHXBvc3Rf",
+            "dHJhbnNpdGlvbl9ncmFjZV9zZWNvbmRzGAogASgCEi8KJ3ByZXNlcnZlX3Jl",
+            "bWFpbmluZ19zZWNvbmRzX2R1cmluZ19wYXVzZRgLIAEoCBIhChlncmFjZV9h",
+            "ZGRzX25vX2tpbGxfY3JlZGl0GAwgASgIEhoKEmtpbGxzX2R1cmluZ19ncmFj",
+            "ZRgNIAEoCRITCgtub19wYXVzZV9vbhgOIAMoCRIcChRzYW1lX3RpbWVzdGFt",
+            "cF9vcmRlchgPIAEoCRISCgpvbl90aW1lb3V0GBAgASgJEiQKHHJlc3RhcnRf",
+            "dHJhbnNwb3J0X29uX3RpbWVvdXQYESABKAgSEwoLcmVwbGljYXRpb24YEiAD",
+            "KAkSJwofaW5hY3Rpdml0eV90aW1lb3V0X2NvbmZpZ3VyYWJsZRgTIAEoCBIq",
+            "CiJwb3N0X3RyYW5zaXRpb25fZ3JhY2VfY29uZmlndXJhYmxlGBQgASgIEiAK",
+            "GHJlc2V0X3RyYW5zaXRpb25fcHJvZmlsZRgVIAEoCSKyAQoJTXVzaWNUaWVy",
+            "EgwKBHRpZXIYASABKA0SIQoZbWluX2NvbWJvX2tpbGxzX2luY2x1c2l2ZRgC",
+            "IAEoDRImChltYXhfY29tYm9fa2lsbHNfZXhjbHVzaXZlGAMgASgNSACIAQES",
+            "GAoQYWN0aXZlX2FkZHJlc3NlcxgEIAMoCRIUCgxhY3RpdmVfcm9sZXMYBSAD",
+            "KAlCHAoaX21heF9jb21ib19raWxsc19leGNsdXNpdmUi8AEKD011c2ljVGll",
+            "ckNoYW5nZRIfChdzYW1lX3F1YW50aXplZF9ib3VuZGFyeRgBIAEoCBIMCgRr",
+            "ZWVwGAIgAygJEhAKCGZhZGVfb3V0GAMgAygJEg8KB2ZhZGVfaW4YBCADKAkS",
+            "LAokYXZvaWRfYm90aF9kcnVtX3RyYWNrc19hdF9mdWxsX2xldmVsGAUgASgI",
+            "EhoKEnRyYW5zaXRpb25fcHJvZmlsZRgGIAEoCRISCgprZWVwX3JvbGVzGAcg",
+            "AygJEhYKDmZhZGVfb3V0X3JvbGVzGAggAygJEhUKDWZhZGVfaW5fcm9sZXMY",
+            "CSADKAkixQQKDk1hcEF1ZGlvUG9saWN5Ei0KJWxheWVyX3J1bGVzX3NoYXJl",
+            "ZF9hY3Jvc3Nfbm9ybWFsX21hcHMYASABKAgSHwoXc3RlbV9wYWNrX3Zhcmll",
+            "c19ieV9tYXAYAiABKAgSFQoNb25fbWFwX2NoYW5nZRgDIAEoCRIgChhhbGxv",
+            "d2VkX3RyYW5zaXRpb25fbW9kZXMYBCADKAkSHwoXZGVmYXVsdF90cmFuc2l0",
+            "aW9uX21vZGUYBSABKAkSGgoSdHJhbnNpdGlvbl9wcm9maWxlGAYgASgJEi4K",
+            "JndpdGhpbl9wYWNrX3N0ZW1zX211c3RfYmVfc3luY2hyb25pemVkGAcgASgI",
+            "EisKI2Nyb3NzX3BhY2tfYnBtX2xvb3BfYW5kX2VudHJ5X3BvaW50GAggASgJ",
+            "EjoKGmRlc3RpbmF0aW9uX2Fzc2V0X21hcHBpbmdzGAkgASgLMhYuZ29vZ2xl",
+            "LnByb3RvYnVmLlZhbHVlEiAKGHJlc291cmNlX21hcHBpbmdzX3N0YXR1cxgK",
+            "IAEoCRIWCg50aWVyX3NlbGVjdGlvbhgLIAEoCRJZChxmaXJzdF9yb29tX2V4",
+            "YW1wbGVfYXNzZXRfbWFwGAwgAygLMjMubjMudjEuTWFwQXVkaW9Qb2xpY3ku",
+            "Rmlyc3RSb29tRXhhbXBsZUFzc2V0TWFwRW50cnkaPwodRmlyc3RSb29tRXhh",
+            "bXBsZUFzc2V0TWFwRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJ",
+            "OgI4ASKmBAoTRG93bmVkTXVzaWNPdmVycmlkZRIQCghhdWRpZW5jZRgBIAEo",
+            "CRIPCgd0cmlnZ2VyGAIgASgJEh4KFmJnbV90cmFuc2l0aW9uX3Byb2ZpbGUY",
+            "AyABKAkSFAoMY3VlX2V4YW1wbGVzGAQgAygJEhgKEGN1ZV9yZXNvdXJjZV9p",
+            "ZHMYBSADKAkSGQoRY3VlX2Fzc2V0c19zdGF0dXMYBiABKAkSJgoeYmFja2dy",
+            "b3VuZF90cmFuc3BvcnRfY29udGludWVzGAcgASgIEjsKM2NvbWJvX3RpbWVy",
+            "X2NvbnRpbnVlc191bmxlc3Nfc2NlbmVfdHJhbnNpdGlvbl9wYXVzZRgIIAEo",
+            "CBI3Ci9raWxsc19kdXJpbmdfb3ZlcnJpZGVfc3RpbGxfdXBkYXRlX25vcm1h",
+            "bF9jb21ibxgJIAEoCBJDCjtwaGFzZV9jaGFuZ2VzX2R1cmluZ19vdmVycmlk",
+            "ZV9zdGlsbF91cGRhdGVfYm9zc19tdXNpY19zdGF0ZRgKIAEoCBIRCglvbl9y",
+            "ZXZpdmUYCyABKAkSIQoZcmV2aXZlX3RyYW5zaXRpb25fcHJvZmlsZRgMIAEo",
+            "CRIqCiJkb19ub3RfcmVzdG9yZV9zdGFsZV9wcmVfZG93bl90aWVyGA0gASgI",
+            "EhYKDm9uX2JvdGhfZG93bmVkGA4gASgJEiQKHG9uX2FueV9wbGF5ZXJfcmV2",
+            "aXZlX3RpbWVvdXQYDyABKAkipwMKCUJvc3NNdXNpYxIdChV1c2Vfa2lsbF9i",
+            "YXNlZF9sYXllcnMYASABKAgSFAoMcGhhc2VfZHJpdmVuGAIgASgIEh4KFnBo",
+            "YXNlX2NvdW50X2V4cGFuZGFibGUYAyABKAgSMAoRcGhhc2VfZGVmaW5pdGlv",
+            "bnMYBCADKAsyFS5uMy52MS5Cb3NzTXVzaWNQaGFzZRIYChBwaGFzZV90d29f",
+            "c3RhdHVzGAUgASgJEhcKD3BoYXNlX2F1dGhvcml0eRgGIAEoCRIaChJ0cmFu",
+            "c2l0aW9uX3Byb2ZpbGUYByABKAkSIAoYbm9ybWFsX2NvbWJvX2R1cmluZ19i",
+            "b3NzGAggASgJEiYKHm5vcm1hbF9jb21ib19yZXN1bWVfYWZ0ZXJfYm9zcxgJ",
+            "IAEoCRIfChdkb3duZWRfb3ZlcnJpZGVfYXBwbGllcxgKIAEoCBIXCg9yZXZp",
+            "dmVfcmVzdG9yZXMYCyABKAkSQAogYWN0dWFsX2JnbV9pZHNfYW5kX2hwX3Ro",
+            "cmVzaG9sZHMYDCABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWUiWgoOQm9z",
+            "c011c2ljUGhhc2USEAoIcGhhc2VfaWQYASABKAkSFwoPYmdtX3Jlc291cmNl",
+            "X2lkGAIgASgJEh0KFXBoYXNlX2VudHJ5X2NvbmRpdGlvbhgDIAEoCSKiAQoI",
+            "TXVzaWNIdWQSJwofbXVzaWNfY291bnRlcl9hbmRfc3RhZ2VfY2hhbmdlcxgB",
+            "IAEoCRIZChFjb3VudGRvd25fd2FybmluZxgCIAEoCRIlCh1raWxsX2NvdW50",
+            "ZXJfc3RhZ2VfY2hhbmdlX3NmeBgDIAEoCBIrCiNkb3duZWRfcHJlc2VudGF0",
+            "aW9uX3NmeF9pc19zZXBhcmF0ZRgEIAEoCCLHAQoNTmV0d29ya1BvbGljeRIj",
+            "ChtzcGF3bl9kZWF0aF9jbGVhcl9hdXRob3JpdHkYASABKAkSHwoXZGVhdGhf",
+            "cmV3YXJkX2lkZW1wb3RlbnQYAiABKAgSJQodbXVzaWNfdW5sb2NrX3N0YXRl",
+            "X3JlcGxpY2F0ZWQYAyABKAgSJQodbm9fY2xpZW50X2xvY2FsX2tpbGxfY291",
+            "bnRlcnMYBCABKAgSIgoacmVzdG9yZV9zdGF0ZV9tdXN0X2luY2x1ZGUYBSAD",
+            "KAkipAUKDU1hcFZhbGlkYXRpb24SGgoSbm9ybWFsX3dhdmVfdG90YWxzGAEg",
+            "AygNEiIKGm5vcm1hbF9wbGFubmVkX3NwYXduX2NvdW50GAIgASgNEhoKEm5v",
+            "cm1hbF9tZWxlZV9jb3VudBgDIAEoDRIbChNub3JtYWxfcmFuZ2VkX2NvdW50",
+            "GAQgASgNEhoKEm5vcm1hbF9sYXNlcl9jb3VudBgFIAEoDRI5CjFwcmVzc3Vy",
+            "ZV90aGVvcmV0aWNhbF9tYXhfc3Bhd25fYXRfZGVmYXVsdF9zZWNvbmRzGAYg",
+            "ASgNEiAKGHByZXNzdXJlX21heF9hc3N1bXB0aW9ucxgHIAEoCRIfChdhY3R1",
+            "YWxfcm9vbV9zcGF3bl90b3RhbBgIIAEoCRIyCipwcmVzc3VyZV9lbmVtaWVz",
+            "X25lZWRfbm90X2FsbF9kaWVfZm9yX2V4aXQYCSABKAgSJgoebXVzaWNfdGll",
+            "cl9hdWRpYmxlX3N0ZW1fY291bnRzGAogAygNEj4KNmRydW1zMV9hbmRfZHJ1",
+            "bXMyX211dHVhbGx5X2V4Y2x1c2l2ZV9vdXRzaWRlX2Nyb3NzZmFkZRgLIAEo",
+            "CBIgChhmdWxsX3RpZXJfYXRfY29tYm9fa2lsbHMYDCABKA0SLwonZnVsbF90",
+            "aWVyX2xhc3Q1MF9ub3JtYWxfZW5lbWllc19hc3N1bWVzGA0gASgJEiQKHGRv",
+            "d25lZF9yZXZpdmVfd2luZG93X3NlY29uZHMYDiABKAISKgoicmV2aXZlX211",
+            "c3RfY29tcGxldGVfd2l0aGluX3dpbmRvdxgPIAEoCBI/CjdvbmVfcGxheWVy",
+            "X3Jldml2ZV90aW1lb3V0X2NhdXNlc19pbW1lZGlhdGVfdGVhbV9mYWlsdXJl",
+            "GBAgASgIIpgECgtHdWlkZVJldmlldxIOCgZzb3VyY2UYASABKAkSEwoLc291",
+            "cmNlX2RhdGUYAiABKAkSJgoeYWN0dWFsX3Byb3RvX2NvbnRyYWN0X3Zlcmlm",
+            "aWVkGAMgASgIEh8KF2NvbnRlbnRfcmVhZG1lX3ZlcmlmaWVkGAQgASgIEiQK",
+            "HHJlc291cmNlX3JlZmVyZW5jZXNfdmVyaWZpZWQYBSABKAgSGAoQZGVsaXZl",
+            "cnlfcHVycG9zZRgGIAEoCRIoCgxtYXBfbWV0YWRhdGEYByABKAsyEi5uMy52",
+            "MS5NYXBNZXRhZGF0YRIzChJtb25zdGVyX3JlZmVyZW5jZXMYCCADKAsyFy5u",
+            "My52MS5Nb25zdGVyUmVmZXJlbmNlEjAKEHBsYXllcl9yZWZlcmVuY2UYCSAB",
+            "KAsyFi5uMy52MS5QbGF5ZXJSZWZlcmVuY2USOwoda25pZmVfcmVjb3Zlcnlf",
+            "ZHJvcF9yZWZlcmVuY2UYCiABKAsyFC5uMy52MS5Ecm9wUmVmZXJlbmNlEh8K",
+            "F3NlcnZlcl9qdWRnZW1lbnRfZGVzaWduGAsgAygJEhsKE3ByZXNlbnRhdGlv",
+            "bl9kZXNpZ24YDCADKAkSLQoMcmVjb25uZWN0aW9uGA0gASgLMhcubjMudjEu",
+            "UmVjb25uZWN0aW9uUGxhbhIgChhiZWZvcmVfcmVwb3NpdG9yeV9jb21taXQY",
+            "DiADKAkitQQKC01hcE1ldGFkYXRhEiUKBm1hcF9pZBgBIAEoCzIVLm4zLnYx",
+            "LlJldmlld2VkU3RyaW5nEicKCG1hcF9uYW1lGAIgASgLMhUubjMudjEuUmV2",
+            "aWV3ZWRTdHJpbmcSKQoKc2NlbmVfZmlsZRgDIAEoCzIVLm4zLnYxLlJldmll",
+            "d2VkU3RyaW5nEi0KDHBsYXllcl9jb3VudBgEIAEoCzIXLm4zLnYxLlBsYXll",
+            "ckNvdW50UmFuZ2USGAoQY29vcmRpbmF0ZV9zcGFjZRgFIAEoCRIhChR3b3Js",
+            "ZF91bml0X3RvX21ldGVycxgGIAEoAkgAiAEBEjoKFnBsYXllcl9zdGFydF9s",
+            "b2NhdGlvbnMYByADKAsyGi5uMy52MS5QbGF5ZXJTdGFydExvY2F0aW9uEisK",
+            "DXdhbGthYmxlX2FyZWEYCCABKAsyFC5uMy52MS5SZXZpZXdlZFZhbHVlEjkK",
+            "G2Jsb2NrZWRfYW5kX2NvbGxpc2lvbl9hcmVhcxgJIAEoCzIULm4zLnYxLlJl",
+            "dmlld2VkVmFsdWUSDwoHdmljdG9yeRgKIAEoCRIPCgdmYWlsdXJlGAsgASgJ",
+            "Ei0KDmRyYXdfY29uZGl0aW9uGAwgASgLMhUubjMudjEuUmV2aWV3ZWRTdHJp",
+            "bmcSMQoSdGltZV9saW1pdF9zZWNvbmRzGA0gASgLMhUubjMudjEuUmV2aWV3",
+            "ZWROdW1iZXJCFwoVX3dvcmxkX3VuaXRfdG9fbWV0ZXJzIi8KDlJldmlld2Vk",
+            "U3RyaW5nEg0KBXZhbHVlGAEgASgJEg4KBnN0YXR1cxgCIAEoCSI+Cg5SZXZp",
+            "ZXdlZE51bWJlchISCgV2YWx1ZRgBIAEoAkgAiAEBEg4KBnN0YXR1cxgCIAEo",
+            "CUIICgZfdmFsdWUiRgoNUmV2aWV3ZWRWYWx1ZRIlCgV2YWx1ZRgBIAEoCzIW",
+            "Lmdvb2dsZS5wcm90b2J1Zi5WYWx1ZRIOCgZzdGF0dXMYAiABKAkiPAoQUGxh",
+            "eWVyQ291bnRSYW5nZRILCgNtaW4YASABKA0SCwoDbWF4GAIgASgNEg4KBnN0",
+            "YXR1cxgDIAEoCSJwChNQbGF5ZXJTdGFydExvY2F0aW9uEgwKBHJvbGUYASAB",
+            "KAkSEQoJYW5jaG9yX2lkGAIgASgJEigKCHBvc2l0aW9uGAMgASgLMhYuZ29v",
+            "Z2xlLnByb3RvYnVmLlZhbHVlEg4KBnN0YXR1cxgEIAEoCSJpChBNb25zdGVy",
+            "UmVmZXJlbmNlEhUKDXBsYW5uaW5nX3R5cGUYASABKAkSGQoRYWN0dWFsX21v",
+            "bnN0ZXJfaWQYAiABKAkSEwoLYWN0dWFsX2VudW0YAyABKAkSDgoGc3RhdHVz",
+            "GAQgASgJIjwKD1BsYXllclJlZmVyZW5jZRIZChFhY3R1YWxfcGxheWVyX2lk",
+            "cxgBIAMoCRIOCgZzdGF0dXMYAiABKAkiTAoNRHJvcFJlZmVyZW5jZRIWCg5h",
+            "Y3R1YWxfZHJvcF9pZBgBIAEoCRIOCgZzdGF0dXMYAiABKAkSEwoLZGVzaWdu",
+            "X3J1bGUYAyABKAkikwEKEFJlY29ubmVjdGlvblBsYW4SHQoVaW1wbGVtZW50",
+            "YXRpb25fc3RhdHVzGAEgASgJEh4KFnByb3Bvc2VkX3Jlc3RvcmVfc3RhdGUY",
+            "AiADKAkSIQoZZGlzY29ubmVjdF90aW1lb3V0X3BvbGljeRgDIAEoCRIdChVu",
+            "ZXR3b3JrX21lc3NhZ2VfbmFtZXMYBCADKAki1QMKC1N0YXJ0UG9saWN5Eg8K",
+            "B3RyaWdnZXIYASABKAkSGAoQcmVxdWlyZWRfcGxheWVycxgCIAEoDRIrCiNm",
+            "aXJzdF93YXZlX2RlbGF5X3NlY29uZHNfY29uZmlnX2tleRgDIAEoCRIfChdm",
+            "aXJzdF93YXZlX2RlbGF5X3N0YXR1cxgEIAEoCRIjChthbGxvd19tb3ZlbWVu",
+            "dF9iZWZvcmVfc3RhcnQYBSABKAgSIwobYWxsb3dfc2hvb3RpbmdfYmVmb3Jl",
+            "X3N0YXJ0GAYgASgIEigKIGFsbG93X3dlYXBvbl9zd2l0Y2hfYmVmb3JlX3N0",
+            "YXJ0GAcgASgIEiAKGHByZV9zdGFydF9hY3Rpb25zX3N0YXR1cxgIIAEoCRIT",
+            "CgtmaXJzdF9zcGF3bhgJIAEoCRIYChBsYXRlcl93YXZlX3N0YXJ0GAogASgJ",
+            "EhgKEHNob3dfd2F2ZV9udW1iZXIYCyABKAgSGwoTc2hvd193YXZlX2NvdW50",
+            "ZG93bhgMIAEoCBIaChJzaG93X3dhdmVfY29tcGxldGUYDSABKAgSNQotbmV4",
+            "dF9yb29tX2VudHJ5X2RvZXNfbm90X3JlcXVpcmVfYm90aF9wbGF5ZXJzGA4g",
+            "ASgIIq4IChFPYmplY3RpdmVQcmVzc3VyZRIPCgdlbmFibGVkGAEgASgIEg8K",
+            "B3RyaWdnZXIYAiABKAkSGAoQZHVyYXRpb25fc2Vjb25kcxgDIAEoAhIdChVk",
+            "dXJhdGlvbl9jb25maWd1cmFibGUYBCABKAgSEgoKb25fdGltZW91dBgFIAEo",
+            "CRIrCiN0aW1lb3V0X3ByZXNlbnRhdGlvbl9hbmRfbG9iYnlfZmxvdxgGIAEo",
+            "CRIrCiNvYmplY3RpdmVfc3VjY2Vzc19hdF9kZWFkbGluZV9vcmRlchgHIAEo",
+            "CRIoCiB0aW1lcl9zdGFydHNfd2l0aF9wcmVzc3VyZV9zdGF0ZRgIIAEoCBIi",
+            "Chp0aW1lcl9hZmZlY3RlZF9ieV91bHRpbWF0ZRgJIAEoCBIZChFzcGF3bl9w",
+            "b2ludF9jb3VudBgKIAEoDRIoCiBzcGF3bl9pbnRlcnZhbF9zZWNvbmRzX3Bl",
+            "cl9wb2ludBgLIAEoAhIjChtzcGF3bl9pbnRlcnZhbF9jb25maWd1cmFibGUY",
+            "DCABKAgSJgoec3Bhd25fY291bnRfcGVyX3BvaW50X3Blcl90aWNrGA0gASgN",
+            "EhIKCmZpcnN0X3RpY2sYDiABKAkSEQoJbGFzdF90aWNrGA8gASgJEhIKCnNw",
+            "YXduX2xvb3AYECABKAkSGAoQc3Bhd25fYW5jaG9yX2lkcxgRIAMoCRIZChFh",
+            "bmNob3JfaWRzX3N0YXR1cxgSIAEoCRIgChhhbmNob3JfcmVzZXJ2YXRpb25f",
+            "c2NvcGUYEyABKAkSMQoRc3Bhd25fc2xvdF9sYXlvdXQYFCABKAsyFi5nb29n",
+            "bGUucHJvdG9idWYuVmFsdWUSLAoMbW9uc3Rlcl9wb29sGBUgAygLMhYubjMu",
+            "djEuV2VpZ2h0ZWRNb25zdGVyEhYKDnBvb2xfc2VsZWN0aW9uGBYgASgJEhMK",
+            "C3Bvb2xfc3RhdHVzGBcgASgJEiQKF21heF9jb25jdXJyZW50X21vbnN0ZXJz",
+            "GBggASgNSACIAQESIAoYY29uY3VycmVuY3lfbGltaXRfc3RhdHVzGBkgASgJ",
+            "EikKIWRvX25vdF9jb25zdW1lX25vcm1hbF93YXZlX3F1b3RhcxgaIAEoCBIl",
+            "Ch1kb19ub3RfZ2F0ZV9ub3JtYWxfd2F2ZV9jbGVhchgbIAEoCBIxCilhbGl2",
+            "ZV9lbmVtaWVzX2NoYXNlX25lYXJlc3RfbGl2aW5nX3BsYXllchgcIAEoCBIb",
+            "ChNvbl9vYmplY3RpdmVfc29sdmVkGB0gASgJEhcKD29uX3RpbWVfZXhwaXJl",
+            "ZBgeIAEoCRIXCg9vbl9zY2VuZV91bmxvYWQYHyABKAkSGAoQb25fc3Bhd25f",
+            "ZmFpbHVyZRggIAEoCUIaChhfbWF4X2NvbmN1cnJlbnRfbW9uc3RlcnMiNwoP",
+            "V2VpZ2h0ZWRNb25zdGVyEhQKDG1vbnN0ZXJfdHlwZRgBIAEoCRIOCgZ3ZWln",
+            "aHQYAiABKAIi1wEKEFRyYW5zaXRpb25Qb2xpY3kSLgoKc2FtZV9zY2VuZRgB",
+            "IAEoCzIaLm4zLnYxLlNhbWVTY2VuZVRyYW5zaXRpb24SMgoMc2NlbmVfY2hh",
+            "bmdlGAIgASgLMhwubjMudjEuU2NlbmVDaGFuZ2VUcmFuc2l0aW9uEj4KGHNl",
+            "YW1sZXNzX3Jvb21fbXVzaWNfc3dhcBgDIAEoCzIcLm4zLnYxLlNlYW1sZXNz",
+            "Um9vbU11c2ljU3dhcBIfChdtYXBfYW5pbWF0aW9uX3JlYWRpbmVzcxgEIAEo",
+            "CSKXAwoTU2FtZVNjZW5lVHJhbnNpdGlvbhIRCgljb25kaXRpb24YASABKAkS",
+            "GAoQcmVxdWlyZWRfcGxheWVycxgCIAEoDRIfChdkb19ub3Rfd2FpdF9mb3Jf",
+            "cGFydG5lchgDIAEoCBIbChNzdGFydHNfbmV4dF9yb29tX2J5GAQgASgJEikK",
+            "IWRvd25lZF9wYXJ0bmVyX21heV9iZV9sZWZ0X2JlaGluZBgFIAEoCBImCh5k",
+            "b3duZWRfcGxheWVyX21vdmVtZW50X2FsbG93ZWQYBiABKAgSNQotcHJlc2Vy",
+            "dmVfYW1tb19oZWFsdGhfd2VhcG9uX2FuZF9zdGFtaW5hX3N0YXRlGAcgASgI",
+            "EhMKC3JlZmlsbF9hbW1vGAggASgIEiYKHnByZXNlcnZlX2luX2ZsaWdodF9w",
+            "cm9qZWN0aWxlcxgJIAEoCBIsCiRzY2VuZV90cmFuc2l0aW9uX3J1bGVfZG9l",
+            "c19ub3RfYXBwbHkYCiABKAgSIAoYc3ViamVjdF90b19yZXZpdmVfd2luZG93",
+            "GAsgASgIIuoEChVTY2VuZUNoYW5nZVRyYW5zaXRpb24SEQoJY29uZGl0aW9u",
+            "GAEgASgJEhgKEHJlcXVpcmVkX3BsYXllcnMYAiABKA0SHwoXc2FtZV9hbmNo",
+            "b3JfaWRfcmVxdWlyZWQYAyABKAgSKgoiZG9fbm90X2xlYXZlX2Rvd25lZF9w",
+            "YXJ0bmVyX2JlaGluZBgEIAEoCBIiChphdXRvbWF0aWNfcGFydG5lcl90ZWxl",
+            "cG9ydBgFIAEoCBJACiBkb3duZWRfaW5zaWRlX2FuY2hvcl9lbGlnaWJpbGl0",
+            "eRgGIAEoCzIWLmdvb2dsZS5wcm90b2J1Zi5WYWx1ZRIvCidkb3duZWRfaW5z",
+            "aWRlX2FuY2hvcl9lbGlnaWJpbGl0eV9zdGF0dXMYByABKAkSLQolY29tbWl0",
+            "X2ltbWVkaWF0ZWx5X3doZW5fY29uZGl0aW9uX21ldBgIIAEoCBIZChFjb3Vu",
+            "dGRvd25fc2Vjb25kcxgJIAEoAhIbChNjYW5jZWxfYWZ0ZXJfY29tbWl0GAog",
+            "ASgIEjUKLXByZXNlcnZlX2FtbW9faGVhbHRoX3dlYXBvbl9hbmRfc3RhbWlu",
+            "YV9zdGF0ZRgLIAEoCBITCgtyZWZpbGxfYW1tbxgMIAEoCBIjChtvbl9zY2Vu",
+            "ZV91bmxvYWRfcHJvamVjdGlsZXMYDSABKAkSGQoRbXVzaWNfcmVzdW1lX2dh",
+            "dGUYDiABKAkSKwojbXVzaWNfcG9zdF90cmFuc2l0aW9uX2dyYWNlX3NlY29u",
+            "ZHMYDyABKAISIAoYbXVzaWNfZ3JhY2VfY29uZmlndXJhYmxlGBAgASgIIoQB",
+            "ChVTZWFtbGVzc1Jvb21NdXNpY1N3YXASLAokZG9lc19ub3RfcGF1c2VfY29t",
+            "Ym9fdGltZXJfYnlfaXRzZWxmGAEgASgIEj0KNXBhdXNlX29ubHlfZm9yX3Jl",
+            "YWxfbG9hZGluZ19vcl9jb21taXR0ZWRfY29udHJvbF9sb2NrGAIgASgIIqQE",
+            "CgxEb3duZWRQb2xpY3kSKQohZG93bmVkX3BsYXllcl9yZW1haW5zX2F0X2xv",
+            "Y2F0aW9uGAEgASgIEh8KF2Rvd25lZF9tb3ZlbWVudF9hbGxvd2VkGAIgASgI",
+            "EjcKL2xpdmluZ19wbGF5ZXJfbWF5X2VudGVyX25leHRfcm9vbV9pbl9zYW1l",
+            "X3NjZW5lGAMgASgIEjEKKXNjZW5lX2NoYW5nZV9yZXF1aXJlc19ib3RoX2F0",
+            "X3NhbWVfYW5jaG9yGAQgASgIEiIKGnN0b3Bfd2F2ZXNfd2hlbl9vbmVfZG93",
+            "bmVkGAUgASgIEh8KBHJhZ2UYBiABKAsyES5uMy52MS5SYWdlUG9saWN5EhUK",
+            "DXJldml2ZV9oZWFsdGgYByABKAISKQohcmV2aXZlX3VzZXNfZXhpc3Rpbmdf",
+            "cmVzY3VlX3J1bGVzGAggASgIEhwKFHJldml2ZV9yYWdlX3Jlc2V0X3RvGAkg",
+            "ASgCEioKIm9uZV9zdXJ2aXZvcl9za2lsbF9jaGFyZ2VfcGVyX2tpbGwYCiAB",
+            "KA0SEwoLYm90aF9kb3duZWQYCyABKAkSKgoNcmV2aXZlX3dpbmRvdxgMIAEo",
+            "CzITLm4zLnYxLlJldml2ZVdpbmRvdxIpCiFzYW1lX3NjZW5lX2xlYXZlX2Jl",
+            "aGluZF9jb25kaXRpb24YDSABKAkSHwoXb25fYW55X3BsYXllcl9ibGVlZF9v",
+            "dXQYDiABKAki3AEKClJhZ2VQb2xpY3kSIQoZb3ZlcnJpZGVfcHJpb3JfcGF1",
+            "c2VfcnVsZRgBIAEoCBIgChhpbmNyZWFzZV9wZXJfcmVhbF9zZWNvbmQYAiAB",
+            "KAISIgoaaW5jcmVhc2VfcmF0ZV9jb25maWd1cmFibGUYAyABKAgSDgoGc3Rh",
+            "dHVzGAQgASgJEhEKCW1heF9nYXVnZRgFIAEoAhIfChdkYW1hZ2VfYW5kX2F0",
+            "dGFja19zcGVlZBgGIAEoCRIhChlmb3JjZV9kZWF0aF9hdF9mdWxsX2dhdWdl",
+            "GAcgASgIItAECgxSZXZpdmVXaW5kb3cSGAoQZHVyYXRpb25fc2Vjb25kcxgB",
+            "IAEoAhIdChVkdXJhdGlvbl9jb25maWd1cmFibGUYAiABKAgSDgoGc3RhdHVz",
+            "GAMgASgJEhMKC3N0YXJ0c193aGVuGAQgASgJEhcKD3JlcXVpcmVkX2FjdGlv",
+            "bhgFIAEoCRISCgp0aW1lX2Jhc2lzGAYgASgJEiEKGWFmZmVjdGVkX2J5X3Vs",
+            "dGltYXRlX3Nsb3cYByABKAgSLAokY29udGludWVzX2R1cmluZ19zYW1lX3Nj",
+            "ZW5lX21vdmVtZW50GAggASgIEjQKLGNvbnRpbnVlc19kdXJpbmdfd2F2ZV9h",
+            "bmRfb2JqZWN0aXZlX3Byb2dyZXNzGAkgASgIEhwKFG9uX3N1Y2Nlc3NmdWxf",
+            "cmV2aXZlGAogASgJEhYKDm9uX25leHRfZG93bmVkGAsgASgJEigKCm9uX3Rp",
+            "bWVvdXQYDCABKAsyFC5uMy52MS5SZXZpdmVUaW1lb3V0EhwKFHNhbWVfdGlt",
+            "ZXN0YW1wX29yZGVyGA0gASgJEhcKD3RpbWVyX2F1dGhvcml0eRgOIAEoCRIe",
+            "ChZyZWNvbm5lY3RfcmVzZXRzX3RpbWVyGA8gASgIEiwKJGFjdHVhbF9zY2Vu",
+            "ZV90cmFuc2l0aW9uX3RpbWVyX3BvbGljeRgQIAEoCRIzCithY3R1YWxfc2Nl",
+            "bmVfdHJhbnNpdGlvbl90aW1lcl9wb2xpY3lfc3RhdHVzGBEgASgJEhQKDHBy",
+            "ZXNlbnRhdGlvbhgSIAEoCSJ8Cg1SZXZpdmVUaW1lb3V0EhQKDHBsYXllcl9z",
+            "dGF0ZRgBIAEoCRITCgt0ZWFtX3Jlc3VsdBgCIAEoCRIaChJzdXJ2aXZvcl9j",
+            "b250aW51ZXMYAyABKAgSJAoccmV2aXZlX2FmdGVyX3RpbWVvdXRfYWxsb3dl",
+            "ZBgEIAEoCCKPAwoQS2lsbENyZWRpdFBvbGljeRIaChJ0ZWFtX211c2ljX2Nv",
+            "dW50ZXIYASABKAkSFwoPcGVyc29uYWxfcmVzdWx0GAIgASgJEh4KFmVsaWdp",
+            "YmxlX3BsYXllcl9jYXVzZXMYAyADKAkSPQo1ZXhwbG9zaXZlX3N1cHBvcnRf",
+            "ZG9lc19ub3RfY29uZmlybV9uZXdfd2VhcG9uX2ZlYXR1cmUYBCABKAgSKQoh",
+            "Y29vcGVyYXRpdmVfZGV2aWNlX2ltcGxlbWVudGF0aW9uGAUgASgJEicKH3Bs",
+            "YXllcl90cmlnZ2VyZWRfY2hhaW5fcmVhY3Rpb24YBiABKAkSJgoedW5hdHRy",
+            "aWJ1dGVkX2Vudmlyb25tZW50X2RlYXRoGAcgASgJEiAKGGRlc3Bhd25fb3Jf",
+            "ZGVidWdfcmVtb3ZhbBgIIAEoCRIiChptb25zdGVyc19hZmZlY3RlZF9ieV90",
+            "cmFwcxgJIAEoCBIlCh1mb3JjZWRfbm9ybWFsX21vbnN0ZXJfcmVtb3ZhbBgK",
+            "IAEoCSKEAgoXQXVkaW9UcmFuc2l0aW9uUHJvZmlsZXMSFAoMY29uZmlndXJh",
+            "YmxlGAEgASgIEg0KBXVuaXRzGAIgASgJEj4KCHByb2ZpbGVzGAMgAygLMiwu",
+            "bjMudjEuQXVkaW9UcmFuc2l0aW9uUHJvZmlsZXMuUHJvZmlsZXNFbnRyeRIU",
+            "Cgx2YWx1ZV9zdGF0dXMYBCABKAkSHgoWc2luZ2xlX3NvdXJjZV9vZl90cnV0",
+            "aBgFIAEoCBpOCg1Qcm9maWxlc0VudHJ5EgsKA2tleRgBIAEoCRIsCgV2YWx1",
+            "ZRgCIAEoCzIdLm4zLnYxLkF1ZGlvVHJhbnNpdGlvblByb2ZpbGU6AjgBIt0B",
+            "ChZBdWRpb1RyYW5zaXRpb25Qcm9maWxlEgwKBG1vZGUYASABKAkSGAoQZmFk",
+            "ZV9vdXRfc2Vjb25kcxgCIAEoAhIXCg9mYWRlX2luX3NlY29uZHMYAyABKAIS",
+            "HAoUYmdtX2ZhZGVfb3V0X3NlY29uZHMYBCABKAISIgoaZG93bmVkX2N1ZV9m",
+            "YWRlX2luX3NlY29uZHMYBSABKAISIwobZG93bmVkX2N1ZV9mYWRlX291dF9z",
+            "ZWNvbmRzGAYgASgCEhsKE2JnbV9mYWRlX2luX3NlY29uZHMYByABKAIiuAEK",
+            "DUNhbXBhaWduUm91dGUSDgoGc291cmNlGAEgASgJEiwKJHN1cGVyc2VkZXNf",
+            "ZWFybGllcl9uaW5lX3Jvb21fb3V0bGluZRgCIAEoCBIfCgVub2RlcxgDIAMo",
+            "CzIQLm4zLnYxLlJvdXRlTm9kZRJICihhY3R1YWxfbWFwX2lkc19hbmRfc2Nl",
+            "bmVfZmlsZV9ib3VuZGFyaWVzGAQgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZh",
+            "bHVlInQKCVJvdXRlTm9kZRINCgVsYWJlbBgBIAEoCRIPCgdnaW1taWNrGAIg",
+            "ASgJEhUKDW5leHRfdHJhbnNmZXIYAyABKAkSDgoGc3RhdHVzGAQgASgJEgwK",
+            "BHJvbGUYBSABKAkSEgoKbXVzaWNfbW9kZRgGIAEoCUIRqgIOTjMuUHJvdG9j",
+            "b2wuVjFiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
-          new pbr::FileDescriptor[] { },
+          new pbr::FileDescriptor[] { global::Google.Protobuf.WellKnownTypes.StructReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MapDefinition), global::N3.Protocol.V1.MapDefinition.Parser, new[]{ "Map" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MapInfo), global::N3.Protocol.V1.MapInfo.Parser, new[]{ "MapId", "MapName", "WaveCount", "Bgm", "MapChanges", "Waves" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BgmSet), global::N3.Protocol.V1.BgmSet.Parser, new[]{ "List" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BgmTrack), global::N3.Protocol.V1.BgmTrack.Parser, new[]{ "Address" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MapChange), global::N3.Protocol.V1.MapChange.Parser, new[]{ "WaveNumber", "Timing", "Action", "TargetName" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.Wave), global::N3.Protocol.V1.Wave.Parser, new[]{ "WaveNumber", "Monsters", "Items" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterSpawn), global::N3.Protocol.V1.MonsterSpawn.Parser, new[]{ "MonsterType", "SpawnCount", "AnchorName" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ItemSpawnGroup), global::N3.Protocol.V1.ItemSpawnGroup.Parser, new[]{ "ItemType", "Spawns" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ItemSpawn), global::N3.Protocol.V1.ItemSpawn.Parser, new[]{ "AnchorName", "SpawnCount" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MapDefinition), global::N3.Protocol.V1.MapDefinition.Parser, new[]{ "SchemaVersion", "Status", "MapId", "TimeBasis", "StartDelaySeconds", "InterWaveDelaySeconds", "SpawnPolicy", "ClearPolicy", "Music", "Network", "Validation", "GuideReview", "UpdatedAt", "StartPolicy", "ObjectivePressure", "TransitionPolicy", "DownedPolicy", "KillCreditPolicy", "AudioTransitionProfiles", "CampaignRoute" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.SpawnPolicy), global::N3.Protocol.V1.SpawnPolicy.Parser, new[]{ "CountMeaning", "OneMonsterPerGlobalTick", "TickAccumulatorWhileBlocked", "ConcurrentCountIncludes", "AnchorReservation", "OnInvalidAnchor", "OnRepeatedFailure", "SelectEntry", "SpawnDuringUltimate", "Waves", "OnCapacityReleased", "AnchorSelection", "Recovery", "NormalWaveOwnership", "AnchorReservationScope" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.WaveSpawn), global::N3.Protocol.V1.WaveSpawn.Parser, new[]{ "WaveNumber", "TotalCount", "GlobalSpawnIntervalSeconds", "MaxConcurrentMonsters", "MaxConcurrentRanged" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.AnchorSelection), global::N3.Protocol.V1.AnchorSelection.Parser, new[]{ "Source", "ChooseNearestValidFallback", "AllowedTypesMustMatch", "WorldPositions", "AnchorSetIdsByMapState", "UnverifiedIdsArePlaceholders" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.SpawnRecovery), global::N3.Protocol.V1.SpawnRecovery.Parser, new[]{ "CandidateOrder", "DistanceReferenceStatus", "VisitEveryAlternativeBeforeRepair", "Repair", "RepairRetryCycles", "RepairRetryCyclesConfigurable", "AfterUnrecoverableFailure", "ReturnAfterPopup", "PopupDismissalPolicy", "CapacityOrTemporarySlotBusyIsNotBrokenAnchor", "OnCapacityOrBusy", "FailedSpawnConsumesQuota", "FailedSpawnGrantsKill", "NeverForceClear" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ClearPolicy), global::N3.Protocol.V1.ClearPolicy.Parser, new[]{ "NormalWaveRequires", "NormalWaveCompleteVisible", "NormalWaveCompleteSound", "NextNormalWaveDelaySeconds", "ClearDoesNotWaitForProjectiles", "ClearDoesNotGrantInvulnerability", "LastNormalWaveDoesNotUnlockExit", "OnLastNormalWaveCompleted", "ExitEnabledBy", "GimmickInteractionForRoom11", "GimmickResourceId", "OnObjectiveSolved", "RequiresPressureEnemiesDefeated", "ExistingPressureEnemiesAfterObjective", "SameSceneRoomTransition", "SceneTransition", "SceneTransitionCountdownSeconds", "CommittedTransitionCanBeCanceledByLeaving", "FailureConditions" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MusicPolicy), global::N3.Protocol.V1.MusicPolicy.Parser, new[]{ "KillCounterScope", "ResetOn", "PreserveOn", "KillAuthority", "EligibleKillSources", "ExcludedKillSources", "KillIncrement", "LayersAddEveryKills", "AllStemsRunContinuouslyInSync", "RestartOnUnlock", "Quantize", "MusicTimeAffectedByUltimate", "MaximumQuantizationWaitSeconds", "QuantizationFallback", "Layers", "StemAddressesStatus", "AfterMaximumLayers", "RageMix", "RoomTransition", "OnRoomRetry", "Combo", "MaximumProgressionTier", "SourceStemCount", "MaxSimultaneouslyAudibleStems", "PendingTransitionUsesCurrentTierOnly", "Tiers", "At150Kills", "ModeByRoomCategory", "MapAudioPolicy", "LayerTransitionProfile", "DownOverride", "BossMusic", "Hud" }, null, null, null, new pbr::GeneratedClrTypeInfo[] { null, }),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MusicLayer), global::N3.Protocol.V1.MusicLayer.Parser, new[]{ "Address", "UnlockTeamKills", "DisableAtTeamKills", "Role" }, new[]{ "DisableAtTeamKills" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MusicCombo), global::N3.Protocol.V1.MusicCombo.Parser, new[]{ "CountType", "SeparateFrom", "InactivityTimeoutSeconds", "TimerStarts", "RefreshToFullTimeoutOnEveryEligibleKill", "TimeoutClearsComboTo", "TimeoutDoesNotChangeTotalKillsOrUltimateGauge", "PauseReasons", "ResumeGate", "PostTransitionGraceSeconds", "PreserveRemainingSecondsDuringPause", "GraceAddsNoKillCredit", "KillsDuringGrace", "NoPauseOn", "SameTimestampOrder", "OnTimeout", "RestartTransportOnTimeout", "Replication", "InactivityTimeoutConfigurable", "PostTransitionGraceConfigurable", "ResetTransitionProfile" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MusicTier), global::N3.Protocol.V1.MusicTier.Parser, new[]{ "Tier", "MinComboKillsInclusive", "MaxComboKillsExclusive", "ActiveAddresses", "ActiveRoles" }, new[]{ "MaxComboKillsExclusive" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MusicTierChange), global::N3.Protocol.V1.MusicTierChange.Parser, new[]{ "SameQuantizedBoundary", "Keep", "FadeOut", "FadeIn", "AvoidBothDrumTracksAtFullLevel", "TransitionProfile", "KeepRoles", "FadeOutRoles", "FadeInRoles" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MapAudioPolicy), global::N3.Protocol.V1.MapAudioPolicy.Parser, new[]{ "LayerRulesSharedAcrossNormalMaps", "StemPackVariesByMap", "OnMapChange", "AllowedTransitionModes", "DefaultTransitionMode", "TransitionProfile", "WithinPackStemsMustBeSynchronized", "CrossPackBpmLoopAndEntryPoint", "DestinationAssetMappings", "ResourceMappingsStatus", "TierSelection", "FirstRoomExampleAssetMap" }, null, null, null, new pbr::GeneratedClrTypeInfo[] { null, }),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.DownedMusicOverride), global::N3.Protocol.V1.DownedMusicOverride.Parser, new[]{ "Audience", "Trigger", "BgmTransitionProfile", "CueExamples", "CueResourceIds", "CueAssetsStatus", "BackgroundTransportContinues", "ComboTimerContinuesUnlessSceneTransitionPause", "KillsDuringOverrideStillUpdateNormalCombo", "PhaseChangesDuringOverrideStillUpdateBossMusicState", "OnRevive", "ReviveTransitionProfile", "DoNotRestoreStalePreDownTier", "OnBothDowned", "OnAnyPlayerReviveTimeout" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BossMusic), global::N3.Protocol.V1.BossMusic.Parser, new[]{ "UseKillBasedLayers", "PhaseDriven", "PhaseCountExpandable", "PhaseDefinitions", "PhaseTwoStatus", "PhaseAuthority", "TransitionProfile", "NormalComboDuringBoss", "NormalComboResumeAfterBoss", "DownedOverrideApplies", "ReviveRestores", "ActualBgmIdsAndHpThresholds" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BossMusicPhase), global::N3.Protocol.V1.BossMusicPhase.Parser, new[]{ "PhaseId", "BgmResourceId", "PhaseEntryCondition" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MusicHud), global::N3.Protocol.V1.MusicHud.Parser, new[]{ "MusicCounterAndStageChanges", "CountdownWarning", "KillCounterStageChangeSfx", "DownedPresentationSfxIsSeparate" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.NetworkPolicy), global::N3.Protocol.V1.NetworkPolicy.Parser, new[]{ "SpawnDeathClearAuthority", "DeathRewardIdempotent", "MusicUnlockStateReplicated", "NoClientLocalKillCounters", "RestoreStateMustInclude" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MapValidation), global::N3.Protocol.V1.MapValidation.Parser, new[]{ "NormalWaveTotals", "NormalPlannedSpawnCount", "NormalMeleeCount", "NormalRangedCount", "NormalLaserCount", "PressureTheoreticalMaxSpawnAtDefaultSeconds", "PressureMaxAssumptions", "ActualRoomSpawnTotal", "PressureEnemiesNeedNotAllDieForExit", "MusicTierAudibleStemCounts", "Drums1AndDrums2MutuallyExclusiveOutsideCrossfade", "FullTierAtComboKills", "FullTierLast50NormalEnemiesAssumes", "DownedReviveWindowSeconds", "ReviveMustCompleteWithinWindow", "OnePlayerReviveTimeoutCausesImmediateTeamFailure" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.GuideReview), global::N3.Protocol.V1.GuideReview.Parser, new[]{ "Source", "SourceDate", "ActualProtoContractVerified", "ContentReadmeVerified", "ResourceReferencesVerified", "DeliveryPurpose", "MapMetadata", "MonsterReferences", "PlayerReference", "KnifeRecoveryDropReference", "ServerJudgementDesign", "PresentationDesign", "Reconnection", "BeforeRepositoryCommit" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MapMetadata), global::N3.Protocol.V1.MapMetadata.Parser, new[]{ "MapId", "MapName", "SceneFile", "PlayerCount", "CoordinateSpace", "WorldUnitToMeters", "PlayerStartLocations", "WalkableArea", "BlockedAndCollisionAreas", "Victory", "Failure", "DrawCondition", "TimeLimitSeconds" }, new[]{ "WorldUnitToMeters" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ReviewedString), global::N3.Protocol.V1.ReviewedString.Parser, new[]{ "Value", "Status" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ReviewedNumber), global::N3.Protocol.V1.ReviewedNumber.Parser, new[]{ "Value", "Status" }, new[]{ "Value" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ReviewedValue), global::N3.Protocol.V1.ReviewedValue.Parser, new[]{ "Value", "Status" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerCountRange), global::N3.Protocol.V1.PlayerCountRange.Parser, new[]{ "Min", "Max", "Status" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerStartLocation), global::N3.Protocol.V1.PlayerStartLocation.Parser, new[]{ "Role", "AnchorId", "Position", "Status" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterReference), global::N3.Protocol.V1.MonsterReference.Parser, new[]{ "PlanningType", "ActualMonsterId", "ActualEnum", "Status" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerReference), global::N3.Protocol.V1.PlayerReference.Parser, new[]{ "ActualPlayerIds", "Status" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.DropReference), global::N3.Protocol.V1.DropReference.Parser, new[]{ "ActualDropId", "Status", "DesignRule" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ReconnectionPlan), global::N3.Protocol.V1.ReconnectionPlan.Parser, new[]{ "ImplementationStatus", "ProposedRestoreState", "DisconnectTimeoutPolicy", "NetworkMessageNames" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.StartPolicy), global::N3.Protocol.V1.StartPolicy.Parser, new[]{ "Trigger", "RequiredPlayers", "FirstWaveDelaySecondsConfigKey", "FirstWaveDelayStatus", "AllowMovementBeforeStart", "AllowShootingBeforeStart", "AllowWeaponSwitchBeforeStart", "PreStartActionsStatus", "FirstSpawn", "LaterWaveStart", "ShowWaveNumber", "ShowWaveCountdown", "ShowWaveComplete", "NextRoomEntryDoesNotRequireBothPlayers" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ObjectivePressure), global::N3.Protocol.V1.ObjectivePressure.Parser, new[]{ "Enabled", "Trigger", "DurationSeconds", "DurationConfigurable", "OnTimeout", "TimeoutPresentationAndLobbyFlow", "ObjectiveSuccessAtDeadlineOrder", "TimerStartsWithPressureState", "TimerAffectedByUltimate", "SpawnPointCount", "SpawnIntervalSecondsPerPoint", "SpawnIntervalConfigurable", "SpawnCountPerPointPerTick", "FirstTick", "LastTick", "SpawnLoop", "SpawnAnchorIds", "AnchorIdsStatus", "AnchorReservationScope", "SpawnSlotLayout", "MonsterPool", "PoolSelection", "PoolStatus", "MaxConcurrentMonsters", "ConcurrencyLimitStatus", "DoNotConsumeNormalWaveQuotas", "DoNotGateNormalWaveClear", "AliveEnemiesChaseNearestLivingPlayer", "OnObjectiveSolved", "OnTimeExpired", "OnSceneUnload", "OnSpawnFailure" }, new[]{ "MaxConcurrentMonsters" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.WeightedMonster), global::N3.Protocol.V1.WeightedMonster.Parser, new[]{ "MonsterType", "Weight" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.TransitionPolicy), global::N3.Protocol.V1.TransitionPolicy.Parser, new[]{ "SameScene", "SceneChange", "SeamlessRoomMusicSwap", "MapAnimationReadiness" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.SameSceneTransition), global::N3.Protocol.V1.SameSceneTransition.Parser, new[]{ "Condition", "RequiredPlayers", "DoNotWaitForPartner", "StartsNextRoomBy", "DownedPartnerMayBeLeftBehind", "DownedPlayerMovementAllowed", "PreserveAmmoHealthWeaponAndStaminaState", "RefillAmmo", "PreserveInFlightProjectiles", "SceneTransitionRuleDoesNotApply", "SubjectToReviveWindow" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.SceneChangeTransition), global::N3.Protocol.V1.SceneChangeTransition.Parser, new[]{ "Condition", "RequiredPlayers", "SameAnchorIdRequired", "DoNotLeaveDownedPartnerBehind", "AutomaticPartnerTeleport", "DownedInsideAnchorEligibility", "DownedInsideAnchorEligibilityStatus", "CommitImmediatelyWhenConditionMet", "CountdownSeconds", "CancelAfterCommit", "PreserveAmmoHealthWeaponAndStaminaState", "RefillAmmo", "OnSceneUnloadProjectiles", "MusicResumeGate", "MusicPostTransitionGraceSeconds", "MusicGraceConfigurable" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.SeamlessRoomMusicSwap), global::N3.Protocol.V1.SeamlessRoomMusicSwap.Parser, new[]{ "DoesNotPauseComboTimerByItself", "PauseOnlyForRealLoadingOrCommittedControlLock" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.DownedPolicy), global::N3.Protocol.V1.DownedPolicy.Parser, new[]{ "DownedPlayerRemainsAtLocation", "DownedMovementAllowed", "LivingPlayerMayEnterNextRoomInSameScene", "SceneChangeRequiresBothAtSameAnchor", "StopWavesWhenOneDowned", "Rage", "ReviveHealth", "ReviveUsesExistingRescueRules", "ReviveRageResetTo", "OneSurvivorSkillChargePerKill", "BothDowned", "ReviveWindow", "SameSceneLeaveBehindCondition", "OnAnyPlayerBleedOut" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.RagePolicy), global::N3.Protocol.V1.RagePolicy.Parser, new[]{ "OverridePriorPauseRule", "IncreasePerRealSecond", "IncreaseRateConfigurable", "Status", "MaxGauge", "DamageAndAttackSpeed", "ForceDeathAtFullGauge" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ReviveWindow), global::N3.Protocol.V1.ReviveWindow.Parser, new[]{ "DurationSeconds", "DurationConfigurable", "Status", "StartsWhen", "RequiredAction", "TimeBasis", "AffectedByUltimateSlow", "ContinuesDuringSameSceneMovement", "ContinuesDuringWaveAndObjectiveProgress", "OnSuccessfulRevive", "OnNextDowned", "OnTimeout", "SameTimestampOrder", "TimerAuthority", "ReconnectResetsTimer", "ActualSceneTransitionTimerPolicy", "ActualSceneTransitionTimerPolicyStatus", "Presentation" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ReviveTimeout), global::N3.Protocol.V1.ReviveTimeout.Parser, new[]{ "PlayerState", "TeamResult", "SurvivorContinues", "ReviveAfterTimeoutAllowed" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.KillCreditPolicy), global::N3.Protocol.V1.KillCreditPolicy.Parser, new[]{ "TeamMusicCounter", "PersonalResult", "EligiblePlayerCauses", "ExplosiveSupportDoesNotConfirmNewWeaponFeature", "CooperativeDeviceImplementation", "PlayerTriggeredChainReaction", "UnattributedEnvironmentDeath", "DespawnOrDebugRemoval", "MonstersAffectedByTraps", "ForcedNormalMonsterRemoval" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.AudioTransitionProfiles), global::N3.Protocol.V1.AudioTransitionProfiles.Parser, new[]{ "Configurable", "Units", "Profiles", "ValueStatus", "SingleSourceOfTruth" }, null, null, null, new pbr::GeneratedClrTypeInfo[] { null, }),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.AudioTransitionProfile), global::N3.Protocol.V1.AudioTransitionProfile.Parser, new[]{ "Mode", "FadeOutSeconds", "FadeInSeconds", "BgmFadeOutSeconds", "DownedCueFadeInSeconds", "DownedCueFadeOutSeconds", "BgmFadeInSeconds" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.CampaignRoute), global::N3.Protocol.V1.CampaignRoute.Parser, new[]{ "Source", "SupersedesEarlierNineRoomOutline", "Nodes", "ActualMapIdsAndSceneFileBoundaries" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.RouteNode), global::N3.Protocol.V1.RouteNode.Parser, new[]{ "Label", "Gimmick", "NextTransfer", "Status", "Role", "MusicMode" }, null, null, null, null)
           }));
     }
     #endregion
 
   }
   #region Messages
-  /// <summary>
-  /// 콘텐츠 파일 하나의 최상위 구조 ({ "map": { ... } })
-  /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class MapDefinition : pb::IMessage<MapDefinition>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
@@ -97,7 +464,26 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public MapDefinition(MapDefinition other) : this() {
-      map_ = other.map_ != null ? other.map_.Clone() : null;
+      schemaVersion_ = other.schemaVersion_;
+      status_ = other.status_;
+      mapId_ = other.mapId_;
+      timeBasis_ = other.timeBasis_;
+      startDelaySeconds_ = other.startDelaySeconds_;
+      interWaveDelaySeconds_ = other.interWaveDelaySeconds_;
+      spawnPolicy_ = other.spawnPolicy_ != null ? other.spawnPolicy_.Clone() : null;
+      clearPolicy_ = other.clearPolicy_ != null ? other.clearPolicy_.Clone() : null;
+      music_ = other.music_ != null ? other.music_.Clone() : null;
+      network_ = other.network_ != null ? other.network_.Clone() : null;
+      validation_ = other.validation_ != null ? other.validation_.Clone() : null;
+      guideReview_ = other.guideReview_ != null ? other.guideReview_.Clone() : null;
+      updatedAt_ = other.updatedAt_;
+      startPolicy_ = other.startPolicy_ != null ? other.startPolicy_.Clone() : null;
+      objectivePressure_ = other.objectivePressure_ != null ? other.objectivePressure_.Clone() : null;
+      transitionPolicy_ = other.transitionPolicy_ != null ? other.transitionPolicy_.Clone() : null;
+      downedPolicy_ = other.downedPolicy_ != null ? other.downedPolicy_.Clone() : null;
+      killCreditPolicy_ = other.killCreditPolicy_ != null ? other.killCreditPolicy_.Clone() : null;
+      audioTransitionProfiles_ = other.audioTransitionProfiles_ != null ? other.audioTransitionProfiles_.Clone() : null;
+      campaignRoute_ = other.campaignRoute_ != null ? other.campaignRoute_.Clone() : null;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -107,15 +493,255 @@ namespace N3.Protocol.V1 {
       return new MapDefinition(this);
     }
 
-    /// <summary>Field number for the "map" field.</summary>
-    public const int MapFieldNumber = 1;
-    private global::N3.Protocol.V1.MapInfo map_;
+    /// <summary>Field number for the "schema_version" field.</summary>
+    public const int SchemaVersionFieldNumber = 1;
+    private string schemaVersion_ = "";
+    /// <summary>
+    /// 예: design_proposal_0.8
+    /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::N3.Protocol.V1.MapInfo Map {
-      get { return map_; }
+    public string SchemaVersion {
+      get { return schemaVersion_; }
       set {
-        map_ = value;
+        schemaVersion_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 2;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "map_id" field.</summary>
+    public const int MapIdFieldNumber = 3;
+    private string mapId_ = "";
+    /// <summary>
+    /// 예: stage_01_01
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string MapId {
+      get { return mapId_; }
+      set {
+        mapId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "time_basis" field.</summary>
+    public const int TimeBasisFieldNumber = 4;
+    private string timeBasis_ = "";
+    /// <summary>
+    /// 예: real_seconds
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TimeBasis {
+      get { return timeBasis_; }
+      set {
+        timeBasis_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "start_delay_seconds" field.</summary>
+    public const int StartDelaySecondsFieldNumber = 5;
+    private float startDelaySeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float StartDelaySeconds {
+      get { return startDelaySeconds_; }
+      set {
+        startDelaySeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "inter_wave_delay_seconds" field.</summary>
+    public const int InterWaveDelaySecondsFieldNumber = 6;
+    private float interWaveDelaySeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float InterWaveDelaySeconds {
+      get { return interWaveDelaySeconds_; }
+      set {
+        interWaveDelaySeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "spawn_policy" field.</summary>
+    public const int SpawnPolicyFieldNumber = 7;
+    private global::N3.Protocol.V1.SpawnPolicy spawnPolicy_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.SpawnPolicy SpawnPolicy {
+      get { return spawnPolicy_; }
+      set {
+        spawnPolicy_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "clear_policy" field.</summary>
+    public const int ClearPolicyFieldNumber = 8;
+    private global::N3.Protocol.V1.ClearPolicy clearPolicy_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ClearPolicy ClearPolicy {
+      get { return clearPolicy_; }
+      set {
+        clearPolicy_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "music" field.</summary>
+    public const int MusicFieldNumber = 9;
+    private global::N3.Protocol.V1.MusicPolicy music_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MusicPolicy Music {
+      get { return music_; }
+      set {
+        music_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "network" field.</summary>
+    public const int NetworkFieldNumber = 10;
+    private global::N3.Protocol.V1.NetworkPolicy network_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.NetworkPolicy Network {
+      get { return network_; }
+      set {
+        network_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "validation" field.</summary>
+    public const int ValidationFieldNumber = 11;
+    private global::N3.Protocol.V1.MapValidation validation_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MapValidation Validation {
+      get { return validation_; }
+      set {
+        validation_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "guide_review" field.</summary>
+    public const int GuideReviewFieldNumber = 12;
+    private global::N3.Protocol.V1.GuideReview guideReview_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.GuideReview GuideReview {
+      get { return guideReview_; }
+      set {
+        guideReview_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "updated_at" field.</summary>
+    public const int UpdatedAtFieldNumber = 13;
+    private string updatedAt_ = "";
+    /// <summary>
+    /// 예: 2026-12-11
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string UpdatedAt {
+      get { return updatedAt_; }
+      set {
+        updatedAt_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "start_policy" field.</summary>
+    public const int StartPolicyFieldNumber = 14;
+    private global::N3.Protocol.V1.StartPolicy startPolicy_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.StartPolicy StartPolicy {
+      get { return startPolicy_; }
+      set {
+        startPolicy_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "objective_pressure" field.</summary>
+    public const int ObjectivePressureFieldNumber = 15;
+    private global::N3.Protocol.V1.ObjectivePressure objectivePressure_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ObjectivePressure ObjectivePressure {
+      get { return objectivePressure_; }
+      set {
+        objectivePressure_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "transition_policy" field.</summary>
+    public const int TransitionPolicyFieldNumber = 16;
+    private global::N3.Protocol.V1.TransitionPolicy transitionPolicy_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.TransitionPolicy TransitionPolicy {
+      get { return transitionPolicy_; }
+      set {
+        transitionPolicy_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "downed_policy" field.</summary>
+    public const int DownedPolicyFieldNumber = 17;
+    private global::N3.Protocol.V1.DownedPolicy downedPolicy_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.DownedPolicy DownedPolicy {
+      get { return downedPolicy_; }
+      set {
+        downedPolicy_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "kill_credit_policy" field.</summary>
+    public const int KillCreditPolicyFieldNumber = 18;
+    private global::N3.Protocol.V1.KillCreditPolicy killCreditPolicy_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.KillCreditPolicy KillCreditPolicy {
+      get { return killCreditPolicy_; }
+      set {
+        killCreditPolicy_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "audio_transition_profiles" field.</summary>
+    public const int AudioTransitionProfilesFieldNumber = 19;
+    private global::N3.Protocol.V1.AudioTransitionProfiles audioTransitionProfiles_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.AudioTransitionProfiles AudioTransitionProfiles {
+      get { return audioTransitionProfiles_; }
+      set {
+        audioTransitionProfiles_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "campaign_route" field.</summary>
+    public const int CampaignRouteFieldNumber = 20;
+    private global::N3.Protocol.V1.CampaignRoute campaignRoute_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.CampaignRoute CampaignRoute {
+      get { return campaignRoute_; }
+      set {
+        campaignRoute_ = value;
       }
     }
 
@@ -134,7 +760,26 @@ namespace N3.Protocol.V1 {
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (!object.Equals(Map, other.Map)) return false;
+      if (SchemaVersion != other.SchemaVersion) return false;
+      if (Status != other.Status) return false;
+      if (MapId != other.MapId) return false;
+      if (TimeBasis != other.TimeBasis) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(StartDelaySeconds, other.StartDelaySeconds)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(InterWaveDelaySeconds, other.InterWaveDelaySeconds)) return false;
+      if (!object.Equals(SpawnPolicy, other.SpawnPolicy)) return false;
+      if (!object.Equals(ClearPolicy, other.ClearPolicy)) return false;
+      if (!object.Equals(Music, other.Music)) return false;
+      if (!object.Equals(Network, other.Network)) return false;
+      if (!object.Equals(Validation, other.Validation)) return false;
+      if (!object.Equals(GuideReview, other.GuideReview)) return false;
+      if (UpdatedAt != other.UpdatedAt) return false;
+      if (!object.Equals(StartPolicy, other.StartPolicy)) return false;
+      if (!object.Equals(ObjectivePressure, other.ObjectivePressure)) return false;
+      if (!object.Equals(TransitionPolicy, other.TransitionPolicy)) return false;
+      if (!object.Equals(DownedPolicy, other.DownedPolicy)) return false;
+      if (!object.Equals(KillCreditPolicy, other.KillCreditPolicy)) return false;
+      if (!object.Equals(AudioTransitionProfiles, other.AudioTransitionProfiles)) return false;
+      if (!object.Equals(CampaignRoute, other.CampaignRoute)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -142,7 +787,26 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (map_ != null) hash ^= Map.GetHashCode();
+      if (SchemaVersion.Length != 0) hash ^= SchemaVersion.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (MapId.Length != 0) hash ^= MapId.GetHashCode();
+      if (TimeBasis.Length != 0) hash ^= TimeBasis.GetHashCode();
+      if (StartDelaySeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(StartDelaySeconds);
+      if (InterWaveDelaySeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(InterWaveDelaySeconds);
+      if (spawnPolicy_ != null) hash ^= SpawnPolicy.GetHashCode();
+      if (clearPolicy_ != null) hash ^= ClearPolicy.GetHashCode();
+      if (music_ != null) hash ^= Music.GetHashCode();
+      if (network_ != null) hash ^= Network.GetHashCode();
+      if (validation_ != null) hash ^= Validation.GetHashCode();
+      if (guideReview_ != null) hash ^= GuideReview.GetHashCode();
+      if (UpdatedAt.Length != 0) hash ^= UpdatedAt.GetHashCode();
+      if (startPolicy_ != null) hash ^= StartPolicy.GetHashCode();
+      if (objectivePressure_ != null) hash ^= ObjectivePressure.GetHashCode();
+      if (transitionPolicy_ != null) hash ^= TransitionPolicy.GetHashCode();
+      if (downedPolicy_ != null) hash ^= DownedPolicy.GetHashCode();
+      if (killCreditPolicy_ != null) hash ^= KillCreditPolicy.GetHashCode();
+      if (audioTransitionProfiles_ != null) hash ^= AudioTransitionProfiles.GetHashCode();
+      if (campaignRoute_ != null) hash ^= CampaignRoute.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -161,9 +825,85 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (map_ != null) {
+      if (SchemaVersion.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteMessage(Map);
+        output.WriteString(SchemaVersion);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (MapId.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(MapId);
+      }
+      if (TimeBasis.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(TimeBasis);
+      }
+      if (StartDelaySeconds != 0F) {
+        output.WriteRawTag(45);
+        output.WriteFloat(StartDelaySeconds);
+      }
+      if (InterWaveDelaySeconds != 0F) {
+        output.WriteRawTag(53);
+        output.WriteFloat(InterWaveDelaySeconds);
+      }
+      if (spawnPolicy_ != null) {
+        output.WriteRawTag(58);
+        output.WriteMessage(SpawnPolicy);
+      }
+      if (clearPolicy_ != null) {
+        output.WriteRawTag(66);
+        output.WriteMessage(ClearPolicy);
+      }
+      if (music_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(Music);
+      }
+      if (network_ != null) {
+        output.WriteRawTag(82);
+        output.WriteMessage(Network);
+      }
+      if (validation_ != null) {
+        output.WriteRawTag(90);
+        output.WriteMessage(Validation);
+      }
+      if (guideReview_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(GuideReview);
+      }
+      if (UpdatedAt.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(UpdatedAt);
+      }
+      if (startPolicy_ != null) {
+        output.WriteRawTag(114);
+        output.WriteMessage(StartPolicy);
+      }
+      if (objectivePressure_ != null) {
+        output.WriteRawTag(122);
+        output.WriteMessage(ObjectivePressure);
+      }
+      if (transitionPolicy_ != null) {
+        output.WriteRawTag(130, 1);
+        output.WriteMessage(TransitionPolicy);
+      }
+      if (downedPolicy_ != null) {
+        output.WriteRawTag(138, 1);
+        output.WriteMessage(DownedPolicy);
+      }
+      if (killCreditPolicy_ != null) {
+        output.WriteRawTag(146, 1);
+        output.WriteMessage(KillCreditPolicy);
+      }
+      if (audioTransitionProfiles_ != null) {
+        output.WriteRawTag(154, 1);
+        output.WriteMessage(AudioTransitionProfiles);
+      }
+      if (campaignRoute_ != null) {
+        output.WriteRawTag(162, 1);
+        output.WriteMessage(CampaignRoute);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -175,9 +915,85 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (map_ != null) {
+      if (SchemaVersion.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteMessage(Map);
+        output.WriteString(SchemaVersion);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (MapId.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(MapId);
+      }
+      if (TimeBasis.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(TimeBasis);
+      }
+      if (StartDelaySeconds != 0F) {
+        output.WriteRawTag(45);
+        output.WriteFloat(StartDelaySeconds);
+      }
+      if (InterWaveDelaySeconds != 0F) {
+        output.WriteRawTag(53);
+        output.WriteFloat(InterWaveDelaySeconds);
+      }
+      if (spawnPolicy_ != null) {
+        output.WriteRawTag(58);
+        output.WriteMessage(SpawnPolicy);
+      }
+      if (clearPolicy_ != null) {
+        output.WriteRawTag(66);
+        output.WriteMessage(ClearPolicy);
+      }
+      if (music_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(Music);
+      }
+      if (network_ != null) {
+        output.WriteRawTag(82);
+        output.WriteMessage(Network);
+      }
+      if (validation_ != null) {
+        output.WriteRawTag(90);
+        output.WriteMessage(Validation);
+      }
+      if (guideReview_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(GuideReview);
+      }
+      if (UpdatedAt.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(UpdatedAt);
+      }
+      if (startPolicy_ != null) {
+        output.WriteRawTag(114);
+        output.WriteMessage(StartPolicy);
+      }
+      if (objectivePressure_ != null) {
+        output.WriteRawTag(122);
+        output.WriteMessage(ObjectivePressure);
+      }
+      if (transitionPolicy_ != null) {
+        output.WriteRawTag(130, 1);
+        output.WriteMessage(TransitionPolicy);
+      }
+      if (downedPolicy_ != null) {
+        output.WriteRawTag(138, 1);
+        output.WriteMessage(DownedPolicy);
+      }
+      if (killCreditPolicy_ != null) {
+        output.WriteRawTag(146, 1);
+        output.WriteMessage(KillCreditPolicy);
+      }
+      if (audioTransitionProfiles_ != null) {
+        output.WriteRawTag(154, 1);
+        output.WriteMessage(AudioTransitionProfiles);
+      }
+      if (campaignRoute_ != null) {
+        output.WriteRawTag(162, 1);
+        output.WriteMessage(CampaignRoute);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -189,8 +1005,65 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (map_ != null) {
-        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Map);
+      if (SchemaVersion.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SchemaVersion);
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (MapId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(MapId);
+      }
+      if (TimeBasis.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TimeBasis);
+      }
+      if (StartDelaySeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (InterWaveDelaySeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (spawnPolicy_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(SpawnPolicy);
+      }
+      if (clearPolicy_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ClearPolicy);
+      }
+      if (music_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Music);
+      }
+      if (network_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Network);
+      }
+      if (validation_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Validation);
+      }
+      if (guideReview_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(GuideReview);
+      }
+      if (UpdatedAt.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(UpdatedAt);
+      }
+      if (startPolicy_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(StartPolicy);
+      }
+      if (objectivePressure_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ObjectivePressure);
+      }
+      if (transitionPolicy_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(TransitionPolicy);
+      }
+      if (downedPolicy_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(DownedPolicy);
+      }
+      if (killCreditPolicy_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(KillCreditPolicy);
+      }
+      if (audioTransitionProfiles_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(AudioTransitionProfiles);
+      }
+      if (campaignRoute_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(CampaignRoute);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -204,11 +1077,104 @@ namespace N3.Protocol.V1 {
       if (other == null) {
         return;
       }
-      if (other.map_ != null) {
-        if (map_ == null) {
-          Map = new global::N3.Protocol.V1.MapInfo();
+      if (other.SchemaVersion.Length != 0) {
+        SchemaVersion = other.SchemaVersion;
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      if (other.MapId.Length != 0) {
+        MapId = other.MapId;
+      }
+      if (other.TimeBasis.Length != 0) {
+        TimeBasis = other.TimeBasis;
+      }
+      if (other.StartDelaySeconds != 0F) {
+        StartDelaySeconds = other.StartDelaySeconds;
+      }
+      if (other.InterWaveDelaySeconds != 0F) {
+        InterWaveDelaySeconds = other.InterWaveDelaySeconds;
+      }
+      if (other.spawnPolicy_ != null) {
+        if (spawnPolicy_ == null) {
+          SpawnPolicy = new global::N3.Protocol.V1.SpawnPolicy();
         }
-        Map.MergeFrom(other.Map);
+        SpawnPolicy.MergeFrom(other.SpawnPolicy);
+      }
+      if (other.clearPolicy_ != null) {
+        if (clearPolicy_ == null) {
+          ClearPolicy = new global::N3.Protocol.V1.ClearPolicy();
+        }
+        ClearPolicy.MergeFrom(other.ClearPolicy);
+      }
+      if (other.music_ != null) {
+        if (music_ == null) {
+          Music = new global::N3.Protocol.V1.MusicPolicy();
+        }
+        Music.MergeFrom(other.Music);
+      }
+      if (other.network_ != null) {
+        if (network_ == null) {
+          Network = new global::N3.Protocol.V1.NetworkPolicy();
+        }
+        Network.MergeFrom(other.Network);
+      }
+      if (other.validation_ != null) {
+        if (validation_ == null) {
+          Validation = new global::N3.Protocol.V1.MapValidation();
+        }
+        Validation.MergeFrom(other.Validation);
+      }
+      if (other.guideReview_ != null) {
+        if (guideReview_ == null) {
+          GuideReview = new global::N3.Protocol.V1.GuideReview();
+        }
+        GuideReview.MergeFrom(other.GuideReview);
+      }
+      if (other.UpdatedAt.Length != 0) {
+        UpdatedAt = other.UpdatedAt;
+      }
+      if (other.startPolicy_ != null) {
+        if (startPolicy_ == null) {
+          StartPolicy = new global::N3.Protocol.V1.StartPolicy();
+        }
+        StartPolicy.MergeFrom(other.StartPolicy);
+      }
+      if (other.objectivePressure_ != null) {
+        if (objectivePressure_ == null) {
+          ObjectivePressure = new global::N3.Protocol.V1.ObjectivePressure();
+        }
+        ObjectivePressure.MergeFrom(other.ObjectivePressure);
+      }
+      if (other.transitionPolicy_ != null) {
+        if (transitionPolicy_ == null) {
+          TransitionPolicy = new global::N3.Protocol.V1.TransitionPolicy();
+        }
+        TransitionPolicy.MergeFrom(other.TransitionPolicy);
+      }
+      if (other.downedPolicy_ != null) {
+        if (downedPolicy_ == null) {
+          DownedPolicy = new global::N3.Protocol.V1.DownedPolicy();
+        }
+        DownedPolicy.MergeFrom(other.DownedPolicy);
+      }
+      if (other.killCreditPolicy_ != null) {
+        if (killCreditPolicy_ == null) {
+          KillCreditPolicy = new global::N3.Protocol.V1.KillCreditPolicy();
+        }
+        KillCreditPolicy.MergeFrom(other.KillCreditPolicy);
+      }
+      if (other.audioTransitionProfiles_ != null) {
+        if (audioTransitionProfiles_ == null) {
+          AudioTransitionProfiles = new global::N3.Protocol.V1.AudioTransitionProfiles();
+        }
+        AudioTransitionProfiles.MergeFrom(other.AudioTransitionProfiles);
+      }
+      if (other.campaignRoute_ != null) {
+        if (campaignRoute_ == null) {
+          CampaignRoute = new global::N3.Protocol.V1.CampaignRoute();
+        }
+        CampaignRoute.MergeFrom(other.CampaignRoute);
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -230,10 +1196,122 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
           case 10: {
-            if (map_ == null) {
-              Map = new global::N3.Protocol.V1.MapInfo();
+            SchemaVersion = input.ReadString();
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+          case 26: {
+            MapId = input.ReadString();
+            break;
+          }
+          case 34: {
+            TimeBasis = input.ReadString();
+            break;
+          }
+          case 45: {
+            StartDelaySeconds = input.ReadFloat();
+            break;
+          }
+          case 53: {
+            InterWaveDelaySeconds = input.ReadFloat();
+            break;
+          }
+          case 58: {
+            if (spawnPolicy_ == null) {
+              SpawnPolicy = new global::N3.Protocol.V1.SpawnPolicy();
             }
-            input.ReadMessage(Map);
+            input.ReadMessage(SpawnPolicy);
+            break;
+          }
+          case 66: {
+            if (clearPolicy_ == null) {
+              ClearPolicy = new global::N3.Protocol.V1.ClearPolicy();
+            }
+            input.ReadMessage(ClearPolicy);
+            break;
+          }
+          case 74: {
+            if (music_ == null) {
+              Music = new global::N3.Protocol.V1.MusicPolicy();
+            }
+            input.ReadMessage(Music);
+            break;
+          }
+          case 82: {
+            if (network_ == null) {
+              Network = new global::N3.Protocol.V1.NetworkPolicy();
+            }
+            input.ReadMessage(Network);
+            break;
+          }
+          case 90: {
+            if (validation_ == null) {
+              Validation = new global::N3.Protocol.V1.MapValidation();
+            }
+            input.ReadMessage(Validation);
+            break;
+          }
+          case 98: {
+            if (guideReview_ == null) {
+              GuideReview = new global::N3.Protocol.V1.GuideReview();
+            }
+            input.ReadMessage(GuideReview);
+            break;
+          }
+          case 106: {
+            UpdatedAt = input.ReadString();
+            break;
+          }
+          case 114: {
+            if (startPolicy_ == null) {
+              StartPolicy = new global::N3.Protocol.V1.StartPolicy();
+            }
+            input.ReadMessage(StartPolicy);
+            break;
+          }
+          case 122: {
+            if (objectivePressure_ == null) {
+              ObjectivePressure = new global::N3.Protocol.V1.ObjectivePressure();
+            }
+            input.ReadMessage(ObjectivePressure);
+            break;
+          }
+          case 130: {
+            if (transitionPolicy_ == null) {
+              TransitionPolicy = new global::N3.Protocol.V1.TransitionPolicy();
+            }
+            input.ReadMessage(TransitionPolicy);
+            break;
+          }
+          case 138: {
+            if (downedPolicy_ == null) {
+              DownedPolicy = new global::N3.Protocol.V1.DownedPolicy();
+            }
+            input.ReadMessage(DownedPolicy);
+            break;
+          }
+          case 146: {
+            if (killCreditPolicy_ == null) {
+              KillCreditPolicy = new global::N3.Protocol.V1.KillCreditPolicy();
+            }
+            input.ReadMessage(KillCreditPolicy);
+            break;
+          }
+          case 154: {
+            if (audioTransitionProfiles_ == null) {
+              AudioTransitionProfiles = new global::N3.Protocol.V1.AudioTransitionProfiles();
+            }
+            input.ReadMessage(AudioTransitionProfiles);
+            break;
+          }
+          case 162: {
+            if (campaignRoute_ == null) {
+              CampaignRoute = new global::N3.Protocol.V1.CampaignRoute();
+            }
+            input.ReadMessage(CampaignRoute);
             break;
           }
         }
@@ -256,10 +1334,122 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
           case 10: {
-            if (map_ == null) {
-              Map = new global::N3.Protocol.V1.MapInfo();
+            SchemaVersion = input.ReadString();
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+          case 26: {
+            MapId = input.ReadString();
+            break;
+          }
+          case 34: {
+            TimeBasis = input.ReadString();
+            break;
+          }
+          case 45: {
+            StartDelaySeconds = input.ReadFloat();
+            break;
+          }
+          case 53: {
+            InterWaveDelaySeconds = input.ReadFloat();
+            break;
+          }
+          case 58: {
+            if (spawnPolicy_ == null) {
+              SpawnPolicy = new global::N3.Protocol.V1.SpawnPolicy();
             }
-            input.ReadMessage(Map);
+            input.ReadMessage(SpawnPolicy);
+            break;
+          }
+          case 66: {
+            if (clearPolicy_ == null) {
+              ClearPolicy = new global::N3.Protocol.V1.ClearPolicy();
+            }
+            input.ReadMessage(ClearPolicy);
+            break;
+          }
+          case 74: {
+            if (music_ == null) {
+              Music = new global::N3.Protocol.V1.MusicPolicy();
+            }
+            input.ReadMessage(Music);
+            break;
+          }
+          case 82: {
+            if (network_ == null) {
+              Network = new global::N3.Protocol.V1.NetworkPolicy();
+            }
+            input.ReadMessage(Network);
+            break;
+          }
+          case 90: {
+            if (validation_ == null) {
+              Validation = new global::N3.Protocol.V1.MapValidation();
+            }
+            input.ReadMessage(Validation);
+            break;
+          }
+          case 98: {
+            if (guideReview_ == null) {
+              GuideReview = new global::N3.Protocol.V1.GuideReview();
+            }
+            input.ReadMessage(GuideReview);
+            break;
+          }
+          case 106: {
+            UpdatedAt = input.ReadString();
+            break;
+          }
+          case 114: {
+            if (startPolicy_ == null) {
+              StartPolicy = new global::N3.Protocol.V1.StartPolicy();
+            }
+            input.ReadMessage(StartPolicy);
+            break;
+          }
+          case 122: {
+            if (objectivePressure_ == null) {
+              ObjectivePressure = new global::N3.Protocol.V1.ObjectivePressure();
+            }
+            input.ReadMessage(ObjectivePressure);
+            break;
+          }
+          case 130: {
+            if (transitionPolicy_ == null) {
+              TransitionPolicy = new global::N3.Protocol.V1.TransitionPolicy();
+            }
+            input.ReadMessage(TransitionPolicy);
+            break;
+          }
+          case 138: {
+            if (downedPolicy_ == null) {
+              DownedPolicy = new global::N3.Protocol.V1.DownedPolicy();
+            }
+            input.ReadMessage(DownedPolicy);
+            break;
+          }
+          case 146: {
+            if (killCreditPolicy_ == null) {
+              KillCreditPolicy = new global::N3.Protocol.V1.KillCreditPolicy();
+            }
+            input.ReadMessage(KillCreditPolicy);
+            break;
+          }
+          case 154: {
+            if (audioTransitionProfiles_ == null) {
+              AudioTransitionProfiles = new global::N3.Protocol.V1.AudioTransitionProfiles();
+            }
+            input.ReadMessage(AudioTransitionProfiles);
+            break;
+          }
+          case 162: {
+            if (campaignRoute_ == null) {
+              CampaignRoute = new global::N3.Protocol.V1.CampaignRoute();
+            }
+            input.ReadMessage(CampaignRoute);
             break;
           }
         }
@@ -270,16 +1460,16 @@ namespace N3.Protocol.V1 {
   }
 
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class MapInfo : pb::IMessage<MapInfo>
+  public sealed partial class SpawnPolicy : pb::IMessage<SpawnPolicy>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<MapInfo> _parser = new pb::MessageParser<MapInfo>(() => new MapInfo());
+    private static readonly pb::MessageParser<SpawnPolicy> _parser = new pb::MessageParser<SpawnPolicy>(() => new SpawnPolicy());
     private pb::UnknownFieldSet _unknownFields;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<MapInfo> Parser { get { return _parser; } }
+    public static pb::MessageParser<SpawnPolicy> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -295,7 +1485,7 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MapInfo() {
+    public SpawnPolicy() {
       OnConstruction();
     }
 
@@ -303,122 +1493,239 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MapInfo(MapInfo other) : this() {
-      mapId_ = other.mapId_;
-      mapName_ = other.mapName_;
-      waveCount_ = other.waveCount_;
-      bgm_ = other.bgm_ != null ? other.bgm_.Clone() : null;
-      mapChanges_ = other.mapChanges_.Clone();
+    public SpawnPolicy(SpawnPolicy other) : this() {
+      countMeaning_ = other.countMeaning_;
+      oneMonsterPerGlobalTick_ = other.oneMonsterPerGlobalTick_;
+      tickAccumulatorWhileBlocked_ = other.tickAccumulatorWhileBlocked_;
+      concurrentCountIncludes_ = other.concurrentCountIncludes_.Clone();
+      anchorReservation_ = other.anchorReservation_;
+      onInvalidAnchor_ = other.onInvalidAnchor_;
+      onRepeatedFailure_ = other.onRepeatedFailure_;
+      selectEntry_ = other.selectEntry_;
+      spawnDuringUltimate_ = other.spawnDuringUltimate_;
       waves_ = other.waves_.Clone();
+      onCapacityReleased_ = other.onCapacityReleased_;
+      anchorSelection_ = other.anchorSelection_ != null ? other.anchorSelection_.Clone() : null;
+      recovery_ = other.recovery_ != null ? other.recovery_.Clone() : null;
+      normalWaveOwnership_ = other.normalWaveOwnership_;
+      anchorReservationScope_ = other.anchorReservationScope_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MapInfo Clone() {
-      return new MapInfo(this);
+    public SpawnPolicy Clone() {
+      return new SpawnPolicy(this);
     }
 
-    /// <summary>Field number for the "map_id" field.</summary>
-    public const int MapIdFieldNumber = 1;
-    private string mapId_ = "";
-    /// <summary>
-    /// 예: stage_01
-    /// </summary>
+    /// <summary>Field number for the "count_meaning" field.</summary>
+    public const int CountMeaningFieldNumber = 1;
+    private string countMeaning_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string MapId {
-      get { return mapId_; }
+    public string CountMeaning {
+      get { return countMeaning_; }
       set {
-        mapId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        countMeaning_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
-    /// <summary>Field number for the "map_name" field.</summary>
-    public const int MapNameFieldNumber = 2;
-    private string mapName_ = "";
-    /// <summary>
-    /// 표시 이름
-    /// </summary>
+    /// <summary>Field number for the "one_monster_per_global_tick" field.</summary>
+    public const int OneMonsterPerGlobalTickFieldNumber = 2;
+    private bool oneMonsterPerGlobalTick_;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string MapName {
-      get { return mapName_; }
+    public bool OneMonsterPerGlobalTick {
+      get { return oneMonsterPerGlobalTick_; }
       set {
-        mapName_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        oneMonsterPerGlobalTick_ = value;
       }
     }
 
-    /// <summary>Field number for the "wave_count" field.</summary>
-    public const int WaveCountFieldNumber = 3;
-    private uint waveCount_;
+    /// <summary>Field number for the "tick_accumulator_while_blocked" field.</summary>
+    public const int TickAccumulatorWhileBlockedFieldNumber = 3;
+    private bool tickAccumulatorWhileBlocked_;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public uint WaveCount {
-      get { return waveCount_; }
+    public bool TickAccumulatorWhileBlocked {
+      get { return tickAccumulatorWhileBlocked_; }
       set {
-        waveCount_ = value;
+        tickAccumulatorWhileBlocked_ = value;
       }
     }
 
-    /// <summary>Field number for the "bgm" field.</summary>
-    public const int BgmFieldNumber = 4;
-    private global::N3.Protocol.V1.BgmSet bgm_;
+    /// <summary>Field number for the "concurrent_count_includes" field.</summary>
+    public const int ConcurrentCountIncludesFieldNumber = 4;
+    private static readonly pb::FieldCodec<string> _repeated_concurrentCountIncludes_codec
+        = pb::FieldCodec.ForString(34);
+    private readonly pbc::RepeatedField<string> concurrentCountIncludes_ = new pbc::RepeatedField<string>();
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::N3.Protocol.V1.BgmSet Bgm {
-      get { return bgm_; }
+    public pbc::RepeatedField<string> ConcurrentCountIncludes {
+      get { return concurrentCountIncludes_; }
+    }
+
+    /// <summary>Field number for the "anchor_reservation" field.</summary>
+    public const int AnchorReservationFieldNumber = 5;
+    private bool anchorReservation_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AnchorReservation {
+      get { return anchorReservation_; }
       set {
-        bgm_ = value;
+        anchorReservation_ = value;
       }
     }
 
-    /// <summary>Field number for the "map_changes" field.</summary>
-    public const int MapChangesFieldNumber = 5;
-    private static readonly pb::FieldCodec<global::N3.Protocol.V1.MapChange> _repeated_mapChanges_codec
-        = pb::FieldCodec.ForMessage(42, global::N3.Protocol.V1.MapChange.Parser);
-    private readonly pbc::RepeatedField<global::N3.Protocol.V1.MapChange> mapChanges_ = new pbc::RepeatedField<global::N3.Protocol.V1.MapChange>();
-    /// <summary>
-    /// 웨이브 진행에 따른 맵 변화
-    /// </summary>
+    /// <summary>Field number for the "on_invalid_anchor" field.</summary>
+    public const int OnInvalidAnchorFieldNumber = 6;
+    private string onInvalidAnchor_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pbc::RepeatedField<global::N3.Protocol.V1.MapChange> MapChanges {
-      get { return mapChanges_; }
+    public string OnInvalidAnchor {
+      get { return onInvalidAnchor_; }
+      set {
+        onInvalidAnchor_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_repeated_failure" field.</summary>
+    public const int OnRepeatedFailureFieldNumber = 7;
+    private string onRepeatedFailure_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnRepeatedFailure {
+      get { return onRepeatedFailure_; }
+      set {
+        onRepeatedFailure_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "select_entry" field.</summary>
+    public const int SelectEntryFieldNumber = 8;
+    private string selectEntry_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SelectEntry {
+      get { return selectEntry_; }
+      set {
+        selectEntry_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "spawn_during_ultimate" field.</summary>
+    public const int SpawnDuringUltimateFieldNumber = 9;
+    private bool spawnDuringUltimate_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SpawnDuringUltimate {
+      get { return spawnDuringUltimate_; }
+      set {
+        spawnDuringUltimate_ = value;
+      }
     }
 
     /// <summary>Field number for the "waves" field.</summary>
-    public const int WavesFieldNumber = 6;
-    private static readonly pb::FieldCodec<global::N3.Protocol.V1.Wave> _repeated_waves_codec
-        = pb::FieldCodec.ForMessage(50, global::N3.Protocol.V1.Wave.Parser);
-    private readonly pbc::RepeatedField<global::N3.Protocol.V1.Wave> waves_ = new pbc::RepeatedField<global::N3.Protocol.V1.Wave>();
+    public const int WavesFieldNumber = 10;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.WaveSpawn> _repeated_waves_codec
+        = pb::FieldCodec.ForMessage(82, global::N3.Protocol.V1.WaveSpawn.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.WaveSpawn> waves_ = new pbc::RepeatedField<global::N3.Protocol.V1.WaveSpawn>();
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pbc::RepeatedField<global::N3.Protocol.V1.Wave> Waves {
+    public pbc::RepeatedField<global::N3.Protocol.V1.WaveSpawn> Waves {
       get { return waves_; }
+    }
+
+    /// <summary>Field number for the "on_capacity_released" field.</summary>
+    public const int OnCapacityReleasedFieldNumber = 11;
+    private string onCapacityReleased_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnCapacityReleased {
+      get { return onCapacityReleased_; }
+      set {
+        onCapacityReleased_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "anchor_selection" field.</summary>
+    public const int AnchorSelectionFieldNumber = 12;
+    private global::N3.Protocol.V1.AnchorSelection anchorSelection_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.AnchorSelection AnchorSelection {
+      get { return anchorSelection_; }
+      set {
+        anchorSelection_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "recovery" field.</summary>
+    public const int RecoveryFieldNumber = 13;
+    private global::N3.Protocol.V1.SpawnRecovery recovery_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.SpawnRecovery Recovery {
+      get { return recovery_; }
+      set {
+        recovery_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "normal_wave_ownership" field.</summary>
+    public const int NormalWaveOwnershipFieldNumber = 14;
+    private string normalWaveOwnership_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string NormalWaveOwnership {
+      get { return normalWaveOwnership_; }
+      set {
+        normalWaveOwnership_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "anchor_reservation_scope" field.</summary>
+    public const int AnchorReservationScopeFieldNumber = 15;
+    private string anchorReservationScope_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AnchorReservationScope {
+      get { return anchorReservationScope_; }
+      set {
+        anchorReservationScope_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as MapInfo);
+      return Equals(other as SpawnPolicy);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(MapInfo other) {
+    public bool Equals(SpawnPolicy other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (MapId != other.MapId) return false;
-      if (MapName != other.MapName) return false;
-      if (WaveCount != other.WaveCount) return false;
-      if (!object.Equals(Bgm, other.Bgm)) return false;
-      if(!mapChanges_.Equals(other.mapChanges_)) return false;
+      if (CountMeaning != other.CountMeaning) return false;
+      if (OneMonsterPerGlobalTick != other.OneMonsterPerGlobalTick) return false;
+      if (TickAccumulatorWhileBlocked != other.TickAccumulatorWhileBlocked) return false;
+      if(!concurrentCountIncludes_.Equals(other.concurrentCountIncludes_)) return false;
+      if (AnchorReservation != other.AnchorReservation) return false;
+      if (OnInvalidAnchor != other.OnInvalidAnchor) return false;
+      if (OnRepeatedFailure != other.OnRepeatedFailure) return false;
+      if (SelectEntry != other.SelectEntry) return false;
+      if (SpawnDuringUltimate != other.SpawnDuringUltimate) return false;
       if(!waves_.Equals(other.waves_)) return false;
+      if (OnCapacityReleased != other.OnCapacityReleased) return false;
+      if (!object.Equals(AnchorSelection, other.AnchorSelection)) return false;
+      if (!object.Equals(Recovery, other.Recovery)) return false;
+      if (NormalWaveOwnership != other.NormalWaveOwnership) return false;
+      if (AnchorReservationScope != other.AnchorReservationScope) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -426,12 +1733,21 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (MapId.Length != 0) hash ^= MapId.GetHashCode();
-      if (MapName.Length != 0) hash ^= MapName.GetHashCode();
-      if (WaveCount != 0) hash ^= WaveCount.GetHashCode();
-      if (bgm_ != null) hash ^= Bgm.GetHashCode();
-      hash ^= mapChanges_.GetHashCode();
+      if (CountMeaning.Length != 0) hash ^= CountMeaning.GetHashCode();
+      if (OneMonsterPerGlobalTick != false) hash ^= OneMonsterPerGlobalTick.GetHashCode();
+      if (TickAccumulatorWhileBlocked != false) hash ^= TickAccumulatorWhileBlocked.GetHashCode();
+      hash ^= concurrentCountIncludes_.GetHashCode();
+      if (AnchorReservation != false) hash ^= AnchorReservation.GetHashCode();
+      if (OnInvalidAnchor.Length != 0) hash ^= OnInvalidAnchor.GetHashCode();
+      if (OnRepeatedFailure.Length != 0) hash ^= OnRepeatedFailure.GetHashCode();
+      if (SelectEntry.Length != 0) hash ^= SelectEntry.GetHashCode();
+      if (SpawnDuringUltimate != false) hash ^= SpawnDuringUltimate.GetHashCode();
       hash ^= waves_.GetHashCode();
+      if (OnCapacityReleased.Length != 0) hash ^= OnCapacityReleased.GetHashCode();
+      if (anchorSelection_ != null) hash ^= AnchorSelection.GetHashCode();
+      if (recovery_ != null) hash ^= Recovery.GetHashCode();
+      if (NormalWaveOwnership.Length != 0) hash ^= NormalWaveOwnership.GetHashCode();
+      if (AnchorReservationScope.Length != 0) hash ^= AnchorReservationScope.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -450,24 +1766,60 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (MapId.Length != 0) {
+      if (CountMeaning.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(MapId);
+        output.WriteString(CountMeaning);
       }
-      if (MapName.Length != 0) {
-        output.WriteRawTag(18);
-        output.WriteString(MapName);
+      if (OneMonsterPerGlobalTick != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(OneMonsterPerGlobalTick);
       }
-      if (WaveCount != 0) {
+      if (TickAccumulatorWhileBlocked != false) {
         output.WriteRawTag(24);
-        output.WriteUInt32(WaveCount);
+        output.WriteBool(TickAccumulatorWhileBlocked);
       }
-      if (bgm_ != null) {
-        output.WriteRawTag(34);
-        output.WriteMessage(Bgm);
+      concurrentCountIncludes_.WriteTo(output, _repeated_concurrentCountIncludes_codec);
+      if (AnchorReservation != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(AnchorReservation);
       }
-      mapChanges_.WriteTo(output, _repeated_mapChanges_codec);
+      if (OnInvalidAnchor.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(OnInvalidAnchor);
+      }
+      if (OnRepeatedFailure.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(OnRepeatedFailure);
+      }
+      if (SelectEntry.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(SelectEntry);
+      }
+      if (SpawnDuringUltimate != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(SpawnDuringUltimate);
+      }
       waves_.WriteTo(output, _repeated_waves_codec);
+      if (OnCapacityReleased.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(OnCapacityReleased);
+      }
+      if (anchorSelection_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(AnchorSelection);
+      }
+      if (recovery_ != null) {
+        output.WriteRawTag(106);
+        output.WriteMessage(Recovery);
+      }
+      if (NormalWaveOwnership.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(NormalWaveOwnership);
+      }
+      if (AnchorReservationScope.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(AnchorReservationScope);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -478,24 +1830,60 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (MapId.Length != 0) {
+      if (CountMeaning.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(MapId);
+        output.WriteString(CountMeaning);
       }
-      if (MapName.Length != 0) {
-        output.WriteRawTag(18);
-        output.WriteString(MapName);
+      if (OneMonsterPerGlobalTick != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(OneMonsterPerGlobalTick);
       }
-      if (WaveCount != 0) {
+      if (TickAccumulatorWhileBlocked != false) {
         output.WriteRawTag(24);
-        output.WriteUInt32(WaveCount);
+        output.WriteBool(TickAccumulatorWhileBlocked);
       }
-      if (bgm_ != null) {
-        output.WriteRawTag(34);
-        output.WriteMessage(Bgm);
+      concurrentCountIncludes_.WriteTo(ref output, _repeated_concurrentCountIncludes_codec);
+      if (AnchorReservation != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(AnchorReservation);
       }
-      mapChanges_.WriteTo(ref output, _repeated_mapChanges_codec);
+      if (OnInvalidAnchor.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(OnInvalidAnchor);
+      }
+      if (OnRepeatedFailure.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(OnRepeatedFailure);
+      }
+      if (SelectEntry.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(SelectEntry);
+      }
+      if (SpawnDuringUltimate != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(SpawnDuringUltimate);
+      }
       waves_.WriteTo(ref output, _repeated_waves_codec);
+      if (OnCapacityReleased.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(OnCapacityReleased);
+      }
+      if (anchorSelection_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(AnchorSelection);
+      }
+      if (recovery_ != null) {
+        output.WriteRawTag(106);
+        output.WriteMessage(Recovery);
+      }
+      if (NormalWaveOwnership.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(NormalWaveOwnership);
+      }
+      if (AnchorReservationScope.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(AnchorReservationScope);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -506,20 +1894,47 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (MapId.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(MapId);
+      if (CountMeaning.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CountMeaning);
       }
-      if (MapName.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(MapName);
+      if (OneMonsterPerGlobalTick != false) {
+        size += 1 + 1;
       }
-      if (WaveCount != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(WaveCount);
+      if (TickAccumulatorWhileBlocked != false) {
+        size += 1 + 1;
       }
-      if (bgm_ != null) {
-        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Bgm);
+      size += concurrentCountIncludes_.CalculateSize(_repeated_concurrentCountIncludes_codec);
+      if (AnchorReservation != false) {
+        size += 1 + 1;
       }
-      size += mapChanges_.CalculateSize(_repeated_mapChanges_codec);
+      if (OnInvalidAnchor.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnInvalidAnchor);
+      }
+      if (OnRepeatedFailure.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnRepeatedFailure);
+      }
+      if (SelectEntry.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SelectEntry);
+      }
+      if (SpawnDuringUltimate != false) {
+        size += 1 + 1;
+      }
       size += waves_.CalculateSize(_repeated_waves_codec);
+      if (OnCapacityReleased.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnCapacityReleased);
+      }
+      if (anchorSelection_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(AnchorSelection);
+      }
+      if (recovery_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Recovery);
+      }
+      if (NormalWaveOwnership.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(NormalWaveOwnership);
+      }
+      if (AnchorReservationScope.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(AnchorReservationScope);
+      }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -528,27 +1943,57 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(MapInfo other) {
+    public void MergeFrom(SpawnPolicy other) {
       if (other == null) {
         return;
       }
-      if (other.MapId.Length != 0) {
-        MapId = other.MapId;
+      if (other.CountMeaning.Length != 0) {
+        CountMeaning = other.CountMeaning;
       }
-      if (other.MapName.Length != 0) {
-        MapName = other.MapName;
+      if (other.OneMonsterPerGlobalTick != false) {
+        OneMonsterPerGlobalTick = other.OneMonsterPerGlobalTick;
       }
-      if (other.WaveCount != 0) {
-        WaveCount = other.WaveCount;
+      if (other.TickAccumulatorWhileBlocked != false) {
+        TickAccumulatorWhileBlocked = other.TickAccumulatorWhileBlocked;
       }
-      if (other.bgm_ != null) {
-        if (bgm_ == null) {
-          Bgm = new global::N3.Protocol.V1.BgmSet();
-        }
-        Bgm.MergeFrom(other.Bgm);
+      concurrentCountIncludes_.Add(other.concurrentCountIncludes_);
+      if (other.AnchorReservation != false) {
+        AnchorReservation = other.AnchorReservation;
       }
-      mapChanges_.Add(other.mapChanges_);
+      if (other.OnInvalidAnchor.Length != 0) {
+        OnInvalidAnchor = other.OnInvalidAnchor;
+      }
+      if (other.OnRepeatedFailure.Length != 0) {
+        OnRepeatedFailure = other.OnRepeatedFailure;
+      }
+      if (other.SelectEntry.Length != 0) {
+        SelectEntry = other.SelectEntry;
+      }
+      if (other.SpawnDuringUltimate != false) {
+        SpawnDuringUltimate = other.SpawnDuringUltimate;
+      }
       waves_.Add(other.waves_);
+      if (other.OnCapacityReleased.Length != 0) {
+        OnCapacityReleased = other.OnCapacityReleased;
+      }
+      if (other.anchorSelection_ != null) {
+        if (anchorSelection_ == null) {
+          AnchorSelection = new global::N3.Protocol.V1.AnchorSelection();
+        }
+        AnchorSelection.MergeFrom(other.AnchorSelection);
+      }
+      if (other.recovery_ != null) {
+        if (recovery_ == null) {
+          Recovery = new global::N3.Protocol.V1.SpawnRecovery();
+        }
+        Recovery.MergeFrom(other.Recovery);
+      }
+      if (other.NormalWaveOwnership.Length != 0) {
+        NormalWaveOwnership = other.NormalWaveOwnership;
+      }
+      if (other.AnchorReservationScope.Length != 0) {
+        AnchorReservationScope = other.AnchorReservationScope;
+      }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -569,30 +2014,69 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
           case 10: {
-            MapId = input.ReadString();
+            CountMeaning = input.ReadString();
             break;
           }
-          case 18: {
-            MapName = input.ReadString();
+          case 16: {
+            OneMonsterPerGlobalTick = input.ReadBool();
             break;
           }
           case 24: {
-            WaveCount = input.ReadUInt32();
+            TickAccumulatorWhileBlocked = input.ReadBool();
             break;
           }
           case 34: {
-            if (bgm_ == null) {
-              Bgm = new global::N3.Protocol.V1.BgmSet();
-            }
-            input.ReadMessage(Bgm);
+            concurrentCountIncludes_.AddEntriesFrom(input, _repeated_concurrentCountIncludes_codec);
             break;
           }
-          case 42: {
-            mapChanges_.AddEntriesFrom(input, _repeated_mapChanges_codec);
+          case 40: {
+            AnchorReservation = input.ReadBool();
             break;
           }
           case 50: {
+            OnInvalidAnchor = input.ReadString();
+            break;
+          }
+          case 58: {
+            OnRepeatedFailure = input.ReadString();
+            break;
+          }
+          case 66: {
+            SelectEntry = input.ReadString();
+            break;
+          }
+          case 72: {
+            SpawnDuringUltimate = input.ReadBool();
+            break;
+          }
+          case 82: {
             waves_.AddEntriesFrom(input, _repeated_waves_codec);
+            break;
+          }
+          case 90: {
+            OnCapacityReleased = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (anchorSelection_ == null) {
+              AnchorSelection = new global::N3.Protocol.V1.AnchorSelection();
+            }
+            input.ReadMessage(AnchorSelection);
+            break;
+          }
+          case 106: {
+            if (recovery_ == null) {
+              Recovery = new global::N3.Protocol.V1.SpawnRecovery();
+            }
+            input.ReadMessage(Recovery);
+            break;
+          }
+          case 114: {
+            NormalWaveOwnership = input.ReadString();
+            break;
+          }
+          case 122: {
+            AnchorReservationScope = input.ReadString();
             break;
           }
         }
@@ -615,30 +2099,69 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
           case 10: {
-            MapId = input.ReadString();
+            CountMeaning = input.ReadString();
             break;
           }
-          case 18: {
-            MapName = input.ReadString();
+          case 16: {
+            OneMonsterPerGlobalTick = input.ReadBool();
             break;
           }
           case 24: {
-            WaveCount = input.ReadUInt32();
+            TickAccumulatorWhileBlocked = input.ReadBool();
             break;
           }
           case 34: {
-            if (bgm_ == null) {
-              Bgm = new global::N3.Protocol.V1.BgmSet();
-            }
-            input.ReadMessage(Bgm);
+            concurrentCountIncludes_.AddEntriesFrom(ref input, _repeated_concurrentCountIncludes_codec);
             break;
           }
-          case 42: {
-            mapChanges_.AddEntriesFrom(ref input, _repeated_mapChanges_codec);
+          case 40: {
+            AnchorReservation = input.ReadBool();
             break;
           }
           case 50: {
+            OnInvalidAnchor = input.ReadString();
+            break;
+          }
+          case 58: {
+            OnRepeatedFailure = input.ReadString();
+            break;
+          }
+          case 66: {
+            SelectEntry = input.ReadString();
+            break;
+          }
+          case 72: {
+            SpawnDuringUltimate = input.ReadBool();
+            break;
+          }
+          case 82: {
             waves_.AddEntriesFrom(ref input, _repeated_waves_codec);
+            break;
+          }
+          case 90: {
+            OnCapacityReleased = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (anchorSelection_ == null) {
+              AnchorSelection = new global::N3.Protocol.V1.AnchorSelection();
+            }
+            input.ReadMessage(AnchorSelection);
+            break;
+          }
+          case 106: {
+            if (recovery_ == null) {
+              Recovery = new global::N3.Protocol.V1.SpawnRecovery();
+            }
+            input.ReadMessage(Recovery);
+            break;
+          }
+          case 114: {
+            NormalWaveOwnership = input.ReadString();
+            break;
+          }
+          case 122: {
+            AnchorReservationScope = input.ReadString();
             break;
           }
         }
@@ -648,20 +2171,17 @@ namespace N3.Protocol.V1 {
 
   }
 
-  /// <summary>
-  /// 동시에 재생하는 BGM 트랙 묶음 (Addressables 주소)
-  /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class BgmSet : pb::IMessage<BgmSet>
+  public sealed partial class WaveSpawn : pb::IMessage<WaveSpawn>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<BgmSet> _parser = new pb::MessageParser<BgmSet>(() => new BgmSet());
+    private static readonly pb::MessageParser<WaveSpawn> _parser = new pb::MessageParser<WaveSpawn>(() => new WaveSpawn());
     private pb::UnknownFieldSet _unknownFields;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<BgmSet> Parser { get { return _parser; } }
+    public static pb::MessageParser<WaveSpawn> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -677,7 +2197,7 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public BgmSet() {
+    public WaveSpawn() {
       OnConstruction();
     }
 
@@ -685,44 +2205,101 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public BgmSet(BgmSet other) : this() {
-      list_ = other.list_.Clone();
+    public WaveSpawn(WaveSpawn other) : this() {
+      waveNumber_ = other.waveNumber_;
+      totalCount_ = other.totalCount_;
+      globalSpawnIntervalSeconds_ = other.globalSpawnIntervalSeconds_;
+      maxConcurrentMonsters_ = other.maxConcurrentMonsters_;
+      maxConcurrentRanged_ = other.maxConcurrentRanged_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public BgmSet Clone() {
-      return new BgmSet(this);
+    public WaveSpawn Clone() {
+      return new WaveSpawn(this);
     }
 
-    /// <summary>Field number for the "list" field.</summary>
-    public const int ListFieldNumber = 1;
-    private static readonly pb::FieldCodec<global::N3.Protocol.V1.BgmTrack> _repeated_list_codec
-        = pb::FieldCodec.ForMessage(10, global::N3.Protocol.V1.BgmTrack.Parser);
-    private readonly pbc::RepeatedField<global::N3.Protocol.V1.BgmTrack> list_ = new pbc::RepeatedField<global::N3.Protocol.V1.BgmTrack>();
+    /// <summary>Field number for the "wave_number" field.</summary>
+    public const int WaveNumberFieldNumber = 1;
+    private uint waveNumber_;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pbc::RepeatedField<global::N3.Protocol.V1.BgmTrack> List {
-      get { return list_; }
+    public uint WaveNumber {
+      get { return waveNumber_; }
+      set {
+        waveNumber_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "total_count" field.</summary>
+    public const int TotalCountFieldNumber = 2;
+    private uint totalCount_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint TotalCount {
+      get { return totalCount_; }
+      set {
+        totalCount_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "global_spawn_interval_seconds" field.</summary>
+    public const int GlobalSpawnIntervalSecondsFieldNumber = 3;
+    private float globalSpawnIntervalSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float GlobalSpawnIntervalSeconds {
+      get { return globalSpawnIntervalSeconds_; }
+      set {
+        globalSpawnIntervalSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "max_concurrent_monsters" field.</summary>
+    public const int MaxConcurrentMonstersFieldNumber = 4;
+    private uint maxConcurrentMonsters_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint MaxConcurrentMonsters {
+      get { return maxConcurrentMonsters_; }
+      set {
+        maxConcurrentMonsters_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "max_concurrent_ranged" field.</summary>
+    public const int MaxConcurrentRangedFieldNumber = 5;
+    private uint maxConcurrentRanged_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint MaxConcurrentRanged {
+      get { return maxConcurrentRanged_; }
+      set {
+        maxConcurrentRanged_ = value;
+      }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as BgmSet);
+      return Equals(other as WaveSpawn);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(BgmSet other) {
+    public bool Equals(WaveSpawn other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if(!list_.Equals(other.list_)) return false;
+      if (WaveNumber != other.WaveNumber) return false;
+      if (TotalCount != other.TotalCount) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(GlobalSpawnIntervalSeconds, other.GlobalSpawnIntervalSeconds)) return false;
+      if (MaxConcurrentMonsters != other.MaxConcurrentMonsters) return false;
+      if (MaxConcurrentRanged != other.MaxConcurrentRanged) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -730,7 +2307,11 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      hash ^= list_.GetHashCode();
+      if (WaveNumber != 0) hash ^= WaveNumber.GetHashCode();
+      if (TotalCount != 0) hash ^= TotalCount.GetHashCode();
+      if (GlobalSpawnIntervalSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(GlobalSpawnIntervalSeconds);
+      if (MaxConcurrentMonsters != 0) hash ^= MaxConcurrentMonsters.GetHashCode();
+      if (MaxConcurrentRanged != 0) hash ^= MaxConcurrentRanged.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -749,7 +2330,26 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      list_.WriteTo(output, _repeated_list_codec);
+      if (WaveNumber != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(WaveNumber);
+      }
+      if (TotalCount != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(TotalCount);
+      }
+      if (GlobalSpawnIntervalSeconds != 0F) {
+        output.WriteRawTag(29);
+        output.WriteFloat(GlobalSpawnIntervalSeconds);
+      }
+      if (MaxConcurrentMonsters != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(MaxConcurrentMonsters);
+      }
+      if (MaxConcurrentRanged != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(MaxConcurrentRanged);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -760,7 +2360,26 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      list_.WriteTo(ref output, _repeated_list_codec);
+      if (WaveNumber != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(WaveNumber);
+      }
+      if (TotalCount != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(TotalCount);
+      }
+      if (GlobalSpawnIntervalSeconds != 0F) {
+        output.WriteRawTag(29);
+        output.WriteFloat(GlobalSpawnIntervalSeconds);
+      }
+      if (MaxConcurrentMonsters != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(MaxConcurrentMonsters);
+      }
+      if (MaxConcurrentRanged != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(MaxConcurrentRanged);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -771,7 +2390,21 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      size += list_.CalculateSize(_repeated_list_codec);
+      if (WaveNumber != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(WaveNumber);
+      }
+      if (TotalCount != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(TotalCount);
+      }
+      if (GlobalSpawnIntervalSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (MaxConcurrentMonsters != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(MaxConcurrentMonsters);
+      }
+      if (MaxConcurrentRanged != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(MaxConcurrentRanged);
+      }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -780,11 +2413,25 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(BgmSet other) {
+    public void MergeFrom(WaveSpawn other) {
       if (other == null) {
         return;
       }
-      list_.Add(other.list_);
+      if (other.WaveNumber != 0) {
+        WaveNumber = other.WaveNumber;
+      }
+      if (other.TotalCount != 0) {
+        TotalCount = other.TotalCount;
+      }
+      if (other.GlobalSpawnIntervalSeconds != 0F) {
+        GlobalSpawnIntervalSeconds = other.GlobalSpawnIntervalSeconds;
+      }
+      if (other.MaxConcurrentMonsters != 0) {
+        MaxConcurrentMonsters = other.MaxConcurrentMonsters;
+      }
+      if (other.MaxConcurrentRanged != 0) {
+        MaxConcurrentRanged = other.MaxConcurrentRanged;
+      }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -804,8 +2451,24 @@ namespace N3.Protocol.V1 {
           default:
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
-          case 10: {
-            list_.AddEntriesFrom(input, _repeated_list_codec);
+          case 8: {
+            WaveNumber = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            TotalCount = input.ReadUInt32();
+            break;
+          }
+          case 29: {
+            GlobalSpawnIntervalSeconds = input.ReadFloat();
+            break;
+          }
+          case 32: {
+            MaxConcurrentMonsters = input.ReadUInt32();
+            break;
+          }
+          case 40: {
+            MaxConcurrentRanged = input.ReadUInt32();
             break;
           }
         }
@@ -827,8 +2490,24 @@ namespace N3.Protocol.V1 {
           default:
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
-          case 10: {
-            list_.AddEntriesFrom(ref input, _repeated_list_codec);
+          case 8: {
+            WaveNumber = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            TotalCount = input.ReadUInt32();
+            break;
+          }
+          case 29: {
+            GlobalSpawnIntervalSeconds = input.ReadFloat();
+            break;
+          }
+          case 32: {
+            MaxConcurrentMonsters = input.ReadUInt32();
+            break;
+          }
+          case 40: {
+            MaxConcurrentRanged = input.ReadUInt32();
             break;
           }
         }
@@ -839,16 +2518,16 @@ namespace N3.Protocol.V1 {
   }
 
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class BgmTrack : pb::IMessage<BgmTrack>
+  public sealed partial class AnchorSelection : pb::IMessage<AnchorSelection>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<BgmTrack> _parser = new pb::MessageParser<BgmTrack>(() => new BgmTrack());
+    private static readonly pb::MessageParser<AnchorSelection> _parser = new pb::MessageParser<AnchorSelection>(() => new AnchorSelection());
     private pb::UnknownFieldSet _unknownFields;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<BgmTrack> Parser { get { return _parser; } }
+    public static pb::MessageParser<AnchorSelection> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -864,7 +2543,7 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public BgmTrack() {
+    public AnchorSelection() {
       OnConstruction();
     }
 
@@ -872,45 +2551,121 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public BgmTrack(BgmTrack other) : this() {
-      address_ = other.address_;
+    public AnchorSelection(AnchorSelection other) : this() {
+      source_ = other.source_;
+      chooseNearestValidFallback_ = other.chooseNearestValidFallback_;
+      allowedTypesMustMatch_ = other.allowedTypesMustMatch_;
+      worldPositions_ = other.worldPositions_ != null ? other.worldPositions_.Clone() : null;
+      anchorSetIdsByMapState_ = other.anchorSetIdsByMapState_ != null ? other.anchorSetIdsByMapState_.Clone() : null;
+      unverifiedIdsArePlaceholders_ = other.unverifiedIdsArePlaceholders_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public BgmTrack Clone() {
-      return new BgmTrack(this);
+    public AnchorSelection Clone() {
+      return new AnchorSelection(this);
     }
 
-    /// <summary>Field number for the "address" field.</summary>
-    public const int AddressFieldNumber = 1;
-    private string address_ = "";
+    /// <summary>Field number for the "source" field.</summary>
+    public const int SourceFieldNumber = 1;
+    private string source_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string Address {
-      get { return address_; }
+    public string Source {
+      get { return source_; }
       set {
-        address_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        source_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "choose_nearest_valid_fallback" field.</summary>
+    public const int ChooseNearestValidFallbackFieldNumber = 2;
+    private bool chooseNearestValidFallback_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ChooseNearestValidFallback {
+      get { return chooseNearestValidFallback_; }
+      set {
+        chooseNearestValidFallback_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "allowed_types_must_match" field.</summary>
+    public const int AllowedTypesMustMatchFieldNumber = 3;
+    private bool allowedTypesMustMatch_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AllowedTypesMustMatch {
+      get { return allowedTypesMustMatch_; }
+      set {
+        allowedTypesMustMatch_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "world_positions" field.</summary>
+    public const int WorldPositionsFieldNumber = 4;
+    private global::Google.Protobuf.WellKnownTypes.Value worldPositions_;
+    /// <summary>
+    /// 미정
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Google.Protobuf.WellKnownTypes.Value WorldPositions {
+      get { return worldPositions_; }
+      set {
+        worldPositions_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "anchor_set_ids_by_map_state" field.</summary>
+    public const int AnchorSetIdsByMapStateFieldNumber = 5;
+    private global::Google.Protobuf.WellKnownTypes.Value anchorSetIdsByMapState_;
+    /// <summary>
+    /// 미정
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Google.Protobuf.WellKnownTypes.Value AnchorSetIdsByMapState {
+      get { return anchorSetIdsByMapState_; }
+      set {
+        anchorSetIdsByMapState_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "unverified_ids_are_placeholders" field.</summary>
+    public const int UnverifiedIdsArePlaceholdersFieldNumber = 6;
+    private bool unverifiedIdsArePlaceholders_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool UnverifiedIdsArePlaceholders {
+      get { return unverifiedIdsArePlaceholders_; }
+      set {
+        unverifiedIdsArePlaceholders_ = value;
       }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as BgmTrack);
+      return Equals(other as AnchorSelection);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(BgmTrack other) {
+    public bool Equals(AnchorSelection other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (Address != other.Address) return false;
+      if (Source != other.Source) return false;
+      if (ChooseNearestValidFallback != other.ChooseNearestValidFallback) return false;
+      if (AllowedTypesMustMatch != other.AllowedTypesMustMatch) return false;
+      if (!object.Equals(WorldPositions, other.WorldPositions)) return false;
+      if (!object.Equals(AnchorSetIdsByMapState, other.AnchorSetIdsByMapState)) return false;
+      if (UnverifiedIdsArePlaceholders != other.UnverifiedIdsArePlaceholders) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -918,7 +2673,12 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (Address.Length != 0) hash ^= Address.GetHashCode();
+      if (Source.Length != 0) hash ^= Source.GetHashCode();
+      if (ChooseNearestValidFallback != false) hash ^= ChooseNearestValidFallback.GetHashCode();
+      if (AllowedTypesMustMatch != false) hash ^= AllowedTypesMustMatch.GetHashCode();
+      if (worldPositions_ != null) hash ^= WorldPositions.GetHashCode();
+      if (anchorSetIdsByMapState_ != null) hash ^= AnchorSetIdsByMapState.GetHashCode();
+      if (UnverifiedIdsArePlaceholders != false) hash ^= UnverifiedIdsArePlaceholders.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -937,9 +2697,29 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (Address.Length != 0) {
+      if (Source.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(Address);
+        output.WriteString(Source);
+      }
+      if (ChooseNearestValidFallback != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(ChooseNearestValidFallback);
+      }
+      if (AllowedTypesMustMatch != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(AllowedTypesMustMatch);
+      }
+      if (worldPositions_ != null) {
+        output.WriteRawTag(34);
+        output.WriteMessage(WorldPositions);
+      }
+      if (anchorSetIdsByMapState_ != null) {
+        output.WriteRawTag(42);
+        output.WriteMessage(AnchorSetIdsByMapState);
+      }
+      if (UnverifiedIdsArePlaceholders != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(UnverifiedIdsArePlaceholders);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -951,9 +2731,29 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (Address.Length != 0) {
+      if (Source.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(Address);
+        output.WriteString(Source);
+      }
+      if (ChooseNearestValidFallback != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(ChooseNearestValidFallback);
+      }
+      if (AllowedTypesMustMatch != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(AllowedTypesMustMatch);
+      }
+      if (worldPositions_ != null) {
+        output.WriteRawTag(34);
+        output.WriteMessage(WorldPositions);
+      }
+      if (anchorSetIdsByMapState_ != null) {
+        output.WriteRawTag(42);
+        output.WriteMessage(AnchorSetIdsByMapState);
+      }
+      if (UnverifiedIdsArePlaceholders != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(UnverifiedIdsArePlaceholders);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -965,8 +2765,23 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (Address.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(Address);
+      if (Source.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Source);
+      }
+      if (ChooseNearestValidFallback != false) {
+        size += 1 + 1;
+      }
+      if (AllowedTypesMustMatch != false) {
+        size += 1 + 1;
+      }
+      if (worldPositions_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(WorldPositions);
+      }
+      if (anchorSetIdsByMapState_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(AnchorSetIdsByMapState);
+      }
+      if (UnverifiedIdsArePlaceholders != false) {
+        size += 1 + 1;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -976,12 +2791,33 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(BgmTrack other) {
+    public void MergeFrom(AnchorSelection other) {
       if (other == null) {
         return;
       }
-      if (other.Address.Length != 0) {
-        Address = other.Address;
+      if (other.Source.Length != 0) {
+        Source = other.Source;
+      }
+      if (other.ChooseNearestValidFallback != false) {
+        ChooseNearestValidFallback = other.ChooseNearestValidFallback;
+      }
+      if (other.AllowedTypesMustMatch != false) {
+        AllowedTypesMustMatch = other.AllowedTypesMustMatch;
+      }
+      if (other.worldPositions_ != null) {
+        if (worldPositions_ == null) {
+          WorldPositions = new global::Google.Protobuf.WellKnownTypes.Value();
+        }
+        WorldPositions.MergeFrom(other.WorldPositions);
+      }
+      if (other.anchorSetIdsByMapState_ != null) {
+        if (anchorSetIdsByMapState_ == null) {
+          AnchorSetIdsByMapState = new global::Google.Protobuf.WellKnownTypes.Value();
+        }
+        AnchorSetIdsByMapState.MergeFrom(other.AnchorSetIdsByMapState);
+      }
+      if (other.UnverifiedIdsArePlaceholders != false) {
+        UnverifiedIdsArePlaceholders = other.UnverifiedIdsArePlaceholders;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -1003,7 +2839,33 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
           case 10: {
-            Address = input.ReadString();
+            Source = input.ReadString();
+            break;
+          }
+          case 16: {
+            ChooseNearestValidFallback = input.ReadBool();
+            break;
+          }
+          case 24: {
+            AllowedTypesMustMatch = input.ReadBool();
+            break;
+          }
+          case 34: {
+            if (worldPositions_ == null) {
+              WorldPositions = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(WorldPositions);
+            break;
+          }
+          case 42: {
+            if (anchorSetIdsByMapState_ == null) {
+              AnchorSetIdsByMapState = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(AnchorSetIdsByMapState);
+            break;
+          }
+          case 48: {
+            UnverifiedIdsArePlaceholders = input.ReadBool();
             break;
           }
         }
@@ -1026,7 +2888,33 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
           case 10: {
-            Address = input.ReadString();
+            Source = input.ReadString();
+            break;
+          }
+          case 16: {
+            ChooseNearestValidFallback = input.ReadBool();
+            break;
+          }
+          case 24: {
+            AllowedTypesMustMatch = input.ReadBool();
+            break;
+          }
+          case 34: {
+            if (worldPositions_ == null) {
+              WorldPositions = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(WorldPositions);
+            break;
+          }
+          case 42: {
+            if (anchorSetIdsByMapState_ == null) {
+              AnchorSetIdsByMapState = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(AnchorSetIdsByMapState);
+            break;
+          }
+          case 48: {
+            UnverifiedIdsArePlaceholders = input.ReadBool();
             break;
           }
         }
@@ -1036,20 +2924,17 @@ namespace N3.Protocol.V1 {
 
   }
 
-  /// <summary>
-  /// 맵 변화: wave_number 웨이브의 timing 시점에 target_name 오브젝트에 action 적용
-  /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class MapChange : pb::IMessage<MapChange>
+  public sealed partial class SpawnRecovery : pb::IMessage<SpawnRecovery>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<MapChange> _parser = new pb::MessageParser<MapChange>(() => new MapChange());
+    private static readonly pb::MessageParser<SpawnRecovery> _parser = new pb::MessageParser<SpawnRecovery>(() => new SpawnRecovery());
     private pb::UnknownFieldSet _unknownFields;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<MapChange> Parser { get { return _parser; } }
+    public static pb::MessageParser<SpawnRecovery> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -1065,7 +2950,7 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MapChange() {
+    public SpawnRecovery() {
       OnConstruction();
     }
 
@@ -1073,96 +2958,230 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MapChange(MapChange other) : this() {
-      waveNumber_ = other.waveNumber_;
-      timing_ = other.timing_;
-      action_ = other.action_;
-      targetName_ = other.targetName_;
+    public SpawnRecovery(SpawnRecovery other) : this() {
+      candidateOrder_ = other.candidateOrder_;
+      distanceReferenceStatus_ = other.distanceReferenceStatus_;
+      visitEveryAlternativeBeforeRepair_ = other.visitEveryAlternativeBeforeRepair_;
+      repair_ = other.repair_;
+      repairRetryCycles_ = other.repairRetryCycles_;
+      repairRetryCyclesConfigurable_ = other.repairRetryCyclesConfigurable_;
+      afterUnrecoverableFailure_ = other.afterUnrecoverableFailure_;
+      returnAfterPopup_ = other.returnAfterPopup_;
+      popupDismissalPolicy_ = other.popupDismissalPolicy_;
+      capacityOrTemporarySlotBusyIsNotBrokenAnchor_ = other.capacityOrTemporarySlotBusyIsNotBrokenAnchor_;
+      onCapacityOrBusy_ = other.onCapacityOrBusy_;
+      failedSpawnConsumesQuota_ = other.failedSpawnConsumesQuota_;
+      failedSpawnGrantsKill_ = other.failedSpawnGrantsKill_;
+      neverForceClear_ = other.neverForceClear_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MapChange Clone() {
-      return new MapChange(this);
+    public SpawnRecovery Clone() {
+      return new SpawnRecovery(this);
     }
 
-    /// <summary>Field number for the "wave_number" field.</summary>
-    public const int WaveNumberFieldNumber = 1;
-    private uint waveNumber_;
+    /// <summary>Field number for the "candidate_order" field.</summary>
+    public const int CandidateOrderFieldNumber = 1;
+    private string candidateOrder_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public uint WaveNumber {
-      get { return waveNumber_; }
+    public string CandidateOrder {
+      get { return candidateOrder_; }
       set {
-        waveNumber_ = value;
+        candidateOrder_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
-    /// <summary>Field number for the "timing" field.</summary>
-    public const int TimingFieldNumber = 2;
-    private string timing_ = "";
-    /// <summary>
-    /// 예: waveStart
-    /// </summary>
+    /// <summary>Field number for the "distance_reference_status" field.</summary>
+    public const int DistanceReferenceStatusFieldNumber = 2;
+    private string distanceReferenceStatus_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string Timing {
-      get { return timing_; }
+    public string DistanceReferenceStatus {
+      get { return distanceReferenceStatus_; }
       set {
-        timing_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        distanceReferenceStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
-    /// <summary>Field number for the "action" field.</summary>
-    public const int ActionFieldNumber = 3;
-    private string action_ = "";
-    /// <summary>
-    /// 예: enable, disable
-    /// </summary>
+    /// <summary>Field number for the "visit_every_alternative_before_repair" field.</summary>
+    public const int VisitEveryAlternativeBeforeRepairFieldNumber = 3;
+    private bool visitEveryAlternativeBeforeRepair_;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string Action {
-      get { return action_; }
+    public bool VisitEveryAlternativeBeforeRepair {
+      get { return visitEveryAlternativeBeforeRepair_; }
       set {
-        action_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        visitEveryAlternativeBeforeRepair_ = value;
       }
     }
 
-    /// <summary>Field number for the "target_name" field.</summary>
-    public const int TargetNameFieldNumber = 4;
-    private string targetName_ = "";
+    /// <summary>Field number for the "repair" field.</summary>
+    public const int RepairFieldNumber = 4;
+    private string repair_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Repair {
+      get { return repair_; }
+      set {
+        repair_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "repair_retry_cycles" field.</summary>
+    public const int RepairRetryCyclesFieldNumber = 5;
+    private uint repairRetryCycles_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RepairRetryCycles {
+      get { return repairRetryCycles_; }
+      set {
+        repairRetryCycles_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "repair_retry_cycles_configurable" field.</summary>
+    public const int RepairRetryCyclesConfigurableFieldNumber = 6;
+    private bool repairRetryCyclesConfigurable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool RepairRetryCyclesConfigurable {
+      get { return repairRetryCyclesConfigurable_; }
+      set {
+        repairRetryCyclesConfigurable_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "after_unrecoverable_failure" field.</summary>
+    public const int AfterUnrecoverableFailureFieldNumber = 7;
+    private string afterUnrecoverableFailure_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AfterUnrecoverableFailure {
+      get { return afterUnrecoverableFailure_; }
+      set {
+        afterUnrecoverableFailure_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "return_after_popup" field.</summary>
+    public const int ReturnAfterPopupFieldNumber = 8;
+    private string returnAfterPopup_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ReturnAfterPopup {
+      get { return returnAfterPopup_; }
+      set {
+        returnAfterPopup_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "popup_dismissal_policy" field.</summary>
+    public const int PopupDismissalPolicyFieldNumber = 9;
+    private string popupDismissalPolicy_ = "";
     /// <summary>
-    /// 씬 오브젝트 이름
+    /// 미정이면 ""
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string TargetName {
-      get { return targetName_; }
+    public string PopupDismissalPolicy {
+      get { return popupDismissalPolicy_; }
       set {
-        targetName_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        popupDismissalPolicy_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "capacity_or_temporary_slot_busy_is_not_broken_anchor" field.</summary>
+    public const int CapacityOrTemporarySlotBusyIsNotBrokenAnchorFieldNumber = 10;
+    private bool capacityOrTemporarySlotBusyIsNotBrokenAnchor_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool CapacityOrTemporarySlotBusyIsNotBrokenAnchor {
+      get { return capacityOrTemporarySlotBusyIsNotBrokenAnchor_; }
+      set {
+        capacityOrTemporarySlotBusyIsNotBrokenAnchor_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "on_capacity_or_busy" field.</summary>
+    public const int OnCapacityOrBusyFieldNumber = 11;
+    private string onCapacityOrBusy_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnCapacityOrBusy {
+      get { return onCapacityOrBusy_; }
+      set {
+        onCapacityOrBusy_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "failed_spawn_consumes_quota" field.</summary>
+    public const int FailedSpawnConsumesQuotaFieldNumber = 12;
+    private bool failedSpawnConsumesQuota_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool FailedSpawnConsumesQuota {
+      get { return failedSpawnConsumesQuota_; }
+      set {
+        failedSpawnConsumesQuota_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "failed_spawn_grants_kill" field.</summary>
+    public const int FailedSpawnGrantsKillFieldNumber = 13;
+    private bool failedSpawnGrantsKill_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool FailedSpawnGrantsKill {
+      get { return failedSpawnGrantsKill_; }
+      set {
+        failedSpawnGrantsKill_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "never_force_clear" field.</summary>
+    public const int NeverForceClearFieldNumber = 14;
+    private bool neverForceClear_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool NeverForceClear {
+      get { return neverForceClear_; }
+      set {
+        neverForceClear_ = value;
       }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as MapChange);
+      return Equals(other as SpawnRecovery);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(MapChange other) {
+    public bool Equals(SpawnRecovery other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (WaveNumber != other.WaveNumber) return false;
-      if (Timing != other.Timing) return false;
-      if (Action != other.Action) return false;
-      if (TargetName != other.TargetName) return false;
+      if (CandidateOrder != other.CandidateOrder) return false;
+      if (DistanceReferenceStatus != other.DistanceReferenceStatus) return false;
+      if (VisitEveryAlternativeBeforeRepair != other.VisitEveryAlternativeBeforeRepair) return false;
+      if (Repair != other.Repair) return false;
+      if (RepairRetryCycles != other.RepairRetryCycles) return false;
+      if (RepairRetryCyclesConfigurable != other.RepairRetryCyclesConfigurable) return false;
+      if (AfterUnrecoverableFailure != other.AfterUnrecoverableFailure) return false;
+      if (ReturnAfterPopup != other.ReturnAfterPopup) return false;
+      if (PopupDismissalPolicy != other.PopupDismissalPolicy) return false;
+      if (CapacityOrTemporarySlotBusyIsNotBrokenAnchor != other.CapacityOrTemporarySlotBusyIsNotBrokenAnchor) return false;
+      if (OnCapacityOrBusy != other.OnCapacityOrBusy) return false;
+      if (FailedSpawnConsumesQuota != other.FailedSpawnConsumesQuota) return false;
+      if (FailedSpawnGrantsKill != other.FailedSpawnGrantsKill) return false;
+      if (NeverForceClear != other.NeverForceClear) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1170,10 +3189,20 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (WaveNumber != 0) hash ^= WaveNumber.GetHashCode();
-      if (Timing.Length != 0) hash ^= Timing.GetHashCode();
-      if (Action.Length != 0) hash ^= Action.GetHashCode();
-      if (TargetName.Length != 0) hash ^= TargetName.GetHashCode();
+      if (CandidateOrder.Length != 0) hash ^= CandidateOrder.GetHashCode();
+      if (DistanceReferenceStatus.Length != 0) hash ^= DistanceReferenceStatus.GetHashCode();
+      if (VisitEveryAlternativeBeforeRepair != false) hash ^= VisitEveryAlternativeBeforeRepair.GetHashCode();
+      if (Repair.Length != 0) hash ^= Repair.GetHashCode();
+      if (RepairRetryCycles != 0) hash ^= RepairRetryCycles.GetHashCode();
+      if (RepairRetryCyclesConfigurable != false) hash ^= RepairRetryCyclesConfigurable.GetHashCode();
+      if (AfterUnrecoverableFailure.Length != 0) hash ^= AfterUnrecoverableFailure.GetHashCode();
+      if (ReturnAfterPopup.Length != 0) hash ^= ReturnAfterPopup.GetHashCode();
+      if (PopupDismissalPolicy.Length != 0) hash ^= PopupDismissalPolicy.GetHashCode();
+      if (CapacityOrTemporarySlotBusyIsNotBrokenAnchor != false) hash ^= CapacityOrTemporarySlotBusyIsNotBrokenAnchor.GetHashCode();
+      if (OnCapacityOrBusy.Length != 0) hash ^= OnCapacityOrBusy.GetHashCode();
+      if (FailedSpawnConsumesQuota != false) hash ^= FailedSpawnConsumesQuota.GetHashCode();
+      if (FailedSpawnGrantsKill != false) hash ^= FailedSpawnGrantsKill.GetHashCode();
+      if (NeverForceClear != false) hash ^= NeverForceClear.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1192,21 +3221,61 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (WaveNumber != 0) {
-        output.WriteRawTag(8);
-        output.WriteUInt32(WaveNumber);
+      if (CandidateOrder.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(CandidateOrder);
       }
-      if (Timing.Length != 0) {
+      if (DistanceReferenceStatus.Length != 0) {
         output.WriteRawTag(18);
-        output.WriteString(Timing);
+        output.WriteString(DistanceReferenceStatus);
       }
-      if (Action.Length != 0) {
-        output.WriteRawTag(26);
-        output.WriteString(Action);
+      if (VisitEveryAlternativeBeforeRepair != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(VisitEveryAlternativeBeforeRepair);
       }
-      if (TargetName.Length != 0) {
+      if (Repair.Length != 0) {
         output.WriteRawTag(34);
-        output.WriteString(TargetName);
+        output.WriteString(Repair);
+      }
+      if (RepairRetryCycles != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(RepairRetryCycles);
+      }
+      if (RepairRetryCyclesConfigurable != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(RepairRetryCyclesConfigurable);
+      }
+      if (AfterUnrecoverableFailure.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(AfterUnrecoverableFailure);
+      }
+      if (ReturnAfterPopup.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(ReturnAfterPopup);
+      }
+      if (PopupDismissalPolicy.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(PopupDismissalPolicy);
+      }
+      if (CapacityOrTemporarySlotBusyIsNotBrokenAnchor != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(CapacityOrTemporarySlotBusyIsNotBrokenAnchor);
+      }
+      if (OnCapacityOrBusy.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(OnCapacityOrBusy);
+      }
+      if (FailedSpawnConsumesQuota != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(FailedSpawnConsumesQuota);
+      }
+      if (FailedSpawnGrantsKill != false) {
+        output.WriteRawTag(104);
+        output.WriteBool(FailedSpawnGrantsKill);
+      }
+      if (NeverForceClear != false) {
+        output.WriteRawTag(112);
+        output.WriteBool(NeverForceClear);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -1218,21 +3287,61 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (WaveNumber != 0) {
-        output.WriteRawTag(8);
-        output.WriteUInt32(WaveNumber);
+      if (CandidateOrder.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(CandidateOrder);
       }
-      if (Timing.Length != 0) {
+      if (DistanceReferenceStatus.Length != 0) {
         output.WriteRawTag(18);
-        output.WriteString(Timing);
+        output.WriteString(DistanceReferenceStatus);
       }
-      if (Action.Length != 0) {
-        output.WriteRawTag(26);
-        output.WriteString(Action);
+      if (VisitEveryAlternativeBeforeRepair != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(VisitEveryAlternativeBeforeRepair);
       }
-      if (TargetName.Length != 0) {
+      if (Repair.Length != 0) {
         output.WriteRawTag(34);
-        output.WriteString(TargetName);
+        output.WriteString(Repair);
+      }
+      if (RepairRetryCycles != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(RepairRetryCycles);
+      }
+      if (RepairRetryCyclesConfigurable != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(RepairRetryCyclesConfigurable);
+      }
+      if (AfterUnrecoverableFailure.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(AfterUnrecoverableFailure);
+      }
+      if (ReturnAfterPopup.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(ReturnAfterPopup);
+      }
+      if (PopupDismissalPolicy.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(PopupDismissalPolicy);
+      }
+      if (CapacityOrTemporarySlotBusyIsNotBrokenAnchor != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(CapacityOrTemporarySlotBusyIsNotBrokenAnchor);
+      }
+      if (OnCapacityOrBusy.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(OnCapacityOrBusy);
+      }
+      if (FailedSpawnConsumesQuota != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(FailedSpawnConsumesQuota);
+      }
+      if (FailedSpawnGrantsKill != false) {
+        output.WriteRawTag(104);
+        output.WriteBool(FailedSpawnGrantsKill);
+      }
+      if (NeverForceClear != false) {
+        output.WriteRawTag(112);
+        output.WriteBool(NeverForceClear);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -1244,17 +3353,47 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (WaveNumber != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(WaveNumber);
+      if (CandidateOrder.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CandidateOrder);
       }
-      if (Timing.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(Timing);
+      if (DistanceReferenceStatus.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(DistanceReferenceStatus);
       }
-      if (Action.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(Action);
+      if (VisitEveryAlternativeBeforeRepair != false) {
+        size += 1 + 1;
       }
-      if (TargetName.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(TargetName);
+      if (Repair.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Repair);
+      }
+      if (RepairRetryCycles != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RepairRetryCycles);
+      }
+      if (RepairRetryCyclesConfigurable != false) {
+        size += 1 + 1;
+      }
+      if (AfterUnrecoverableFailure.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(AfterUnrecoverableFailure);
+      }
+      if (ReturnAfterPopup.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ReturnAfterPopup);
+      }
+      if (PopupDismissalPolicy.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PopupDismissalPolicy);
+      }
+      if (CapacityOrTemporarySlotBusyIsNotBrokenAnchor != false) {
+        size += 1 + 1;
+      }
+      if (OnCapacityOrBusy.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnCapacityOrBusy);
+      }
+      if (FailedSpawnConsumesQuota != false) {
+        size += 1 + 1;
+      }
+      if (FailedSpawnGrantsKill != false) {
+        size += 1 + 1;
+      }
+      if (NeverForceClear != false) {
+        size += 1 + 1;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -1264,21 +3403,51 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(MapChange other) {
+    public void MergeFrom(SpawnRecovery other) {
       if (other == null) {
         return;
       }
-      if (other.WaveNumber != 0) {
-        WaveNumber = other.WaveNumber;
+      if (other.CandidateOrder.Length != 0) {
+        CandidateOrder = other.CandidateOrder;
       }
-      if (other.Timing.Length != 0) {
-        Timing = other.Timing;
+      if (other.DistanceReferenceStatus.Length != 0) {
+        DistanceReferenceStatus = other.DistanceReferenceStatus;
       }
-      if (other.Action.Length != 0) {
-        Action = other.Action;
+      if (other.VisitEveryAlternativeBeforeRepair != false) {
+        VisitEveryAlternativeBeforeRepair = other.VisitEveryAlternativeBeforeRepair;
       }
-      if (other.TargetName.Length != 0) {
-        TargetName = other.TargetName;
+      if (other.Repair.Length != 0) {
+        Repair = other.Repair;
+      }
+      if (other.RepairRetryCycles != 0) {
+        RepairRetryCycles = other.RepairRetryCycles;
+      }
+      if (other.RepairRetryCyclesConfigurable != false) {
+        RepairRetryCyclesConfigurable = other.RepairRetryCyclesConfigurable;
+      }
+      if (other.AfterUnrecoverableFailure.Length != 0) {
+        AfterUnrecoverableFailure = other.AfterUnrecoverableFailure;
+      }
+      if (other.ReturnAfterPopup.Length != 0) {
+        ReturnAfterPopup = other.ReturnAfterPopup;
+      }
+      if (other.PopupDismissalPolicy.Length != 0) {
+        PopupDismissalPolicy = other.PopupDismissalPolicy;
+      }
+      if (other.CapacityOrTemporarySlotBusyIsNotBrokenAnchor != false) {
+        CapacityOrTemporarySlotBusyIsNotBrokenAnchor = other.CapacityOrTemporarySlotBusyIsNotBrokenAnchor;
+      }
+      if (other.OnCapacityOrBusy.Length != 0) {
+        OnCapacityOrBusy = other.OnCapacityOrBusy;
+      }
+      if (other.FailedSpawnConsumesQuota != false) {
+        FailedSpawnConsumesQuota = other.FailedSpawnConsumesQuota;
+      }
+      if (other.FailedSpawnGrantsKill != false) {
+        FailedSpawnGrantsKill = other.FailedSpawnGrantsKill;
+      }
+      if (other.NeverForceClear != false) {
+        NeverForceClear = other.NeverForceClear;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -1299,20 +3468,60 @@ namespace N3.Protocol.V1 {
           default:
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
-          case 8: {
-            WaveNumber = input.ReadUInt32();
+          case 10: {
+            CandidateOrder = input.ReadString();
             break;
           }
           case 18: {
-            Timing = input.ReadString();
+            DistanceReferenceStatus = input.ReadString();
             break;
           }
-          case 26: {
-            Action = input.ReadString();
+          case 24: {
+            VisitEveryAlternativeBeforeRepair = input.ReadBool();
             break;
           }
           case 34: {
-            TargetName = input.ReadString();
+            Repair = input.ReadString();
+            break;
+          }
+          case 40: {
+            RepairRetryCycles = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            RepairRetryCyclesConfigurable = input.ReadBool();
+            break;
+          }
+          case 58: {
+            AfterUnrecoverableFailure = input.ReadString();
+            break;
+          }
+          case 66: {
+            ReturnAfterPopup = input.ReadString();
+            break;
+          }
+          case 74: {
+            PopupDismissalPolicy = input.ReadString();
+            break;
+          }
+          case 80: {
+            CapacityOrTemporarySlotBusyIsNotBrokenAnchor = input.ReadBool();
+            break;
+          }
+          case 90: {
+            OnCapacityOrBusy = input.ReadString();
+            break;
+          }
+          case 96: {
+            FailedSpawnConsumesQuota = input.ReadBool();
+            break;
+          }
+          case 104: {
+            FailedSpawnGrantsKill = input.ReadBool();
+            break;
+          }
+          case 112: {
+            NeverForceClear = input.ReadBool();
             break;
           }
         }
@@ -1334,20 +3543,60 @@ namespace N3.Protocol.V1 {
           default:
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
-          case 8: {
-            WaveNumber = input.ReadUInt32();
+          case 10: {
+            CandidateOrder = input.ReadString();
             break;
           }
           case 18: {
-            Timing = input.ReadString();
+            DistanceReferenceStatus = input.ReadString();
             break;
           }
-          case 26: {
-            Action = input.ReadString();
+          case 24: {
+            VisitEveryAlternativeBeforeRepair = input.ReadBool();
             break;
           }
           case 34: {
-            TargetName = input.ReadString();
+            Repair = input.ReadString();
+            break;
+          }
+          case 40: {
+            RepairRetryCycles = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            RepairRetryCyclesConfigurable = input.ReadBool();
+            break;
+          }
+          case 58: {
+            AfterUnrecoverableFailure = input.ReadString();
+            break;
+          }
+          case 66: {
+            ReturnAfterPopup = input.ReadString();
+            break;
+          }
+          case 74: {
+            PopupDismissalPolicy = input.ReadString();
+            break;
+          }
+          case 80: {
+            CapacityOrTemporarySlotBusyIsNotBrokenAnchor = input.ReadBool();
+            break;
+          }
+          case 90: {
+            OnCapacityOrBusy = input.ReadString();
+            break;
+          }
+          case 96: {
+            FailedSpawnConsumesQuota = input.ReadBool();
+            break;
+          }
+          case 104: {
+            FailedSpawnGrantsKill = input.ReadBool();
+            break;
+          }
+          case 112: {
+            NeverForceClear = input.ReadBool();
             break;
           }
         }
@@ -1358,16 +3607,16 @@ namespace N3.Protocol.V1 {
   }
 
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class Wave : pb::IMessage<Wave>
+  public sealed partial class ClearPolicy : pb::IMessage<ClearPolicy>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<Wave> _parser = new pb::MessageParser<Wave>(() => new Wave());
+    private static readonly pb::MessageParser<ClearPolicy> _parser = new pb::MessageParser<ClearPolicy>(() => new ClearPolicy());
     private pb::UnknownFieldSet _unknownFields;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<Wave> Parser { get { return _parser; } }
+    public static pb::MessageParser<ClearPolicy> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -1383,7 +3632,7 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Wave() {
+    public ClearPolicy() {
       OnConstruction();
     }
 
@@ -1391,71 +3640,301 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Wave(Wave other) : this() {
-      waveNumber_ = other.waveNumber_;
-      monsters_ = other.monsters_.Clone();
-      items_ = other.items_.Clone();
+    public ClearPolicy(ClearPolicy other) : this() {
+      normalWaveRequires_ = other.normalWaveRequires_.Clone();
+      normalWaveCompleteVisible_ = other.normalWaveCompleteVisible_;
+      normalWaveCompleteSound_ = other.normalWaveCompleteSound_;
+      nextNormalWaveDelaySeconds_ = other.nextNormalWaveDelaySeconds_;
+      clearDoesNotWaitForProjectiles_ = other.clearDoesNotWaitForProjectiles_;
+      clearDoesNotGrantInvulnerability_ = other.clearDoesNotGrantInvulnerability_;
+      lastNormalWaveDoesNotUnlockExit_ = other.lastNormalWaveDoesNotUnlockExit_;
+      onLastNormalWaveCompleted_ = other.onLastNormalWaveCompleted_;
+      exitEnabledBy_ = other.exitEnabledBy_;
+      gimmickInteractionForRoom11_ = other.gimmickInteractionForRoom11_;
+      gimmickResourceId_ = other.gimmickResourceId_;
+      onObjectiveSolved_ = other.onObjectiveSolved_;
+      requiresPressureEnemiesDefeated_ = other.requiresPressureEnemiesDefeated_;
+      existingPressureEnemiesAfterObjective_ = other.existingPressureEnemiesAfterObjective_;
+      sameSceneRoomTransition_ = other.sameSceneRoomTransition_;
+      sceneTransition_ = other.sceneTransition_;
+      sceneTransitionCountdownSeconds_ = other.sceneTransitionCountdownSeconds_;
+      committedTransitionCanBeCanceledByLeaving_ = other.committedTransitionCanBeCanceledByLeaving_;
+      failureConditions_ = other.failureConditions_.Clone();
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Wave Clone() {
-      return new Wave(this);
+    public ClearPolicy Clone() {
+      return new ClearPolicy(this);
     }
 
-    /// <summary>Field number for the "wave_number" field.</summary>
-    public const int WaveNumberFieldNumber = 1;
-    private uint waveNumber_;
+    /// <summary>Field number for the "normal_wave_requires" field.</summary>
+    public const int NormalWaveRequiresFieldNumber = 1;
+    private static readonly pb::FieldCodec<string> _repeated_normalWaveRequires_codec
+        = pb::FieldCodec.ForString(10);
+    private readonly pbc::RepeatedField<string> normalWaveRequires_ = new pbc::RepeatedField<string>();
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public uint WaveNumber {
-      get { return waveNumber_; }
+    public pbc::RepeatedField<string> NormalWaveRequires {
+      get { return normalWaveRequires_; }
+    }
+
+    /// <summary>Field number for the "normal_wave_complete_visible" field.</summary>
+    public const int NormalWaveCompleteVisibleFieldNumber = 2;
+    private bool normalWaveCompleteVisible_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool NormalWaveCompleteVisible {
+      get { return normalWaveCompleteVisible_; }
       set {
-        waveNumber_ = value;
+        normalWaveCompleteVisible_ = value;
       }
     }
 
-    /// <summary>Field number for the "monsters" field.</summary>
-    public const int MonstersFieldNumber = 2;
-    private static readonly pb::FieldCodec<global::N3.Protocol.V1.MonsterSpawn> _repeated_monsters_codec
-        = pb::FieldCodec.ForMessage(18, global::N3.Protocol.V1.MonsterSpawn.Parser);
-    private readonly pbc::RepeatedField<global::N3.Protocol.V1.MonsterSpawn> monsters_ = new pbc::RepeatedField<global::N3.Protocol.V1.MonsterSpawn>();
+    /// <summary>Field number for the "normal_wave_complete_sound" field.</summary>
+    public const int NormalWaveCompleteSoundFieldNumber = 3;
+    private bool normalWaveCompleteSound_;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pbc::RepeatedField<global::N3.Protocol.V1.MonsterSpawn> Monsters {
-      get { return monsters_; }
+    public bool NormalWaveCompleteSound {
+      get { return normalWaveCompleteSound_; }
+      set {
+        normalWaveCompleteSound_ = value;
+      }
     }
 
-    /// <summary>Field number for the "items" field.</summary>
-    public const int ItemsFieldNumber = 3;
-    private static readonly pb::FieldCodec<global::N3.Protocol.V1.ItemSpawnGroup> _repeated_items_codec
-        = pb::FieldCodec.ForMessage(26, global::N3.Protocol.V1.ItemSpawnGroup.Parser);
-    private readonly pbc::RepeatedField<global::N3.Protocol.V1.ItemSpawnGroup> items_ = new pbc::RepeatedField<global::N3.Protocol.V1.ItemSpawnGroup>();
+    /// <summary>Field number for the "next_normal_wave_delay_seconds" field.</summary>
+    public const int NextNormalWaveDelaySecondsFieldNumber = 4;
+    private float nextNormalWaveDelaySeconds_;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pbc::RepeatedField<global::N3.Protocol.V1.ItemSpawnGroup> Items {
-      get { return items_; }
+    public float NextNormalWaveDelaySeconds {
+      get { return nextNormalWaveDelaySeconds_; }
+      set {
+        nextNormalWaveDelaySeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "clear_does_not_wait_for_projectiles" field.</summary>
+    public const int ClearDoesNotWaitForProjectilesFieldNumber = 5;
+    private bool clearDoesNotWaitForProjectiles_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ClearDoesNotWaitForProjectiles {
+      get { return clearDoesNotWaitForProjectiles_; }
+      set {
+        clearDoesNotWaitForProjectiles_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "clear_does_not_grant_invulnerability" field.</summary>
+    public const int ClearDoesNotGrantInvulnerabilityFieldNumber = 6;
+    private bool clearDoesNotGrantInvulnerability_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ClearDoesNotGrantInvulnerability {
+      get { return clearDoesNotGrantInvulnerability_; }
+      set {
+        clearDoesNotGrantInvulnerability_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "last_normal_wave_does_not_unlock_exit" field.</summary>
+    public const int LastNormalWaveDoesNotUnlockExitFieldNumber = 7;
+    private bool lastNormalWaveDoesNotUnlockExit_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool LastNormalWaveDoesNotUnlockExit {
+      get { return lastNormalWaveDoesNotUnlockExit_; }
+      set {
+        lastNormalWaveDoesNotUnlockExit_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "on_last_normal_wave_completed" field.</summary>
+    public const int OnLastNormalWaveCompletedFieldNumber = 8;
+    private string onLastNormalWaveCompleted_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnLastNormalWaveCompleted {
+      get { return onLastNormalWaveCompleted_; }
+      set {
+        onLastNormalWaveCompleted_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "exit_enabled_by" field.</summary>
+    public const int ExitEnabledByFieldNumber = 9;
+    private string exitEnabledBy_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ExitEnabledBy {
+      get { return exitEnabledBy_; }
+      set {
+        exitEnabledBy_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "gimmick_interaction_for_room1_1" field.</summary>
+    public const int GimmickInteractionForRoom11FieldNumber = 10;
+    private string gimmickInteractionForRoom11_ = "";
+    /// <summary>
+    /// JSON 키가 Room1_1 이라 기본 변환(Room11)과 달라 이름을 지정한다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string GimmickInteractionForRoom11 {
+      get { return gimmickInteractionForRoom11_; }
+      set {
+        gimmickInteractionForRoom11_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "gimmick_resource_id" field.</summary>
+    public const int GimmickResourceIdFieldNumber = 11;
+    private string gimmickResourceId_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string GimmickResourceId {
+      get { return gimmickResourceId_; }
+      set {
+        gimmickResourceId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_objective_solved" field.</summary>
+    public const int OnObjectiveSolvedFieldNumber = 12;
+    private string onObjectiveSolved_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnObjectiveSolved {
+      get { return onObjectiveSolved_; }
+      set {
+        onObjectiveSolved_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "requires_pressure_enemies_defeated" field.</summary>
+    public const int RequiresPressureEnemiesDefeatedFieldNumber = 13;
+    private bool requiresPressureEnemiesDefeated_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool RequiresPressureEnemiesDefeated {
+      get { return requiresPressureEnemiesDefeated_; }
+      set {
+        requiresPressureEnemiesDefeated_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "existing_pressure_enemies_after_objective" field.</summary>
+    public const int ExistingPressureEnemiesAfterObjectiveFieldNumber = 14;
+    private string existingPressureEnemiesAfterObjective_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ExistingPressureEnemiesAfterObjective {
+      get { return existingPressureEnemiesAfterObjective_; }
+      set {
+        existingPressureEnemiesAfterObjective_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "same_scene_room_transition" field.</summary>
+    public const int SameSceneRoomTransitionFieldNumber = 15;
+    private string sameSceneRoomTransition_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SameSceneRoomTransition {
+      get { return sameSceneRoomTransition_; }
+      set {
+        sameSceneRoomTransition_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "scene_transition" field.</summary>
+    public const int SceneTransitionFieldNumber = 16;
+    private string sceneTransition_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SceneTransition {
+      get { return sceneTransition_; }
+      set {
+        sceneTransition_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "scene_transition_countdown_seconds" field.</summary>
+    public const int SceneTransitionCountdownSecondsFieldNumber = 17;
+    private float sceneTransitionCountdownSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float SceneTransitionCountdownSeconds {
+      get { return sceneTransitionCountdownSeconds_; }
+      set {
+        sceneTransitionCountdownSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "committed_transition_can_be_canceled_by_leaving" field.</summary>
+    public const int CommittedTransitionCanBeCanceledByLeavingFieldNumber = 18;
+    private bool committedTransitionCanBeCanceledByLeaving_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool CommittedTransitionCanBeCanceledByLeaving {
+      get { return committedTransitionCanBeCanceledByLeaving_; }
+      set {
+        committedTransitionCanBeCanceledByLeaving_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "failure_conditions" field.</summary>
+    public const int FailureConditionsFieldNumber = 19;
+    private static readonly pb::FieldCodec<string> _repeated_failureConditions_codec
+        = pb::FieldCodec.ForString(154);
+    private readonly pbc::RepeatedField<string> failureConditions_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> FailureConditions {
+      get { return failureConditions_; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as Wave);
+      return Equals(other as ClearPolicy);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(Wave other) {
+    public bool Equals(ClearPolicy other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (WaveNumber != other.WaveNumber) return false;
-      if(!monsters_.Equals(other.monsters_)) return false;
-      if(!items_.Equals(other.items_)) return false;
+      if(!normalWaveRequires_.Equals(other.normalWaveRequires_)) return false;
+      if (NormalWaveCompleteVisible != other.NormalWaveCompleteVisible) return false;
+      if (NormalWaveCompleteSound != other.NormalWaveCompleteSound) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(NextNormalWaveDelaySeconds, other.NextNormalWaveDelaySeconds)) return false;
+      if (ClearDoesNotWaitForProjectiles != other.ClearDoesNotWaitForProjectiles) return false;
+      if (ClearDoesNotGrantInvulnerability != other.ClearDoesNotGrantInvulnerability) return false;
+      if (LastNormalWaveDoesNotUnlockExit != other.LastNormalWaveDoesNotUnlockExit) return false;
+      if (OnLastNormalWaveCompleted != other.OnLastNormalWaveCompleted) return false;
+      if (ExitEnabledBy != other.ExitEnabledBy) return false;
+      if (GimmickInteractionForRoom11 != other.GimmickInteractionForRoom11) return false;
+      if (GimmickResourceId != other.GimmickResourceId) return false;
+      if (OnObjectiveSolved != other.OnObjectiveSolved) return false;
+      if (RequiresPressureEnemiesDefeated != other.RequiresPressureEnemiesDefeated) return false;
+      if (ExistingPressureEnemiesAfterObjective != other.ExistingPressureEnemiesAfterObjective) return false;
+      if (SameSceneRoomTransition != other.SameSceneRoomTransition) return false;
+      if (SceneTransition != other.SceneTransition) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(SceneTransitionCountdownSeconds, other.SceneTransitionCountdownSeconds)) return false;
+      if (CommittedTransitionCanBeCanceledByLeaving != other.CommittedTransitionCanBeCanceledByLeaving) return false;
+      if(!failureConditions_.Equals(other.failureConditions_)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1463,9 +3942,25 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (WaveNumber != 0) hash ^= WaveNumber.GetHashCode();
-      hash ^= monsters_.GetHashCode();
-      hash ^= items_.GetHashCode();
+      hash ^= normalWaveRequires_.GetHashCode();
+      if (NormalWaveCompleteVisible != false) hash ^= NormalWaveCompleteVisible.GetHashCode();
+      if (NormalWaveCompleteSound != false) hash ^= NormalWaveCompleteSound.GetHashCode();
+      if (NextNormalWaveDelaySeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(NextNormalWaveDelaySeconds);
+      if (ClearDoesNotWaitForProjectiles != false) hash ^= ClearDoesNotWaitForProjectiles.GetHashCode();
+      if (ClearDoesNotGrantInvulnerability != false) hash ^= ClearDoesNotGrantInvulnerability.GetHashCode();
+      if (LastNormalWaveDoesNotUnlockExit != false) hash ^= LastNormalWaveDoesNotUnlockExit.GetHashCode();
+      if (OnLastNormalWaveCompleted.Length != 0) hash ^= OnLastNormalWaveCompleted.GetHashCode();
+      if (ExitEnabledBy.Length != 0) hash ^= ExitEnabledBy.GetHashCode();
+      if (GimmickInteractionForRoom11.Length != 0) hash ^= GimmickInteractionForRoom11.GetHashCode();
+      if (GimmickResourceId.Length != 0) hash ^= GimmickResourceId.GetHashCode();
+      if (OnObjectiveSolved.Length != 0) hash ^= OnObjectiveSolved.GetHashCode();
+      if (RequiresPressureEnemiesDefeated != false) hash ^= RequiresPressureEnemiesDefeated.GetHashCode();
+      if (ExistingPressureEnemiesAfterObjective.Length != 0) hash ^= ExistingPressureEnemiesAfterObjective.GetHashCode();
+      if (SameSceneRoomTransition.Length != 0) hash ^= SameSceneRoomTransition.GetHashCode();
+      if (SceneTransition.Length != 0) hash ^= SceneTransition.GetHashCode();
+      if (SceneTransitionCountdownSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(SceneTransitionCountdownSeconds);
+      if (CommittedTransitionCanBeCanceledByLeaving != false) hash ^= CommittedTransitionCanBeCanceledByLeaving.GetHashCode();
+      hash ^= failureConditions_.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1484,12 +3979,76 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (WaveNumber != 0) {
-        output.WriteRawTag(8);
-        output.WriteUInt32(WaveNumber);
+      normalWaveRequires_.WriteTo(output, _repeated_normalWaveRequires_codec);
+      if (NormalWaveCompleteVisible != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(NormalWaveCompleteVisible);
       }
-      monsters_.WriteTo(output, _repeated_monsters_codec);
-      items_.WriteTo(output, _repeated_items_codec);
+      if (NormalWaveCompleteSound != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(NormalWaveCompleteSound);
+      }
+      if (NextNormalWaveDelaySeconds != 0F) {
+        output.WriteRawTag(37);
+        output.WriteFloat(NextNormalWaveDelaySeconds);
+      }
+      if (ClearDoesNotWaitForProjectiles != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(ClearDoesNotWaitForProjectiles);
+      }
+      if (ClearDoesNotGrantInvulnerability != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(ClearDoesNotGrantInvulnerability);
+      }
+      if (LastNormalWaveDoesNotUnlockExit != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(LastNormalWaveDoesNotUnlockExit);
+      }
+      if (OnLastNormalWaveCompleted.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(OnLastNormalWaveCompleted);
+      }
+      if (ExitEnabledBy.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(ExitEnabledBy);
+      }
+      if (GimmickInteractionForRoom11.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(GimmickInteractionForRoom11);
+      }
+      if (GimmickResourceId.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(GimmickResourceId);
+      }
+      if (OnObjectiveSolved.Length != 0) {
+        output.WriteRawTag(98);
+        output.WriteString(OnObjectiveSolved);
+      }
+      if (RequiresPressureEnemiesDefeated != false) {
+        output.WriteRawTag(104);
+        output.WriteBool(RequiresPressureEnemiesDefeated);
+      }
+      if (ExistingPressureEnemiesAfterObjective.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(ExistingPressureEnemiesAfterObjective);
+      }
+      if (SameSceneRoomTransition.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(SameSceneRoomTransition);
+      }
+      if (SceneTransition.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(SceneTransition);
+      }
+      if (SceneTransitionCountdownSeconds != 0F) {
+        output.WriteRawTag(141, 1);
+        output.WriteFloat(SceneTransitionCountdownSeconds);
+      }
+      if (CommittedTransitionCanBeCanceledByLeaving != false) {
+        output.WriteRawTag(144, 1);
+        output.WriteBool(CommittedTransitionCanBeCanceledByLeaving);
+      }
+      failureConditions_.WriteTo(output, _repeated_failureConditions_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1500,12 +4059,76 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (WaveNumber != 0) {
-        output.WriteRawTag(8);
-        output.WriteUInt32(WaveNumber);
+      normalWaveRequires_.WriteTo(ref output, _repeated_normalWaveRequires_codec);
+      if (NormalWaveCompleteVisible != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(NormalWaveCompleteVisible);
       }
-      monsters_.WriteTo(ref output, _repeated_monsters_codec);
-      items_.WriteTo(ref output, _repeated_items_codec);
+      if (NormalWaveCompleteSound != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(NormalWaveCompleteSound);
+      }
+      if (NextNormalWaveDelaySeconds != 0F) {
+        output.WriteRawTag(37);
+        output.WriteFloat(NextNormalWaveDelaySeconds);
+      }
+      if (ClearDoesNotWaitForProjectiles != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(ClearDoesNotWaitForProjectiles);
+      }
+      if (ClearDoesNotGrantInvulnerability != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(ClearDoesNotGrantInvulnerability);
+      }
+      if (LastNormalWaveDoesNotUnlockExit != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(LastNormalWaveDoesNotUnlockExit);
+      }
+      if (OnLastNormalWaveCompleted.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(OnLastNormalWaveCompleted);
+      }
+      if (ExitEnabledBy.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(ExitEnabledBy);
+      }
+      if (GimmickInteractionForRoom11.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(GimmickInteractionForRoom11);
+      }
+      if (GimmickResourceId.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(GimmickResourceId);
+      }
+      if (OnObjectiveSolved.Length != 0) {
+        output.WriteRawTag(98);
+        output.WriteString(OnObjectiveSolved);
+      }
+      if (RequiresPressureEnemiesDefeated != false) {
+        output.WriteRawTag(104);
+        output.WriteBool(RequiresPressureEnemiesDefeated);
+      }
+      if (ExistingPressureEnemiesAfterObjective.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(ExistingPressureEnemiesAfterObjective);
+      }
+      if (SameSceneRoomTransition.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(SameSceneRoomTransition);
+      }
+      if (SceneTransition.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(SceneTransition);
+      }
+      if (SceneTransitionCountdownSeconds != 0F) {
+        output.WriteRawTag(141, 1);
+        output.WriteFloat(SceneTransitionCountdownSeconds);
+      }
+      if (CommittedTransitionCanBeCanceledByLeaving != false) {
+        output.WriteRawTag(144, 1);
+        output.WriteBool(CommittedTransitionCanBeCanceledByLeaving);
+      }
+      failureConditions_.WriteTo(ref output, _repeated_failureConditions_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1516,11 +4139,59 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (WaveNumber != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(WaveNumber);
+      size += normalWaveRequires_.CalculateSize(_repeated_normalWaveRequires_codec);
+      if (NormalWaveCompleteVisible != false) {
+        size += 1 + 1;
       }
-      size += monsters_.CalculateSize(_repeated_monsters_codec);
-      size += items_.CalculateSize(_repeated_items_codec);
+      if (NormalWaveCompleteSound != false) {
+        size += 1 + 1;
+      }
+      if (NextNormalWaveDelaySeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (ClearDoesNotWaitForProjectiles != false) {
+        size += 1 + 1;
+      }
+      if (ClearDoesNotGrantInvulnerability != false) {
+        size += 1 + 1;
+      }
+      if (LastNormalWaveDoesNotUnlockExit != false) {
+        size += 1 + 1;
+      }
+      if (OnLastNormalWaveCompleted.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnLastNormalWaveCompleted);
+      }
+      if (ExitEnabledBy.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ExitEnabledBy);
+      }
+      if (GimmickInteractionForRoom11.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(GimmickInteractionForRoom11);
+      }
+      if (GimmickResourceId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(GimmickResourceId);
+      }
+      if (OnObjectiveSolved.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnObjectiveSolved);
+      }
+      if (RequiresPressureEnemiesDefeated != false) {
+        size += 1 + 1;
+      }
+      if (ExistingPressureEnemiesAfterObjective.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ExistingPressureEnemiesAfterObjective);
+      }
+      if (SameSceneRoomTransition.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SameSceneRoomTransition);
+      }
+      if (SceneTransition.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(SceneTransition);
+      }
+      if (SceneTransitionCountdownSeconds != 0F) {
+        size += 2 + 4;
+      }
+      if (CommittedTransitionCanBeCanceledByLeaving != false) {
+        size += 2 + 1;
+      }
+      size += failureConditions_.CalculateSize(_repeated_failureConditions_codec);
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -1529,15 +4200,63 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(Wave other) {
+    public void MergeFrom(ClearPolicy other) {
       if (other == null) {
         return;
       }
-      if (other.WaveNumber != 0) {
-        WaveNumber = other.WaveNumber;
+      normalWaveRequires_.Add(other.normalWaveRequires_);
+      if (other.NormalWaveCompleteVisible != false) {
+        NormalWaveCompleteVisible = other.NormalWaveCompleteVisible;
       }
-      monsters_.Add(other.monsters_);
-      items_.Add(other.items_);
+      if (other.NormalWaveCompleteSound != false) {
+        NormalWaveCompleteSound = other.NormalWaveCompleteSound;
+      }
+      if (other.NextNormalWaveDelaySeconds != 0F) {
+        NextNormalWaveDelaySeconds = other.NextNormalWaveDelaySeconds;
+      }
+      if (other.ClearDoesNotWaitForProjectiles != false) {
+        ClearDoesNotWaitForProjectiles = other.ClearDoesNotWaitForProjectiles;
+      }
+      if (other.ClearDoesNotGrantInvulnerability != false) {
+        ClearDoesNotGrantInvulnerability = other.ClearDoesNotGrantInvulnerability;
+      }
+      if (other.LastNormalWaveDoesNotUnlockExit != false) {
+        LastNormalWaveDoesNotUnlockExit = other.LastNormalWaveDoesNotUnlockExit;
+      }
+      if (other.OnLastNormalWaveCompleted.Length != 0) {
+        OnLastNormalWaveCompleted = other.OnLastNormalWaveCompleted;
+      }
+      if (other.ExitEnabledBy.Length != 0) {
+        ExitEnabledBy = other.ExitEnabledBy;
+      }
+      if (other.GimmickInteractionForRoom11.Length != 0) {
+        GimmickInteractionForRoom11 = other.GimmickInteractionForRoom11;
+      }
+      if (other.GimmickResourceId.Length != 0) {
+        GimmickResourceId = other.GimmickResourceId;
+      }
+      if (other.OnObjectiveSolved.Length != 0) {
+        OnObjectiveSolved = other.OnObjectiveSolved;
+      }
+      if (other.RequiresPressureEnemiesDefeated != false) {
+        RequiresPressureEnemiesDefeated = other.RequiresPressureEnemiesDefeated;
+      }
+      if (other.ExistingPressureEnemiesAfterObjective.Length != 0) {
+        ExistingPressureEnemiesAfterObjective = other.ExistingPressureEnemiesAfterObjective;
+      }
+      if (other.SameSceneRoomTransition.Length != 0) {
+        SameSceneRoomTransition = other.SameSceneRoomTransition;
+      }
+      if (other.SceneTransition.Length != 0) {
+        SceneTransition = other.SceneTransition;
+      }
+      if (other.SceneTransitionCountdownSeconds != 0F) {
+        SceneTransitionCountdownSeconds = other.SceneTransitionCountdownSeconds;
+      }
+      if (other.CommittedTransitionCanBeCanceledByLeaving != false) {
+        CommittedTransitionCanBeCanceledByLeaving = other.CommittedTransitionCanBeCanceledByLeaving;
+      }
+      failureConditions_.Add(other.failureConditions_);
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -1557,16 +4276,80 @@ namespace N3.Protocol.V1 {
           default:
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
-          case 8: {
-            WaveNumber = input.ReadUInt32();
+          case 10: {
+            normalWaveRequires_.AddEntriesFrom(input, _repeated_normalWaveRequires_codec);
             break;
           }
-          case 18: {
-            monsters_.AddEntriesFrom(input, _repeated_monsters_codec);
+          case 16: {
+            NormalWaveCompleteVisible = input.ReadBool();
             break;
           }
-          case 26: {
-            items_.AddEntriesFrom(input, _repeated_items_codec);
+          case 24: {
+            NormalWaveCompleteSound = input.ReadBool();
+            break;
+          }
+          case 37: {
+            NextNormalWaveDelaySeconds = input.ReadFloat();
+            break;
+          }
+          case 40: {
+            ClearDoesNotWaitForProjectiles = input.ReadBool();
+            break;
+          }
+          case 48: {
+            ClearDoesNotGrantInvulnerability = input.ReadBool();
+            break;
+          }
+          case 56: {
+            LastNormalWaveDoesNotUnlockExit = input.ReadBool();
+            break;
+          }
+          case 66: {
+            OnLastNormalWaveCompleted = input.ReadString();
+            break;
+          }
+          case 74: {
+            ExitEnabledBy = input.ReadString();
+            break;
+          }
+          case 82: {
+            GimmickInteractionForRoom11 = input.ReadString();
+            break;
+          }
+          case 90: {
+            GimmickResourceId = input.ReadString();
+            break;
+          }
+          case 98: {
+            OnObjectiveSolved = input.ReadString();
+            break;
+          }
+          case 104: {
+            RequiresPressureEnemiesDefeated = input.ReadBool();
+            break;
+          }
+          case 114: {
+            ExistingPressureEnemiesAfterObjective = input.ReadString();
+            break;
+          }
+          case 122: {
+            SameSceneRoomTransition = input.ReadString();
+            break;
+          }
+          case 130: {
+            SceneTransition = input.ReadString();
+            break;
+          }
+          case 141: {
+            SceneTransitionCountdownSeconds = input.ReadFloat();
+            break;
+          }
+          case 144: {
+            CommittedTransitionCanBeCanceledByLeaving = input.ReadBool();
+            break;
+          }
+          case 154: {
+            failureConditions_.AddEntriesFrom(input, _repeated_failureConditions_codec);
             break;
           }
         }
@@ -1588,16 +4371,80 @@ namespace N3.Protocol.V1 {
           default:
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
-          case 8: {
-            WaveNumber = input.ReadUInt32();
+          case 10: {
+            normalWaveRequires_.AddEntriesFrom(ref input, _repeated_normalWaveRequires_codec);
             break;
           }
-          case 18: {
-            monsters_.AddEntriesFrom(ref input, _repeated_monsters_codec);
+          case 16: {
+            NormalWaveCompleteVisible = input.ReadBool();
             break;
           }
-          case 26: {
-            items_.AddEntriesFrom(ref input, _repeated_items_codec);
+          case 24: {
+            NormalWaveCompleteSound = input.ReadBool();
+            break;
+          }
+          case 37: {
+            NextNormalWaveDelaySeconds = input.ReadFloat();
+            break;
+          }
+          case 40: {
+            ClearDoesNotWaitForProjectiles = input.ReadBool();
+            break;
+          }
+          case 48: {
+            ClearDoesNotGrantInvulnerability = input.ReadBool();
+            break;
+          }
+          case 56: {
+            LastNormalWaveDoesNotUnlockExit = input.ReadBool();
+            break;
+          }
+          case 66: {
+            OnLastNormalWaveCompleted = input.ReadString();
+            break;
+          }
+          case 74: {
+            ExitEnabledBy = input.ReadString();
+            break;
+          }
+          case 82: {
+            GimmickInteractionForRoom11 = input.ReadString();
+            break;
+          }
+          case 90: {
+            GimmickResourceId = input.ReadString();
+            break;
+          }
+          case 98: {
+            OnObjectiveSolved = input.ReadString();
+            break;
+          }
+          case 104: {
+            RequiresPressureEnemiesDefeated = input.ReadBool();
+            break;
+          }
+          case 114: {
+            ExistingPressureEnemiesAfterObjective = input.ReadString();
+            break;
+          }
+          case 122: {
+            SameSceneRoomTransition = input.ReadString();
+            break;
+          }
+          case 130: {
+            SceneTransition = input.ReadString();
+            break;
+          }
+          case 141: {
+            SceneTransitionCountdownSeconds = input.ReadFloat();
+            break;
+          }
+          case 144: {
+            CommittedTransitionCanBeCanceledByLeaving = input.ReadBool();
+            break;
+          }
+          case 154: {
+            failureConditions_.AddEntriesFrom(ref input, _repeated_failureConditions_codec);
             break;
           }
         }
@@ -1608,16 +4455,16 @@ namespace N3.Protocol.V1 {
   }
 
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class MonsterSpawn : pb::IMessage<MonsterSpawn>
+  public sealed partial class MusicPolicy : pb::IMessage<MusicPolicy>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<MonsterSpawn> _parser = new pb::MessageParser<MonsterSpawn>(() => new MonsterSpawn());
+    private static readonly pb::MessageParser<MusicPolicy> _parser = new pb::MessageParser<MusicPolicy>(() => new MusicPolicy());
     private pb::UnknownFieldSet _unknownFields;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<MonsterSpawn> Parser { get { return _parser; } }
+    public static pb::MessageParser<MusicPolicy> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -1633,7 +4480,7 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MonsterSpawn() {
+    public MusicPolicy() {
       OnConstruction();
     }
 
@@ -1641,79 +4488,489 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MonsterSpawn(MonsterSpawn other) : this() {
-      monsterType_ = other.monsterType_;
-      spawnCount_ = other.spawnCount_;
-      anchorName_ = other.anchorName_;
+    public MusicPolicy(MusicPolicy other) : this() {
+      killCounterScope_ = other.killCounterScope_;
+      resetOn_ = other.resetOn_.Clone();
+      preserveOn_ = other.preserveOn_.Clone();
+      killAuthority_ = other.killAuthority_;
+      eligibleKillSources_ = other.eligibleKillSources_.Clone();
+      excludedKillSources_ = other.excludedKillSources_.Clone();
+      killIncrement_ = other.killIncrement_;
+      layersAddEveryKills_ = other.layersAddEveryKills_;
+      allStemsRunContinuouslyInSync_ = other.allStemsRunContinuouslyInSync_;
+      restartOnUnlock_ = other.restartOnUnlock_;
+      quantize_ = other.quantize_;
+      musicTimeAffectedByUltimate_ = other.musicTimeAffectedByUltimate_;
+      maximumQuantizationWaitSeconds_ = other.maximumQuantizationWaitSeconds_;
+      quantizationFallback_ = other.quantizationFallback_;
+      layers_ = other.layers_.Clone();
+      stemAddressesStatus_ = other.stemAddressesStatus_;
+      afterMaximumLayers_ = other.afterMaximumLayers_;
+      rageMix_ = other.rageMix_;
+      roomTransition_ = other.roomTransition_;
+      onRoomRetry_ = other.onRoomRetry_;
+      combo_ = other.combo_ != null ? other.combo_.Clone() : null;
+      maximumProgressionTier_ = other.maximumProgressionTier_;
+      sourceStemCount_ = other.sourceStemCount_;
+      maxSimultaneouslyAudibleStems_ = other.maxSimultaneouslyAudibleStems_;
+      pendingTransitionUsesCurrentTierOnly_ = other.pendingTransitionUsesCurrentTierOnly_;
+      tiers_ = other.tiers_.Clone();
+      at150Kills_ = other.at150Kills_ != null ? other.at150Kills_.Clone() : null;
+      modeByRoomCategory_ = other.modeByRoomCategory_.Clone();
+      mapAudioPolicy_ = other.mapAudioPolicy_ != null ? other.mapAudioPolicy_.Clone() : null;
+      layerTransitionProfile_ = other.layerTransitionProfile_;
+      downOverride_ = other.downOverride_ != null ? other.downOverride_.Clone() : null;
+      bossMusic_ = other.bossMusic_ != null ? other.bossMusic_.Clone() : null;
+      hud_ = other.hud_ != null ? other.hud_.Clone() : null;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MonsterSpawn Clone() {
-      return new MonsterSpawn(this);
+    public MusicPolicy Clone() {
+      return new MusicPolicy(this);
     }
 
-    /// <summary>Field number for the "monster_type" field.</summary>
-    public const int MonsterTypeFieldNumber = 1;
-    private string monsterType_ = "";
-    /// <summary>
-    /// 예: melee, ranged, laser
-    /// </summary>
+    /// <summary>Field number for the "kill_counter_scope" field.</summary>
+    public const int KillCounterScopeFieldNumber = 1;
+    private string killCounterScope_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string MonsterType {
-      get { return monsterType_; }
+    public string KillCounterScope {
+      get { return killCounterScope_; }
       set {
-        monsterType_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        killCounterScope_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
-    /// <summary>Field number for the "spawn_count" field.</summary>
-    public const int SpawnCountFieldNumber = 2;
-    private uint spawnCount_;
+    /// <summary>Field number for the "reset_on" field.</summary>
+    public const int ResetOnFieldNumber = 2;
+    private static readonly pb::FieldCodec<string> _repeated_resetOn_codec
+        = pb::FieldCodec.ForString(18);
+    private readonly pbc::RepeatedField<string> resetOn_ = new pbc::RepeatedField<string>();
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public uint SpawnCount {
-      get { return spawnCount_; }
+    public pbc::RepeatedField<string> ResetOn {
+      get { return resetOn_; }
+    }
+
+    /// <summary>Field number for the "preserve_on" field.</summary>
+    public const int PreserveOnFieldNumber = 3;
+    private static readonly pb::FieldCodec<string> _repeated_preserveOn_codec
+        = pb::FieldCodec.ForString(26);
+    private readonly pbc::RepeatedField<string> preserveOn_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> PreserveOn {
+      get { return preserveOn_; }
+    }
+
+    /// <summary>Field number for the "kill_authority" field.</summary>
+    public const int KillAuthorityFieldNumber = 4;
+    private string killAuthority_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string KillAuthority {
+      get { return killAuthority_; }
       set {
-        spawnCount_ = value;
+        killAuthority_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
-    /// <summary>Field number for the "anchor_name" field.</summary>
-    public const int AnchorNameFieldNumber = 3;
-    private string anchorName_ = "";
+    /// <summary>Field number for the "eligible_kill_sources" field.</summary>
+    public const int EligibleKillSourcesFieldNumber = 5;
+    private static readonly pb::FieldCodec<string> _repeated_eligibleKillSources_codec
+        = pb::FieldCodec.ForString(42);
+    private readonly pbc::RepeatedField<string> eligibleKillSources_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> EligibleKillSources {
+      get { return eligibleKillSources_; }
+    }
+
+    /// <summary>Field number for the "excluded_kill_sources" field.</summary>
+    public const int ExcludedKillSourcesFieldNumber = 6;
+    private static readonly pb::FieldCodec<string> _repeated_excludedKillSources_codec
+        = pb::FieldCodec.ForString(50);
+    private readonly pbc::RepeatedField<string> excludedKillSources_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> ExcludedKillSources {
+      get { return excludedKillSources_; }
+    }
+
+    /// <summary>Field number for the "kill_increment" field.</summary>
+    public const int KillIncrementFieldNumber = 7;
+    private uint killIncrement_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint KillIncrement {
+      get { return killIncrement_; }
+      set {
+        killIncrement_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "layers_add_every_kills" field.</summary>
+    public const int LayersAddEveryKillsFieldNumber = 8;
+    private uint layersAddEveryKills_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint LayersAddEveryKills {
+      get { return layersAddEveryKills_; }
+      set {
+        layersAddEveryKills_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "all_stems_run_continuously_in_sync" field.</summary>
+    public const int AllStemsRunContinuouslyInSyncFieldNumber = 9;
+    private bool allStemsRunContinuouslyInSync_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AllStemsRunContinuouslyInSync {
+      get { return allStemsRunContinuouslyInSync_; }
+      set {
+        allStemsRunContinuouslyInSync_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "restart_on_unlock" field.</summary>
+    public const int RestartOnUnlockFieldNumber = 10;
+    private bool restartOnUnlock_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool RestartOnUnlock {
+      get { return restartOnUnlock_; }
+      set {
+        restartOnUnlock_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "quantize" field.</summary>
+    public const int QuantizeFieldNumber = 11;
+    private string quantize_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Quantize {
+      get { return quantize_; }
+      set {
+        quantize_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "music_time_affected_by_ultimate" field.</summary>
+    public const int MusicTimeAffectedByUltimateFieldNumber = 12;
+    private bool musicTimeAffectedByUltimate_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool MusicTimeAffectedByUltimate {
+      get { return musicTimeAffectedByUltimate_; }
+      set {
+        musicTimeAffectedByUltimate_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "maximum_quantization_wait_seconds" field.</summary>
+    public const int MaximumQuantizationWaitSecondsFieldNumber = 13;
+    private float maximumQuantizationWaitSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float MaximumQuantizationWaitSeconds {
+      get { return maximumQuantizationWaitSeconds_; }
+      set {
+        maximumQuantizationWaitSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "quantization_fallback" field.</summary>
+    public const int QuantizationFallbackFieldNumber = 14;
+    private string quantizationFallback_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string QuantizationFallback {
+      get { return quantizationFallback_; }
+      set {
+        quantizationFallback_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "layers" field.</summary>
+    public const int LayersFieldNumber = 15;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.MusicLayer> _repeated_layers_codec
+        = pb::FieldCodec.ForMessage(122, global::N3.Protocol.V1.MusicLayer.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.MusicLayer> layers_ = new pbc::RepeatedField<global::N3.Protocol.V1.MusicLayer>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::N3.Protocol.V1.MusicLayer> Layers {
+      get { return layers_; }
+    }
+
+    /// <summary>Field number for the "stem_addresses_status" field.</summary>
+    public const int StemAddressesStatusFieldNumber = 16;
+    private string stemAddressesStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string StemAddressesStatus {
+      get { return stemAddressesStatus_; }
+      set {
+        stemAddressesStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "after_maximum_layers" field.</summary>
+    public const int AfterMaximumLayersFieldNumber = 17;
+    private string afterMaximumLayers_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AfterMaximumLayers {
+      get { return afterMaximumLayers_; }
+      set {
+        afterMaximumLayers_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "rage_mix" field.</summary>
+    public const int RageMixFieldNumber = 18;
+    private string rageMix_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RageMix {
+      get { return rageMix_; }
+      set {
+        rageMix_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "room_transition" field.</summary>
+    public const int RoomTransitionFieldNumber = 19;
+    private string roomTransition_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoomTransition {
+      get { return roomTransition_; }
+      set {
+        roomTransition_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_room_retry" field.</summary>
+    public const int OnRoomRetryFieldNumber = 20;
+    private string onRoomRetry_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnRoomRetry {
+      get { return onRoomRetry_; }
+      set {
+        onRoomRetry_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "combo" field.</summary>
+    public const int ComboFieldNumber = 21;
+    private global::N3.Protocol.V1.MusicCombo combo_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MusicCombo Combo {
+      get { return combo_; }
+      set {
+        combo_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "maximum_progression_tier" field.</summary>
+    public const int MaximumProgressionTierFieldNumber = 22;
+    private uint maximumProgressionTier_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint MaximumProgressionTier {
+      get { return maximumProgressionTier_; }
+      set {
+        maximumProgressionTier_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "source_stem_count" field.</summary>
+    public const int SourceStemCountFieldNumber = 23;
+    private uint sourceStemCount_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint SourceStemCount {
+      get { return sourceStemCount_; }
+      set {
+        sourceStemCount_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "max_simultaneously_audible_stems" field.</summary>
+    public const int MaxSimultaneouslyAudibleStemsFieldNumber = 24;
+    private uint maxSimultaneouslyAudibleStems_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint MaxSimultaneouslyAudibleStems {
+      get { return maxSimultaneouslyAudibleStems_; }
+      set {
+        maxSimultaneouslyAudibleStems_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "pending_transition_uses_current_tier_only" field.</summary>
+    public const int PendingTransitionUsesCurrentTierOnlyFieldNumber = 25;
+    private bool pendingTransitionUsesCurrentTierOnly_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PendingTransitionUsesCurrentTierOnly {
+      get { return pendingTransitionUsesCurrentTierOnly_; }
+      set {
+        pendingTransitionUsesCurrentTierOnly_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "tiers" field.</summary>
+    public const int TiersFieldNumber = 26;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.MusicTier> _repeated_tiers_codec
+        = pb::FieldCodec.ForMessage(210, global::N3.Protocol.V1.MusicTier.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.MusicTier> tiers_ = new pbc::RepeatedField<global::N3.Protocol.V1.MusicTier>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::N3.Protocol.V1.MusicTier> Tiers {
+      get { return tiers_; }
+    }
+
+    /// <summary>Field number for the "at150_kills" field.</summary>
+    public const int At150KillsFieldNumber = 27;
+    private global::N3.Protocol.V1.MusicTierChange at150Kills_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MusicTierChange At150Kills {
+      get { return at150Kills_; }
+      set {
+        at150Kills_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "mode_by_room_category" field.</summary>
+    public const int ModeByRoomCategoryFieldNumber = 28;
+    private static readonly pbc::MapField<string, string>.Codec _map_modeByRoomCategory_codec
+        = new pbc::MapField<string, string>.Codec(pb::FieldCodec.ForString(10, ""), pb::FieldCodec.ForString(18, ""), 226);
+    private readonly pbc::MapField<string, string> modeByRoomCategory_ = new pbc::MapField<string, string>();
     /// <summary>
-    /// 씬 앵커 오브젝트 이름
+    /// 방 종류 -> 음악 방식 (normal -> kill_layers)
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string AnchorName {
-      get { return anchorName_; }
+    public pbc::MapField<string, string> ModeByRoomCategory {
+      get { return modeByRoomCategory_; }
+    }
+
+    /// <summary>Field number for the "map_audio_policy" field.</summary>
+    public const int MapAudioPolicyFieldNumber = 29;
+    private global::N3.Protocol.V1.MapAudioPolicy mapAudioPolicy_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MapAudioPolicy MapAudioPolicy {
+      get { return mapAudioPolicy_; }
       set {
-        anchorName_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        mapAudioPolicy_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "layer_transition_profile" field.</summary>
+    public const int LayerTransitionProfileFieldNumber = 30;
+    private string layerTransitionProfile_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string LayerTransitionProfile {
+      get { return layerTransitionProfile_; }
+      set {
+        layerTransitionProfile_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "down_override" field.</summary>
+    public const int DownOverrideFieldNumber = 31;
+    private global::N3.Protocol.V1.DownedMusicOverride downOverride_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.DownedMusicOverride DownOverride {
+      get { return downOverride_; }
+      set {
+        downOverride_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "boss_music" field.</summary>
+    public const int BossMusicFieldNumber = 32;
+    private global::N3.Protocol.V1.BossMusic bossMusic_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.BossMusic BossMusic {
+      get { return bossMusic_; }
+      set {
+        bossMusic_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "hud" field.</summary>
+    public const int HudFieldNumber = 33;
+    private global::N3.Protocol.V1.MusicHud hud_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MusicHud Hud {
+      get { return hud_; }
+      set {
+        hud_ = value;
       }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as MonsterSpawn);
+      return Equals(other as MusicPolicy);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(MonsterSpawn other) {
+    public bool Equals(MusicPolicy other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (MonsterType != other.MonsterType) return false;
-      if (SpawnCount != other.SpawnCount) return false;
-      if (AnchorName != other.AnchorName) return false;
+      if (KillCounterScope != other.KillCounterScope) return false;
+      if(!resetOn_.Equals(other.resetOn_)) return false;
+      if(!preserveOn_.Equals(other.preserveOn_)) return false;
+      if (KillAuthority != other.KillAuthority) return false;
+      if(!eligibleKillSources_.Equals(other.eligibleKillSources_)) return false;
+      if(!excludedKillSources_.Equals(other.excludedKillSources_)) return false;
+      if (KillIncrement != other.KillIncrement) return false;
+      if (LayersAddEveryKills != other.LayersAddEveryKills) return false;
+      if (AllStemsRunContinuouslyInSync != other.AllStemsRunContinuouslyInSync) return false;
+      if (RestartOnUnlock != other.RestartOnUnlock) return false;
+      if (Quantize != other.Quantize) return false;
+      if (MusicTimeAffectedByUltimate != other.MusicTimeAffectedByUltimate) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(MaximumQuantizationWaitSeconds, other.MaximumQuantizationWaitSeconds)) return false;
+      if (QuantizationFallback != other.QuantizationFallback) return false;
+      if(!layers_.Equals(other.layers_)) return false;
+      if (StemAddressesStatus != other.StemAddressesStatus) return false;
+      if (AfterMaximumLayers != other.AfterMaximumLayers) return false;
+      if (RageMix != other.RageMix) return false;
+      if (RoomTransition != other.RoomTransition) return false;
+      if (OnRoomRetry != other.OnRoomRetry) return false;
+      if (!object.Equals(Combo, other.Combo)) return false;
+      if (MaximumProgressionTier != other.MaximumProgressionTier) return false;
+      if (SourceStemCount != other.SourceStemCount) return false;
+      if (MaxSimultaneouslyAudibleStems != other.MaxSimultaneouslyAudibleStems) return false;
+      if (PendingTransitionUsesCurrentTierOnly != other.PendingTransitionUsesCurrentTierOnly) return false;
+      if(!tiers_.Equals(other.tiers_)) return false;
+      if (!object.Equals(At150Kills, other.At150Kills)) return false;
+      if (!ModeByRoomCategory.Equals(other.ModeByRoomCategory)) return false;
+      if (!object.Equals(MapAudioPolicy, other.MapAudioPolicy)) return false;
+      if (LayerTransitionProfile != other.LayerTransitionProfile) return false;
+      if (!object.Equals(DownOverride, other.DownOverride)) return false;
+      if (!object.Equals(BossMusic, other.BossMusic)) return false;
+      if (!object.Equals(Hud, other.Hud)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1721,9 +4978,39 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (MonsterType.Length != 0) hash ^= MonsterType.GetHashCode();
-      if (SpawnCount != 0) hash ^= SpawnCount.GetHashCode();
-      if (AnchorName.Length != 0) hash ^= AnchorName.GetHashCode();
+      if (KillCounterScope.Length != 0) hash ^= KillCounterScope.GetHashCode();
+      hash ^= resetOn_.GetHashCode();
+      hash ^= preserveOn_.GetHashCode();
+      if (KillAuthority.Length != 0) hash ^= KillAuthority.GetHashCode();
+      hash ^= eligibleKillSources_.GetHashCode();
+      hash ^= excludedKillSources_.GetHashCode();
+      if (KillIncrement != 0) hash ^= KillIncrement.GetHashCode();
+      if (LayersAddEveryKills != 0) hash ^= LayersAddEveryKills.GetHashCode();
+      if (AllStemsRunContinuouslyInSync != false) hash ^= AllStemsRunContinuouslyInSync.GetHashCode();
+      if (RestartOnUnlock != false) hash ^= RestartOnUnlock.GetHashCode();
+      if (Quantize.Length != 0) hash ^= Quantize.GetHashCode();
+      if (MusicTimeAffectedByUltimate != false) hash ^= MusicTimeAffectedByUltimate.GetHashCode();
+      if (MaximumQuantizationWaitSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(MaximumQuantizationWaitSeconds);
+      if (QuantizationFallback.Length != 0) hash ^= QuantizationFallback.GetHashCode();
+      hash ^= layers_.GetHashCode();
+      if (StemAddressesStatus.Length != 0) hash ^= StemAddressesStatus.GetHashCode();
+      if (AfterMaximumLayers.Length != 0) hash ^= AfterMaximumLayers.GetHashCode();
+      if (RageMix.Length != 0) hash ^= RageMix.GetHashCode();
+      if (RoomTransition.Length != 0) hash ^= RoomTransition.GetHashCode();
+      if (OnRoomRetry.Length != 0) hash ^= OnRoomRetry.GetHashCode();
+      if (combo_ != null) hash ^= Combo.GetHashCode();
+      if (MaximumProgressionTier != 0) hash ^= MaximumProgressionTier.GetHashCode();
+      if (SourceStemCount != 0) hash ^= SourceStemCount.GetHashCode();
+      if (MaxSimultaneouslyAudibleStems != 0) hash ^= MaxSimultaneouslyAudibleStems.GetHashCode();
+      if (PendingTransitionUsesCurrentTierOnly != false) hash ^= PendingTransitionUsesCurrentTierOnly.GetHashCode();
+      hash ^= tiers_.GetHashCode();
+      if (at150Kills_ != null) hash ^= At150Kills.GetHashCode();
+      hash ^= ModeByRoomCategory.GetHashCode();
+      if (mapAudioPolicy_ != null) hash ^= MapAudioPolicy.GetHashCode();
+      if (LayerTransitionProfile.Length != 0) hash ^= LayerTransitionProfile.GetHashCode();
+      if (downOverride_ != null) hash ^= DownOverride.GetHashCode();
+      if (bossMusic_ != null) hash ^= BossMusic.GetHashCode();
+      if (hud_ != null) hash ^= Hud.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1742,17 +5029,116 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (MonsterType.Length != 0) {
+      if (KillCounterScope.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(MonsterType);
+        output.WriteString(KillCounterScope);
       }
-      if (SpawnCount != 0) {
-        output.WriteRawTag(16);
-        output.WriteUInt32(SpawnCount);
+      resetOn_.WriteTo(output, _repeated_resetOn_codec);
+      preserveOn_.WriteTo(output, _repeated_preserveOn_codec);
+      if (KillAuthority.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(KillAuthority);
       }
-      if (AnchorName.Length != 0) {
-        output.WriteRawTag(26);
-        output.WriteString(AnchorName);
+      eligibleKillSources_.WriteTo(output, _repeated_eligibleKillSources_codec);
+      excludedKillSources_.WriteTo(output, _repeated_excludedKillSources_codec);
+      if (KillIncrement != 0) {
+        output.WriteRawTag(56);
+        output.WriteUInt32(KillIncrement);
+      }
+      if (LayersAddEveryKills != 0) {
+        output.WriteRawTag(64);
+        output.WriteUInt32(LayersAddEveryKills);
+      }
+      if (AllStemsRunContinuouslyInSync != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(AllStemsRunContinuouslyInSync);
+      }
+      if (RestartOnUnlock != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(RestartOnUnlock);
+      }
+      if (Quantize.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(Quantize);
+      }
+      if (MusicTimeAffectedByUltimate != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(MusicTimeAffectedByUltimate);
+      }
+      if (MaximumQuantizationWaitSeconds != 0F) {
+        output.WriteRawTag(109);
+        output.WriteFloat(MaximumQuantizationWaitSeconds);
+      }
+      if (QuantizationFallback.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(QuantizationFallback);
+      }
+      layers_.WriteTo(output, _repeated_layers_codec);
+      if (StemAddressesStatus.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(StemAddressesStatus);
+      }
+      if (AfterMaximumLayers.Length != 0) {
+        output.WriteRawTag(138, 1);
+        output.WriteString(AfterMaximumLayers);
+      }
+      if (RageMix.Length != 0) {
+        output.WriteRawTag(146, 1);
+        output.WriteString(RageMix);
+      }
+      if (RoomTransition.Length != 0) {
+        output.WriteRawTag(154, 1);
+        output.WriteString(RoomTransition);
+      }
+      if (OnRoomRetry.Length != 0) {
+        output.WriteRawTag(162, 1);
+        output.WriteString(OnRoomRetry);
+      }
+      if (combo_ != null) {
+        output.WriteRawTag(170, 1);
+        output.WriteMessage(Combo);
+      }
+      if (MaximumProgressionTier != 0) {
+        output.WriteRawTag(176, 1);
+        output.WriteUInt32(MaximumProgressionTier);
+      }
+      if (SourceStemCount != 0) {
+        output.WriteRawTag(184, 1);
+        output.WriteUInt32(SourceStemCount);
+      }
+      if (MaxSimultaneouslyAudibleStems != 0) {
+        output.WriteRawTag(192, 1);
+        output.WriteUInt32(MaxSimultaneouslyAudibleStems);
+      }
+      if (PendingTransitionUsesCurrentTierOnly != false) {
+        output.WriteRawTag(200, 1);
+        output.WriteBool(PendingTransitionUsesCurrentTierOnly);
+      }
+      tiers_.WriteTo(output, _repeated_tiers_codec);
+      if (at150Kills_ != null) {
+        output.WriteRawTag(218, 1);
+        output.WriteMessage(At150Kills);
+      }
+      modeByRoomCategory_.WriteTo(output, _map_modeByRoomCategory_codec);
+      if (mapAudioPolicy_ != null) {
+        output.WriteRawTag(234, 1);
+        output.WriteMessage(MapAudioPolicy);
+      }
+      if (LayerTransitionProfile.Length != 0) {
+        output.WriteRawTag(242, 1);
+        output.WriteString(LayerTransitionProfile);
+      }
+      if (downOverride_ != null) {
+        output.WriteRawTag(250, 1);
+        output.WriteMessage(DownOverride);
+      }
+      if (bossMusic_ != null) {
+        output.WriteRawTag(130, 2);
+        output.WriteMessage(BossMusic);
+      }
+      if (hud_ != null) {
+        output.WriteRawTag(138, 2);
+        output.WriteMessage(Hud);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -1764,17 +5150,116 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (MonsterType.Length != 0) {
+      if (KillCounterScope.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(MonsterType);
+        output.WriteString(KillCounterScope);
       }
-      if (SpawnCount != 0) {
-        output.WriteRawTag(16);
-        output.WriteUInt32(SpawnCount);
+      resetOn_.WriteTo(ref output, _repeated_resetOn_codec);
+      preserveOn_.WriteTo(ref output, _repeated_preserveOn_codec);
+      if (KillAuthority.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(KillAuthority);
       }
-      if (AnchorName.Length != 0) {
-        output.WriteRawTag(26);
-        output.WriteString(AnchorName);
+      eligibleKillSources_.WriteTo(ref output, _repeated_eligibleKillSources_codec);
+      excludedKillSources_.WriteTo(ref output, _repeated_excludedKillSources_codec);
+      if (KillIncrement != 0) {
+        output.WriteRawTag(56);
+        output.WriteUInt32(KillIncrement);
+      }
+      if (LayersAddEveryKills != 0) {
+        output.WriteRawTag(64);
+        output.WriteUInt32(LayersAddEveryKills);
+      }
+      if (AllStemsRunContinuouslyInSync != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(AllStemsRunContinuouslyInSync);
+      }
+      if (RestartOnUnlock != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(RestartOnUnlock);
+      }
+      if (Quantize.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(Quantize);
+      }
+      if (MusicTimeAffectedByUltimate != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(MusicTimeAffectedByUltimate);
+      }
+      if (MaximumQuantizationWaitSeconds != 0F) {
+        output.WriteRawTag(109);
+        output.WriteFloat(MaximumQuantizationWaitSeconds);
+      }
+      if (QuantizationFallback.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(QuantizationFallback);
+      }
+      layers_.WriteTo(ref output, _repeated_layers_codec);
+      if (StemAddressesStatus.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(StemAddressesStatus);
+      }
+      if (AfterMaximumLayers.Length != 0) {
+        output.WriteRawTag(138, 1);
+        output.WriteString(AfterMaximumLayers);
+      }
+      if (RageMix.Length != 0) {
+        output.WriteRawTag(146, 1);
+        output.WriteString(RageMix);
+      }
+      if (RoomTransition.Length != 0) {
+        output.WriteRawTag(154, 1);
+        output.WriteString(RoomTransition);
+      }
+      if (OnRoomRetry.Length != 0) {
+        output.WriteRawTag(162, 1);
+        output.WriteString(OnRoomRetry);
+      }
+      if (combo_ != null) {
+        output.WriteRawTag(170, 1);
+        output.WriteMessage(Combo);
+      }
+      if (MaximumProgressionTier != 0) {
+        output.WriteRawTag(176, 1);
+        output.WriteUInt32(MaximumProgressionTier);
+      }
+      if (SourceStemCount != 0) {
+        output.WriteRawTag(184, 1);
+        output.WriteUInt32(SourceStemCount);
+      }
+      if (MaxSimultaneouslyAudibleStems != 0) {
+        output.WriteRawTag(192, 1);
+        output.WriteUInt32(MaxSimultaneouslyAudibleStems);
+      }
+      if (PendingTransitionUsesCurrentTierOnly != false) {
+        output.WriteRawTag(200, 1);
+        output.WriteBool(PendingTransitionUsesCurrentTierOnly);
+      }
+      tiers_.WriteTo(ref output, _repeated_tiers_codec);
+      if (at150Kills_ != null) {
+        output.WriteRawTag(218, 1);
+        output.WriteMessage(At150Kills);
+      }
+      modeByRoomCategory_.WriteTo(ref output, _map_modeByRoomCategory_codec);
+      if (mapAudioPolicy_ != null) {
+        output.WriteRawTag(234, 1);
+        output.WriteMessage(MapAudioPolicy);
+      }
+      if (LayerTransitionProfile.Length != 0) {
+        output.WriteRawTag(242, 1);
+        output.WriteString(LayerTransitionProfile);
+      }
+      if (downOverride_ != null) {
+        output.WriteRawTag(250, 1);
+        output.WriteMessage(DownOverride);
+      }
+      if (bossMusic_ != null) {
+        output.WriteRawTag(130, 2);
+        output.WriteMessage(BossMusic);
+      }
+      if (hud_ != null) {
+        output.WriteRawTag(138, 2);
+        output.WriteMessage(Hud);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -1786,14 +5271,90 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (MonsterType.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(MonsterType);
+      if (KillCounterScope.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(KillCounterScope);
       }
-      if (SpawnCount != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(SpawnCount);
+      size += resetOn_.CalculateSize(_repeated_resetOn_codec);
+      size += preserveOn_.CalculateSize(_repeated_preserveOn_codec);
+      if (KillAuthority.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(KillAuthority);
       }
-      if (AnchorName.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(AnchorName);
+      size += eligibleKillSources_.CalculateSize(_repeated_eligibleKillSources_codec);
+      size += excludedKillSources_.CalculateSize(_repeated_excludedKillSources_codec);
+      if (KillIncrement != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(KillIncrement);
+      }
+      if (LayersAddEveryKills != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(LayersAddEveryKills);
+      }
+      if (AllStemsRunContinuouslyInSync != false) {
+        size += 1 + 1;
+      }
+      if (RestartOnUnlock != false) {
+        size += 1 + 1;
+      }
+      if (Quantize.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Quantize);
+      }
+      if (MusicTimeAffectedByUltimate != false) {
+        size += 1 + 1;
+      }
+      if (MaximumQuantizationWaitSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (QuantizationFallback.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(QuantizationFallback);
+      }
+      size += layers_.CalculateSize(_repeated_layers_codec);
+      if (StemAddressesStatus.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(StemAddressesStatus);
+      }
+      if (AfterMaximumLayers.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(AfterMaximumLayers);
+      }
+      if (RageMix.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(RageMix);
+      }
+      if (RoomTransition.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(RoomTransition);
+      }
+      if (OnRoomRetry.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(OnRoomRetry);
+      }
+      if (combo_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(Combo);
+      }
+      if (MaximumProgressionTier != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeUInt32Size(MaximumProgressionTier);
+      }
+      if (SourceStemCount != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeUInt32Size(SourceStemCount);
+      }
+      if (MaxSimultaneouslyAudibleStems != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeUInt32Size(MaxSimultaneouslyAudibleStems);
+      }
+      if (PendingTransitionUsesCurrentTierOnly != false) {
+        size += 2 + 1;
+      }
+      size += tiers_.CalculateSize(_repeated_tiers_codec);
+      if (at150Kills_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(At150Kills);
+      }
+      size += modeByRoomCategory_.CalculateSize(_map_modeByRoomCategory_codec);
+      if (mapAudioPolicy_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(MapAudioPolicy);
+      }
+      if (LayerTransitionProfile.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(LayerTransitionProfile);
+      }
+      if (downOverride_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(DownOverride);
+      }
+      if (bossMusic_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(BossMusic);
+      }
+      if (hud_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(Hud);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -1803,18 +5364,112 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(MonsterSpawn other) {
+    public void MergeFrom(MusicPolicy other) {
       if (other == null) {
         return;
       }
-      if (other.MonsterType.Length != 0) {
-        MonsterType = other.MonsterType;
+      if (other.KillCounterScope.Length != 0) {
+        KillCounterScope = other.KillCounterScope;
       }
-      if (other.SpawnCount != 0) {
-        SpawnCount = other.SpawnCount;
+      resetOn_.Add(other.resetOn_);
+      preserveOn_.Add(other.preserveOn_);
+      if (other.KillAuthority.Length != 0) {
+        KillAuthority = other.KillAuthority;
       }
-      if (other.AnchorName.Length != 0) {
-        AnchorName = other.AnchorName;
+      eligibleKillSources_.Add(other.eligibleKillSources_);
+      excludedKillSources_.Add(other.excludedKillSources_);
+      if (other.KillIncrement != 0) {
+        KillIncrement = other.KillIncrement;
+      }
+      if (other.LayersAddEveryKills != 0) {
+        LayersAddEveryKills = other.LayersAddEveryKills;
+      }
+      if (other.AllStemsRunContinuouslyInSync != false) {
+        AllStemsRunContinuouslyInSync = other.AllStemsRunContinuouslyInSync;
+      }
+      if (other.RestartOnUnlock != false) {
+        RestartOnUnlock = other.RestartOnUnlock;
+      }
+      if (other.Quantize.Length != 0) {
+        Quantize = other.Quantize;
+      }
+      if (other.MusicTimeAffectedByUltimate != false) {
+        MusicTimeAffectedByUltimate = other.MusicTimeAffectedByUltimate;
+      }
+      if (other.MaximumQuantizationWaitSeconds != 0F) {
+        MaximumQuantizationWaitSeconds = other.MaximumQuantizationWaitSeconds;
+      }
+      if (other.QuantizationFallback.Length != 0) {
+        QuantizationFallback = other.QuantizationFallback;
+      }
+      layers_.Add(other.layers_);
+      if (other.StemAddressesStatus.Length != 0) {
+        StemAddressesStatus = other.StemAddressesStatus;
+      }
+      if (other.AfterMaximumLayers.Length != 0) {
+        AfterMaximumLayers = other.AfterMaximumLayers;
+      }
+      if (other.RageMix.Length != 0) {
+        RageMix = other.RageMix;
+      }
+      if (other.RoomTransition.Length != 0) {
+        RoomTransition = other.RoomTransition;
+      }
+      if (other.OnRoomRetry.Length != 0) {
+        OnRoomRetry = other.OnRoomRetry;
+      }
+      if (other.combo_ != null) {
+        if (combo_ == null) {
+          Combo = new global::N3.Protocol.V1.MusicCombo();
+        }
+        Combo.MergeFrom(other.Combo);
+      }
+      if (other.MaximumProgressionTier != 0) {
+        MaximumProgressionTier = other.MaximumProgressionTier;
+      }
+      if (other.SourceStemCount != 0) {
+        SourceStemCount = other.SourceStemCount;
+      }
+      if (other.MaxSimultaneouslyAudibleStems != 0) {
+        MaxSimultaneouslyAudibleStems = other.MaxSimultaneouslyAudibleStems;
+      }
+      if (other.PendingTransitionUsesCurrentTierOnly != false) {
+        PendingTransitionUsesCurrentTierOnly = other.PendingTransitionUsesCurrentTierOnly;
+      }
+      tiers_.Add(other.tiers_);
+      if (other.at150Kills_ != null) {
+        if (at150Kills_ == null) {
+          At150Kills = new global::N3.Protocol.V1.MusicTierChange();
+        }
+        At150Kills.MergeFrom(other.At150Kills);
+      }
+      modeByRoomCategory_.MergeFrom(other.modeByRoomCategory_);
+      if (other.mapAudioPolicy_ != null) {
+        if (mapAudioPolicy_ == null) {
+          MapAudioPolicy = new global::N3.Protocol.V1.MapAudioPolicy();
+        }
+        MapAudioPolicy.MergeFrom(other.MapAudioPolicy);
+      }
+      if (other.LayerTransitionProfile.Length != 0) {
+        LayerTransitionProfile = other.LayerTransitionProfile;
+      }
+      if (other.downOverride_ != null) {
+        if (downOverride_ == null) {
+          DownOverride = new global::N3.Protocol.V1.DownedMusicOverride();
+        }
+        DownOverride.MergeFrom(other.DownOverride);
+      }
+      if (other.bossMusic_ != null) {
+        if (bossMusic_ == null) {
+          BossMusic = new global::N3.Protocol.V1.BossMusic();
+        }
+        BossMusic.MergeFrom(other.BossMusic);
+      }
+      if (other.hud_ != null) {
+        if (hud_ == null) {
+          Hud = new global::N3.Protocol.V1.MusicHud();
+        }
+        Hud.MergeFrom(other.Hud);
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -1836,15 +5491,153 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
           case 10: {
-            MonsterType = input.ReadString();
+            KillCounterScope = input.ReadString();
             break;
           }
-          case 16: {
-            SpawnCount = input.ReadUInt32();
+          case 18: {
+            resetOn_.AddEntriesFrom(input, _repeated_resetOn_codec);
             break;
           }
           case 26: {
-            AnchorName = input.ReadString();
+            preserveOn_.AddEntriesFrom(input, _repeated_preserveOn_codec);
+            break;
+          }
+          case 34: {
+            KillAuthority = input.ReadString();
+            break;
+          }
+          case 42: {
+            eligibleKillSources_.AddEntriesFrom(input, _repeated_eligibleKillSources_codec);
+            break;
+          }
+          case 50: {
+            excludedKillSources_.AddEntriesFrom(input, _repeated_excludedKillSources_codec);
+            break;
+          }
+          case 56: {
+            KillIncrement = input.ReadUInt32();
+            break;
+          }
+          case 64: {
+            LayersAddEveryKills = input.ReadUInt32();
+            break;
+          }
+          case 72: {
+            AllStemsRunContinuouslyInSync = input.ReadBool();
+            break;
+          }
+          case 80: {
+            RestartOnUnlock = input.ReadBool();
+            break;
+          }
+          case 90: {
+            Quantize = input.ReadString();
+            break;
+          }
+          case 96: {
+            MusicTimeAffectedByUltimate = input.ReadBool();
+            break;
+          }
+          case 109: {
+            MaximumQuantizationWaitSeconds = input.ReadFloat();
+            break;
+          }
+          case 114: {
+            QuantizationFallback = input.ReadString();
+            break;
+          }
+          case 122: {
+            layers_.AddEntriesFrom(input, _repeated_layers_codec);
+            break;
+          }
+          case 130: {
+            StemAddressesStatus = input.ReadString();
+            break;
+          }
+          case 138: {
+            AfterMaximumLayers = input.ReadString();
+            break;
+          }
+          case 146: {
+            RageMix = input.ReadString();
+            break;
+          }
+          case 154: {
+            RoomTransition = input.ReadString();
+            break;
+          }
+          case 162: {
+            OnRoomRetry = input.ReadString();
+            break;
+          }
+          case 170: {
+            if (combo_ == null) {
+              Combo = new global::N3.Protocol.V1.MusicCombo();
+            }
+            input.ReadMessage(Combo);
+            break;
+          }
+          case 176: {
+            MaximumProgressionTier = input.ReadUInt32();
+            break;
+          }
+          case 184: {
+            SourceStemCount = input.ReadUInt32();
+            break;
+          }
+          case 192: {
+            MaxSimultaneouslyAudibleStems = input.ReadUInt32();
+            break;
+          }
+          case 200: {
+            PendingTransitionUsesCurrentTierOnly = input.ReadBool();
+            break;
+          }
+          case 210: {
+            tiers_.AddEntriesFrom(input, _repeated_tiers_codec);
+            break;
+          }
+          case 218: {
+            if (at150Kills_ == null) {
+              At150Kills = new global::N3.Protocol.V1.MusicTierChange();
+            }
+            input.ReadMessage(At150Kills);
+            break;
+          }
+          case 226: {
+            modeByRoomCategory_.AddEntriesFrom(input, _map_modeByRoomCategory_codec);
+            break;
+          }
+          case 234: {
+            if (mapAudioPolicy_ == null) {
+              MapAudioPolicy = new global::N3.Protocol.V1.MapAudioPolicy();
+            }
+            input.ReadMessage(MapAudioPolicy);
+            break;
+          }
+          case 242: {
+            LayerTransitionProfile = input.ReadString();
+            break;
+          }
+          case 250: {
+            if (downOverride_ == null) {
+              DownOverride = new global::N3.Protocol.V1.DownedMusicOverride();
+            }
+            input.ReadMessage(DownOverride);
+            break;
+          }
+          case 258: {
+            if (bossMusic_ == null) {
+              BossMusic = new global::N3.Protocol.V1.BossMusic();
+            }
+            input.ReadMessage(BossMusic);
+            break;
+          }
+          case 266: {
+            if (hud_ == null) {
+              Hud = new global::N3.Protocol.V1.MusicHud();
+            }
+            input.ReadMessage(Hud);
             break;
           }
         }
@@ -1867,15 +5660,153 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
           case 10: {
-            MonsterType = input.ReadString();
+            KillCounterScope = input.ReadString();
             break;
           }
-          case 16: {
-            SpawnCount = input.ReadUInt32();
+          case 18: {
+            resetOn_.AddEntriesFrom(ref input, _repeated_resetOn_codec);
             break;
           }
           case 26: {
-            AnchorName = input.ReadString();
+            preserveOn_.AddEntriesFrom(ref input, _repeated_preserveOn_codec);
+            break;
+          }
+          case 34: {
+            KillAuthority = input.ReadString();
+            break;
+          }
+          case 42: {
+            eligibleKillSources_.AddEntriesFrom(ref input, _repeated_eligibleKillSources_codec);
+            break;
+          }
+          case 50: {
+            excludedKillSources_.AddEntriesFrom(ref input, _repeated_excludedKillSources_codec);
+            break;
+          }
+          case 56: {
+            KillIncrement = input.ReadUInt32();
+            break;
+          }
+          case 64: {
+            LayersAddEveryKills = input.ReadUInt32();
+            break;
+          }
+          case 72: {
+            AllStemsRunContinuouslyInSync = input.ReadBool();
+            break;
+          }
+          case 80: {
+            RestartOnUnlock = input.ReadBool();
+            break;
+          }
+          case 90: {
+            Quantize = input.ReadString();
+            break;
+          }
+          case 96: {
+            MusicTimeAffectedByUltimate = input.ReadBool();
+            break;
+          }
+          case 109: {
+            MaximumQuantizationWaitSeconds = input.ReadFloat();
+            break;
+          }
+          case 114: {
+            QuantizationFallback = input.ReadString();
+            break;
+          }
+          case 122: {
+            layers_.AddEntriesFrom(ref input, _repeated_layers_codec);
+            break;
+          }
+          case 130: {
+            StemAddressesStatus = input.ReadString();
+            break;
+          }
+          case 138: {
+            AfterMaximumLayers = input.ReadString();
+            break;
+          }
+          case 146: {
+            RageMix = input.ReadString();
+            break;
+          }
+          case 154: {
+            RoomTransition = input.ReadString();
+            break;
+          }
+          case 162: {
+            OnRoomRetry = input.ReadString();
+            break;
+          }
+          case 170: {
+            if (combo_ == null) {
+              Combo = new global::N3.Protocol.V1.MusicCombo();
+            }
+            input.ReadMessage(Combo);
+            break;
+          }
+          case 176: {
+            MaximumProgressionTier = input.ReadUInt32();
+            break;
+          }
+          case 184: {
+            SourceStemCount = input.ReadUInt32();
+            break;
+          }
+          case 192: {
+            MaxSimultaneouslyAudibleStems = input.ReadUInt32();
+            break;
+          }
+          case 200: {
+            PendingTransitionUsesCurrentTierOnly = input.ReadBool();
+            break;
+          }
+          case 210: {
+            tiers_.AddEntriesFrom(ref input, _repeated_tiers_codec);
+            break;
+          }
+          case 218: {
+            if (at150Kills_ == null) {
+              At150Kills = new global::N3.Protocol.V1.MusicTierChange();
+            }
+            input.ReadMessage(At150Kills);
+            break;
+          }
+          case 226: {
+            modeByRoomCategory_.AddEntriesFrom(ref input, _map_modeByRoomCategory_codec);
+            break;
+          }
+          case 234: {
+            if (mapAudioPolicy_ == null) {
+              MapAudioPolicy = new global::N3.Protocol.V1.MapAudioPolicy();
+            }
+            input.ReadMessage(MapAudioPolicy);
+            break;
+          }
+          case 242: {
+            LayerTransitionProfile = input.ReadString();
+            break;
+          }
+          case 250: {
+            if (downOverride_ == null) {
+              DownOverride = new global::N3.Protocol.V1.DownedMusicOverride();
+            }
+            input.ReadMessage(DownOverride);
+            break;
+          }
+          case 258: {
+            if (bossMusic_ == null) {
+              BossMusic = new global::N3.Protocol.V1.BossMusic();
+            }
+            input.ReadMessage(BossMusic);
+            break;
+          }
+          case 266: {
+            if (hud_ == null) {
+              Hud = new global::N3.Protocol.V1.MusicHud();
+            }
+            input.ReadMessage(Hud);
             break;
           }
         }
@@ -1886,16 +5817,17 @@ namespace N3.Protocol.V1 {
   }
 
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class ItemSpawnGroup : pb::IMessage<ItemSpawnGroup>
+  public sealed partial class MusicLayer : pb::IMessage<MusicLayer>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<ItemSpawnGroup> _parser = new pb::MessageParser<ItemSpawnGroup>(() => new ItemSpawnGroup());
+    private static readonly pb::MessageParser<MusicLayer> _parser = new pb::MessageParser<MusicLayer>(() => new MusicLayer());
     private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<ItemSpawnGroup> Parser { get { return _parser; } }
+    public static pb::MessageParser<MusicLayer> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -1911,7 +5843,7 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public ItemSpawnGroup() {
+    public MusicLayer() {
       OnConstruction();
     }
 
@@ -1919,61 +5851,109 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public ItemSpawnGroup(ItemSpawnGroup other) : this() {
-      itemType_ = other.itemType_;
-      spawns_ = other.spawns_.Clone();
+    public MusicLayer(MusicLayer other) : this() {
+      _hasBits0 = other._hasBits0;
+      address_ = other.address_;
+      unlockTeamKills_ = other.unlockTeamKills_;
+      disableAtTeamKills_ = other.disableAtTeamKills_;
+      role_ = other.role_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public ItemSpawnGroup Clone() {
-      return new ItemSpawnGroup(this);
+    public MusicLayer Clone() {
+      return new MusicLayer(this);
     }
 
-    /// <summary>Field number for the "item_type" field.</summary>
-    public const int ItemTypeFieldNumber = 1;
-    private string itemType_ = "";
+    /// <summary>Field number for the "address" field.</summary>
+    public const int AddressFieldNumber = 1;
+    private string address_ = "";
     /// <summary>
-    /// 예: health_pack
+    /// Addressables 주소
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string ItemType {
-      get { return itemType_; }
+    public string Address {
+      get { return address_; }
       set {
-        itemType_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        address_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
-    /// <summary>Field number for the "spawns" field.</summary>
-    public const int SpawnsFieldNumber = 2;
-    private static readonly pb::FieldCodec<global::N3.Protocol.V1.ItemSpawn> _repeated_spawns_codec
-        = pb::FieldCodec.ForMessage(18, global::N3.Protocol.V1.ItemSpawn.Parser);
-    private readonly pbc::RepeatedField<global::N3.Protocol.V1.ItemSpawn> spawns_ = new pbc::RepeatedField<global::N3.Protocol.V1.ItemSpawn>();
+    /// <summary>Field number for the "unlock_team_kills" field.</summary>
+    public const int UnlockTeamKillsFieldNumber = 2;
+    private uint unlockTeamKills_;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pbc::RepeatedField<global::N3.Protocol.V1.ItemSpawn> Spawns {
-      get { return spawns_; }
+    public uint UnlockTeamKills {
+      get { return unlockTeamKills_; }
+      set {
+        unlockTeamKills_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "disable_at_team_kills" field.</summary>
+    public const int DisableAtTeamKillsFieldNumber = 3;
+    private readonly static uint DisableAtTeamKillsDefaultValue = 0;
+
+    private uint disableAtTeamKills_;
+    /// <summary>
+    /// 없으면 끄지 않음
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint DisableAtTeamKills {
+      get { if ((_hasBits0 & 1) != 0) { return disableAtTeamKills_; } else { return DisableAtTeamKillsDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        disableAtTeamKills_ = value;
+      }
+    }
+    /// <summary>Gets whether the "disable_at_team_kills" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasDisableAtTeamKills {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "disable_at_team_kills" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearDisableAtTeamKills() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "role" field.</summary>
+    public const int RoleFieldNumber = 4;
+    private string role_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Role {
+      get { return role_; }
+      set {
+        role_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as ItemSpawnGroup);
+      return Equals(other as MusicLayer);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(ItemSpawnGroup other) {
+    public bool Equals(MusicLayer other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (ItemType != other.ItemType) return false;
-      if(!spawns_.Equals(other.spawns_)) return false;
+      if (Address != other.Address) return false;
+      if (UnlockTeamKills != other.UnlockTeamKills) return false;
+      if (DisableAtTeamKills != other.DisableAtTeamKills) return false;
+      if (Role != other.Role) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1981,8 +5961,10 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (ItemType.Length != 0) hash ^= ItemType.GetHashCode();
-      hash ^= spawns_.GetHashCode();
+      if (Address.Length != 0) hash ^= Address.GetHashCode();
+      if (UnlockTeamKills != 0) hash ^= UnlockTeamKills.GetHashCode();
+      if (HasDisableAtTeamKills) hash ^= DisableAtTeamKills.GetHashCode();
+      if (Role.Length != 0) hash ^= Role.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2001,11 +5983,22 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (ItemType.Length != 0) {
+      if (Address.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(ItemType);
+        output.WriteString(Address);
       }
-      spawns_.WriteTo(output, _repeated_spawns_codec);
+      if (UnlockTeamKills != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(UnlockTeamKills);
+      }
+      if (HasDisableAtTeamKills) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(DisableAtTeamKills);
+      }
+      if (Role.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Role);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2016,11 +6009,22 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (ItemType.Length != 0) {
+      if (Address.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(ItemType);
+        output.WriteString(Address);
       }
-      spawns_.WriteTo(ref output, _repeated_spawns_codec);
+      if (UnlockTeamKills != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(UnlockTeamKills);
+      }
+      if (HasDisableAtTeamKills) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(DisableAtTeamKills);
+      }
+      if (Role.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Role);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2031,10 +6035,18 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (ItemType.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(ItemType);
+      if (Address.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Address);
       }
-      size += spawns_.CalculateSize(_repeated_spawns_codec);
+      if (UnlockTeamKills != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(UnlockTeamKills);
+      }
+      if (HasDisableAtTeamKills) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(DisableAtTeamKills);
+      }
+      if (Role.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Role);
+      }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -2043,14 +6055,22 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(ItemSpawnGroup other) {
+    public void MergeFrom(MusicLayer other) {
       if (other == null) {
         return;
       }
-      if (other.ItemType.Length != 0) {
-        ItemType = other.ItemType;
+      if (other.Address.Length != 0) {
+        Address = other.Address;
       }
-      spawns_.Add(other.spawns_);
+      if (other.UnlockTeamKills != 0) {
+        UnlockTeamKills = other.UnlockTeamKills;
+      }
+      if (other.HasDisableAtTeamKills) {
+        DisableAtTeamKills = other.DisableAtTeamKills;
+      }
+      if (other.Role.Length != 0) {
+        Role = other.Role;
+      }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -2071,11 +6091,19 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
           case 10: {
-            ItemType = input.ReadString();
+            Address = input.ReadString();
             break;
           }
-          case 18: {
-            spawns_.AddEntriesFrom(input, _repeated_spawns_codec);
+          case 16: {
+            UnlockTeamKills = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            DisableAtTeamKills = input.ReadUInt32();
+            break;
+          }
+          case 34: {
+            Role = input.ReadString();
             break;
           }
         }
@@ -2098,11 +6126,19 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
           case 10: {
-            ItemType = input.ReadString();
+            Address = input.ReadString();
             break;
           }
-          case 18: {
-            spawns_.AddEntriesFrom(ref input, _repeated_spawns_codec);
+          case 16: {
+            UnlockTeamKills = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            DisableAtTeamKills = input.ReadUInt32();
+            break;
+          }
+          case 34: {
+            Role = input.ReadString();
             break;
           }
         }
@@ -2113,16 +6149,16 @@ namespace N3.Protocol.V1 {
   }
 
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class ItemSpawn : pb::IMessage<ItemSpawn>
+  public sealed partial class MusicCombo : pb::IMessage<MusicCombo>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<ItemSpawn> _parser = new pb::MessageParser<ItemSpawn>(() => new ItemSpawn());
+    private static readonly pb::MessageParser<MusicCombo> _parser = new pb::MessageParser<MusicCombo>(() => new MusicCombo());
     private pb::UnknownFieldSet _unknownFields;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<ItemSpawn> Parser { get { return _parser; } }
+    public static pb::MessageParser<MusicCombo> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -2138,7 +6174,7 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public ItemSpawn() {
+    public MusicCombo() {
       OnConstruction();
     }
 
@@ -2146,59 +6182,321 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public ItemSpawn(ItemSpawn other) : this() {
-      anchorName_ = other.anchorName_;
-      spawnCount_ = other.spawnCount_;
+    public MusicCombo(MusicCombo other) : this() {
+      countType_ = other.countType_;
+      separateFrom_ = other.separateFrom_.Clone();
+      inactivityTimeoutSeconds_ = other.inactivityTimeoutSeconds_;
+      timerStarts_ = other.timerStarts_;
+      refreshToFullTimeoutOnEveryEligibleKill_ = other.refreshToFullTimeoutOnEveryEligibleKill_;
+      timeoutClearsComboTo_ = other.timeoutClearsComboTo_;
+      timeoutDoesNotChangeTotalKillsOrUltimateGauge_ = other.timeoutDoesNotChangeTotalKillsOrUltimateGauge_;
+      pauseReasons_ = other.pauseReasons_.Clone();
+      resumeGate_ = other.resumeGate_;
+      postTransitionGraceSeconds_ = other.postTransitionGraceSeconds_;
+      preserveRemainingSecondsDuringPause_ = other.preserveRemainingSecondsDuringPause_;
+      graceAddsNoKillCredit_ = other.graceAddsNoKillCredit_;
+      killsDuringGrace_ = other.killsDuringGrace_;
+      noPauseOn_ = other.noPauseOn_.Clone();
+      sameTimestampOrder_ = other.sameTimestampOrder_;
+      onTimeout_ = other.onTimeout_;
+      restartTransportOnTimeout_ = other.restartTransportOnTimeout_;
+      replication_ = other.replication_.Clone();
+      inactivityTimeoutConfigurable_ = other.inactivityTimeoutConfigurable_;
+      postTransitionGraceConfigurable_ = other.postTransitionGraceConfigurable_;
+      resetTransitionProfile_ = other.resetTransitionProfile_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public ItemSpawn Clone() {
-      return new ItemSpawn(this);
+    public MusicCombo Clone() {
+      return new MusicCombo(this);
     }
 
-    /// <summary>Field number for the "anchor_name" field.</summary>
-    public const int AnchorNameFieldNumber = 1;
-    private string anchorName_ = "";
+    /// <summary>Field number for the "count_type" field.</summary>
+    public const int CountTypeFieldNumber = 1;
+    private string countType_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string AnchorName {
-      get { return anchorName_; }
+    public string CountType {
+      get { return countType_; }
       set {
-        anchorName_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        countType_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
-    /// <summary>Field number for the "spawn_count" field.</summary>
-    public const int SpawnCountFieldNumber = 2;
-    private uint spawnCount_;
+    /// <summary>Field number for the "separate_from" field.</summary>
+    public const int SeparateFromFieldNumber = 2;
+    private static readonly pb::FieldCodec<string> _repeated_separateFrom_codec
+        = pb::FieldCodec.ForString(18);
+    private readonly pbc::RepeatedField<string> separateFrom_ = new pbc::RepeatedField<string>();
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public uint SpawnCount {
-      get { return spawnCount_; }
+    public pbc::RepeatedField<string> SeparateFrom {
+      get { return separateFrom_; }
+    }
+
+    /// <summary>Field number for the "inactivity_timeout_seconds" field.</summary>
+    public const int InactivityTimeoutSecondsFieldNumber = 3;
+    private float inactivityTimeoutSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float InactivityTimeoutSeconds {
+      get { return inactivityTimeoutSeconds_; }
       set {
-        spawnCount_ = value;
+        inactivityTimeoutSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "timer_starts" field.</summary>
+    public const int TimerStartsFieldNumber = 4;
+    private string timerStarts_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TimerStarts {
+      get { return timerStarts_; }
+      set {
+        timerStarts_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "refresh_to_full_timeout_on_every_eligible_kill" field.</summary>
+    public const int RefreshToFullTimeoutOnEveryEligibleKillFieldNumber = 5;
+    private bool refreshToFullTimeoutOnEveryEligibleKill_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool RefreshToFullTimeoutOnEveryEligibleKill {
+      get { return refreshToFullTimeoutOnEveryEligibleKill_; }
+      set {
+        refreshToFullTimeoutOnEveryEligibleKill_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "timeout_clears_combo_to" field.</summary>
+    public const int TimeoutClearsComboToFieldNumber = 6;
+    private uint timeoutClearsComboTo_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint TimeoutClearsComboTo {
+      get { return timeoutClearsComboTo_; }
+      set {
+        timeoutClearsComboTo_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "timeout_does_not_change_total_kills_or_ultimate_gauge" field.</summary>
+    public const int TimeoutDoesNotChangeTotalKillsOrUltimateGaugeFieldNumber = 7;
+    private bool timeoutDoesNotChangeTotalKillsOrUltimateGauge_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool TimeoutDoesNotChangeTotalKillsOrUltimateGauge {
+      get { return timeoutDoesNotChangeTotalKillsOrUltimateGauge_; }
+      set {
+        timeoutDoesNotChangeTotalKillsOrUltimateGauge_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "pause_reasons" field.</summary>
+    public const int PauseReasonsFieldNumber = 8;
+    private static readonly pb::FieldCodec<string> _repeated_pauseReasons_codec
+        = pb::FieldCodec.ForString(66);
+    private readonly pbc::RepeatedField<string> pauseReasons_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> PauseReasons {
+      get { return pauseReasons_; }
+    }
+
+    /// <summary>Field number for the "resume_gate" field.</summary>
+    public const int ResumeGateFieldNumber = 9;
+    private string resumeGate_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ResumeGate {
+      get { return resumeGate_; }
+      set {
+        resumeGate_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "post_transition_grace_seconds" field.</summary>
+    public const int PostTransitionGraceSecondsFieldNumber = 10;
+    private float postTransitionGraceSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float PostTransitionGraceSeconds {
+      get { return postTransitionGraceSeconds_; }
+      set {
+        postTransitionGraceSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "preserve_remaining_seconds_during_pause" field.</summary>
+    public const int PreserveRemainingSecondsDuringPauseFieldNumber = 11;
+    private bool preserveRemainingSecondsDuringPause_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PreserveRemainingSecondsDuringPause {
+      get { return preserveRemainingSecondsDuringPause_; }
+      set {
+        preserveRemainingSecondsDuringPause_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "grace_adds_no_kill_credit" field.</summary>
+    public const int GraceAddsNoKillCreditFieldNumber = 12;
+    private bool graceAddsNoKillCredit_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool GraceAddsNoKillCredit {
+      get { return graceAddsNoKillCredit_; }
+      set {
+        graceAddsNoKillCredit_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "kills_during_grace" field.</summary>
+    public const int KillsDuringGraceFieldNumber = 13;
+    private string killsDuringGrace_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string KillsDuringGrace {
+      get { return killsDuringGrace_; }
+      set {
+        killsDuringGrace_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "no_pause_on" field.</summary>
+    public const int NoPauseOnFieldNumber = 14;
+    private static readonly pb::FieldCodec<string> _repeated_noPauseOn_codec
+        = pb::FieldCodec.ForString(114);
+    private readonly pbc::RepeatedField<string> noPauseOn_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> NoPauseOn {
+      get { return noPauseOn_; }
+    }
+
+    /// <summary>Field number for the "same_timestamp_order" field.</summary>
+    public const int SameTimestampOrderFieldNumber = 15;
+    private string sameTimestampOrder_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SameTimestampOrder {
+      get { return sameTimestampOrder_; }
+      set {
+        sameTimestampOrder_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_timeout" field.</summary>
+    public const int OnTimeoutFieldNumber = 16;
+    private string onTimeout_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnTimeout {
+      get { return onTimeout_; }
+      set {
+        onTimeout_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "restart_transport_on_timeout" field.</summary>
+    public const int RestartTransportOnTimeoutFieldNumber = 17;
+    private bool restartTransportOnTimeout_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool RestartTransportOnTimeout {
+      get { return restartTransportOnTimeout_; }
+      set {
+        restartTransportOnTimeout_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "replication" field.</summary>
+    public const int ReplicationFieldNumber = 18;
+    private static readonly pb::FieldCodec<string> _repeated_replication_codec
+        = pb::FieldCodec.ForString(146);
+    private readonly pbc::RepeatedField<string> replication_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> Replication {
+      get { return replication_; }
+    }
+
+    /// <summary>Field number for the "inactivity_timeout_configurable" field.</summary>
+    public const int InactivityTimeoutConfigurableFieldNumber = 19;
+    private bool inactivityTimeoutConfigurable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool InactivityTimeoutConfigurable {
+      get { return inactivityTimeoutConfigurable_; }
+      set {
+        inactivityTimeoutConfigurable_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "post_transition_grace_configurable" field.</summary>
+    public const int PostTransitionGraceConfigurableFieldNumber = 20;
+    private bool postTransitionGraceConfigurable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PostTransitionGraceConfigurable {
+      get { return postTransitionGraceConfigurable_; }
+      set {
+        postTransitionGraceConfigurable_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "reset_transition_profile" field.</summary>
+    public const int ResetTransitionProfileFieldNumber = 21;
+    private string resetTransitionProfile_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ResetTransitionProfile {
+      get { return resetTransitionProfile_; }
+      set {
+        resetTransitionProfile_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as ItemSpawn);
+      return Equals(other as MusicCombo);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(ItemSpawn other) {
+    public bool Equals(MusicCombo other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (AnchorName != other.AnchorName) return false;
-      if (SpawnCount != other.SpawnCount) return false;
+      if (CountType != other.CountType) return false;
+      if(!separateFrom_.Equals(other.separateFrom_)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(InactivityTimeoutSeconds, other.InactivityTimeoutSeconds)) return false;
+      if (TimerStarts != other.TimerStarts) return false;
+      if (RefreshToFullTimeoutOnEveryEligibleKill != other.RefreshToFullTimeoutOnEveryEligibleKill) return false;
+      if (TimeoutClearsComboTo != other.TimeoutClearsComboTo) return false;
+      if (TimeoutDoesNotChangeTotalKillsOrUltimateGauge != other.TimeoutDoesNotChangeTotalKillsOrUltimateGauge) return false;
+      if(!pauseReasons_.Equals(other.pauseReasons_)) return false;
+      if (ResumeGate != other.ResumeGate) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(PostTransitionGraceSeconds, other.PostTransitionGraceSeconds)) return false;
+      if (PreserveRemainingSecondsDuringPause != other.PreserveRemainingSecondsDuringPause) return false;
+      if (GraceAddsNoKillCredit != other.GraceAddsNoKillCredit) return false;
+      if (KillsDuringGrace != other.KillsDuringGrace) return false;
+      if(!noPauseOn_.Equals(other.noPauseOn_)) return false;
+      if (SameTimestampOrder != other.SameTimestampOrder) return false;
+      if (OnTimeout != other.OnTimeout) return false;
+      if (RestartTransportOnTimeout != other.RestartTransportOnTimeout) return false;
+      if(!replication_.Equals(other.replication_)) return false;
+      if (InactivityTimeoutConfigurable != other.InactivityTimeoutConfigurable) return false;
+      if (PostTransitionGraceConfigurable != other.PostTransitionGraceConfigurable) return false;
+      if (ResetTransitionProfile != other.ResetTransitionProfile) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -2206,8 +6504,27 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (AnchorName.Length != 0) hash ^= AnchorName.GetHashCode();
-      if (SpawnCount != 0) hash ^= SpawnCount.GetHashCode();
+      if (CountType.Length != 0) hash ^= CountType.GetHashCode();
+      hash ^= separateFrom_.GetHashCode();
+      if (InactivityTimeoutSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(InactivityTimeoutSeconds);
+      if (TimerStarts.Length != 0) hash ^= TimerStarts.GetHashCode();
+      if (RefreshToFullTimeoutOnEveryEligibleKill != false) hash ^= RefreshToFullTimeoutOnEveryEligibleKill.GetHashCode();
+      if (TimeoutClearsComboTo != 0) hash ^= TimeoutClearsComboTo.GetHashCode();
+      if (TimeoutDoesNotChangeTotalKillsOrUltimateGauge != false) hash ^= TimeoutDoesNotChangeTotalKillsOrUltimateGauge.GetHashCode();
+      hash ^= pauseReasons_.GetHashCode();
+      if (ResumeGate.Length != 0) hash ^= ResumeGate.GetHashCode();
+      if (PostTransitionGraceSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(PostTransitionGraceSeconds);
+      if (PreserveRemainingSecondsDuringPause != false) hash ^= PreserveRemainingSecondsDuringPause.GetHashCode();
+      if (GraceAddsNoKillCredit != false) hash ^= GraceAddsNoKillCredit.GetHashCode();
+      if (KillsDuringGrace.Length != 0) hash ^= KillsDuringGrace.GetHashCode();
+      hash ^= noPauseOn_.GetHashCode();
+      if (SameTimestampOrder.Length != 0) hash ^= SameTimestampOrder.GetHashCode();
+      if (OnTimeout.Length != 0) hash ^= OnTimeout.GetHashCode();
+      if (RestartTransportOnTimeout != false) hash ^= RestartTransportOnTimeout.GetHashCode();
+      hash ^= replication_.GetHashCode();
+      if (InactivityTimeoutConfigurable != false) hash ^= InactivityTimeoutConfigurable.GetHashCode();
+      if (PostTransitionGraceConfigurable != false) hash ^= PostTransitionGraceConfigurable.GetHashCode();
+      if (ResetTransitionProfile.Length != 0) hash ^= ResetTransitionProfile.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2226,13 +6543,77 @@ namespace N3.Protocol.V1 {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (AnchorName.Length != 0) {
+      if (CountType.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(AnchorName);
+        output.WriteString(CountType);
       }
-      if (SpawnCount != 0) {
-        output.WriteRawTag(16);
-        output.WriteUInt32(SpawnCount);
+      separateFrom_.WriteTo(output, _repeated_separateFrom_codec);
+      if (InactivityTimeoutSeconds != 0F) {
+        output.WriteRawTag(29);
+        output.WriteFloat(InactivityTimeoutSeconds);
+      }
+      if (TimerStarts.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(TimerStarts);
+      }
+      if (RefreshToFullTimeoutOnEveryEligibleKill != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(RefreshToFullTimeoutOnEveryEligibleKill);
+      }
+      if (TimeoutClearsComboTo != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(TimeoutClearsComboTo);
+      }
+      if (TimeoutDoesNotChangeTotalKillsOrUltimateGauge != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(TimeoutDoesNotChangeTotalKillsOrUltimateGauge);
+      }
+      pauseReasons_.WriteTo(output, _repeated_pauseReasons_codec);
+      if (ResumeGate.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(ResumeGate);
+      }
+      if (PostTransitionGraceSeconds != 0F) {
+        output.WriteRawTag(85);
+        output.WriteFloat(PostTransitionGraceSeconds);
+      }
+      if (PreserveRemainingSecondsDuringPause != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(PreserveRemainingSecondsDuringPause);
+      }
+      if (GraceAddsNoKillCredit != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(GraceAddsNoKillCredit);
+      }
+      if (KillsDuringGrace.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(KillsDuringGrace);
+      }
+      noPauseOn_.WriteTo(output, _repeated_noPauseOn_codec);
+      if (SameTimestampOrder.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(SameTimestampOrder);
+      }
+      if (OnTimeout.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(OnTimeout);
+      }
+      if (RestartTransportOnTimeout != false) {
+        output.WriteRawTag(136, 1);
+        output.WriteBool(RestartTransportOnTimeout);
+      }
+      replication_.WriteTo(output, _repeated_replication_codec);
+      if (InactivityTimeoutConfigurable != false) {
+        output.WriteRawTag(152, 1);
+        output.WriteBool(InactivityTimeoutConfigurable);
+      }
+      if (PostTransitionGraceConfigurable != false) {
+        output.WriteRawTag(160, 1);
+        output.WriteBool(PostTransitionGraceConfigurable);
+      }
+      if (ResetTransitionProfile.Length != 0) {
+        output.WriteRawTag(170, 1);
+        output.WriteString(ResetTransitionProfile);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -2244,13 +6625,77 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (AnchorName.Length != 0) {
+      if (CountType.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(AnchorName);
+        output.WriteString(CountType);
       }
-      if (SpawnCount != 0) {
-        output.WriteRawTag(16);
-        output.WriteUInt32(SpawnCount);
+      separateFrom_.WriteTo(ref output, _repeated_separateFrom_codec);
+      if (InactivityTimeoutSeconds != 0F) {
+        output.WriteRawTag(29);
+        output.WriteFloat(InactivityTimeoutSeconds);
+      }
+      if (TimerStarts.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(TimerStarts);
+      }
+      if (RefreshToFullTimeoutOnEveryEligibleKill != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(RefreshToFullTimeoutOnEveryEligibleKill);
+      }
+      if (TimeoutClearsComboTo != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(TimeoutClearsComboTo);
+      }
+      if (TimeoutDoesNotChangeTotalKillsOrUltimateGauge != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(TimeoutDoesNotChangeTotalKillsOrUltimateGauge);
+      }
+      pauseReasons_.WriteTo(ref output, _repeated_pauseReasons_codec);
+      if (ResumeGate.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(ResumeGate);
+      }
+      if (PostTransitionGraceSeconds != 0F) {
+        output.WriteRawTag(85);
+        output.WriteFloat(PostTransitionGraceSeconds);
+      }
+      if (PreserveRemainingSecondsDuringPause != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(PreserveRemainingSecondsDuringPause);
+      }
+      if (GraceAddsNoKillCredit != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(GraceAddsNoKillCredit);
+      }
+      if (KillsDuringGrace.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(KillsDuringGrace);
+      }
+      noPauseOn_.WriteTo(ref output, _repeated_noPauseOn_codec);
+      if (SameTimestampOrder.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(SameTimestampOrder);
+      }
+      if (OnTimeout.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(OnTimeout);
+      }
+      if (RestartTransportOnTimeout != false) {
+        output.WriteRawTag(136, 1);
+        output.WriteBool(RestartTransportOnTimeout);
+      }
+      replication_.WriteTo(ref output, _repeated_replication_codec);
+      if (InactivityTimeoutConfigurable != false) {
+        output.WriteRawTag(152, 1);
+        output.WriteBool(InactivityTimeoutConfigurable);
+      }
+      if (PostTransitionGraceConfigurable != false) {
+        output.WriteRawTag(160, 1);
+        output.WriteBool(PostTransitionGraceConfigurable);
+      }
+      if (ResetTransitionProfile.Length != 0) {
+        output.WriteRawTag(170, 1);
+        output.WriteString(ResetTransitionProfile);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -2262,11 +6707,60 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (AnchorName.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(AnchorName);
+      if (CountType.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CountType);
       }
-      if (SpawnCount != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(SpawnCount);
+      size += separateFrom_.CalculateSize(_repeated_separateFrom_codec);
+      if (InactivityTimeoutSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (TimerStarts.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TimerStarts);
+      }
+      if (RefreshToFullTimeoutOnEveryEligibleKill != false) {
+        size += 1 + 1;
+      }
+      if (TimeoutClearsComboTo != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(TimeoutClearsComboTo);
+      }
+      if (TimeoutDoesNotChangeTotalKillsOrUltimateGauge != false) {
+        size += 1 + 1;
+      }
+      size += pauseReasons_.CalculateSize(_repeated_pauseReasons_codec);
+      if (ResumeGate.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ResumeGate);
+      }
+      if (PostTransitionGraceSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (PreserveRemainingSecondsDuringPause != false) {
+        size += 1 + 1;
+      }
+      if (GraceAddsNoKillCredit != false) {
+        size += 1 + 1;
+      }
+      if (KillsDuringGrace.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(KillsDuringGrace);
+      }
+      size += noPauseOn_.CalculateSize(_repeated_noPauseOn_codec);
+      if (SameTimestampOrder.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SameTimestampOrder);
+      }
+      if (OnTimeout.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(OnTimeout);
+      }
+      if (RestartTransportOnTimeout != false) {
+        size += 2 + 1;
+      }
+      size += replication_.CalculateSize(_repeated_replication_codec);
+      if (InactivityTimeoutConfigurable != false) {
+        size += 2 + 1;
+      }
+      if (PostTransitionGraceConfigurable != false) {
+        size += 2 + 1;
+      }
+      if (ResetTransitionProfile.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(ResetTransitionProfile);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2276,15 +6770,64 @@ namespace N3.Protocol.V1 {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(ItemSpawn other) {
+    public void MergeFrom(MusicCombo other) {
       if (other == null) {
         return;
       }
-      if (other.AnchorName.Length != 0) {
-        AnchorName = other.AnchorName;
+      if (other.CountType.Length != 0) {
+        CountType = other.CountType;
       }
-      if (other.SpawnCount != 0) {
-        SpawnCount = other.SpawnCount;
+      separateFrom_.Add(other.separateFrom_);
+      if (other.InactivityTimeoutSeconds != 0F) {
+        InactivityTimeoutSeconds = other.InactivityTimeoutSeconds;
+      }
+      if (other.TimerStarts.Length != 0) {
+        TimerStarts = other.TimerStarts;
+      }
+      if (other.RefreshToFullTimeoutOnEveryEligibleKill != false) {
+        RefreshToFullTimeoutOnEveryEligibleKill = other.RefreshToFullTimeoutOnEveryEligibleKill;
+      }
+      if (other.TimeoutClearsComboTo != 0) {
+        TimeoutClearsComboTo = other.TimeoutClearsComboTo;
+      }
+      if (other.TimeoutDoesNotChangeTotalKillsOrUltimateGauge != false) {
+        TimeoutDoesNotChangeTotalKillsOrUltimateGauge = other.TimeoutDoesNotChangeTotalKillsOrUltimateGauge;
+      }
+      pauseReasons_.Add(other.pauseReasons_);
+      if (other.ResumeGate.Length != 0) {
+        ResumeGate = other.ResumeGate;
+      }
+      if (other.PostTransitionGraceSeconds != 0F) {
+        PostTransitionGraceSeconds = other.PostTransitionGraceSeconds;
+      }
+      if (other.PreserveRemainingSecondsDuringPause != false) {
+        PreserveRemainingSecondsDuringPause = other.PreserveRemainingSecondsDuringPause;
+      }
+      if (other.GraceAddsNoKillCredit != false) {
+        GraceAddsNoKillCredit = other.GraceAddsNoKillCredit;
+      }
+      if (other.KillsDuringGrace.Length != 0) {
+        KillsDuringGrace = other.KillsDuringGrace;
+      }
+      noPauseOn_.Add(other.noPauseOn_);
+      if (other.SameTimestampOrder.Length != 0) {
+        SameTimestampOrder = other.SameTimestampOrder;
+      }
+      if (other.OnTimeout.Length != 0) {
+        OnTimeout = other.OnTimeout;
+      }
+      if (other.RestartTransportOnTimeout != false) {
+        RestartTransportOnTimeout = other.RestartTransportOnTimeout;
+      }
+      replication_.Add(other.replication_);
+      if (other.InactivityTimeoutConfigurable != false) {
+        InactivityTimeoutConfigurable = other.InactivityTimeoutConfigurable;
+      }
+      if (other.PostTransitionGraceConfigurable != false) {
+        PostTransitionGraceConfigurable = other.PostTransitionGraceConfigurable;
+      }
+      if (other.ResetTransitionProfile.Length != 0) {
+        ResetTransitionProfile = other.ResetTransitionProfile;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2306,11 +6849,87 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
           case 10: {
-            AnchorName = input.ReadString();
+            CountType = input.ReadString();
             break;
           }
-          case 16: {
-            SpawnCount = input.ReadUInt32();
+          case 18: {
+            separateFrom_.AddEntriesFrom(input, _repeated_separateFrom_codec);
+            break;
+          }
+          case 29: {
+            InactivityTimeoutSeconds = input.ReadFloat();
+            break;
+          }
+          case 34: {
+            TimerStarts = input.ReadString();
+            break;
+          }
+          case 40: {
+            RefreshToFullTimeoutOnEveryEligibleKill = input.ReadBool();
+            break;
+          }
+          case 48: {
+            TimeoutClearsComboTo = input.ReadUInt32();
+            break;
+          }
+          case 56: {
+            TimeoutDoesNotChangeTotalKillsOrUltimateGauge = input.ReadBool();
+            break;
+          }
+          case 66: {
+            pauseReasons_.AddEntriesFrom(input, _repeated_pauseReasons_codec);
+            break;
+          }
+          case 74: {
+            ResumeGate = input.ReadString();
+            break;
+          }
+          case 85: {
+            PostTransitionGraceSeconds = input.ReadFloat();
+            break;
+          }
+          case 88: {
+            PreserveRemainingSecondsDuringPause = input.ReadBool();
+            break;
+          }
+          case 96: {
+            GraceAddsNoKillCredit = input.ReadBool();
+            break;
+          }
+          case 106: {
+            KillsDuringGrace = input.ReadString();
+            break;
+          }
+          case 114: {
+            noPauseOn_.AddEntriesFrom(input, _repeated_noPauseOn_codec);
+            break;
+          }
+          case 122: {
+            SameTimestampOrder = input.ReadString();
+            break;
+          }
+          case 130: {
+            OnTimeout = input.ReadString();
+            break;
+          }
+          case 136: {
+            RestartTransportOnTimeout = input.ReadBool();
+            break;
+          }
+          case 146: {
+            replication_.AddEntriesFrom(input, _repeated_replication_codec);
+            break;
+          }
+          case 152: {
+            InactivityTimeoutConfigurable = input.ReadBool();
+            break;
+          }
+          case 160: {
+            PostTransitionGraceConfigurable = input.ReadBool();
+            break;
+          }
+          case 170: {
+            ResetTransitionProfile = input.ReadString();
             break;
           }
         }
@@ -2333,11 +6952,16696 @@ namespace N3.Protocol.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
           case 10: {
-            AnchorName = input.ReadString();
+            CountType = input.ReadString();
+            break;
+          }
+          case 18: {
+            separateFrom_.AddEntriesFrom(ref input, _repeated_separateFrom_codec);
+            break;
+          }
+          case 29: {
+            InactivityTimeoutSeconds = input.ReadFloat();
+            break;
+          }
+          case 34: {
+            TimerStarts = input.ReadString();
+            break;
+          }
+          case 40: {
+            RefreshToFullTimeoutOnEveryEligibleKill = input.ReadBool();
+            break;
+          }
+          case 48: {
+            TimeoutClearsComboTo = input.ReadUInt32();
+            break;
+          }
+          case 56: {
+            TimeoutDoesNotChangeTotalKillsOrUltimateGauge = input.ReadBool();
+            break;
+          }
+          case 66: {
+            pauseReasons_.AddEntriesFrom(ref input, _repeated_pauseReasons_codec);
+            break;
+          }
+          case 74: {
+            ResumeGate = input.ReadString();
+            break;
+          }
+          case 85: {
+            PostTransitionGraceSeconds = input.ReadFloat();
+            break;
+          }
+          case 88: {
+            PreserveRemainingSecondsDuringPause = input.ReadBool();
+            break;
+          }
+          case 96: {
+            GraceAddsNoKillCredit = input.ReadBool();
+            break;
+          }
+          case 106: {
+            KillsDuringGrace = input.ReadString();
+            break;
+          }
+          case 114: {
+            noPauseOn_.AddEntriesFrom(ref input, _repeated_noPauseOn_codec);
+            break;
+          }
+          case 122: {
+            SameTimestampOrder = input.ReadString();
+            break;
+          }
+          case 130: {
+            OnTimeout = input.ReadString();
+            break;
+          }
+          case 136: {
+            RestartTransportOnTimeout = input.ReadBool();
+            break;
+          }
+          case 146: {
+            replication_.AddEntriesFrom(ref input, _repeated_replication_codec);
+            break;
+          }
+          case 152: {
+            InactivityTimeoutConfigurable = input.ReadBool();
+            break;
+          }
+          case 160: {
+            PostTransitionGraceConfigurable = input.ReadBool();
+            break;
+          }
+          case 170: {
+            ResetTransitionProfile = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class MusicTier : pb::IMessage<MusicTier>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<MusicTier> _parser = new pb::MessageParser<MusicTier>(() => new MusicTier());
+    private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<MusicTier> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[9]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MusicTier() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MusicTier(MusicTier other) : this() {
+      _hasBits0 = other._hasBits0;
+      tier_ = other.tier_;
+      minComboKillsInclusive_ = other.minComboKillsInclusive_;
+      maxComboKillsExclusive_ = other.maxComboKillsExclusive_;
+      activeAddresses_ = other.activeAddresses_.Clone();
+      activeRoles_ = other.activeRoles_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MusicTier Clone() {
+      return new MusicTier(this);
+    }
+
+    /// <summary>Field number for the "tier" field.</summary>
+    public const int TierFieldNumber = 1;
+    private uint tier_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Tier {
+      get { return tier_; }
+      set {
+        tier_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "min_combo_kills_inclusive" field.</summary>
+    public const int MinComboKillsInclusiveFieldNumber = 2;
+    private uint minComboKillsInclusive_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint MinComboKillsInclusive {
+      get { return minComboKillsInclusive_; }
+      set {
+        minComboKillsInclusive_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "max_combo_kills_exclusive" field.</summary>
+    public const int MaxComboKillsExclusiveFieldNumber = 3;
+    private readonly static uint MaxComboKillsExclusiveDefaultValue = 0;
+
+    private uint maxComboKillsExclusive_;
+    /// <summary>
+    /// 없으면 상한 없음
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint MaxComboKillsExclusive {
+      get { if ((_hasBits0 & 1) != 0) { return maxComboKillsExclusive_; } else { return MaxComboKillsExclusiveDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        maxComboKillsExclusive_ = value;
+      }
+    }
+    /// <summary>Gets whether the "max_combo_kills_exclusive" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasMaxComboKillsExclusive {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "max_combo_kills_exclusive" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearMaxComboKillsExclusive() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "active_addresses" field.</summary>
+    public const int ActiveAddressesFieldNumber = 4;
+    private static readonly pb::FieldCodec<string> _repeated_activeAddresses_codec
+        = pb::FieldCodec.ForString(34);
+    private readonly pbc::RepeatedField<string> activeAddresses_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> ActiveAddresses {
+      get { return activeAddresses_; }
+    }
+
+    /// <summary>Field number for the "active_roles" field.</summary>
+    public const int ActiveRolesFieldNumber = 5;
+    private static readonly pb::FieldCodec<string> _repeated_activeRoles_codec
+        = pb::FieldCodec.ForString(42);
+    private readonly pbc::RepeatedField<string> activeRoles_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> ActiveRoles {
+      get { return activeRoles_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as MusicTier);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(MusicTier other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Tier != other.Tier) return false;
+      if (MinComboKillsInclusive != other.MinComboKillsInclusive) return false;
+      if (MaxComboKillsExclusive != other.MaxComboKillsExclusive) return false;
+      if(!activeAddresses_.Equals(other.activeAddresses_)) return false;
+      if(!activeRoles_.Equals(other.activeRoles_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Tier != 0) hash ^= Tier.GetHashCode();
+      if (MinComboKillsInclusive != 0) hash ^= MinComboKillsInclusive.GetHashCode();
+      if (HasMaxComboKillsExclusive) hash ^= MaxComboKillsExclusive.GetHashCode();
+      hash ^= activeAddresses_.GetHashCode();
+      hash ^= activeRoles_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Tier != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(Tier);
+      }
+      if (MinComboKillsInclusive != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(MinComboKillsInclusive);
+      }
+      if (HasMaxComboKillsExclusive) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(MaxComboKillsExclusive);
+      }
+      activeAddresses_.WriteTo(output, _repeated_activeAddresses_codec);
+      activeRoles_.WriteTo(output, _repeated_activeRoles_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Tier != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(Tier);
+      }
+      if (MinComboKillsInclusive != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(MinComboKillsInclusive);
+      }
+      if (HasMaxComboKillsExclusive) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(MaxComboKillsExclusive);
+      }
+      activeAddresses_.WriteTo(ref output, _repeated_activeAddresses_codec);
+      activeRoles_.WriteTo(ref output, _repeated_activeRoles_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Tier != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Tier);
+      }
+      if (MinComboKillsInclusive != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(MinComboKillsInclusive);
+      }
+      if (HasMaxComboKillsExclusive) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(MaxComboKillsExclusive);
+      }
+      size += activeAddresses_.CalculateSize(_repeated_activeAddresses_codec);
+      size += activeRoles_.CalculateSize(_repeated_activeRoles_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(MusicTier other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Tier != 0) {
+        Tier = other.Tier;
+      }
+      if (other.MinComboKillsInclusive != 0) {
+        MinComboKillsInclusive = other.MinComboKillsInclusive;
+      }
+      if (other.HasMaxComboKillsExclusive) {
+        MaxComboKillsExclusive = other.MaxComboKillsExclusive;
+      }
+      activeAddresses_.Add(other.activeAddresses_);
+      activeRoles_.Add(other.activeRoles_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Tier = input.ReadUInt32();
             break;
           }
           case 16: {
-            SpawnCount = input.ReadUInt32();
+            MinComboKillsInclusive = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            MaxComboKillsExclusive = input.ReadUInt32();
+            break;
+          }
+          case 34: {
+            activeAddresses_.AddEntriesFrom(input, _repeated_activeAddresses_codec);
+            break;
+          }
+          case 42: {
+            activeRoles_.AddEntriesFrom(input, _repeated_activeRoles_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Tier = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            MinComboKillsInclusive = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            MaxComboKillsExclusive = input.ReadUInt32();
+            break;
+          }
+          case 34: {
+            activeAddresses_.AddEntriesFrom(ref input, _repeated_activeAddresses_codec);
+            break;
+          }
+          case 42: {
+            activeRoles_.AddEntriesFrom(ref input, _repeated_activeRoles_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class MusicTierChange : pb::IMessage<MusicTierChange>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<MusicTierChange> _parser = new pb::MessageParser<MusicTierChange>(() => new MusicTierChange());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<MusicTierChange> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[10]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MusicTierChange() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MusicTierChange(MusicTierChange other) : this() {
+      sameQuantizedBoundary_ = other.sameQuantizedBoundary_;
+      keep_ = other.keep_.Clone();
+      fadeOut_ = other.fadeOut_.Clone();
+      fadeIn_ = other.fadeIn_.Clone();
+      avoidBothDrumTracksAtFullLevel_ = other.avoidBothDrumTracksAtFullLevel_;
+      transitionProfile_ = other.transitionProfile_;
+      keepRoles_ = other.keepRoles_.Clone();
+      fadeOutRoles_ = other.fadeOutRoles_.Clone();
+      fadeInRoles_ = other.fadeInRoles_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MusicTierChange Clone() {
+      return new MusicTierChange(this);
+    }
+
+    /// <summary>Field number for the "same_quantized_boundary" field.</summary>
+    public const int SameQuantizedBoundaryFieldNumber = 1;
+    private bool sameQuantizedBoundary_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SameQuantizedBoundary {
+      get { return sameQuantizedBoundary_; }
+      set {
+        sameQuantizedBoundary_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "keep" field.</summary>
+    public const int KeepFieldNumber = 2;
+    private static readonly pb::FieldCodec<string> _repeated_keep_codec
+        = pb::FieldCodec.ForString(18);
+    private readonly pbc::RepeatedField<string> keep_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> Keep {
+      get { return keep_; }
+    }
+
+    /// <summary>Field number for the "fade_out" field.</summary>
+    public const int FadeOutFieldNumber = 3;
+    private static readonly pb::FieldCodec<string> _repeated_fadeOut_codec
+        = pb::FieldCodec.ForString(26);
+    private readonly pbc::RepeatedField<string> fadeOut_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> FadeOut {
+      get { return fadeOut_; }
+    }
+
+    /// <summary>Field number for the "fade_in" field.</summary>
+    public const int FadeInFieldNumber = 4;
+    private static readonly pb::FieldCodec<string> _repeated_fadeIn_codec
+        = pb::FieldCodec.ForString(34);
+    private readonly pbc::RepeatedField<string> fadeIn_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> FadeIn {
+      get { return fadeIn_; }
+    }
+
+    /// <summary>Field number for the "avoid_both_drum_tracks_at_full_level" field.</summary>
+    public const int AvoidBothDrumTracksAtFullLevelFieldNumber = 5;
+    private bool avoidBothDrumTracksAtFullLevel_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AvoidBothDrumTracksAtFullLevel {
+      get { return avoidBothDrumTracksAtFullLevel_; }
+      set {
+        avoidBothDrumTracksAtFullLevel_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "transition_profile" field.</summary>
+    public const int TransitionProfileFieldNumber = 6;
+    private string transitionProfile_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TransitionProfile {
+      get { return transitionProfile_; }
+      set {
+        transitionProfile_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "keep_roles" field.</summary>
+    public const int KeepRolesFieldNumber = 7;
+    private static readonly pb::FieldCodec<string> _repeated_keepRoles_codec
+        = pb::FieldCodec.ForString(58);
+    private readonly pbc::RepeatedField<string> keepRoles_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> KeepRoles {
+      get { return keepRoles_; }
+    }
+
+    /// <summary>Field number for the "fade_out_roles" field.</summary>
+    public const int FadeOutRolesFieldNumber = 8;
+    private static readonly pb::FieldCodec<string> _repeated_fadeOutRoles_codec
+        = pb::FieldCodec.ForString(66);
+    private readonly pbc::RepeatedField<string> fadeOutRoles_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> FadeOutRoles {
+      get { return fadeOutRoles_; }
+    }
+
+    /// <summary>Field number for the "fade_in_roles" field.</summary>
+    public const int FadeInRolesFieldNumber = 9;
+    private static readonly pb::FieldCodec<string> _repeated_fadeInRoles_codec
+        = pb::FieldCodec.ForString(74);
+    private readonly pbc::RepeatedField<string> fadeInRoles_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> FadeInRoles {
+      get { return fadeInRoles_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as MusicTierChange);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(MusicTierChange other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (SameQuantizedBoundary != other.SameQuantizedBoundary) return false;
+      if(!keep_.Equals(other.keep_)) return false;
+      if(!fadeOut_.Equals(other.fadeOut_)) return false;
+      if(!fadeIn_.Equals(other.fadeIn_)) return false;
+      if (AvoidBothDrumTracksAtFullLevel != other.AvoidBothDrumTracksAtFullLevel) return false;
+      if (TransitionProfile != other.TransitionProfile) return false;
+      if(!keepRoles_.Equals(other.keepRoles_)) return false;
+      if(!fadeOutRoles_.Equals(other.fadeOutRoles_)) return false;
+      if(!fadeInRoles_.Equals(other.fadeInRoles_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (SameQuantizedBoundary != false) hash ^= SameQuantizedBoundary.GetHashCode();
+      hash ^= keep_.GetHashCode();
+      hash ^= fadeOut_.GetHashCode();
+      hash ^= fadeIn_.GetHashCode();
+      if (AvoidBothDrumTracksAtFullLevel != false) hash ^= AvoidBothDrumTracksAtFullLevel.GetHashCode();
+      if (TransitionProfile.Length != 0) hash ^= TransitionProfile.GetHashCode();
+      hash ^= keepRoles_.GetHashCode();
+      hash ^= fadeOutRoles_.GetHashCode();
+      hash ^= fadeInRoles_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (SameQuantizedBoundary != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(SameQuantizedBoundary);
+      }
+      keep_.WriteTo(output, _repeated_keep_codec);
+      fadeOut_.WriteTo(output, _repeated_fadeOut_codec);
+      fadeIn_.WriteTo(output, _repeated_fadeIn_codec);
+      if (AvoidBothDrumTracksAtFullLevel != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(AvoidBothDrumTracksAtFullLevel);
+      }
+      if (TransitionProfile.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(TransitionProfile);
+      }
+      keepRoles_.WriteTo(output, _repeated_keepRoles_codec);
+      fadeOutRoles_.WriteTo(output, _repeated_fadeOutRoles_codec);
+      fadeInRoles_.WriteTo(output, _repeated_fadeInRoles_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (SameQuantizedBoundary != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(SameQuantizedBoundary);
+      }
+      keep_.WriteTo(ref output, _repeated_keep_codec);
+      fadeOut_.WriteTo(ref output, _repeated_fadeOut_codec);
+      fadeIn_.WriteTo(ref output, _repeated_fadeIn_codec);
+      if (AvoidBothDrumTracksAtFullLevel != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(AvoidBothDrumTracksAtFullLevel);
+      }
+      if (TransitionProfile.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(TransitionProfile);
+      }
+      keepRoles_.WriteTo(ref output, _repeated_keepRoles_codec);
+      fadeOutRoles_.WriteTo(ref output, _repeated_fadeOutRoles_codec);
+      fadeInRoles_.WriteTo(ref output, _repeated_fadeInRoles_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (SameQuantizedBoundary != false) {
+        size += 1 + 1;
+      }
+      size += keep_.CalculateSize(_repeated_keep_codec);
+      size += fadeOut_.CalculateSize(_repeated_fadeOut_codec);
+      size += fadeIn_.CalculateSize(_repeated_fadeIn_codec);
+      if (AvoidBothDrumTracksAtFullLevel != false) {
+        size += 1 + 1;
+      }
+      if (TransitionProfile.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TransitionProfile);
+      }
+      size += keepRoles_.CalculateSize(_repeated_keepRoles_codec);
+      size += fadeOutRoles_.CalculateSize(_repeated_fadeOutRoles_codec);
+      size += fadeInRoles_.CalculateSize(_repeated_fadeInRoles_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(MusicTierChange other) {
+      if (other == null) {
+        return;
+      }
+      if (other.SameQuantizedBoundary != false) {
+        SameQuantizedBoundary = other.SameQuantizedBoundary;
+      }
+      keep_.Add(other.keep_);
+      fadeOut_.Add(other.fadeOut_);
+      fadeIn_.Add(other.fadeIn_);
+      if (other.AvoidBothDrumTracksAtFullLevel != false) {
+        AvoidBothDrumTracksAtFullLevel = other.AvoidBothDrumTracksAtFullLevel;
+      }
+      if (other.TransitionProfile.Length != 0) {
+        TransitionProfile = other.TransitionProfile;
+      }
+      keepRoles_.Add(other.keepRoles_);
+      fadeOutRoles_.Add(other.fadeOutRoles_);
+      fadeInRoles_.Add(other.fadeInRoles_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            SameQuantizedBoundary = input.ReadBool();
+            break;
+          }
+          case 18: {
+            keep_.AddEntriesFrom(input, _repeated_keep_codec);
+            break;
+          }
+          case 26: {
+            fadeOut_.AddEntriesFrom(input, _repeated_fadeOut_codec);
+            break;
+          }
+          case 34: {
+            fadeIn_.AddEntriesFrom(input, _repeated_fadeIn_codec);
+            break;
+          }
+          case 40: {
+            AvoidBothDrumTracksAtFullLevel = input.ReadBool();
+            break;
+          }
+          case 50: {
+            TransitionProfile = input.ReadString();
+            break;
+          }
+          case 58: {
+            keepRoles_.AddEntriesFrom(input, _repeated_keepRoles_codec);
+            break;
+          }
+          case 66: {
+            fadeOutRoles_.AddEntriesFrom(input, _repeated_fadeOutRoles_codec);
+            break;
+          }
+          case 74: {
+            fadeInRoles_.AddEntriesFrom(input, _repeated_fadeInRoles_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            SameQuantizedBoundary = input.ReadBool();
+            break;
+          }
+          case 18: {
+            keep_.AddEntriesFrom(ref input, _repeated_keep_codec);
+            break;
+          }
+          case 26: {
+            fadeOut_.AddEntriesFrom(ref input, _repeated_fadeOut_codec);
+            break;
+          }
+          case 34: {
+            fadeIn_.AddEntriesFrom(ref input, _repeated_fadeIn_codec);
+            break;
+          }
+          case 40: {
+            AvoidBothDrumTracksAtFullLevel = input.ReadBool();
+            break;
+          }
+          case 50: {
+            TransitionProfile = input.ReadString();
+            break;
+          }
+          case 58: {
+            keepRoles_.AddEntriesFrom(ref input, _repeated_keepRoles_codec);
+            break;
+          }
+          case 66: {
+            fadeOutRoles_.AddEntriesFrom(ref input, _repeated_fadeOutRoles_codec);
+            break;
+          }
+          case 74: {
+            fadeInRoles_.AddEntriesFrom(ref input, _repeated_fadeInRoles_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class MapAudioPolicy : pb::IMessage<MapAudioPolicy>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<MapAudioPolicy> _parser = new pb::MessageParser<MapAudioPolicy>(() => new MapAudioPolicy());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<MapAudioPolicy> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[11]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MapAudioPolicy() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MapAudioPolicy(MapAudioPolicy other) : this() {
+      layerRulesSharedAcrossNormalMaps_ = other.layerRulesSharedAcrossNormalMaps_;
+      stemPackVariesByMap_ = other.stemPackVariesByMap_;
+      onMapChange_ = other.onMapChange_;
+      allowedTransitionModes_ = other.allowedTransitionModes_.Clone();
+      defaultTransitionMode_ = other.defaultTransitionMode_;
+      transitionProfile_ = other.transitionProfile_;
+      withinPackStemsMustBeSynchronized_ = other.withinPackStemsMustBeSynchronized_;
+      crossPackBpmLoopAndEntryPoint_ = other.crossPackBpmLoopAndEntryPoint_;
+      destinationAssetMappings_ = other.destinationAssetMappings_ != null ? other.destinationAssetMappings_.Clone() : null;
+      resourceMappingsStatus_ = other.resourceMappingsStatus_;
+      tierSelection_ = other.tierSelection_;
+      firstRoomExampleAssetMap_ = other.firstRoomExampleAssetMap_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MapAudioPolicy Clone() {
+      return new MapAudioPolicy(this);
+    }
+
+    /// <summary>Field number for the "layer_rules_shared_across_normal_maps" field.</summary>
+    public const int LayerRulesSharedAcrossNormalMapsFieldNumber = 1;
+    private bool layerRulesSharedAcrossNormalMaps_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool LayerRulesSharedAcrossNormalMaps {
+      get { return layerRulesSharedAcrossNormalMaps_; }
+      set {
+        layerRulesSharedAcrossNormalMaps_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "stem_pack_varies_by_map" field.</summary>
+    public const int StemPackVariesByMapFieldNumber = 2;
+    private bool stemPackVariesByMap_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool StemPackVariesByMap {
+      get { return stemPackVariesByMap_; }
+      set {
+        stemPackVariesByMap_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "on_map_change" field.</summary>
+    public const int OnMapChangeFieldNumber = 3;
+    private string onMapChange_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnMapChange {
+      get { return onMapChange_; }
+      set {
+        onMapChange_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "allowed_transition_modes" field.</summary>
+    public const int AllowedTransitionModesFieldNumber = 4;
+    private static readonly pb::FieldCodec<string> _repeated_allowedTransitionModes_codec
+        = pb::FieldCodec.ForString(34);
+    private readonly pbc::RepeatedField<string> allowedTransitionModes_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> AllowedTransitionModes {
+      get { return allowedTransitionModes_; }
+    }
+
+    /// <summary>Field number for the "default_transition_mode" field.</summary>
+    public const int DefaultTransitionModeFieldNumber = 5;
+    private string defaultTransitionMode_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string DefaultTransitionMode {
+      get { return defaultTransitionMode_; }
+      set {
+        defaultTransitionMode_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "transition_profile" field.</summary>
+    public const int TransitionProfileFieldNumber = 6;
+    private string transitionProfile_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TransitionProfile {
+      get { return transitionProfile_; }
+      set {
+        transitionProfile_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "within_pack_stems_must_be_synchronized" field.</summary>
+    public const int WithinPackStemsMustBeSynchronizedFieldNumber = 7;
+    private bool withinPackStemsMustBeSynchronized_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool WithinPackStemsMustBeSynchronized {
+      get { return withinPackStemsMustBeSynchronized_; }
+      set {
+        withinPackStemsMustBeSynchronized_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "cross_pack_bpm_loop_and_entry_point" field.</summary>
+    public const int CrossPackBpmLoopAndEntryPointFieldNumber = 8;
+    private string crossPackBpmLoopAndEntryPoint_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string CrossPackBpmLoopAndEntryPoint {
+      get { return crossPackBpmLoopAndEntryPoint_; }
+      set {
+        crossPackBpmLoopAndEntryPoint_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "destination_asset_mappings" field.</summary>
+    public const int DestinationAssetMappingsFieldNumber = 9;
+    private global::Google.Protobuf.WellKnownTypes.Value destinationAssetMappings_;
+    /// <summary>
+    /// 미정
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Google.Protobuf.WellKnownTypes.Value DestinationAssetMappings {
+      get { return destinationAssetMappings_; }
+      set {
+        destinationAssetMappings_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "resource_mappings_status" field.</summary>
+    public const int ResourceMappingsStatusFieldNumber = 10;
+    private string resourceMappingsStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ResourceMappingsStatus {
+      get { return resourceMappingsStatus_; }
+      set {
+        resourceMappingsStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "tier_selection" field.</summary>
+    public const int TierSelectionFieldNumber = 11;
+    private string tierSelection_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TierSelection {
+      get { return tierSelection_; }
+      set {
+        tierSelection_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "first_room_example_asset_map" field.</summary>
+    public const int FirstRoomExampleAssetMapFieldNumber = 12;
+    private static readonly pbc::MapField<string, string>.Codec _map_firstRoomExampleAssetMap_codec
+        = new pbc::MapField<string, string>.Codec(pb::FieldCodec.ForString(10, ""), pb::FieldCodec.ForString(18, ""), 98);
+    private readonly pbc::MapField<string, string> firstRoomExampleAssetMap_ = new pbc::MapField<string, string>();
+    /// <summary>
+    /// 역할 -> Addressables 주소
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::MapField<string, string> FirstRoomExampleAssetMap {
+      get { return firstRoomExampleAssetMap_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as MapAudioPolicy);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(MapAudioPolicy other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (LayerRulesSharedAcrossNormalMaps != other.LayerRulesSharedAcrossNormalMaps) return false;
+      if (StemPackVariesByMap != other.StemPackVariesByMap) return false;
+      if (OnMapChange != other.OnMapChange) return false;
+      if(!allowedTransitionModes_.Equals(other.allowedTransitionModes_)) return false;
+      if (DefaultTransitionMode != other.DefaultTransitionMode) return false;
+      if (TransitionProfile != other.TransitionProfile) return false;
+      if (WithinPackStemsMustBeSynchronized != other.WithinPackStemsMustBeSynchronized) return false;
+      if (CrossPackBpmLoopAndEntryPoint != other.CrossPackBpmLoopAndEntryPoint) return false;
+      if (!object.Equals(DestinationAssetMappings, other.DestinationAssetMappings)) return false;
+      if (ResourceMappingsStatus != other.ResourceMappingsStatus) return false;
+      if (TierSelection != other.TierSelection) return false;
+      if (!FirstRoomExampleAssetMap.Equals(other.FirstRoomExampleAssetMap)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (LayerRulesSharedAcrossNormalMaps != false) hash ^= LayerRulesSharedAcrossNormalMaps.GetHashCode();
+      if (StemPackVariesByMap != false) hash ^= StemPackVariesByMap.GetHashCode();
+      if (OnMapChange.Length != 0) hash ^= OnMapChange.GetHashCode();
+      hash ^= allowedTransitionModes_.GetHashCode();
+      if (DefaultTransitionMode.Length != 0) hash ^= DefaultTransitionMode.GetHashCode();
+      if (TransitionProfile.Length != 0) hash ^= TransitionProfile.GetHashCode();
+      if (WithinPackStemsMustBeSynchronized != false) hash ^= WithinPackStemsMustBeSynchronized.GetHashCode();
+      if (CrossPackBpmLoopAndEntryPoint.Length != 0) hash ^= CrossPackBpmLoopAndEntryPoint.GetHashCode();
+      if (destinationAssetMappings_ != null) hash ^= DestinationAssetMappings.GetHashCode();
+      if (ResourceMappingsStatus.Length != 0) hash ^= ResourceMappingsStatus.GetHashCode();
+      if (TierSelection.Length != 0) hash ^= TierSelection.GetHashCode();
+      hash ^= FirstRoomExampleAssetMap.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (LayerRulesSharedAcrossNormalMaps != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(LayerRulesSharedAcrossNormalMaps);
+      }
+      if (StemPackVariesByMap != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(StemPackVariesByMap);
+      }
+      if (OnMapChange.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(OnMapChange);
+      }
+      allowedTransitionModes_.WriteTo(output, _repeated_allowedTransitionModes_codec);
+      if (DefaultTransitionMode.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(DefaultTransitionMode);
+      }
+      if (TransitionProfile.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(TransitionProfile);
+      }
+      if (WithinPackStemsMustBeSynchronized != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(WithinPackStemsMustBeSynchronized);
+      }
+      if (CrossPackBpmLoopAndEntryPoint.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(CrossPackBpmLoopAndEntryPoint);
+      }
+      if (destinationAssetMappings_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(DestinationAssetMappings);
+      }
+      if (ResourceMappingsStatus.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(ResourceMappingsStatus);
+      }
+      if (TierSelection.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(TierSelection);
+      }
+      firstRoomExampleAssetMap_.WriteTo(output, _map_firstRoomExampleAssetMap_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (LayerRulesSharedAcrossNormalMaps != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(LayerRulesSharedAcrossNormalMaps);
+      }
+      if (StemPackVariesByMap != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(StemPackVariesByMap);
+      }
+      if (OnMapChange.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(OnMapChange);
+      }
+      allowedTransitionModes_.WriteTo(ref output, _repeated_allowedTransitionModes_codec);
+      if (DefaultTransitionMode.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(DefaultTransitionMode);
+      }
+      if (TransitionProfile.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(TransitionProfile);
+      }
+      if (WithinPackStemsMustBeSynchronized != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(WithinPackStemsMustBeSynchronized);
+      }
+      if (CrossPackBpmLoopAndEntryPoint.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(CrossPackBpmLoopAndEntryPoint);
+      }
+      if (destinationAssetMappings_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(DestinationAssetMappings);
+      }
+      if (ResourceMappingsStatus.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(ResourceMappingsStatus);
+      }
+      if (TierSelection.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(TierSelection);
+      }
+      firstRoomExampleAssetMap_.WriteTo(ref output, _map_firstRoomExampleAssetMap_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (LayerRulesSharedAcrossNormalMaps != false) {
+        size += 1 + 1;
+      }
+      if (StemPackVariesByMap != false) {
+        size += 1 + 1;
+      }
+      if (OnMapChange.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnMapChange);
+      }
+      size += allowedTransitionModes_.CalculateSize(_repeated_allowedTransitionModes_codec);
+      if (DefaultTransitionMode.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(DefaultTransitionMode);
+      }
+      if (TransitionProfile.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TransitionProfile);
+      }
+      if (WithinPackStemsMustBeSynchronized != false) {
+        size += 1 + 1;
+      }
+      if (CrossPackBpmLoopAndEntryPoint.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CrossPackBpmLoopAndEntryPoint);
+      }
+      if (destinationAssetMappings_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(DestinationAssetMappings);
+      }
+      if (ResourceMappingsStatus.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ResourceMappingsStatus);
+      }
+      if (TierSelection.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TierSelection);
+      }
+      size += firstRoomExampleAssetMap_.CalculateSize(_map_firstRoomExampleAssetMap_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(MapAudioPolicy other) {
+      if (other == null) {
+        return;
+      }
+      if (other.LayerRulesSharedAcrossNormalMaps != false) {
+        LayerRulesSharedAcrossNormalMaps = other.LayerRulesSharedAcrossNormalMaps;
+      }
+      if (other.StemPackVariesByMap != false) {
+        StemPackVariesByMap = other.StemPackVariesByMap;
+      }
+      if (other.OnMapChange.Length != 0) {
+        OnMapChange = other.OnMapChange;
+      }
+      allowedTransitionModes_.Add(other.allowedTransitionModes_);
+      if (other.DefaultTransitionMode.Length != 0) {
+        DefaultTransitionMode = other.DefaultTransitionMode;
+      }
+      if (other.TransitionProfile.Length != 0) {
+        TransitionProfile = other.TransitionProfile;
+      }
+      if (other.WithinPackStemsMustBeSynchronized != false) {
+        WithinPackStemsMustBeSynchronized = other.WithinPackStemsMustBeSynchronized;
+      }
+      if (other.CrossPackBpmLoopAndEntryPoint.Length != 0) {
+        CrossPackBpmLoopAndEntryPoint = other.CrossPackBpmLoopAndEntryPoint;
+      }
+      if (other.destinationAssetMappings_ != null) {
+        if (destinationAssetMappings_ == null) {
+          DestinationAssetMappings = new global::Google.Protobuf.WellKnownTypes.Value();
+        }
+        DestinationAssetMappings.MergeFrom(other.DestinationAssetMappings);
+      }
+      if (other.ResourceMappingsStatus.Length != 0) {
+        ResourceMappingsStatus = other.ResourceMappingsStatus;
+      }
+      if (other.TierSelection.Length != 0) {
+        TierSelection = other.TierSelection;
+      }
+      firstRoomExampleAssetMap_.MergeFrom(other.firstRoomExampleAssetMap_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            LayerRulesSharedAcrossNormalMaps = input.ReadBool();
+            break;
+          }
+          case 16: {
+            StemPackVariesByMap = input.ReadBool();
+            break;
+          }
+          case 26: {
+            OnMapChange = input.ReadString();
+            break;
+          }
+          case 34: {
+            allowedTransitionModes_.AddEntriesFrom(input, _repeated_allowedTransitionModes_codec);
+            break;
+          }
+          case 42: {
+            DefaultTransitionMode = input.ReadString();
+            break;
+          }
+          case 50: {
+            TransitionProfile = input.ReadString();
+            break;
+          }
+          case 56: {
+            WithinPackStemsMustBeSynchronized = input.ReadBool();
+            break;
+          }
+          case 66: {
+            CrossPackBpmLoopAndEntryPoint = input.ReadString();
+            break;
+          }
+          case 74: {
+            if (destinationAssetMappings_ == null) {
+              DestinationAssetMappings = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(DestinationAssetMappings);
+            break;
+          }
+          case 82: {
+            ResourceMappingsStatus = input.ReadString();
+            break;
+          }
+          case 90: {
+            TierSelection = input.ReadString();
+            break;
+          }
+          case 98: {
+            firstRoomExampleAssetMap_.AddEntriesFrom(input, _map_firstRoomExampleAssetMap_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            LayerRulesSharedAcrossNormalMaps = input.ReadBool();
+            break;
+          }
+          case 16: {
+            StemPackVariesByMap = input.ReadBool();
+            break;
+          }
+          case 26: {
+            OnMapChange = input.ReadString();
+            break;
+          }
+          case 34: {
+            allowedTransitionModes_.AddEntriesFrom(ref input, _repeated_allowedTransitionModes_codec);
+            break;
+          }
+          case 42: {
+            DefaultTransitionMode = input.ReadString();
+            break;
+          }
+          case 50: {
+            TransitionProfile = input.ReadString();
+            break;
+          }
+          case 56: {
+            WithinPackStemsMustBeSynchronized = input.ReadBool();
+            break;
+          }
+          case 66: {
+            CrossPackBpmLoopAndEntryPoint = input.ReadString();
+            break;
+          }
+          case 74: {
+            if (destinationAssetMappings_ == null) {
+              DestinationAssetMappings = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(DestinationAssetMappings);
+            break;
+          }
+          case 82: {
+            ResourceMappingsStatus = input.ReadString();
+            break;
+          }
+          case 90: {
+            TierSelection = input.ReadString();
+            break;
+          }
+          case 98: {
+            firstRoomExampleAssetMap_.AddEntriesFrom(ref input, _map_firstRoomExampleAssetMap_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class DownedMusicOverride : pb::IMessage<DownedMusicOverride>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<DownedMusicOverride> _parser = new pb::MessageParser<DownedMusicOverride>(() => new DownedMusicOverride());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<DownedMusicOverride> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[12]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DownedMusicOverride() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DownedMusicOverride(DownedMusicOverride other) : this() {
+      audience_ = other.audience_;
+      trigger_ = other.trigger_;
+      bgmTransitionProfile_ = other.bgmTransitionProfile_;
+      cueExamples_ = other.cueExamples_.Clone();
+      cueResourceIds_ = other.cueResourceIds_.Clone();
+      cueAssetsStatus_ = other.cueAssetsStatus_;
+      backgroundTransportContinues_ = other.backgroundTransportContinues_;
+      comboTimerContinuesUnlessSceneTransitionPause_ = other.comboTimerContinuesUnlessSceneTransitionPause_;
+      killsDuringOverrideStillUpdateNormalCombo_ = other.killsDuringOverrideStillUpdateNormalCombo_;
+      phaseChangesDuringOverrideStillUpdateBossMusicState_ = other.phaseChangesDuringOverrideStillUpdateBossMusicState_;
+      onRevive_ = other.onRevive_;
+      reviveTransitionProfile_ = other.reviveTransitionProfile_;
+      doNotRestoreStalePreDownTier_ = other.doNotRestoreStalePreDownTier_;
+      onBothDowned_ = other.onBothDowned_;
+      onAnyPlayerReviveTimeout_ = other.onAnyPlayerReviveTimeout_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DownedMusicOverride Clone() {
+      return new DownedMusicOverride(this);
+    }
+
+    /// <summary>Field number for the "audience" field.</summary>
+    public const int AudienceFieldNumber = 1;
+    private string audience_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Audience {
+      get { return audience_; }
+      set {
+        audience_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "trigger" field.</summary>
+    public const int TriggerFieldNumber = 2;
+    private string trigger_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Trigger {
+      get { return trigger_; }
+      set {
+        trigger_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "bgm_transition_profile" field.</summary>
+    public const int BgmTransitionProfileFieldNumber = 3;
+    private string bgmTransitionProfile_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string BgmTransitionProfile {
+      get { return bgmTransitionProfile_; }
+      set {
+        bgmTransitionProfile_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "cue_examples" field.</summary>
+    public const int CueExamplesFieldNumber = 4;
+    private static readonly pb::FieldCodec<string> _repeated_cueExamples_codec
+        = pb::FieldCodec.ForString(34);
+    private readonly pbc::RepeatedField<string> cueExamples_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> CueExamples {
+      get { return cueExamples_; }
+    }
+
+    /// <summary>Field number for the "cue_resource_ids" field.</summary>
+    public const int CueResourceIdsFieldNumber = 5;
+    private static readonly pb::FieldCodec<string> _repeated_cueResourceIds_codec
+        = pb::FieldCodec.ForString(42);
+    private readonly pbc::RepeatedField<string> cueResourceIds_ = new pbc::RepeatedField<string>();
+    /// <summary>
+    /// 미정이면 비어 있음
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> CueResourceIds {
+      get { return cueResourceIds_; }
+    }
+
+    /// <summary>Field number for the "cue_assets_status" field.</summary>
+    public const int CueAssetsStatusFieldNumber = 6;
+    private string cueAssetsStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string CueAssetsStatus {
+      get { return cueAssetsStatus_; }
+      set {
+        cueAssetsStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "background_transport_continues" field.</summary>
+    public const int BackgroundTransportContinuesFieldNumber = 7;
+    private bool backgroundTransportContinues_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool BackgroundTransportContinues {
+      get { return backgroundTransportContinues_; }
+      set {
+        backgroundTransportContinues_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "combo_timer_continues_unless_scene_transition_pause" field.</summary>
+    public const int ComboTimerContinuesUnlessSceneTransitionPauseFieldNumber = 8;
+    private bool comboTimerContinuesUnlessSceneTransitionPause_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ComboTimerContinuesUnlessSceneTransitionPause {
+      get { return comboTimerContinuesUnlessSceneTransitionPause_; }
+      set {
+        comboTimerContinuesUnlessSceneTransitionPause_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "kills_during_override_still_update_normal_combo" field.</summary>
+    public const int KillsDuringOverrideStillUpdateNormalComboFieldNumber = 9;
+    private bool killsDuringOverrideStillUpdateNormalCombo_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool KillsDuringOverrideStillUpdateNormalCombo {
+      get { return killsDuringOverrideStillUpdateNormalCombo_; }
+      set {
+        killsDuringOverrideStillUpdateNormalCombo_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "phase_changes_during_override_still_update_boss_music_state" field.</summary>
+    public const int PhaseChangesDuringOverrideStillUpdateBossMusicStateFieldNumber = 10;
+    private bool phaseChangesDuringOverrideStillUpdateBossMusicState_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PhaseChangesDuringOverrideStillUpdateBossMusicState {
+      get { return phaseChangesDuringOverrideStillUpdateBossMusicState_; }
+      set {
+        phaseChangesDuringOverrideStillUpdateBossMusicState_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "on_revive" field.</summary>
+    public const int OnReviveFieldNumber = 11;
+    private string onRevive_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnRevive {
+      get { return onRevive_; }
+      set {
+        onRevive_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "revive_transition_profile" field.</summary>
+    public const int ReviveTransitionProfileFieldNumber = 12;
+    private string reviveTransitionProfile_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ReviveTransitionProfile {
+      get { return reviveTransitionProfile_; }
+      set {
+        reviveTransitionProfile_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "do_not_restore_stale_pre_down_tier" field.</summary>
+    public const int DoNotRestoreStalePreDownTierFieldNumber = 13;
+    private bool doNotRestoreStalePreDownTier_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DoNotRestoreStalePreDownTier {
+      get { return doNotRestoreStalePreDownTier_; }
+      set {
+        doNotRestoreStalePreDownTier_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "on_both_downed" field.</summary>
+    public const int OnBothDownedFieldNumber = 14;
+    private string onBothDowned_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnBothDowned {
+      get { return onBothDowned_; }
+      set {
+        onBothDowned_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_any_player_revive_timeout" field.</summary>
+    public const int OnAnyPlayerReviveTimeoutFieldNumber = 15;
+    private string onAnyPlayerReviveTimeout_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnAnyPlayerReviveTimeout {
+      get { return onAnyPlayerReviveTimeout_; }
+      set {
+        onAnyPlayerReviveTimeout_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as DownedMusicOverride);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(DownedMusicOverride other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Audience != other.Audience) return false;
+      if (Trigger != other.Trigger) return false;
+      if (BgmTransitionProfile != other.BgmTransitionProfile) return false;
+      if(!cueExamples_.Equals(other.cueExamples_)) return false;
+      if(!cueResourceIds_.Equals(other.cueResourceIds_)) return false;
+      if (CueAssetsStatus != other.CueAssetsStatus) return false;
+      if (BackgroundTransportContinues != other.BackgroundTransportContinues) return false;
+      if (ComboTimerContinuesUnlessSceneTransitionPause != other.ComboTimerContinuesUnlessSceneTransitionPause) return false;
+      if (KillsDuringOverrideStillUpdateNormalCombo != other.KillsDuringOverrideStillUpdateNormalCombo) return false;
+      if (PhaseChangesDuringOverrideStillUpdateBossMusicState != other.PhaseChangesDuringOverrideStillUpdateBossMusicState) return false;
+      if (OnRevive != other.OnRevive) return false;
+      if (ReviveTransitionProfile != other.ReviveTransitionProfile) return false;
+      if (DoNotRestoreStalePreDownTier != other.DoNotRestoreStalePreDownTier) return false;
+      if (OnBothDowned != other.OnBothDowned) return false;
+      if (OnAnyPlayerReviveTimeout != other.OnAnyPlayerReviveTimeout) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Audience.Length != 0) hash ^= Audience.GetHashCode();
+      if (Trigger.Length != 0) hash ^= Trigger.GetHashCode();
+      if (BgmTransitionProfile.Length != 0) hash ^= BgmTransitionProfile.GetHashCode();
+      hash ^= cueExamples_.GetHashCode();
+      hash ^= cueResourceIds_.GetHashCode();
+      if (CueAssetsStatus.Length != 0) hash ^= CueAssetsStatus.GetHashCode();
+      if (BackgroundTransportContinues != false) hash ^= BackgroundTransportContinues.GetHashCode();
+      if (ComboTimerContinuesUnlessSceneTransitionPause != false) hash ^= ComboTimerContinuesUnlessSceneTransitionPause.GetHashCode();
+      if (KillsDuringOverrideStillUpdateNormalCombo != false) hash ^= KillsDuringOverrideStillUpdateNormalCombo.GetHashCode();
+      if (PhaseChangesDuringOverrideStillUpdateBossMusicState != false) hash ^= PhaseChangesDuringOverrideStillUpdateBossMusicState.GetHashCode();
+      if (OnRevive.Length != 0) hash ^= OnRevive.GetHashCode();
+      if (ReviveTransitionProfile.Length != 0) hash ^= ReviveTransitionProfile.GetHashCode();
+      if (DoNotRestoreStalePreDownTier != false) hash ^= DoNotRestoreStalePreDownTier.GetHashCode();
+      if (OnBothDowned.Length != 0) hash ^= OnBothDowned.GetHashCode();
+      if (OnAnyPlayerReviveTimeout.Length != 0) hash ^= OnAnyPlayerReviveTimeout.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Audience.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Audience);
+      }
+      if (Trigger.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Trigger);
+      }
+      if (BgmTransitionProfile.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(BgmTransitionProfile);
+      }
+      cueExamples_.WriteTo(output, _repeated_cueExamples_codec);
+      cueResourceIds_.WriteTo(output, _repeated_cueResourceIds_codec);
+      if (CueAssetsStatus.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(CueAssetsStatus);
+      }
+      if (BackgroundTransportContinues != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(BackgroundTransportContinues);
+      }
+      if (ComboTimerContinuesUnlessSceneTransitionPause != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(ComboTimerContinuesUnlessSceneTransitionPause);
+      }
+      if (KillsDuringOverrideStillUpdateNormalCombo != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(KillsDuringOverrideStillUpdateNormalCombo);
+      }
+      if (PhaseChangesDuringOverrideStillUpdateBossMusicState != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(PhaseChangesDuringOverrideStillUpdateBossMusicState);
+      }
+      if (OnRevive.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(OnRevive);
+      }
+      if (ReviveTransitionProfile.Length != 0) {
+        output.WriteRawTag(98);
+        output.WriteString(ReviveTransitionProfile);
+      }
+      if (DoNotRestoreStalePreDownTier != false) {
+        output.WriteRawTag(104);
+        output.WriteBool(DoNotRestoreStalePreDownTier);
+      }
+      if (OnBothDowned.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(OnBothDowned);
+      }
+      if (OnAnyPlayerReviveTimeout.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(OnAnyPlayerReviveTimeout);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Audience.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Audience);
+      }
+      if (Trigger.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Trigger);
+      }
+      if (BgmTransitionProfile.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(BgmTransitionProfile);
+      }
+      cueExamples_.WriteTo(ref output, _repeated_cueExamples_codec);
+      cueResourceIds_.WriteTo(ref output, _repeated_cueResourceIds_codec);
+      if (CueAssetsStatus.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(CueAssetsStatus);
+      }
+      if (BackgroundTransportContinues != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(BackgroundTransportContinues);
+      }
+      if (ComboTimerContinuesUnlessSceneTransitionPause != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(ComboTimerContinuesUnlessSceneTransitionPause);
+      }
+      if (KillsDuringOverrideStillUpdateNormalCombo != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(KillsDuringOverrideStillUpdateNormalCombo);
+      }
+      if (PhaseChangesDuringOverrideStillUpdateBossMusicState != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(PhaseChangesDuringOverrideStillUpdateBossMusicState);
+      }
+      if (OnRevive.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(OnRevive);
+      }
+      if (ReviveTransitionProfile.Length != 0) {
+        output.WriteRawTag(98);
+        output.WriteString(ReviveTransitionProfile);
+      }
+      if (DoNotRestoreStalePreDownTier != false) {
+        output.WriteRawTag(104);
+        output.WriteBool(DoNotRestoreStalePreDownTier);
+      }
+      if (OnBothDowned.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(OnBothDowned);
+      }
+      if (OnAnyPlayerReviveTimeout.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(OnAnyPlayerReviveTimeout);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Audience.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Audience);
+      }
+      if (Trigger.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Trigger);
+      }
+      if (BgmTransitionProfile.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(BgmTransitionProfile);
+      }
+      size += cueExamples_.CalculateSize(_repeated_cueExamples_codec);
+      size += cueResourceIds_.CalculateSize(_repeated_cueResourceIds_codec);
+      if (CueAssetsStatus.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CueAssetsStatus);
+      }
+      if (BackgroundTransportContinues != false) {
+        size += 1 + 1;
+      }
+      if (ComboTimerContinuesUnlessSceneTransitionPause != false) {
+        size += 1 + 1;
+      }
+      if (KillsDuringOverrideStillUpdateNormalCombo != false) {
+        size += 1 + 1;
+      }
+      if (PhaseChangesDuringOverrideStillUpdateBossMusicState != false) {
+        size += 1 + 1;
+      }
+      if (OnRevive.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnRevive);
+      }
+      if (ReviveTransitionProfile.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ReviveTransitionProfile);
+      }
+      if (DoNotRestoreStalePreDownTier != false) {
+        size += 1 + 1;
+      }
+      if (OnBothDowned.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnBothDowned);
+      }
+      if (OnAnyPlayerReviveTimeout.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnAnyPlayerReviveTimeout);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(DownedMusicOverride other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Audience.Length != 0) {
+        Audience = other.Audience;
+      }
+      if (other.Trigger.Length != 0) {
+        Trigger = other.Trigger;
+      }
+      if (other.BgmTransitionProfile.Length != 0) {
+        BgmTransitionProfile = other.BgmTransitionProfile;
+      }
+      cueExamples_.Add(other.cueExamples_);
+      cueResourceIds_.Add(other.cueResourceIds_);
+      if (other.CueAssetsStatus.Length != 0) {
+        CueAssetsStatus = other.CueAssetsStatus;
+      }
+      if (other.BackgroundTransportContinues != false) {
+        BackgroundTransportContinues = other.BackgroundTransportContinues;
+      }
+      if (other.ComboTimerContinuesUnlessSceneTransitionPause != false) {
+        ComboTimerContinuesUnlessSceneTransitionPause = other.ComboTimerContinuesUnlessSceneTransitionPause;
+      }
+      if (other.KillsDuringOverrideStillUpdateNormalCombo != false) {
+        KillsDuringOverrideStillUpdateNormalCombo = other.KillsDuringOverrideStillUpdateNormalCombo;
+      }
+      if (other.PhaseChangesDuringOverrideStillUpdateBossMusicState != false) {
+        PhaseChangesDuringOverrideStillUpdateBossMusicState = other.PhaseChangesDuringOverrideStillUpdateBossMusicState;
+      }
+      if (other.OnRevive.Length != 0) {
+        OnRevive = other.OnRevive;
+      }
+      if (other.ReviveTransitionProfile.Length != 0) {
+        ReviveTransitionProfile = other.ReviveTransitionProfile;
+      }
+      if (other.DoNotRestoreStalePreDownTier != false) {
+        DoNotRestoreStalePreDownTier = other.DoNotRestoreStalePreDownTier;
+      }
+      if (other.OnBothDowned.Length != 0) {
+        OnBothDowned = other.OnBothDowned;
+      }
+      if (other.OnAnyPlayerReviveTimeout.Length != 0) {
+        OnAnyPlayerReviveTimeout = other.OnAnyPlayerReviveTimeout;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Audience = input.ReadString();
+            break;
+          }
+          case 18: {
+            Trigger = input.ReadString();
+            break;
+          }
+          case 26: {
+            BgmTransitionProfile = input.ReadString();
+            break;
+          }
+          case 34: {
+            cueExamples_.AddEntriesFrom(input, _repeated_cueExamples_codec);
+            break;
+          }
+          case 42: {
+            cueResourceIds_.AddEntriesFrom(input, _repeated_cueResourceIds_codec);
+            break;
+          }
+          case 50: {
+            CueAssetsStatus = input.ReadString();
+            break;
+          }
+          case 56: {
+            BackgroundTransportContinues = input.ReadBool();
+            break;
+          }
+          case 64: {
+            ComboTimerContinuesUnlessSceneTransitionPause = input.ReadBool();
+            break;
+          }
+          case 72: {
+            KillsDuringOverrideStillUpdateNormalCombo = input.ReadBool();
+            break;
+          }
+          case 80: {
+            PhaseChangesDuringOverrideStillUpdateBossMusicState = input.ReadBool();
+            break;
+          }
+          case 90: {
+            OnRevive = input.ReadString();
+            break;
+          }
+          case 98: {
+            ReviveTransitionProfile = input.ReadString();
+            break;
+          }
+          case 104: {
+            DoNotRestoreStalePreDownTier = input.ReadBool();
+            break;
+          }
+          case 114: {
+            OnBothDowned = input.ReadString();
+            break;
+          }
+          case 122: {
+            OnAnyPlayerReviveTimeout = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Audience = input.ReadString();
+            break;
+          }
+          case 18: {
+            Trigger = input.ReadString();
+            break;
+          }
+          case 26: {
+            BgmTransitionProfile = input.ReadString();
+            break;
+          }
+          case 34: {
+            cueExamples_.AddEntriesFrom(ref input, _repeated_cueExamples_codec);
+            break;
+          }
+          case 42: {
+            cueResourceIds_.AddEntriesFrom(ref input, _repeated_cueResourceIds_codec);
+            break;
+          }
+          case 50: {
+            CueAssetsStatus = input.ReadString();
+            break;
+          }
+          case 56: {
+            BackgroundTransportContinues = input.ReadBool();
+            break;
+          }
+          case 64: {
+            ComboTimerContinuesUnlessSceneTransitionPause = input.ReadBool();
+            break;
+          }
+          case 72: {
+            KillsDuringOverrideStillUpdateNormalCombo = input.ReadBool();
+            break;
+          }
+          case 80: {
+            PhaseChangesDuringOverrideStillUpdateBossMusicState = input.ReadBool();
+            break;
+          }
+          case 90: {
+            OnRevive = input.ReadString();
+            break;
+          }
+          case 98: {
+            ReviveTransitionProfile = input.ReadString();
+            break;
+          }
+          case 104: {
+            DoNotRestoreStalePreDownTier = input.ReadBool();
+            break;
+          }
+          case 114: {
+            OnBothDowned = input.ReadString();
+            break;
+          }
+          case 122: {
+            OnAnyPlayerReviveTimeout = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class BossMusic : pb::IMessage<BossMusic>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<BossMusic> _parser = new pb::MessageParser<BossMusic>(() => new BossMusic());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<BossMusic> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[13]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BossMusic() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BossMusic(BossMusic other) : this() {
+      useKillBasedLayers_ = other.useKillBasedLayers_;
+      phaseDriven_ = other.phaseDriven_;
+      phaseCountExpandable_ = other.phaseCountExpandable_;
+      phaseDefinitions_ = other.phaseDefinitions_.Clone();
+      phaseTwoStatus_ = other.phaseTwoStatus_;
+      phaseAuthority_ = other.phaseAuthority_;
+      transitionProfile_ = other.transitionProfile_;
+      normalComboDuringBoss_ = other.normalComboDuringBoss_;
+      normalComboResumeAfterBoss_ = other.normalComboResumeAfterBoss_;
+      downedOverrideApplies_ = other.downedOverrideApplies_;
+      reviveRestores_ = other.reviveRestores_;
+      actualBgmIdsAndHpThresholds_ = other.actualBgmIdsAndHpThresholds_ != null ? other.actualBgmIdsAndHpThresholds_.Clone() : null;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BossMusic Clone() {
+      return new BossMusic(this);
+    }
+
+    /// <summary>Field number for the "use_kill_based_layers" field.</summary>
+    public const int UseKillBasedLayersFieldNumber = 1;
+    private bool useKillBasedLayers_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool UseKillBasedLayers {
+      get { return useKillBasedLayers_; }
+      set {
+        useKillBasedLayers_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "phase_driven" field.</summary>
+    public const int PhaseDrivenFieldNumber = 2;
+    private bool phaseDriven_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PhaseDriven {
+      get { return phaseDriven_; }
+      set {
+        phaseDriven_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "phase_count_expandable" field.</summary>
+    public const int PhaseCountExpandableFieldNumber = 3;
+    private bool phaseCountExpandable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PhaseCountExpandable {
+      get { return phaseCountExpandable_; }
+      set {
+        phaseCountExpandable_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "phase_definitions" field.</summary>
+    public const int PhaseDefinitionsFieldNumber = 4;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.BossMusicPhase> _repeated_phaseDefinitions_codec
+        = pb::FieldCodec.ForMessage(34, global::N3.Protocol.V1.BossMusicPhase.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.BossMusicPhase> phaseDefinitions_ = new pbc::RepeatedField<global::N3.Protocol.V1.BossMusicPhase>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::N3.Protocol.V1.BossMusicPhase> PhaseDefinitions {
+      get { return phaseDefinitions_; }
+    }
+
+    /// <summary>Field number for the "phase_two_status" field.</summary>
+    public const int PhaseTwoStatusFieldNumber = 5;
+    private string phaseTwoStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PhaseTwoStatus {
+      get { return phaseTwoStatus_; }
+      set {
+        phaseTwoStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "phase_authority" field.</summary>
+    public const int PhaseAuthorityFieldNumber = 6;
+    private string phaseAuthority_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PhaseAuthority {
+      get { return phaseAuthority_; }
+      set {
+        phaseAuthority_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "transition_profile" field.</summary>
+    public const int TransitionProfileFieldNumber = 7;
+    private string transitionProfile_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TransitionProfile {
+      get { return transitionProfile_; }
+      set {
+        transitionProfile_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "normal_combo_during_boss" field.</summary>
+    public const int NormalComboDuringBossFieldNumber = 8;
+    private string normalComboDuringBoss_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string NormalComboDuringBoss {
+      get { return normalComboDuringBoss_; }
+      set {
+        normalComboDuringBoss_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "normal_combo_resume_after_boss" field.</summary>
+    public const int NormalComboResumeAfterBossFieldNumber = 9;
+    private string normalComboResumeAfterBoss_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string NormalComboResumeAfterBoss {
+      get { return normalComboResumeAfterBoss_; }
+      set {
+        normalComboResumeAfterBoss_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "downed_override_applies" field.</summary>
+    public const int DownedOverrideAppliesFieldNumber = 10;
+    private bool downedOverrideApplies_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DownedOverrideApplies {
+      get { return downedOverrideApplies_; }
+      set {
+        downedOverrideApplies_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "revive_restores" field.</summary>
+    public const int ReviveRestoresFieldNumber = 11;
+    private string reviveRestores_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ReviveRestores {
+      get { return reviveRestores_; }
+      set {
+        reviveRestores_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "actual_bgm_ids_and_hp_thresholds" field.</summary>
+    public const int ActualBgmIdsAndHpThresholdsFieldNumber = 12;
+    private global::Google.Protobuf.WellKnownTypes.Value actualBgmIdsAndHpThresholds_;
+    /// <summary>
+    /// 미정
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Google.Protobuf.WellKnownTypes.Value ActualBgmIdsAndHpThresholds {
+      get { return actualBgmIdsAndHpThresholds_; }
+      set {
+        actualBgmIdsAndHpThresholds_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as BossMusic);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(BossMusic other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (UseKillBasedLayers != other.UseKillBasedLayers) return false;
+      if (PhaseDriven != other.PhaseDriven) return false;
+      if (PhaseCountExpandable != other.PhaseCountExpandable) return false;
+      if(!phaseDefinitions_.Equals(other.phaseDefinitions_)) return false;
+      if (PhaseTwoStatus != other.PhaseTwoStatus) return false;
+      if (PhaseAuthority != other.PhaseAuthority) return false;
+      if (TransitionProfile != other.TransitionProfile) return false;
+      if (NormalComboDuringBoss != other.NormalComboDuringBoss) return false;
+      if (NormalComboResumeAfterBoss != other.NormalComboResumeAfterBoss) return false;
+      if (DownedOverrideApplies != other.DownedOverrideApplies) return false;
+      if (ReviveRestores != other.ReviveRestores) return false;
+      if (!object.Equals(ActualBgmIdsAndHpThresholds, other.ActualBgmIdsAndHpThresholds)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (UseKillBasedLayers != false) hash ^= UseKillBasedLayers.GetHashCode();
+      if (PhaseDriven != false) hash ^= PhaseDriven.GetHashCode();
+      if (PhaseCountExpandable != false) hash ^= PhaseCountExpandable.GetHashCode();
+      hash ^= phaseDefinitions_.GetHashCode();
+      if (PhaseTwoStatus.Length != 0) hash ^= PhaseTwoStatus.GetHashCode();
+      if (PhaseAuthority.Length != 0) hash ^= PhaseAuthority.GetHashCode();
+      if (TransitionProfile.Length != 0) hash ^= TransitionProfile.GetHashCode();
+      if (NormalComboDuringBoss.Length != 0) hash ^= NormalComboDuringBoss.GetHashCode();
+      if (NormalComboResumeAfterBoss.Length != 0) hash ^= NormalComboResumeAfterBoss.GetHashCode();
+      if (DownedOverrideApplies != false) hash ^= DownedOverrideApplies.GetHashCode();
+      if (ReviveRestores.Length != 0) hash ^= ReviveRestores.GetHashCode();
+      if (actualBgmIdsAndHpThresholds_ != null) hash ^= ActualBgmIdsAndHpThresholds.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (UseKillBasedLayers != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(UseKillBasedLayers);
+      }
+      if (PhaseDriven != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(PhaseDriven);
+      }
+      if (PhaseCountExpandable != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(PhaseCountExpandable);
+      }
+      phaseDefinitions_.WriteTo(output, _repeated_phaseDefinitions_codec);
+      if (PhaseTwoStatus.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(PhaseTwoStatus);
+      }
+      if (PhaseAuthority.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(PhaseAuthority);
+      }
+      if (TransitionProfile.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(TransitionProfile);
+      }
+      if (NormalComboDuringBoss.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(NormalComboDuringBoss);
+      }
+      if (NormalComboResumeAfterBoss.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(NormalComboResumeAfterBoss);
+      }
+      if (DownedOverrideApplies != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(DownedOverrideApplies);
+      }
+      if (ReviveRestores.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(ReviveRestores);
+      }
+      if (actualBgmIdsAndHpThresholds_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(ActualBgmIdsAndHpThresholds);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (UseKillBasedLayers != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(UseKillBasedLayers);
+      }
+      if (PhaseDriven != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(PhaseDriven);
+      }
+      if (PhaseCountExpandable != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(PhaseCountExpandable);
+      }
+      phaseDefinitions_.WriteTo(ref output, _repeated_phaseDefinitions_codec);
+      if (PhaseTwoStatus.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(PhaseTwoStatus);
+      }
+      if (PhaseAuthority.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(PhaseAuthority);
+      }
+      if (TransitionProfile.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(TransitionProfile);
+      }
+      if (NormalComboDuringBoss.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(NormalComboDuringBoss);
+      }
+      if (NormalComboResumeAfterBoss.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(NormalComboResumeAfterBoss);
+      }
+      if (DownedOverrideApplies != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(DownedOverrideApplies);
+      }
+      if (ReviveRestores.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(ReviveRestores);
+      }
+      if (actualBgmIdsAndHpThresholds_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(ActualBgmIdsAndHpThresholds);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (UseKillBasedLayers != false) {
+        size += 1 + 1;
+      }
+      if (PhaseDriven != false) {
+        size += 1 + 1;
+      }
+      if (PhaseCountExpandable != false) {
+        size += 1 + 1;
+      }
+      size += phaseDefinitions_.CalculateSize(_repeated_phaseDefinitions_codec);
+      if (PhaseTwoStatus.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PhaseTwoStatus);
+      }
+      if (PhaseAuthority.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PhaseAuthority);
+      }
+      if (TransitionProfile.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TransitionProfile);
+      }
+      if (NormalComboDuringBoss.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(NormalComboDuringBoss);
+      }
+      if (NormalComboResumeAfterBoss.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(NormalComboResumeAfterBoss);
+      }
+      if (DownedOverrideApplies != false) {
+        size += 1 + 1;
+      }
+      if (ReviveRestores.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ReviveRestores);
+      }
+      if (actualBgmIdsAndHpThresholds_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ActualBgmIdsAndHpThresholds);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(BossMusic other) {
+      if (other == null) {
+        return;
+      }
+      if (other.UseKillBasedLayers != false) {
+        UseKillBasedLayers = other.UseKillBasedLayers;
+      }
+      if (other.PhaseDriven != false) {
+        PhaseDriven = other.PhaseDriven;
+      }
+      if (other.PhaseCountExpandable != false) {
+        PhaseCountExpandable = other.PhaseCountExpandable;
+      }
+      phaseDefinitions_.Add(other.phaseDefinitions_);
+      if (other.PhaseTwoStatus.Length != 0) {
+        PhaseTwoStatus = other.PhaseTwoStatus;
+      }
+      if (other.PhaseAuthority.Length != 0) {
+        PhaseAuthority = other.PhaseAuthority;
+      }
+      if (other.TransitionProfile.Length != 0) {
+        TransitionProfile = other.TransitionProfile;
+      }
+      if (other.NormalComboDuringBoss.Length != 0) {
+        NormalComboDuringBoss = other.NormalComboDuringBoss;
+      }
+      if (other.NormalComboResumeAfterBoss.Length != 0) {
+        NormalComboResumeAfterBoss = other.NormalComboResumeAfterBoss;
+      }
+      if (other.DownedOverrideApplies != false) {
+        DownedOverrideApplies = other.DownedOverrideApplies;
+      }
+      if (other.ReviveRestores.Length != 0) {
+        ReviveRestores = other.ReviveRestores;
+      }
+      if (other.actualBgmIdsAndHpThresholds_ != null) {
+        if (actualBgmIdsAndHpThresholds_ == null) {
+          ActualBgmIdsAndHpThresholds = new global::Google.Protobuf.WellKnownTypes.Value();
+        }
+        ActualBgmIdsAndHpThresholds.MergeFrom(other.ActualBgmIdsAndHpThresholds);
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            UseKillBasedLayers = input.ReadBool();
+            break;
+          }
+          case 16: {
+            PhaseDriven = input.ReadBool();
+            break;
+          }
+          case 24: {
+            PhaseCountExpandable = input.ReadBool();
+            break;
+          }
+          case 34: {
+            phaseDefinitions_.AddEntriesFrom(input, _repeated_phaseDefinitions_codec);
+            break;
+          }
+          case 42: {
+            PhaseTwoStatus = input.ReadString();
+            break;
+          }
+          case 50: {
+            PhaseAuthority = input.ReadString();
+            break;
+          }
+          case 58: {
+            TransitionProfile = input.ReadString();
+            break;
+          }
+          case 66: {
+            NormalComboDuringBoss = input.ReadString();
+            break;
+          }
+          case 74: {
+            NormalComboResumeAfterBoss = input.ReadString();
+            break;
+          }
+          case 80: {
+            DownedOverrideApplies = input.ReadBool();
+            break;
+          }
+          case 90: {
+            ReviveRestores = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (actualBgmIdsAndHpThresholds_ == null) {
+              ActualBgmIdsAndHpThresholds = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(ActualBgmIdsAndHpThresholds);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            UseKillBasedLayers = input.ReadBool();
+            break;
+          }
+          case 16: {
+            PhaseDriven = input.ReadBool();
+            break;
+          }
+          case 24: {
+            PhaseCountExpandable = input.ReadBool();
+            break;
+          }
+          case 34: {
+            phaseDefinitions_.AddEntriesFrom(ref input, _repeated_phaseDefinitions_codec);
+            break;
+          }
+          case 42: {
+            PhaseTwoStatus = input.ReadString();
+            break;
+          }
+          case 50: {
+            PhaseAuthority = input.ReadString();
+            break;
+          }
+          case 58: {
+            TransitionProfile = input.ReadString();
+            break;
+          }
+          case 66: {
+            NormalComboDuringBoss = input.ReadString();
+            break;
+          }
+          case 74: {
+            NormalComboResumeAfterBoss = input.ReadString();
+            break;
+          }
+          case 80: {
+            DownedOverrideApplies = input.ReadBool();
+            break;
+          }
+          case 90: {
+            ReviveRestores = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (actualBgmIdsAndHpThresholds_ == null) {
+              ActualBgmIdsAndHpThresholds = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(ActualBgmIdsAndHpThresholds);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class BossMusicPhase : pb::IMessage<BossMusicPhase>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<BossMusicPhase> _parser = new pb::MessageParser<BossMusicPhase>(() => new BossMusicPhase());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<BossMusicPhase> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[14]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BossMusicPhase() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BossMusicPhase(BossMusicPhase other) : this() {
+      phaseId_ = other.phaseId_;
+      bgmResourceId_ = other.bgmResourceId_;
+      phaseEntryCondition_ = other.phaseEntryCondition_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BossMusicPhase Clone() {
+      return new BossMusicPhase(this);
+    }
+
+    /// <summary>Field number for the "phase_id" field.</summary>
+    public const int PhaseIdFieldNumber = 1;
+    private string phaseId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PhaseId {
+      get { return phaseId_; }
+      set {
+        phaseId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "bgm_resource_id" field.</summary>
+    public const int BgmResourceIdFieldNumber = 2;
+    private string bgmResourceId_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string BgmResourceId {
+      get { return bgmResourceId_; }
+      set {
+        bgmResourceId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "phase_entry_condition" field.</summary>
+    public const int PhaseEntryConditionFieldNumber = 3;
+    private string phaseEntryCondition_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PhaseEntryCondition {
+      get { return phaseEntryCondition_; }
+      set {
+        phaseEntryCondition_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as BossMusicPhase);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(BossMusicPhase other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (PhaseId != other.PhaseId) return false;
+      if (BgmResourceId != other.BgmResourceId) return false;
+      if (PhaseEntryCondition != other.PhaseEntryCondition) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (PhaseId.Length != 0) hash ^= PhaseId.GetHashCode();
+      if (BgmResourceId.Length != 0) hash ^= BgmResourceId.GetHashCode();
+      if (PhaseEntryCondition.Length != 0) hash ^= PhaseEntryCondition.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (PhaseId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(PhaseId);
+      }
+      if (BgmResourceId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(BgmResourceId);
+      }
+      if (PhaseEntryCondition.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(PhaseEntryCondition);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (PhaseId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(PhaseId);
+      }
+      if (BgmResourceId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(BgmResourceId);
+      }
+      if (PhaseEntryCondition.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(PhaseEntryCondition);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (PhaseId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PhaseId);
+      }
+      if (BgmResourceId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(BgmResourceId);
+      }
+      if (PhaseEntryCondition.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PhaseEntryCondition);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(BossMusicPhase other) {
+      if (other == null) {
+        return;
+      }
+      if (other.PhaseId.Length != 0) {
+        PhaseId = other.PhaseId;
+      }
+      if (other.BgmResourceId.Length != 0) {
+        BgmResourceId = other.BgmResourceId;
+      }
+      if (other.PhaseEntryCondition.Length != 0) {
+        PhaseEntryCondition = other.PhaseEntryCondition;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            PhaseId = input.ReadString();
+            break;
+          }
+          case 18: {
+            BgmResourceId = input.ReadString();
+            break;
+          }
+          case 26: {
+            PhaseEntryCondition = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            PhaseId = input.ReadString();
+            break;
+          }
+          case 18: {
+            BgmResourceId = input.ReadString();
+            break;
+          }
+          case 26: {
+            PhaseEntryCondition = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class MusicHud : pb::IMessage<MusicHud>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<MusicHud> _parser = new pb::MessageParser<MusicHud>(() => new MusicHud());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<MusicHud> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[15]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MusicHud() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MusicHud(MusicHud other) : this() {
+      musicCounterAndStageChanges_ = other.musicCounterAndStageChanges_;
+      countdownWarning_ = other.countdownWarning_;
+      killCounterStageChangeSfx_ = other.killCounterStageChangeSfx_;
+      downedPresentationSfxIsSeparate_ = other.downedPresentationSfxIsSeparate_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MusicHud Clone() {
+      return new MusicHud(this);
+    }
+
+    /// <summary>Field number for the "music_counter_and_stage_changes" field.</summary>
+    public const int MusicCounterAndStageChangesFieldNumber = 1;
+    private string musicCounterAndStageChanges_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string MusicCounterAndStageChanges {
+      get { return musicCounterAndStageChanges_; }
+      set {
+        musicCounterAndStageChanges_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "countdown_warning" field.</summary>
+    public const int CountdownWarningFieldNumber = 2;
+    private string countdownWarning_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string CountdownWarning {
+      get { return countdownWarning_; }
+      set {
+        countdownWarning_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "kill_counter_stage_change_sfx" field.</summary>
+    public const int KillCounterStageChangeSfxFieldNumber = 3;
+    private bool killCounterStageChangeSfx_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool KillCounterStageChangeSfx {
+      get { return killCounterStageChangeSfx_; }
+      set {
+        killCounterStageChangeSfx_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "downed_presentation_sfx_is_separate" field.</summary>
+    public const int DownedPresentationSfxIsSeparateFieldNumber = 4;
+    private bool downedPresentationSfxIsSeparate_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DownedPresentationSfxIsSeparate {
+      get { return downedPresentationSfxIsSeparate_; }
+      set {
+        downedPresentationSfxIsSeparate_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as MusicHud);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(MusicHud other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (MusicCounterAndStageChanges != other.MusicCounterAndStageChanges) return false;
+      if (CountdownWarning != other.CountdownWarning) return false;
+      if (KillCounterStageChangeSfx != other.KillCounterStageChangeSfx) return false;
+      if (DownedPresentationSfxIsSeparate != other.DownedPresentationSfxIsSeparate) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (MusicCounterAndStageChanges.Length != 0) hash ^= MusicCounterAndStageChanges.GetHashCode();
+      if (CountdownWarning.Length != 0) hash ^= CountdownWarning.GetHashCode();
+      if (KillCounterStageChangeSfx != false) hash ^= KillCounterStageChangeSfx.GetHashCode();
+      if (DownedPresentationSfxIsSeparate != false) hash ^= DownedPresentationSfxIsSeparate.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (MusicCounterAndStageChanges.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(MusicCounterAndStageChanges);
+      }
+      if (CountdownWarning.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(CountdownWarning);
+      }
+      if (KillCounterStageChangeSfx != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(KillCounterStageChangeSfx);
+      }
+      if (DownedPresentationSfxIsSeparate != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(DownedPresentationSfxIsSeparate);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (MusicCounterAndStageChanges.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(MusicCounterAndStageChanges);
+      }
+      if (CountdownWarning.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(CountdownWarning);
+      }
+      if (KillCounterStageChangeSfx != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(KillCounterStageChangeSfx);
+      }
+      if (DownedPresentationSfxIsSeparate != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(DownedPresentationSfxIsSeparate);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (MusicCounterAndStageChanges.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(MusicCounterAndStageChanges);
+      }
+      if (CountdownWarning.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CountdownWarning);
+      }
+      if (KillCounterStageChangeSfx != false) {
+        size += 1 + 1;
+      }
+      if (DownedPresentationSfxIsSeparate != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(MusicHud other) {
+      if (other == null) {
+        return;
+      }
+      if (other.MusicCounterAndStageChanges.Length != 0) {
+        MusicCounterAndStageChanges = other.MusicCounterAndStageChanges;
+      }
+      if (other.CountdownWarning.Length != 0) {
+        CountdownWarning = other.CountdownWarning;
+      }
+      if (other.KillCounterStageChangeSfx != false) {
+        KillCounterStageChangeSfx = other.KillCounterStageChangeSfx;
+      }
+      if (other.DownedPresentationSfxIsSeparate != false) {
+        DownedPresentationSfxIsSeparate = other.DownedPresentationSfxIsSeparate;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            MusicCounterAndStageChanges = input.ReadString();
+            break;
+          }
+          case 18: {
+            CountdownWarning = input.ReadString();
+            break;
+          }
+          case 24: {
+            KillCounterStageChangeSfx = input.ReadBool();
+            break;
+          }
+          case 32: {
+            DownedPresentationSfxIsSeparate = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            MusicCounterAndStageChanges = input.ReadString();
+            break;
+          }
+          case 18: {
+            CountdownWarning = input.ReadString();
+            break;
+          }
+          case 24: {
+            KillCounterStageChangeSfx = input.ReadBool();
+            break;
+          }
+          case 32: {
+            DownedPresentationSfxIsSeparate = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class NetworkPolicy : pb::IMessage<NetworkPolicy>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<NetworkPolicy> _parser = new pb::MessageParser<NetworkPolicy>(() => new NetworkPolicy());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<NetworkPolicy> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[16]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public NetworkPolicy() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public NetworkPolicy(NetworkPolicy other) : this() {
+      spawnDeathClearAuthority_ = other.spawnDeathClearAuthority_;
+      deathRewardIdempotent_ = other.deathRewardIdempotent_;
+      musicUnlockStateReplicated_ = other.musicUnlockStateReplicated_;
+      noClientLocalKillCounters_ = other.noClientLocalKillCounters_;
+      restoreStateMustInclude_ = other.restoreStateMustInclude_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public NetworkPolicy Clone() {
+      return new NetworkPolicy(this);
+    }
+
+    /// <summary>Field number for the "spawn_death_clear_authority" field.</summary>
+    public const int SpawnDeathClearAuthorityFieldNumber = 1;
+    private string spawnDeathClearAuthority_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SpawnDeathClearAuthority {
+      get { return spawnDeathClearAuthority_; }
+      set {
+        spawnDeathClearAuthority_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "death_reward_idempotent" field.</summary>
+    public const int DeathRewardIdempotentFieldNumber = 2;
+    private bool deathRewardIdempotent_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DeathRewardIdempotent {
+      get { return deathRewardIdempotent_; }
+      set {
+        deathRewardIdempotent_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "music_unlock_state_replicated" field.</summary>
+    public const int MusicUnlockStateReplicatedFieldNumber = 3;
+    private bool musicUnlockStateReplicated_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool MusicUnlockStateReplicated {
+      get { return musicUnlockStateReplicated_; }
+      set {
+        musicUnlockStateReplicated_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "no_client_local_kill_counters" field.</summary>
+    public const int NoClientLocalKillCountersFieldNumber = 4;
+    private bool noClientLocalKillCounters_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool NoClientLocalKillCounters {
+      get { return noClientLocalKillCounters_; }
+      set {
+        noClientLocalKillCounters_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "restore_state_must_include" field.</summary>
+    public const int RestoreStateMustIncludeFieldNumber = 5;
+    private static readonly pb::FieldCodec<string> _repeated_restoreStateMustInclude_codec
+        = pb::FieldCodec.ForString(42);
+    private readonly pbc::RepeatedField<string> restoreStateMustInclude_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> RestoreStateMustInclude {
+      get { return restoreStateMustInclude_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as NetworkPolicy);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(NetworkPolicy other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (SpawnDeathClearAuthority != other.SpawnDeathClearAuthority) return false;
+      if (DeathRewardIdempotent != other.DeathRewardIdempotent) return false;
+      if (MusicUnlockStateReplicated != other.MusicUnlockStateReplicated) return false;
+      if (NoClientLocalKillCounters != other.NoClientLocalKillCounters) return false;
+      if(!restoreStateMustInclude_.Equals(other.restoreStateMustInclude_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (SpawnDeathClearAuthority.Length != 0) hash ^= SpawnDeathClearAuthority.GetHashCode();
+      if (DeathRewardIdempotent != false) hash ^= DeathRewardIdempotent.GetHashCode();
+      if (MusicUnlockStateReplicated != false) hash ^= MusicUnlockStateReplicated.GetHashCode();
+      if (NoClientLocalKillCounters != false) hash ^= NoClientLocalKillCounters.GetHashCode();
+      hash ^= restoreStateMustInclude_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (SpawnDeathClearAuthority.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(SpawnDeathClearAuthority);
+      }
+      if (DeathRewardIdempotent != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(DeathRewardIdempotent);
+      }
+      if (MusicUnlockStateReplicated != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(MusicUnlockStateReplicated);
+      }
+      if (NoClientLocalKillCounters != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(NoClientLocalKillCounters);
+      }
+      restoreStateMustInclude_.WriteTo(output, _repeated_restoreStateMustInclude_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (SpawnDeathClearAuthority.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(SpawnDeathClearAuthority);
+      }
+      if (DeathRewardIdempotent != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(DeathRewardIdempotent);
+      }
+      if (MusicUnlockStateReplicated != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(MusicUnlockStateReplicated);
+      }
+      if (NoClientLocalKillCounters != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(NoClientLocalKillCounters);
+      }
+      restoreStateMustInclude_.WriteTo(ref output, _repeated_restoreStateMustInclude_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (SpawnDeathClearAuthority.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SpawnDeathClearAuthority);
+      }
+      if (DeathRewardIdempotent != false) {
+        size += 1 + 1;
+      }
+      if (MusicUnlockStateReplicated != false) {
+        size += 1 + 1;
+      }
+      if (NoClientLocalKillCounters != false) {
+        size += 1 + 1;
+      }
+      size += restoreStateMustInclude_.CalculateSize(_repeated_restoreStateMustInclude_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(NetworkPolicy other) {
+      if (other == null) {
+        return;
+      }
+      if (other.SpawnDeathClearAuthority.Length != 0) {
+        SpawnDeathClearAuthority = other.SpawnDeathClearAuthority;
+      }
+      if (other.DeathRewardIdempotent != false) {
+        DeathRewardIdempotent = other.DeathRewardIdempotent;
+      }
+      if (other.MusicUnlockStateReplicated != false) {
+        MusicUnlockStateReplicated = other.MusicUnlockStateReplicated;
+      }
+      if (other.NoClientLocalKillCounters != false) {
+        NoClientLocalKillCounters = other.NoClientLocalKillCounters;
+      }
+      restoreStateMustInclude_.Add(other.restoreStateMustInclude_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            SpawnDeathClearAuthority = input.ReadString();
+            break;
+          }
+          case 16: {
+            DeathRewardIdempotent = input.ReadBool();
+            break;
+          }
+          case 24: {
+            MusicUnlockStateReplicated = input.ReadBool();
+            break;
+          }
+          case 32: {
+            NoClientLocalKillCounters = input.ReadBool();
+            break;
+          }
+          case 42: {
+            restoreStateMustInclude_.AddEntriesFrom(input, _repeated_restoreStateMustInclude_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            SpawnDeathClearAuthority = input.ReadString();
+            break;
+          }
+          case 16: {
+            DeathRewardIdempotent = input.ReadBool();
+            break;
+          }
+          case 24: {
+            MusicUnlockStateReplicated = input.ReadBool();
+            break;
+          }
+          case 32: {
+            NoClientLocalKillCounters = input.ReadBool();
+            break;
+          }
+          case 42: {
+            restoreStateMustInclude_.AddEntriesFrom(ref input, _repeated_restoreStateMustInclude_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// 기획 검산 값 (전투 서버가 데이터와 맞는지 확인할 때 쓸 수 있다)
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class MapValidation : pb::IMessage<MapValidation>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<MapValidation> _parser = new pb::MessageParser<MapValidation>(() => new MapValidation());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<MapValidation> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[17]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MapValidation() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MapValidation(MapValidation other) : this() {
+      normalWaveTotals_ = other.normalWaveTotals_.Clone();
+      normalPlannedSpawnCount_ = other.normalPlannedSpawnCount_;
+      normalMeleeCount_ = other.normalMeleeCount_;
+      normalRangedCount_ = other.normalRangedCount_;
+      normalLaserCount_ = other.normalLaserCount_;
+      pressureTheoreticalMaxSpawnAtDefaultSeconds_ = other.pressureTheoreticalMaxSpawnAtDefaultSeconds_;
+      pressureMaxAssumptions_ = other.pressureMaxAssumptions_;
+      actualRoomSpawnTotal_ = other.actualRoomSpawnTotal_;
+      pressureEnemiesNeedNotAllDieForExit_ = other.pressureEnemiesNeedNotAllDieForExit_;
+      musicTierAudibleStemCounts_ = other.musicTierAudibleStemCounts_.Clone();
+      drums1AndDrums2MutuallyExclusiveOutsideCrossfade_ = other.drums1AndDrums2MutuallyExclusiveOutsideCrossfade_;
+      fullTierAtComboKills_ = other.fullTierAtComboKills_;
+      fullTierLast50NormalEnemiesAssumes_ = other.fullTierLast50NormalEnemiesAssumes_;
+      downedReviveWindowSeconds_ = other.downedReviveWindowSeconds_;
+      reviveMustCompleteWithinWindow_ = other.reviveMustCompleteWithinWindow_;
+      onePlayerReviveTimeoutCausesImmediateTeamFailure_ = other.onePlayerReviveTimeoutCausesImmediateTeamFailure_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MapValidation Clone() {
+      return new MapValidation(this);
+    }
+
+    /// <summary>Field number for the "normal_wave_totals" field.</summary>
+    public const int NormalWaveTotalsFieldNumber = 1;
+    private static readonly pb::FieldCodec<uint> _repeated_normalWaveTotals_codec
+        = pb::FieldCodec.ForUInt32(10);
+    private readonly pbc::RepeatedField<uint> normalWaveTotals_ = new pbc::RepeatedField<uint>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<uint> NormalWaveTotals {
+      get { return normalWaveTotals_; }
+    }
+
+    /// <summary>Field number for the "normal_planned_spawn_count" field.</summary>
+    public const int NormalPlannedSpawnCountFieldNumber = 2;
+    private uint normalPlannedSpawnCount_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint NormalPlannedSpawnCount {
+      get { return normalPlannedSpawnCount_; }
+      set {
+        normalPlannedSpawnCount_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "normal_melee_count" field.</summary>
+    public const int NormalMeleeCountFieldNumber = 3;
+    private uint normalMeleeCount_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint NormalMeleeCount {
+      get { return normalMeleeCount_; }
+      set {
+        normalMeleeCount_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "normal_ranged_count" field.</summary>
+    public const int NormalRangedCountFieldNumber = 4;
+    private uint normalRangedCount_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint NormalRangedCount {
+      get { return normalRangedCount_; }
+      set {
+        normalRangedCount_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "normal_laser_count" field.</summary>
+    public const int NormalLaserCountFieldNumber = 5;
+    private uint normalLaserCount_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint NormalLaserCount {
+      get { return normalLaserCount_; }
+      set {
+        normalLaserCount_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "pressure_theoretical_max_spawn_at_default_seconds" field.</summary>
+    public const int PressureTheoreticalMaxSpawnAtDefaultSecondsFieldNumber = 6;
+    private uint pressureTheoreticalMaxSpawnAtDefaultSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint PressureTheoreticalMaxSpawnAtDefaultSeconds {
+      get { return pressureTheoreticalMaxSpawnAtDefaultSeconds_; }
+      set {
+        pressureTheoreticalMaxSpawnAtDefaultSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "pressure_max_assumptions" field.</summary>
+    public const int PressureMaxAssumptionsFieldNumber = 7;
+    private string pressureMaxAssumptions_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PressureMaxAssumptions {
+      get { return pressureMaxAssumptions_; }
+      set {
+        pressureMaxAssumptions_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "actual_room_spawn_total" field.</summary>
+    public const int ActualRoomSpawnTotalFieldNumber = 8;
+    private string actualRoomSpawnTotal_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ActualRoomSpawnTotal {
+      get { return actualRoomSpawnTotal_; }
+      set {
+        actualRoomSpawnTotal_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "pressure_enemies_need_not_all_die_for_exit" field.</summary>
+    public const int PressureEnemiesNeedNotAllDieForExitFieldNumber = 9;
+    private bool pressureEnemiesNeedNotAllDieForExit_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PressureEnemiesNeedNotAllDieForExit {
+      get { return pressureEnemiesNeedNotAllDieForExit_; }
+      set {
+        pressureEnemiesNeedNotAllDieForExit_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "music_tier_audible_stem_counts" field.</summary>
+    public const int MusicTierAudibleStemCountsFieldNumber = 10;
+    private static readonly pb::FieldCodec<uint> _repeated_musicTierAudibleStemCounts_codec
+        = pb::FieldCodec.ForUInt32(82);
+    private readonly pbc::RepeatedField<uint> musicTierAudibleStemCounts_ = new pbc::RepeatedField<uint>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<uint> MusicTierAudibleStemCounts {
+      get { return musicTierAudibleStemCounts_; }
+    }
+
+    /// <summary>Field number for the "drums1_and_drums2_mutually_exclusive_outside_crossfade" field.</summary>
+    public const int Drums1AndDrums2MutuallyExclusiveOutsideCrossfadeFieldNumber = 11;
+    private bool drums1AndDrums2MutuallyExclusiveOutsideCrossfade_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Drums1AndDrums2MutuallyExclusiveOutsideCrossfade {
+      get { return drums1AndDrums2MutuallyExclusiveOutsideCrossfade_; }
+      set {
+        drums1AndDrums2MutuallyExclusiveOutsideCrossfade_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "full_tier_at_combo_kills" field.</summary>
+    public const int FullTierAtComboKillsFieldNumber = 12;
+    private uint fullTierAtComboKills_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint FullTierAtComboKills {
+      get { return fullTierAtComboKills_; }
+      set {
+        fullTierAtComboKills_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "full_tier_last50_normal_enemies_assumes" field.</summary>
+    public const int FullTierLast50NormalEnemiesAssumesFieldNumber = 13;
+    private string fullTierLast50NormalEnemiesAssumes_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string FullTierLast50NormalEnemiesAssumes {
+      get { return fullTierLast50NormalEnemiesAssumes_; }
+      set {
+        fullTierLast50NormalEnemiesAssumes_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "downed_revive_window_seconds" field.</summary>
+    public const int DownedReviveWindowSecondsFieldNumber = 14;
+    private float downedReviveWindowSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float DownedReviveWindowSeconds {
+      get { return downedReviveWindowSeconds_; }
+      set {
+        downedReviveWindowSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "revive_must_complete_within_window" field.</summary>
+    public const int ReviveMustCompleteWithinWindowFieldNumber = 15;
+    private bool reviveMustCompleteWithinWindow_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ReviveMustCompleteWithinWindow {
+      get { return reviveMustCompleteWithinWindow_; }
+      set {
+        reviveMustCompleteWithinWindow_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "one_player_revive_timeout_causes_immediate_team_failure" field.</summary>
+    public const int OnePlayerReviveTimeoutCausesImmediateTeamFailureFieldNumber = 16;
+    private bool onePlayerReviveTimeoutCausesImmediateTeamFailure_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool OnePlayerReviveTimeoutCausesImmediateTeamFailure {
+      get { return onePlayerReviveTimeoutCausesImmediateTeamFailure_; }
+      set {
+        onePlayerReviveTimeoutCausesImmediateTeamFailure_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as MapValidation);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(MapValidation other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if(!normalWaveTotals_.Equals(other.normalWaveTotals_)) return false;
+      if (NormalPlannedSpawnCount != other.NormalPlannedSpawnCount) return false;
+      if (NormalMeleeCount != other.NormalMeleeCount) return false;
+      if (NormalRangedCount != other.NormalRangedCount) return false;
+      if (NormalLaserCount != other.NormalLaserCount) return false;
+      if (PressureTheoreticalMaxSpawnAtDefaultSeconds != other.PressureTheoreticalMaxSpawnAtDefaultSeconds) return false;
+      if (PressureMaxAssumptions != other.PressureMaxAssumptions) return false;
+      if (ActualRoomSpawnTotal != other.ActualRoomSpawnTotal) return false;
+      if (PressureEnemiesNeedNotAllDieForExit != other.PressureEnemiesNeedNotAllDieForExit) return false;
+      if(!musicTierAudibleStemCounts_.Equals(other.musicTierAudibleStemCounts_)) return false;
+      if (Drums1AndDrums2MutuallyExclusiveOutsideCrossfade != other.Drums1AndDrums2MutuallyExclusiveOutsideCrossfade) return false;
+      if (FullTierAtComboKills != other.FullTierAtComboKills) return false;
+      if (FullTierLast50NormalEnemiesAssumes != other.FullTierLast50NormalEnemiesAssumes) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(DownedReviveWindowSeconds, other.DownedReviveWindowSeconds)) return false;
+      if (ReviveMustCompleteWithinWindow != other.ReviveMustCompleteWithinWindow) return false;
+      if (OnePlayerReviveTimeoutCausesImmediateTeamFailure != other.OnePlayerReviveTimeoutCausesImmediateTeamFailure) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      hash ^= normalWaveTotals_.GetHashCode();
+      if (NormalPlannedSpawnCount != 0) hash ^= NormalPlannedSpawnCount.GetHashCode();
+      if (NormalMeleeCount != 0) hash ^= NormalMeleeCount.GetHashCode();
+      if (NormalRangedCount != 0) hash ^= NormalRangedCount.GetHashCode();
+      if (NormalLaserCount != 0) hash ^= NormalLaserCount.GetHashCode();
+      if (PressureTheoreticalMaxSpawnAtDefaultSeconds != 0) hash ^= PressureTheoreticalMaxSpawnAtDefaultSeconds.GetHashCode();
+      if (PressureMaxAssumptions.Length != 0) hash ^= PressureMaxAssumptions.GetHashCode();
+      if (ActualRoomSpawnTotal.Length != 0) hash ^= ActualRoomSpawnTotal.GetHashCode();
+      if (PressureEnemiesNeedNotAllDieForExit != false) hash ^= PressureEnemiesNeedNotAllDieForExit.GetHashCode();
+      hash ^= musicTierAudibleStemCounts_.GetHashCode();
+      if (Drums1AndDrums2MutuallyExclusiveOutsideCrossfade != false) hash ^= Drums1AndDrums2MutuallyExclusiveOutsideCrossfade.GetHashCode();
+      if (FullTierAtComboKills != 0) hash ^= FullTierAtComboKills.GetHashCode();
+      if (FullTierLast50NormalEnemiesAssumes.Length != 0) hash ^= FullTierLast50NormalEnemiesAssumes.GetHashCode();
+      if (DownedReviveWindowSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(DownedReviveWindowSeconds);
+      if (ReviveMustCompleteWithinWindow != false) hash ^= ReviveMustCompleteWithinWindow.GetHashCode();
+      if (OnePlayerReviveTimeoutCausesImmediateTeamFailure != false) hash ^= OnePlayerReviveTimeoutCausesImmediateTeamFailure.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      normalWaveTotals_.WriteTo(output, _repeated_normalWaveTotals_codec);
+      if (NormalPlannedSpawnCount != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(NormalPlannedSpawnCount);
+      }
+      if (NormalMeleeCount != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(NormalMeleeCount);
+      }
+      if (NormalRangedCount != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(NormalRangedCount);
+      }
+      if (NormalLaserCount != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(NormalLaserCount);
+      }
+      if (PressureTheoreticalMaxSpawnAtDefaultSeconds != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(PressureTheoreticalMaxSpawnAtDefaultSeconds);
+      }
+      if (PressureMaxAssumptions.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(PressureMaxAssumptions);
+      }
+      if (ActualRoomSpawnTotal.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(ActualRoomSpawnTotal);
+      }
+      if (PressureEnemiesNeedNotAllDieForExit != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(PressureEnemiesNeedNotAllDieForExit);
+      }
+      musicTierAudibleStemCounts_.WriteTo(output, _repeated_musicTierAudibleStemCounts_codec);
+      if (Drums1AndDrums2MutuallyExclusiveOutsideCrossfade != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(Drums1AndDrums2MutuallyExclusiveOutsideCrossfade);
+      }
+      if (FullTierAtComboKills != 0) {
+        output.WriteRawTag(96);
+        output.WriteUInt32(FullTierAtComboKills);
+      }
+      if (FullTierLast50NormalEnemiesAssumes.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(FullTierLast50NormalEnemiesAssumes);
+      }
+      if (DownedReviveWindowSeconds != 0F) {
+        output.WriteRawTag(117);
+        output.WriteFloat(DownedReviveWindowSeconds);
+      }
+      if (ReviveMustCompleteWithinWindow != false) {
+        output.WriteRawTag(120);
+        output.WriteBool(ReviveMustCompleteWithinWindow);
+      }
+      if (OnePlayerReviveTimeoutCausesImmediateTeamFailure != false) {
+        output.WriteRawTag(128, 1);
+        output.WriteBool(OnePlayerReviveTimeoutCausesImmediateTeamFailure);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      normalWaveTotals_.WriteTo(ref output, _repeated_normalWaveTotals_codec);
+      if (NormalPlannedSpawnCount != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(NormalPlannedSpawnCount);
+      }
+      if (NormalMeleeCount != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(NormalMeleeCount);
+      }
+      if (NormalRangedCount != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(NormalRangedCount);
+      }
+      if (NormalLaserCount != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(NormalLaserCount);
+      }
+      if (PressureTheoreticalMaxSpawnAtDefaultSeconds != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(PressureTheoreticalMaxSpawnAtDefaultSeconds);
+      }
+      if (PressureMaxAssumptions.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(PressureMaxAssumptions);
+      }
+      if (ActualRoomSpawnTotal.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(ActualRoomSpawnTotal);
+      }
+      if (PressureEnemiesNeedNotAllDieForExit != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(PressureEnemiesNeedNotAllDieForExit);
+      }
+      musicTierAudibleStemCounts_.WriteTo(ref output, _repeated_musicTierAudibleStemCounts_codec);
+      if (Drums1AndDrums2MutuallyExclusiveOutsideCrossfade != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(Drums1AndDrums2MutuallyExclusiveOutsideCrossfade);
+      }
+      if (FullTierAtComboKills != 0) {
+        output.WriteRawTag(96);
+        output.WriteUInt32(FullTierAtComboKills);
+      }
+      if (FullTierLast50NormalEnemiesAssumes.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(FullTierLast50NormalEnemiesAssumes);
+      }
+      if (DownedReviveWindowSeconds != 0F) {
+        output.WriteRawTag(117);
+        output.WriteFloat(DownedReviveWindowSeconds);
+      }
+      if (ReviveMustCompleteWithinWindow != false) {
+        output.WriteRawTag(120);
+        output.WriteBool(ReviveMustCompleteWithinWindow);
+      }
+      if (OnePlayerReviveTimeoutCausesImmediateTeamFailure != false) {
+        output.WriteRawTag(128, 1);
+        output.WriteBool(OnePlayerReviveTimeoutCausesImmediateTeamFailure);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      size += normalWaveTotals_.CalculateSize(_repeated_normalWaveTotals_codec);
+      if (NormalPlannedSpawnCount != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(NormalPlannedSpawnCount);
+      }
+      if (NormalMeleeCount != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(NormalMeleeCount);
+      }
+      if (NormalRangedCount != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(NormalRangedCount);
+      }
+      if (NormalLaserCount != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(NormalLaserCount);
+      }
+      if (PressureTheoreticalMaxSpawnAtDefaultSeconds != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(PressureTheoreticalMaxSpawnAtDefaultSeconds);
+      }
+      if (PressureMaxAssumptions.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PressureMaxAssumptions);
+      }
+      if (ActualRoomSpawnTotal.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ActualRoomSpawnTotal);
+      }
+      if (PressureEnemiesNeedNotAllDieForExit != false) {
+        size += 1 + 1;
+      }
+      size += musicTierAudibleStemCounts_.CalculateSize(_repeated_musicTierAudibleStemCounts_codec);
+      if (Drums1AndDrums2MutuallyExclusiveOutsideCrossfade != false) {
+        size += 1 + 1;
+      }
+      if (FullTierAtComboKills != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(FullTierAtComboKills);
+      }
+      if (FullTierLast50NormalEnemiesAssumes.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(FullTierLast50NormalEnemiesAssumes);
+      }
+      if (DownedReviveWindowSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (ReviveMustCompleteWithinWindow != false) {
+        size += 1 + 1;
+      }
+      if (OnePlayerReviveTimeoutCausesImmediateTeamFailure != false) {
+        size += 2 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(MapValidation other) {
+      if (other == null) {
+        return;
+      }
+      normalWaveTotals_.Add(other.normalWaveTotals_);
+      if (other.NormalPlannedSpawnCount != 0) {
+        NormalPlannedSpawnCount = other.NormalPlannedSpawnCount;
+      }
+      if (other.NormalMeleeCount != 0) {
+        NormalMeleeCount = other.NormalMeleeCount;
+      }
+      if (other.NormalRangedCount != 0) {
+        NormalRangedCount = other.NormalRangedCount;
+      }
+      if (other.NormalLaserCount != 0) {
+        NormalLaserCount = other.NormalLaserCount;
+      }
+      if (other.PressureTheoreticalMaxSpawnAtDefaultSeconds != 0) {
+        PressureTheoreticalMaxSpawnAtDefaultSeconds = other.PressureTheoreticalMaxSpawnAtDefaultSeconds;
+      }
+      if (other.PressureMaxAssumptions.Length != 0) {
+        PressureMaxAssumptions = other.PressureMaxAssumptions;
+      }
+      if (other.ActualRoomSpawnTotal.Length != 0) {
+        ActualRoomSpawnTotal = other.ActualRoomSpawnTotal;
+      }
+      if (other.PressureEnemiesNeedNotAllDieForExit != false) {
+        PressureEnemiesNeedNotAllDieForExit = other.PressureEnemiesNeedNotAllDieForExit;
+      }
+      musicTierAudibleStemCounts_.Add(other.musicTierAudibleStemCounts_);
+      if (other.Drums1AndDrums2MutuallyExclusiveOutsideCrossfade != false) {
+        Drums1AndDrums2MutuallyExclusiveOutsideCrossfade = other.Drums1AndDrums2MutuallyExclusiveOutsideCrossfade;
+      }
+      if (other.FullTierAtComboKills != 0) {
+        FullTierAtComboKills = other.FullTierAtComboKills;
+      }
+      if (other.FullTierLast50NormalEnemiesAssumes.Length != 0) {
+        FullTierLast50NormalEnemiesAssumes = other.FullTierLast50NormalEnemiesAssumes;
+      }
+      if (other.DownedReviveWindowSeconds != 0F) {
+        DownedReviveWindowSeconds = other.DownedReviveWindowSeconds;
+      }
+      if (other.ReviveMustCompleteWithinWindow != false) {
+        ReviveMustCompleteWithinWindow = other.ReviveMustCompleteWithinWindow;
+      }
+      if (other.OnePlayerReviveTimeoutCausesImmediateTeamFailure != false) {
+        OnePlayerReviveTimeoutCausesImmediateTeamFailure = other.OnePlayerReviveTimeoutCausesImmediateTeamFailure;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10:
+          case 8: {
+            normalWaveTotals_.AddEntriesFrom(input, _repeated_normalWaveTotals_codec);
+            break;
+          }
+          case 16: {
+            NormalPlannedSpawnCount = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            NormalMeleeCount = input.ReadUInt32();
+            break;
+          }
+          case 32: {
+            NormalRangedCount = input.ReadUInt32();
+            break;
+          }
+          case 40: {
+            NormalLaserCount = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            PressureTheoreticalMaxSpawnAtDefaultSeconds = input.ReadUInt32();
+            break;
+          }
+          case 58: {
+            PressureMaxAssumptions = input.ReadString();
+            break;
+          }
+          case 66: {
+            ActualRoomSpawnTotal = input.ReadString();
+            break;
+          }
+          case 72: {
+            PressureEnemiesNeedNotAllDieForExit = input.ReadBool();
+            break;
+          }
+          case 82:
+          case 80: {
+            musicTierAudibleStemCounts_.AddEntriesFrom(input, _repeated_musicTierAudibleStemCounts_codec);
+            break;
+          }
+          case 88: {
+            Drums1AndDrums2MutuallyExclusiveOutsideCrossfade = input.ReadBool();
+            break;
+          }
+          case 96: {
+            FullTierAtComboKills = input.ReadUInt32();
+            break;
+          }
+          case 106: {
+            FullTierLast50NormalEnemiesAssumes = input.ReadString();
+            break;
+          }
+          case 117: {
+            DownedReviveWindowSeconds = input.ReadFloat();
+            break;
+          }
+          case 120: {
+            ReviveMustCompleteWithinWindow = input.ReadBool();
+            break;
+          }
+          case 128: {
+            OnePlayerReviveTimeoutCausesImmediateTeamFailure = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10:
+          case 8: {
+            normalWaveTotals_.AddEntriesFrom(ref input, _repeated_normalWaveTotals_codec);
+            break;
+          }
+          case 16: {
+            NormalPlannedSpawnCount = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            NormalMeleeCount = input.ReadUInt32();
+            break;
+          }
+          case 32: {
+            NormalRangedCount = input.ReadUInt32();
+            break;
+          }
+          case 40: {
+            NormalLaserCount = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            PressureTheoreticalMaxSpawnAtDefaultSeconds = input.ReadUInt32();
+            break;
+          }
+          case 58: {
+            PressureMaxAssumptions = input.ReadString();
+            break;
+          }
+          case 66: {
+            ActualRoomSpawnTotal = input.ReadString();
+            break;
+          }
+          case 72: {
+            PressureEnemiesNeedNotAllDieForExit = input.ReadBool();
+            break;
+          }
+          case 82:
+          case 80: {
+            musicTierAudibleStemCounts_.AddEntriesFrom(ref input, _repeated_musicTierAudibleStemCounts_codec);
+            break;
+          }
+          case 88: {
+            Drums1AndDrums2MutuallyExclusiveOutsideCrossfade = input.ReadBool();
+            break;
+          }
+          case 96: {
+            FullTierAtComboKills = input.ReadUInt32();
+            break;
+          }
+          case 106: {
+            FullTierLast50NormalEnemiesAssumes = input.ReadString();
+            break;
+          }
+          case 117: {
+            DownedReviveWindowSeconds = input.ReadFloat();
+            break;
+          }
+          case 120: {
+            ReviveMustCompleteWithinWindow = input.ReadBool();
+            break;
+          }
+          case 128: {
+            OnePlayerReviveTimeoutCausesImmediateTeamFailure = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class GuideReview : pb::IMessage<GuideReview>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<GuideReview> _parser = new pb::MessageParser<GuideReview>(() => new GuideReview());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<GuideReview> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[18]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public GuideReview() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public GuideReview(GuideReview other) : this() {
+      source_ = other.source_;
+      sourceDate_ = other.sourceDate_;
+      actualProtoContractVerified_ = other.actualProtoContractVerified_;
+      contentReadmeVerified_ = other.contentReadmeVerified_;
+      resourceReferencesVerified_ = other.resourceReferencesVerified_;
+      deliveryPurpose_ = other.deliveryPurpose_;
+      mapMetadata_ = other.mapMetadata_ != null ? other.mapMetadata_.Clone() : null;
+      monsterReferences_ = other.monsterReferences_.Clone();
+      playerReference_ = other.playerReference_ != null ? other.playerReference_.Clone() : null;
+      knifeRecoveryDropReference_ = other.knifeRecoveryDropReference_ != null ? other.knifeRecoveryDropReference_.Clone() : null;
+      serverJudgementDesign_ = other.serverJudgementDesign_.Clone();
+      presentationDesign_ = other.presentationDesign_.Clone();
+      reconnection_ = other.reconnection_ != null ? other.reconnection_.Clone() : null;
+      beforeRepositoryCommit_ = other.beforeRepositoryCommit_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public GuideReview Clone() {
+      return new GuideReview(this);
+    }
+
+    /// <summary>Field number for the "source" field.</summary>
+    public const int SourceFieldNumber = 1;
+    private string source_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Source {
+      get { return source_; }
+      set {
+        source_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "source_date" field.</summary>
+    public const int SourceDateFieldNumber = 2;
+    private string sourceDate_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SourceDate {
+      get { return sourceDate_; }
+      set {
+        sourceDate_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "actual_proto_contract_verified" field.</summary>
+    public const int ActualProtoContractVerifiedFieldNumber = 3;
+    private bool actualProtoContractVerified_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ActualProtoContractVerified {
+      get { return actualProtoContractVerified_; }
+      set {
+        actualProtoContractVerified_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "content_readme_verified" field.</summary>
+    public const int ContentReadmeVerifiedFieldNumber = 4;
+    private bool contentReadmeVerified_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ContentReadmeVerified {
+      get { return contentReadmeVerified_; }
+      set {
+        contentReadmeVerified_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "resource_references_verified" field.</summary>
+    public const int ResourceReferencesVerifiedFieldNumber = 5;
+    private bool resourceReferencesVerified_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ResourceReferencesVerified {
+      get { return resourceReferencesVerified_; }
+      set {
+        resourceReferencesVerified_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "delivery_purpose" field.</summary>
+    public const int DeliveryPurposeFieldNumber = 6;
+    private string deliveryPurpose_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string DeliveryPurpose {
+      get { return deliveryPurpose_; }
+      set {
+        deliveryPurpose_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "map_metadata" field.</summary>
+    public const int MapMetadataFieldNumber = 7;
+    private global::N3.Protocol.V1.MapMetadata mapMetadata_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MapMetadata MapMetadata {
+      get { return mapMetadata_; }
+      set {
+        mapMetadata_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "monster_references" field.</summary>
+    public const int MonsterReferencesFieldNumber = 8;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.MonsterReference> _repeated_monsterReferences_codec
+        = pb::FieldCodec.ForMessage(66, global::N3.Protocol.V1.MonsterReference.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.MonsterReference> monsterReferences_ = new pbc::RepeatedField<global::N3.Protocol.V1.MonsterReference>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::N3.Protocol.V1.MonsterReference> MonsterReferences {
+      get { return monsterReferences_; }
+    }
+
+    /// <summary>Field number for the "player_reference" field.</summary>
+    public const int PlayerReferenceFieldNumber = 9;
+    private global::N3.Protocol.V1.PlayerReference playerReference_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.PlayerReference PlayerReference {
+      get { return playerReference_; }
+      set {
+        playerReference_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "knife_recovery_drop_reference" field.</summary>
+    public const int KnifeRecoveryDropReferenceFieldNumber = 10;
+    private global::N3.Protocol.V1.DropReference knifeRecoveryDropReference_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.DropReference KnifeRecoveryDropReference {
+      get { return knifeRecoveryDropReference_; }
+      set {
+        knifeRecoveryDropReference_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "server_judgement_design" field.</summary>
+    public const int ServerJudgementDesignFieldNumber = 11;
+    private static readonly pb::FieldCodec<string> _repeated_serverJudgementDesign_codec
+        = pb::FieldCodec.ForString(90);
+    private readonly pbc::RepeatedField<string> serverJudgementDesign_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> ServerJudgementDesign {
+      get { return serverJudgementDesign_; }
+    }
+
+    /// <summary>Field number for the "presentation_design" field.</summary>
+    public const int PresentationDesignFieldNumber = 12;
+    private static readonly pb::FieldCodec<string> _repeated_presentationDesign_codec
+        = pb::FieldCodec.ForString(98);
+    private readonly pbc::RepeatedField<string> presentationDesign_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> PresentationDesign {
+      get { return presentationDesign_; }
+    }
+
+    /// <summary>Field number for the "reconnection" field.</summary>
+    public const int ReconnectionFieldNumber = 13;
+    private global::N3.Protocol.V1.ReconnectionPlan reconnection_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReconnectionPlan Reconnection {
+      get { return reconnection_; }
+      set {
+        reconnection_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "before_repository_commit" field.</summary>
+    public const int BeforeRepositoryCommitFieldNumber = 14;
+    private static readonly pb::FieldCodec<string> _repeated_beforeRepositoryCommit_codec
+        = pb::FieldCodec.ForString(114);
+    private readonly pbc::RepeatedField<string> beforeRepositoryCommit_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> BeforeRepositoryCommit {
+      get { return beforeRepositoryCommit_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as GuideReview);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(GuideReview other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Source != other.Source) return false;
+      if (SourceDate != other.SourceDate) return false;
+      if (ActualProtoContractVerified != other.ActualProtoContractVerified) return false;
+      if (ContentReadmeVerified != other.ContentReadmeVerified) return false;
+      if (ResourceReferencesVerified != other.ResourceReferencesVerified) return false;
+      if (DeliveryPurpose != other.DeliveryPurpose) return false;
+      if (!object.Equals(MapMetadata, other.MapMetadata)) return false;
+      if(!monsterReferences_.Equals(other.monsterReferences_)) return false;
+      if (!object.Equals(PlayerReference, other.PlayerReference)) return false;
+      if (!object.Equals(KnifeRecoveryDropReference, other.KnifeRecoveryDropReference)) return false;
+      if(!serverJudgementDesign_.Equals(other.serverJudgementDesign_)) return false;
+      if(!presentationDesign_.Equals(other.presentationDesign_)) return false;
+      if (!object.Equals(Reconnection, other.Reconnection)) return false;
+      if(!beforeRepositoryCommit_.Equals(other.beforeRepositoryCommit_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Source.Length != 0) hash ^= Source.GetHashCode();
+      if (SourceDate.Length != 0) hash ^= SourceDate.GetHashCode();
+      if (ActualProtoContractVerified != false) hash ^= ActualProtoContractVerified.GetHashCode();
+      if (ContentReadmeVerified != false) hash ^= ContentReadmeVerified.GetHashCode();
+      if (ResourceReferencesVerified != false) hash ^= ResourceReferencesVerified.GetHashCode();
+      if (DeliveryPurpose.Length != 0) hash ^= DeliveryPurpose.GetHashCode();
+      if (mapMetadata_ != null) hash ^= MapMetadata.GetHashCode();
+      hash ^= monsterReferences_.GetHashCode();
+      if (playerReference_ != null) hash ^= PlayerReference.GetHashCode();
+      if (knifeRecoveryDropReference_ != null) hash ^= KnifeRecoveryDropReference.GetHashCode();
+      hash ^= serverJudgementDesign_.GetHashCode();
+      hash ^= presentationDesign_.GetHashCode();
+      if (reconnection_ != null) hash ^= Reconnection.GetHashCode();
+      hash ^= beforeRepositoryCommit_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Source.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Source);
+      }
+      if (SourceDate.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(SourceDate);
+      }
+      if (ActualProtoContractVerified != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(ActualProtoContractVerified);
+      }
+      if (ContentReadmeVerified != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(ContentReadmeVerified);
+      }
+      if (ResourceReferencesVerified != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(ResourceReferencesVerified);
+      }
+      if (DeliveryPurpose.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(DeliveryPurpose);
+      }
+      if (mapMetadata_ != null) {
+        output.WriteRawTag(58);
+        output.WriteMessage(MapMetadata);
+      }
+      monsterReferences_.WriteTo(output, _repeated_monsterReferences_codec);
+      if (playerReference_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(PlayerReference);
+      }
+      if (knifeRecoveryDropReference_ != null) {
+        output.WriteRawTag(82);
+        output.WriteMessage(KnifeRecoveryDropReference);
+      }
+      serverJudgementDesign_.WriteTo(output, _repeated_serverJudgementDesign_codec);
+      presentationDesign_.WriteTo(output, _repeated_presentationDesign_codec);
+      if (reconnection_ != null) {
+        output.WriteRawTag(106);
+        output.WriteMessage(Reconnection);
+      }
+      beforeRepositoryCommit_.WriteTo(output, _repeated_beforeRepositoryCommit_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Source.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Source);
+      }
+      if (SourceDate.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(SourceDate);
+      }
+      if (ActualProtoContractVerified != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(ActualProtoContractVerified);
+      }
+      if (ContentReadmeVerified != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(ContentReadmeVerified);
+      }
+      if (ResourceReferencesVerified != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(ResourceReferencesVerified);
+      }
+      if (DeliveryPurpose.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(DeliveryPurpose);
+      }
+      if (mapMetadata_ != null) {
+        output.WriteRawTag(58);
+        output.WriteMessage(MapMetadata);
+      }
+      monsterReferences_.WriteTo(ref output, _repeated_monsterReferences_codec);
+      if (playerReference_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(PlayerReference);
+      }
+      if (knifeRecoveryDropReference_ != null) {
+        output.WriteRawTag(82);
+        output.WriteMessage(KnifeRecoveryDropReference);
+      }
+      serverJudgementDesign_.WriteTo(ref output, _repeated_serverJudgementDesign_codec);
+      presentationDesign_.WriteTo(ref output, _repeated_presentationDesign_codec);
+      if (reconnection_ != null) {
+        output.WriteRawTag(106);
+        output.WriteMessage(Reconnection);
+      }
+      beforeRepositoryCommit_.WriteTo(ref output, _repeated_beforeRepositoryCommit_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Source.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Source);
+      }
+      if (SourceDate.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SourceDate);
+      }
+      if (ActualProtoContractVerified != false) {
+        size += 1 + 1;
+      }
+      if (ContentReadmeVerified != false) {
+        size += 1 + 1;
+      }
+      if (ResourceReferencesVerified != false) {
+        size += 1 + 1;
+      }
+      if (DeliveryPurpose.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(DeliveryPurpose);
+      }
+      if (mapMetadata_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(MapMetadata);
+      }
+      size += monsterReferences_.CalculateSize(_repeated_monsterReferences_codec);
+      if (playerReference_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(PlayerReference);
+      }
+      if (knifeRecoveryDropReference_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(KnifeRecoveryDropReference);
+      }
+      size += serverJudgementDesign_.CalculateSize(_repeated_serverJudgementDesign_codec);
+      size += presentationDesign_.CalculateSize(_repeated_presentationDesign_codec);
+      if (reconnection_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Reconnection);
+      }
+      size += beforeRepositoryCommit_.CalculateSize(_repeated_beforeRepositoryCommit_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(GuideReview other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Source.Length != 0) {
+        Source = other.Source;
+      }
+      if (other.SourceDate.Length != 0) {
+        SourceDate = other.SourceDate;
+      }
+      if (other.ActualProtoContractVerified != false) {
+        ActualProtoContractVerified = other.ActualProtoContractVerified;
+      }
+      if (other.ContentReadmeVerified != false) {
+        ContentReadmeVerified = other.ContentReadmeVerified;
+      }
+      if (other.ResourceReferencesVerified != false) {
+        ResourceReferencesVerified = other.ResourceReferencesVerified;
+      }
+      if (other.DeliveryPurpose.Length != 0) {
+        DeliveryPurpose = other.DeliveryPurpose;
+      }
+      if (other.mapMetadata_ != null) {
+        if (mapMetadata_ == null) {
+          MapMetadata = new global::N3.Protocol.V1.MapMetadata();
+        }
+        MapMetadata.MergeFrom(other.MapMetadata);
+      }
+      monsterReferences_.Add(other.monsterReferences_);
+      if (other.playerReference_ != null) {
+        if (playerReference_ == null) {
+          PlayerReference = new global::N3.Protocol.V1.PlayerReference();
+        }
+        PlayerReference.MergeFrom(other.PlayerReference);
+      }
+      if (other.knifeRecoveryDropReference_ != null) {
+        if (knifeRecoveryDropReference_ == null) {
+          KnifeRecoveryDropReference = new global::N3.Protocol.V1.DropReference();
+        }
+        KnifeRecoveryDropReference.MergeFrom(other.KnifeRecoveryDropReference);
+      }
+      serverJudgementDesign_.Add(other.serverJudgementDesign_);
+      presentationDesign_.Add(other.presentationDesign_);
+      if (other.reconnection_ != null) {
+        if (reconnection_ == null) {
+          Reconnection = new global::N3.Protocol.V1.ReconnectionPlan();
+        }
+        Reconnection.MergeFrom(other.Reconnection);
+      }
+      beforeRepositoryCommit_.Add(other.beforeRepositoryCommit_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Source = input.ReadString();
+            break;
+          }
+          case 18: {
+            SourceDate = input.ReadString();
+            break;
+          }
+          case 24: {
+            ActualProtoContractVerified = input.ReadBool();
+            break;
+          }
+          case 32: {
+            ContentReadmeVerified = input.ReadBool();
+            break;
+          }
+          case 40: {
+            ResourceReferencesVerified = input.ReadBool();
+            break;
+          }
+          case 50: {
+            DeliveryPurpose = input.ReadString();
+            break;
+          }
+          case 58: {
+            if (mapMetadata_ == null) {
+              MapMetadata = new global::N3.Protocol.V1.MapMetadata();
+            }
+            input.ReadMessage(MapMetadata);
+            break;
+          }
+          case 66: {
+            monsterReferences_.AddEntriesFrom(input, _repeated_monsterReferences_codec);
+            break;
+          }
+          case 74: {
+            if (playerReference_ == null) {
+              PlayerReference = new global::N3.Protocol.V1.PlayerReference();
+            }
+            input.ReadMessage(PlayerReference);
+            break;
+          }
+          case 82: {
+            if (knifeRecoveryDropReference_ == null) {
+              KnifeRecoveryDropReference = new global::N3.Protocol.V1.DropReference();
+            }
+            input.ReadMessage(KnifeRecoveryDropReference);
+            break;
+          }
+          case 90: {
+            serverJudgementDesign_.AddEntriesFrom(input, _repeated_serverJudgementDesign_codec);
+            break;
+          }
+          case 98: {
+            presentationDesign_.AddEntriesFrom(input, _repeated_presentationDesign_codec);
+            break;
+          }
+          case 106: {
+            if (reconnection_ == null) {
+              Reconnection = new global::N3.Protocol.V1.ReconnectionPlan();
+            }
+            input.ReadMessage(Reconnection);
+            break;
+          }
+          case 114: {
+            beforeRepositoryCommit_.AddEntriesFrom(input, _repeated_beforeRepositoryCommit_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Source = input.ReadString();
+            break;
+          }
+          case 18: {
+            SourceDate = input.ReadString();
+            break;
+          }
+          case 24: {
+            ActualProtoContractVerified = input.ReadBool();
+            break;
+          }
+          case 32: {
+            ContentReadmeVerified = input.ReadBool();
+            break;
+          }
+          case 40: {
+            ResourceReferencesVerified = input.ReadBool();
+            break;
+          }
+          case 50: {
+            DeliveryPurpose = input.ReadString();
+            break;
+          }
+          case 58: {
+            if (mapMetadata_ == null) {
+              MapMetadata = new global::N3.Protocol.V1.MapMetadata();
+            }
+            input.ReadMessage(MapMetadata);
+            break;
+          }
+          case 66: {
+            monsterReferences_.AddEntriesFrom(ref input, _repeated_monsterReferences_codec);
+            break;
+          }
+          case 74: {
+            if (playerReference_ == null) {
+              PlayerReference = new global::N3.Protocol.V1.PlayerReference();
+            }
+            input.ReadMessage(PlayerReference);
+            break;
+          }
+          case 82: {
+            if (knifeRecoveryDropReference_ == null) {
+              KnifeRecoveryDropReference = new global::N3.Protocol.V1.DropReference();
+            }
+            input.ReadMessage(KnifeRecoveryDropReference);
+            break;
+          }
+          case 90: {
+            serverJudgementDesign_.AddEntriesFrom(ref input, _repeated_serverJudgementDesign_codec);
+            break;
+          }
+          case 98: {
+            presentationDesign_.AddEntriesFrom(ref input, _repeated_presentationDesign_codec);
+            break;
+          }
+          case 106: {
+            if (reconnection_ == null) {
+              Reconnection = new global::N3.Protocol.V1.ReconnectionPlan();
+            }
+            input.ReadMessage(Reconnection);
+            break;
+          }
+          case 114: {
+            beforeRepositoryCommit_.AddEntriesFrom(ref input, _repeated_beforeRepositoryCommit_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class MapMetadata : pb::IMessage<MapMetadata>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<MapMetadata> _parser = new pb::MessageParser<MapMetadata>(() => new MapMetadata());
+    private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<MapMetadata> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[19]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MapMetadata() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MapMetadata(MapMetadata other) : this() {
+      _hasBits0 = other._hasBits0;
+      mapId_ = other.mapId_ != null ? other.mapId_.Clone() : null;
+      mapName_ = other.mapName_ != null ? other.mapName_.Clone() : null;
+      sceneFile_ = other.sceneFile_ != null ? other.sceneFile_.Clone() : null;
+      playerCount_ = other.playerCount_ != null ? other.playerCount_.Clone() : null;
+      coordinateSpace_ = other.coordinateSpace_;
+      worldUnitToMeters_ = other.worldUnitToMeters_;
+      playerStartLocations_ = other.playerStartLocations_.Clone();
+      walkableArea_ = other.walkableArea_ != null ? other.walkableArea_.Clone() : null;
+      blockedAndCollisionAreas_ = other.blockedAndCollisionAreas_ != null ? other.blockedAndCollisionAreas_.Clone() : null;
+      victory_ = other.victory_;
+      failure_ = other.failure_;
+      drawCondition_ = other.drawCondition_ != null ? other.drawCondition_.Clone() : null;
+      timeLimitSeconds_ = other.timeLimitSeconds_ != null ? other.timeLimitSeconds_.Clone() : null;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MapMetadata Clone() {
+      return new MapMetadata(this);
+    }
+
+    /// <summary>Field number for the "map_id" field.</summary>
+    public const int MapIdFieldNumber = 1;
+    private global::N3.Protocol.V1.ReviewedString mapId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReviewedString MapId {
+      get { return mapId_; }
+      set {
+        mapId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "map_name" field.</summary>
+    public const int MapNameFieldNumber = 2;
+    private global::N3.Protocol.V1.ReviewedString mapName_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReviewedString MapName {
+      get { return mapName_; }
+      set {
+        mapName_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "scene_file" field.</summary>
+    public const int SceneFileFieldNumber = 3;
+    private global::N3.Protocol.V1.ReviewedString sceneFile_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReviewedString SceneFile {
+      get { return sceneFile_; }
+      set {
+        sceneFile_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "player_count" field.</summary>
+    public const int PlayerCountFieldNumber = 4;
+    private global::N3.Protocol.V1.PlayerCountRange playerCount_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.PlayerCountRange PlayerCount {
+      get { return playerCount_; }
+      set {
+        playerCount_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "coordinate_space" field.</summary>
+    public const int CoordinateSpaceFieldNumber = 5;
+    private string coordinateSpace_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string CoordinateSpace {
+      get { return coordinateSpace_; }
+      set {
+        coordinateSpace_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "world_unit_to_meters" field.</summary>
+    public const int WorldUnitToMetersFieldNumber = 6;
+    private readonly static float WorldUnitToMetersDefaultValue = 0F;
+
+    private float worldUnitToMeters_;
+    /// <summary>
+    /// 미정이면 없음
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float WorldUnitToMeters {
+      get { if ((_hasBits0 & 1) != 0) { return worldUnitToMeters_; } else { return WorldUnitToMetersDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        worldUnitToMeters_ = value;
+      }
+    }
+    /// <summary>Gets whether the "world_unit_to_meters" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasWorldUnitToMeters {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "world_unit_to_meters" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearWorldUnitToMeters() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "player_start_locations" field.</summary>
+    public const int PlayerStartLocationsFieldNumber = 7;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.PlayerStartLocation> _repeated_playerStartLocations_codec
+        = pb::FieldCodec.ForMessage(58, global::N3.Protocol.V1.PlayerStartLocation.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.PlayerStartLocation> playerStartLocations_ = new pbc::RepeatedField<global::N3.Protocol.V1.PlayerStartLocation>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::N3.Protocol.V1.PlayerStartLocation> PlayerStartLocations {
+      get { return playerStartLocations_; }
+    }
+
+    /// <summary>Field number for the "walkable_area" field.</summary>
+    public const int WalkableAreaFieldNumber = 8;
+    private global::N3.Protocol.V1.ReviewedValue walkableArea_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReviewedValue WalkableArea {
+      get { return walkableArea_; }
+      set {
+        walkableArea_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "blocked_and_collision_areas" field.</summary>
+    public const int BlockedAndCollisionAreasFieldNumber = 9;
+    private global::N3.Protocol.V1.ReviewedValue blockedAndCollisionAreas_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReviewedValue BlockedAndCollisionAreas {
+      get { return blockedAndCollisionAreas_; }
+      set {
+        blockedAndCollisionAreas_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "victory" field.</summary>
+    public const int VictoryFieldNumber = 10;
+    private string victory_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Victory {
+      get { return victory_; }
+      set {
+        victory_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "failure" field.</summary>
+    public const int FailureFieldNumber = 11;
+    private string failure_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Failure {
+      get { return failure_; }
+      set {
+        failure_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "draw_condition" field.</summary>
+    public const int DrawConditionFieldNumber = 12;
+    private global::N3.Protocol.V1.ReviewedString drawCondition_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReviewedString DrawCondition {
+      get { return drawCondition_; }
+      set {
+        drawCondition_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "time_limit_seconds" field.</summary>
+    public const int TimeLimitSecondsFieldNumber = 13;
+    private global::N3.Protocol.V1.ReviewedNumber timeLimitSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReviewedNumber TimeLimitSeconds {
+      get { return timeLimitSeconds_; }
+      set {
+        timeLimitSeconds_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as MapMetadata);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(MapMetadata other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (!object.Equals(MapId, other.MapId)) return false;
+      if (!object.Equals(MapName, other.MapName)) return false;
+      if (!object.Equals(SceneFile, other.SceneFile)) return false;
+      if (!object.Equals(PlayerCount, other.PlayerCount)) return false;
+      if (CoordinateSpace != other.CoordinateSpace) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(WorldUnitToMeters, other.WorldUnitToMeters)) return false;
+      if(!playerStartLocations_.Equals(other.playerStartLocations_)) return false;
+      if (!object.Equals(WalkableArea, other.WalkableArea)) return false;
+      if (!object.Equals(BlockedAndCollisionAreas, other.BlockedAndCollisionAreas)) return false;
+      if (Victory != other.Victory) return false;
+      if (Failure != other.Failure) return false;
+      if (!object.Equals(DrawCondition, other.DrawCondition)) return false;
+      if (!object.Equals(TimeLimitSeconds, other.TimeLimitSeconds)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (mapId_ != null) hash ^= MapId.GetHashCode();
+      if (mapName_ != null) hash ^= MapName.GetHashCode();
+      if (sceneFile_ != null) hash ^= SceneFile.GetHashCode();
+      if (playerCount_ != null) hash ^= PlayerCount.GetHashCode();
+      if (CoordinateSpace.Length != 0) hash ^= CoordinateSpace.GetHashCode();
+      if (HasWorldUnitToMeters) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(WorldUnitToMeters);
+      hash ^= playerStartLocations_.GetHashCode();
+      if (walkableArea_ != null) hash ^= WalkableArea.GetHashCode();
+      if (blockedAndCollisionAreas_ != null) hash ^= BlockedAndCollisionAreas.GetHashCode();
+      if (Victory.Length != 0) hash ^= Victory.GetHashCode();
+      if (Failure.Length != 0) hash ^= Failure.GetHashCode();
+      if (drawCondition_ != null) hash ^= DrawCondition.GetHashCode();
+      if (timeLimitSeconds_ != null) hash ^= TimeLimitSeconds.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (mapId_ != null) {
+        output.WriteRawTag(10);
+        output.WriteMessage(MapId);
+      }
+      if (mapName_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(MapName);
+      }
+      if (sceneFile_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(SceneFile);
+      }
+      if (playerCount_ != null) {
+        output.WriteRawTag(34);
+        output.WriteMessage(PlayerCount);
+      }
+      if (CoordinateSpace.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(CoordinateSpace);
+      }
+      if (HasWorldUnitToMeters) {
+        output.WriteRawTag(53);
+        output.WriteFloat(WorldUnitToMeters);
+      }
+      playerStartLocations_.WriteTo(output, _repeated_playerStartLocations_codec);
+      if (walkableArea_ != null) {
+        output.WriteRawTag(66);
+        output.WriteMessage(WalkableArea);
+      }
+      if (blockedAndCollisionAreas_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(BlockedAndCollisionAreas);
+      }
+      if (Victory.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(Victory);
+      }
+      if (Failure.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(Failure);
+      }
+      if (drawCondition_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(DrawCondition);
+      }
+      if (timeLimitSeconds_ != null) {
+        output.WriteRawTag(106);
+        output.WriteMessage(TimeLimitSeconds);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (mapId_ != null) {
+        output.WriteRawTag(10);
+        output.WriteMessage(MapId);
+      }
+      if (mapName_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(MapName);
+      }
+      if (sceneFile_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(SceneFile);
+      }
+      if (playerCount_ != null) {
+        output.WriteRawTag(34);
+        output.WriteMessage(PlayerCount);
+      }
+      if (CoordinateSpace.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(CoordinateSpace);
+      }
+      if (HasWorldUnitToMeters) {
+        output.WriteRawTag(53);
+        output.WriteFloat(WorldUnitToMeters);
+      }
+      playerStartLocations_.WriteTo(ref output, _repeated_playerStartLocations_codec);
+      if (walkableArea_ != null) {
+        output.WriteRawTag(66);
+        output.WriteMessage(WalkableArea);
+      }
+      if (blockedAndCollisionAreas_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(BlockedAndCollisionAreas);
+      }
+      if (Victory.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(Victory);
+      }
+      if (Failure.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(Failure);
+      }
+      if (drawCondition_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(DrawCondition);
+      }
+      if (timeLimitSeconds_ != null) {
+        output.WriteRawTag(106);
+        output.WriteMessage(TimeLimitSeconds);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (mapId_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(MapId);
+      }
+      if (mapName_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(MapName);
+      }
+      if (sceneFile_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(SceneFile);
+      }
+      if (playerCount_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(PlayerCount);
+      }
+      if (CoordinateSpace.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CoordinateSpace);
+      }
+      if (HasWorldUnitToMeters) {
+        size += 1 + 4;
+      }
+      size += playerStartLocations_.CalculateSize(_repeated_playerStartLocations_codec);
+      if (walkableArea_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(WalkableArea);
+      }
+      if (blockedAndCollisionAreas_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(BlockedAndCollisionAreas);
+      }
+      if (Victory.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Victory);
+      }
+      if (Failure.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Failure);
+      }
+      if (drawCondition_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(DrawCondition);
+      }
+      if (timeLimitSeconds_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(TimeLimitSeconds);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(MapMetadata other) {
+      if (other == null) {
+        return;
+      }
+      if (other.mapId_ != null) {
+        if (mapId_ == null) {
+          MapId = new global::N3.Protocol.V1.ReviewedString();
+        }
+        MapId.MergeFrom(other.MapId);
+      }
+      if (other.mapName_ != null) {
+        if (mapName_ == null) {
+          MapName = new global::N3.Protocol.V1.ReviewedString();
+        }
+        MapName.MergeFrom(other.MapName);
+      }
+      if (other.sceneFile_ != null) {
+        if (sceneFile_ == null) {
+          SceneFile = new global::N3.Protocol.V1.ReviewedString();
+        }
+        SceneFile.MergeFrom(other.SceneFile);
+      }
+      if (other.playerCount_ != null) {
+        if (playerCount_ == null) {
+          PlayerCount = new global::N3.Protocol.V1.PlayerCountRange();
+        }
+        PlayerCount.MergeFrom(other.PlayerCount);
+      }
+      if (other.CoordinateSpace.Length != 0) {
+        CoordinateSpace = other.CoordinateSpace;
+      }
+      if (other.HasWorldUnitToMeters) {
+        WorldUnitToMeters = other.WorldUnitToMeters;
+      }
+      playerStartLocations_.Add(other.playerStartLocations_);
+      if (other.walkableArea_ != null) {
+        if (walkableArea_ == null) {
+          WalkableArea = new global::N3.Protocol.V1.ReviewedValue();
+        }
+        WalkableArea.MergeFrom(other.WalkableArea);
+      }
+      if (other.blockedAndCollisionAreas_ != null) {
+        if (blockedAndCollisionAreas_ == null) {
+          BlockedAndCollisionAreas = new global::N3.Protocol.V1.ReviewedValue();
+        }
+        BlockedAndCollisionAreas.MergeFrom(other.BlockedAndCollisionAreas);
+      }
+      if (other.Victory.Length != 0) {
+        Victory = other.Victory;
+      }
+      if (other.Failure.Length != 0) {
+        Failure = other.Failure;
+      }
+      if (other.drawCondition_ != null) {
+        if (drawCondition_ == null) {
+          DrawCondition = new global::N3.Protocol.V1.ReviewedString();
+        }
+        DrawCondition.MergeFrom(other.DrawCondition);
+      }
+      if (other.timeLimitSeconds_ != null) {
+        if (timeLimitSeconds_ == null) {
+          TimeLimitSeconds = new global::N3.Protocol.V1.ReviewedNumber();
+        }
+        TimeLimitSeconds.MergeFrom(other.TimeLimitSeconds);
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            if (mapId_ == null) {
+              MapId = new global::N3.Protocol.V1.ReviewedString();
+            }
+            input.ReadMessage(MapId);
+            break;
+          }
+          case 18: {
+            if (mapName_ == null) {
+              MapName = new global::N3.Protocol.V1.ReviewedString();
+            }
+            input.ReadMessage(MapName);
+            break;
+          }
+          case 26: {
+            if (sceneFile_ == null) {
+              SceneFile = new global::N3.Protocol.V1.ReviewedString();
+            }
+            input.ReadMessage(SceneFile);
+            break;
+          }
+          case 34: {
+            if (playerCount_ == null) {
+              PlayerCount = new global::N3.Protocol.V1.PlayerCountRange();
+            }
+            input.ReadMessage(PlayerCount);
+            break;
+          }
+          case 42: {
+            CoordinateSpace = input.ReadString();
+            break;
+          }
+          case 53: {
+            WorldUnitToMeters = input.ReadFloat();
+            break;
+          }
+          case 58: {
+            playerStartLocations_.AddEntriesFrom(input, _repeated_playerStartLocations_codec);
+            break;
+          }
+          case 66: {
+            if (walkableArea_ == null) {
+              WalkableArea = new global::N3.Protocol.V1.ReviewedValue();
+            }
+            input.ReadMessage(WalkableArea);
+            break;
+          }
+          case 74: {
+            if (blockedAndCollisionAreas_ == null) {
+              BlockedAndCollisionAreas = new global::N3.Protocol.V1.ReviewedValue();
+            }
+            input.ReadMessage(BlockedAndCollisionAreas);
+            break;
+          }
+          case 82: {
+            Victory = input.ReadString();
+            break;
+          }
+          case 90: {
+            Failure = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (drawCondition_ == null) {
+              DrawCondition = new global::N3.Protocol.V1.ReviewedString();
+            }
+            input.ReadMessage(DrawCondition);
+            break;
+          }
+          case 106: {
+            if (timeLimitSeconds_ == null) {
+              TimeLimitSeconds = new global::N3.Protocol.V1.ReviewedNumber();
+            }
+            input.ReadMessage(TimeLimitSeconds);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            if (mapId_ == null) {
+              MapId = new global::N3.Protocol.V1.ReviewedString();
+            }
+            input.ReadMessage(MapId);
+            break;
+          }
+          case 18: {
+            if (mapName_ == null) {
+              MapName = new global::N3.Protocol.V1.ReviewedString();
+            }
+            input.ReadMessage(MapName);
+            break;
+          }
+          case 26: {
+            if (sceneFile_ == null) {
+              SceneFile = new global::N3.Protocol.V1.ReviewedString();
+            }
+            input.ReadMessage(SceneFile);
+            break;
+          }
+          case 34: {
+            if (playerCount_ == null) {
+              PlayerCount = new global::N3.Protocol.V1.PlayerCountRange();
+            }
+            input.ReadMessage(PlayerCount);
+            break;
+          }
+          case 42: {
+            CoordinateSpace = input.ReadString();
+            break;
+          }
+          case 53: {
+            WorldUnitToMeters = input.ReadFloat();
+            break;
+          }
+          case 58: {
+            playerStartLocations_.AddEntriesFrom(ref input, _repeated_playerStartLocations_codec);
+            break;
+          }
+          case 66: {
+            if (walkableArea_ == null) {
+              WalkableArea = new global::N3.Protocol.V1.ReviewedValue();
+            }
+            input.ReadMessage(WalkableArea);
+            break;
+          }
+          case 74: {
+            if (blockedAndCollisionAreas_ == null) {
+              BlockedAndCollisionAreas = new global::N3.Protocol.V1.ReviewedValue();
+            }
+            input.ReadMessage(BlockedAndCollisionAreas);
+            break;
+          }
+          case 82: {
+            Victory = input.ReadString();
+            break;
+          }
+          case 90: {
+            Failure = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (drawCondition_ == null) {
+              DrawCondition = new global::N3.Protocol.V1.ReviewedString();
+            }
+            input.ReadMessage(DrawCondition);
+            break;
+          }
+          case 106: {
+            if (timeLimitSeconds_ == null) {
+              TimeLimitSeconds = new global::N3.Protocol.V1.ReviewedNumber();
+            }
+            input.ReadMessage(TimeLimitSeconds);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// 값 + 확정 상태 (status: provisional, undecided 등)
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class ReviewedString : pb::IMessage<ReviewedString>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<ReviewedString> _parser = new pb::MessageParser<ReviewedString>(() => new ReviewedString());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<ReviewedString> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[20]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviewedString() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviewedString(ReviewedString other) : this() {
+      value_ = other.value_;
+      status_ = other.status_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviewedString Clone() {
+      return new ReviewedString(this);
+    }
+
+    /// <summary>Field number for the "value" field.</summary>
+    public const int ValueFieldNumber = 1;
+    private string value_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Value {
+      get { return value_; }
+      set {
+        value_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 2;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as ReviewedString);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(ReviewedString other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Value != other.Value) return false;
+      if (Status != other.Status) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Value.Length != 0) hash ^= Value.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Value.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Value);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Value.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Value);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Value.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Value);
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(ReviewedString other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Value.Length != 0) {
+        Value = other.Value;
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Value = input.ReadString();
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Value = input.ReadString();
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class ReviewedNumber : pb::IMessage<ReviewedNumber>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<ReviewedNumber> _parser = new pb::MessageParser<ReviewedNumber>(() => new ReviewedNumber());
+    private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<ReviewedNumber> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[21]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviewedNumber() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviewedNumber(ReviewedNumber other) : this() {
+      _hasBits0 = other._hasBits0;
+      value_ = other.value_;
+      status_ = other.status_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviewedNumber Clone() {
+      return new ReviewedNumber(this);
+    }
+
+    /// <summary>Field number for the "value" field.</summary>
+    public const int ValueFieldNumber = 1;
+    private readonly static float ValueDefaultValue = 0F;
+
+    private float value_;
+    /// <summary>
+    /// 미정이면 없음
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float Value {
+      get { if ((_hasBits0 & 1) != 0) { return value_; } else { return ValueDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        value_ = value;
+      }
+    }
+    /// <summary>Gets whether the "value" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasValue {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "value" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearValue() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 2;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as ReviewedNumber);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(ReviewedNumber other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(Value, other.Value)) return false;
+      if (Status != other.Status) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (HasValue) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(Value);
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (HasValue) {
+        output.WriteRawTag(13);
+        output.WriteFloat(Value);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (HasValue) {
+        output.WriteRawTag(13);
+        output.WriteFloat(Value);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (HasValue) {
+        size += 1 + 4;
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(ReviewedNumber other) {
+      if (other == null) {
+        return;
+      }
+      if (other.HasValue) {
+        Value = other.Value;
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 13: {
+            Value = input.ReadFloat();
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 13: {
+            Value = input.ReadFloat();
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class ReviewedValue : pb::IMessage<ReviewedValue>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<ReviewedValue> _parser = new pb::MessageParser<ReviewedValue>(() => new ReviewedValue());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<ReviewedValue> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[22]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviewedValue() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviewedValue(ReviewedValue other) : this() {
+      value_ = other.value_ != null ? other.value_.Clone() : null;
+      status_ = other.status_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviewedValue Clone() {
+      return new ReviewedValue(this);
+    }
+
+    /// <summary>Field number for the "value" field.</summary>
+    public const int ValueFieldNumber = 1;
+    private global::Google.Protobuf.WellKnownTypes.Value value_;
+    /// <summary>
+    /// 구조 미정
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Google.Protobuf.WellKnownTypes.Value Value {
+      get { return value_; }
+      set {
+        value_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 2;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as ReviewedValue);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(ReviewedValue other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (!object.Equals(Value, other.Value)) return false;
+      if (Status != other.Status) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (value_ != null) hash ^= Value.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (value_ != null) {
+        output.WriteRawTag(10);
+        output.WriteMessage(Value);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (value_ != null) {
+        output.WriteRawTag(10);
+        output.WriteMessage(Value);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (value_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Value);
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(ReviewedValue other) {
+      if (other == null) {
+        return;
+      }
+      if (other.value_ != null) {
+        if (value_ == null) {
+          Value = new global::Google.Protobuf.WellKnownTypes.Value();
+        }
+        Value.MergeFrom(other.Value);
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            if (value_ == null) {
+              Value = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(Value);
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            if (value_ == null) {
+              Value = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(Value);
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class PlayerCountRange : pb::IMessage<PlayerCountRange>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<PlayerCountRange> _parser = new pb::MessageParser<PlayerCountRange>(() => new PlayerCountRange());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<PlayerCountRange> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[23]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerCountRange() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerCountRange(PlayerCountRange other) : this() {
+      min_ = other.min_;
+      max_ = other.max_;
+      status_ = other.status_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerCountRange Clone() {
+      return new PlayerCountRange(this);
+    }
+
+    /// <summary>Field number for the "min" field.</summary>
+    public const int MinFieldNumber = 1;
+    private uint min_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Min {
+      get { return min_; }
+      set {
+        min_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "max" field.</summary>
+    public const int MaxFieldNumber = 2;
+    private uint max_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Max {
+      get { return max_; }
+      set {
+        max_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 3;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as PlayerCountRange);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(PlayerCountRange other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Min != other.Min) return false;
+      if (Max != other.Max) return false;
+      if (Status != other.Status) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Min != 0) hash ^= Min.GetHashCode();
+      if (Max != 0) hash ^= Max.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Min != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(Min);
+      }
+      if (Max != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(Max);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Min != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(Min);
+      }
+      if (Max != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(Max);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Min != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Min);
+      }
+      if (Max != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Max);
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(PlayerCountRange other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Min != 0) {
+        Min = other.Min;
+      }
+      if (other.Max != 0) {
+        Max = other.Max;
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Min = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            Max = input.ReadUInt32();
+            break;
+          }
+          case 26: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Min = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            Max = input.ReadUInt32();
+            break;
+          }
+          case 26: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class PlayerStartLocation : pb::IMessage<PlayerStartLocation>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<PlayerStartLocation> _parser = new pb::MessageParser<PlayerStartLocation>(() => new PlayerStartLocation());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<PlayerStartLocation> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[24]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerStartLocation() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerStartLocation(PlayerStartLocation other) : this() {
+      role_ = other.role_;
+      anchorId_ = other.anchorId_;
+      position_ = other.position_ != null ? other.position_.Clone() : null;
+      status_ = other.status_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerStartLocation Clone() {
+      return new PlayerStartLocation(this);
+    }
+
+    /// <summary>Field number for the "role" field.</summary>
+    public const int RoleFieldNumber = 1;
+    private string role_ = "";
+    /// <summary>
+    /// A, B
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Role {
+      get { return role_; }
+      set {
+        role_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "anchor_id" field.</summary>
+    public const int AnchorIdFieldNumber = 2;
+    private string anchorId_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AnchorId {
+      get { return anchorId_; }
+      set {
+        anchorId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "position" field.</summary>
+    public const int PositionFieldNumber = 3;
+    private global::Google.Protobuf.WellKnownTypes.Value position_;
+    /// <summary>
+    /// 미정 (좌표 형식이 정해지면 전용 메시지로)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Google.Protobuf.WellKnownTypes.Value Position {
+      get { return position_; }
+      set {
+        position_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 4;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as PlayerStartLocation);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(PlayerStartLocation other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Role != other.Role) return false;
+      if (AnchorId != other.AnchorId) return false;
+      if (!object.Equals(Position, other.Position)) return false;
+      if (Status != other.Status) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Role.Length != 0) hash ^= Role.GetHashCode();
+      if (AnchorId.Length != 0) hash ^= AnchorId.GetHashCode();
+      if (position_ != null) hash ^= Position.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Role.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Role);
+      }
+      if (AnchorId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(AnchorId);
+      }
+      if (position_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Position);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Role.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Role);
+      }
+      if (AnchorId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(AnchorId);
+      }
+      if (position_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Position);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Role.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Role);
+      }
+      if (AnchorId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(AnchorId);
+      }
+      if (position_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Position);
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(PlayerStartLocation other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Role.Length != 0) {
+        Role = other.Role;
+      }
+      if (other.AnchorId.Length != 0) {
+        AnchorId = other.AnchorId;
+      }
+      if (other.position_ != null) {
+        if (position_ == null) {
+          Position = new global::Google.Protobuf.WellKnownTypes.Value();
+        }
+        Position.MergeFrom(other.Position);
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Role = input.ReadString();
+            break;
+          }
+          case 18: {
+            AnchorId = input.ReadString();
+            break;
+          }
+          case 26: {
+            if (position_ == null) {
+              Position = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(Position);
+            break;
+          }
+          case 34: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Role = input.ReadString();
+            break;
+          }
+          case 18: {
+            AnchorId = input.ReadString();
+            break;
+          }
+          case 26: {
+            if (position_ == null) {
+              Position = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(Position);
+            break;
+          }
+          case 34: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class MonsterReference : pb::IMessage<MonsterReference>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<MonsterReference> _parser = new pb::MessageParser<MonsterReference>(() => new MonsterReference());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<MonsterReference> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[25]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MonsterReference() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MonsterReference(MonsterReference other) : this() {
+      planningType_ = other.planningType_;
+      actualMonsterId_ = other.actualMonsterId_;
+      actualEnum_ = other.actualEnum_;
+      status_ = other.status_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MonsterReference Clone() {
+      return new MonsterReference(this);
+    }
+
+    /// <summary>Field number for the "planning_type" field.</summary>
+    public const int PlanningTypeFieldNumber = 1;
+    private string planningType_ = "";
+    /// <summary>
+    /// 기획 종류: melee, ranged
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PlanningType {
+      get { return planningType_; }
+      set {
+        planningType_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "actual_monster_id" field.</summary>
+    public const int ActualMonsterIdFieldNumber = 2;
+    private string actualMonsterId_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ActualMonsterId {
+      get { return actualMonsterId_; }
+      set {
+        actualMonsterId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "actual_enum" field.</summary>
+    public const int ActualEnumFieldNumber = 3;
+    private string actualEnum_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ActualEnum {
+      get { return actualEnum_; }
+      set {
+        actualEnum_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 4;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as MonsterReference);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(MonsterReference other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (PlanningType != other.PlanningType) return false;
+      if (ActualMonsterId != other.ActualMonsterId) return false;
+      if (ActualEnum != other.ActualEnum) return false;
+      if (Status != other.Status) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (PlanningType.Length != 0) hash ^= PlanningType.GetHashCode();
+      if (ActualMonsterId.Length != 0) hash ^= ActualMonsterId.GetHashCode();
+      if (ActualEnum.Length != 0) hash ^= ActualEnum.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (PlanningType.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(PlanningType);
+      }
+      if (ActualMonsterId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(ActualMonsterId);
+      }
+      if (ActualEnum.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(ActualEnum);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (PlanningType.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(PlanningType);
+      }
+      if (ActualMonsterId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(ActualMonsterId);
+      }
+      if (ActualEnum.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(ActualEnum);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (PlanningType.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PlanningType);
+      }
+      if (ActualMonsterId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ActualMonsterId);
+      }
+      if (ActualEnum.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ActualEnum);
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(MonsterReference other) {
+      if (other == null) {
+        return;
+      }
+      if (other.PlanningType.Length != 0) {
+        PlanningType = other.PlanningType;
+      }
+      if (other.ActualMonsterId.Length != 0) {
+        ActualMonsterId = other.ActualMonsterId;
+      }
+      if (other.ActualEnum.Length != 0) {
+        ActualEnum = other.ActualEnum;
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            PlanningType = input.ReadString();
+            break;
+          }
+          case 18: {
+            ActualMonsterId = input.ReadString();
+            break;
+          }
+          case 26: {
+            ActualEnum = input.ReadString();
+            break;
+          }
+          case 34: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            PlanningType = input.ReadString();
+            break;
+          }
+          case 18: {
+            ActualMonsterId = input.ReadString();
+            break;
+          }
+          case 26: {
+            ActualEnum = input.ReadString();
+            break;
+          }
+          case 34: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class PlayerReference : pb::IMessage<PlayerReference>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<PlayerReference> _parser = new pb::MessageParser<PlayerReference>(() => new PlayerReference());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<PlayerReference> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[26]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerReference() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerReference(PlayerReference other) : this() {
+      actualPlayerIds_ = other.actualPlayerIds_.Clone();
+      status_ = other.status_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public PlayerReference Clone() {
+      return new PlayerReference(this);
+    }
+
+    /// <summary>Field number for the "actual_player_ids" field.</summary>
+    public const int ActualPlayerIdsFieldNumber = 1;
+    private static readonly pb::FieldCodec<string> _repeated_actualPlayerIds_codec
+        = pb::FieldCodec.ForString(10);
+    private readonly pbc::RepeatedField<string> actualPlayerIds_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> ActualPlayerIds {
+      get { return actualPlayerIds_; }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 2;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as PlayerReference);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(PlayerReference other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if(!actualPlayerIds_.Equals(other.actualPlayerIds_)) return false;
+      if (Status != other.Status) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      hash ^= actualPlayerIds_.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      actualPlayerIds_.WriteTo(output, _repeated_actualPlayerIds_codec);
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      actualPlayerIds_.WriteTo(ref output, _repeated_actualPlayerIds_codec);
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      size += actualPlayerIds_.CalculateSize(_repeated_actualPlayerIds_codec);
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(PlayerReference other) {
+      if (other == null) {
+        return;
+      }
+      actualPlayerIds_.Add(other.actualPlayerIds_);
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            actualPlayerIds_.AddEntriesFrom(input, _repeated_actualPlayerIds_codec);
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            actualPlayerIds_.AddEntriesFrom(ref input, _repeated_actualPlayerIds_codec);
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class DropReference : pb::IMessage<DropReference>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<DropReference> _parser = new pb::MessageParser<DropReference>(() => new DropReference());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<DropReference> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[27]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DropReference() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DropReference(DropReference other) : this() {
+      actualDropId_ = other.actualDropId_;
+      status_ = other.status_;
+      designRule_ = other.designRule_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DropReference Clone() {
+      return new DropReference(this);
+    }
+
+    /// <summary>Field number for the "actual_drop_id" field.</summary>
+    public const int ActualDropIdFieldNumber = 1;
+    private string actualDropId_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ActualDropId {
+      get { return actualDropId_; }
+      set {
+        actualDropId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 2;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "design_rule" field.</summary>
+    public const int DesignRuleFieldNumber = 3;
+    private string designRule_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string DesignRule {
+      get { return designRule_; }
+      set {
+        designRule_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as DropReference);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(DropReference other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (ActualDropId != other.ActualDropId) return false;
+      if (Status != other.Status) return false;
+      if (DesignRule != other.DesignRule) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (ActualDropId.Length != 0) hash ^= ActualDropId.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (DesignRule.Length != 0) hash ^= DesignRule.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (ActualDropId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(ActualDropId);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (DesignRule.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(DesignRule);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (ActualDropId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(ActualDropId);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Status);
+      }
+      if (DesignRule.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(DesignRule);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (ActualDropId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ActualDropId);
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (DesignRule.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(DesignRule);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(DropReference other) {
+      if (other == null) {
+        return;
+      }
+      if (other.ActualDropId.Length != 0) {
+        ActualDropId = other.ActualDropId;
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      if (other.DesignRule.Length != 0) {
+        DesignRule = other.DesignRule;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            ActualDropId = input.ReadString();
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+          case 26: {
+            DesignRule = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            ActualDropId = input.ReadString();
+            break;
+          }
+          case 18: {
+            Status = input.ReadString();
+            break;
+          }
+          case 26: {
+            DesignRule = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class ReconnectionPlan : pb::IMessage<ReconnectionPlan>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<ReconnectionPlan> _parser = new pb::MessageParser<ReconnectionPlan>(() => new ReconnectionPlan());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<ReconnectionPlan> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[28]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReconnectionPlan() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReconnectionPlan(ReconnectionPlan other) : this() {
+      implementationStatus_ = other.implementationStatus_;
+      proposedRestoreState_ = other.proposedRestoreState_.Clone();
+      disconnectTimeoutPolicy_ = other.disconnectTimeoutPolicy_;
+      networkMessageNames_ = other.networkMessageNames_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReconnectionPlan Clone() {
+      return new ReconnectionPlan(this);
+    }
+
+    /// <summary>Field number for the "implementation_status" field.</summary>
+    public const int ImplementationStatusFieldNumber = 1;
+    private string implementationStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ImplementationStatus {
+      get { return implementationStatus_; }
+      set {
+        implementationStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "proposed_restore_state" field.</summary>
+    public const int ProposedRestoreStateFieldNumber = 2;
+    private static readonly pb::FieldCodec<string> _repeated_proposedRestoreState_codec
+        = pb::FieldCodec.ForString(18);
+    private readonly pbc::RepeatedField<string> proposedRestoreState_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> ProposedRestoreState {
+      get { return proposedRestoreState_; }
+    }
+
+    /// <summary>Field number for the "disconnect_timeout_policy" field.</summary>
+    public const int DisconnectTimeoutPolicyFieldNumber = 3;
+    private string disconnectTimeoutPolicy_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string DisconnectTimeoutPolicy {
+      get { return disconnectTimeoutPolicy_; }
+      set {
+        disconnectTimeoutPolicy_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "network_message_names" field.</summary>
+    public const int NetworkMessageNamesFieldNumber = 4;
+    private static readonly pb::FieldCodec<string> _repeated_networkMessageNames_codec
+        = pb::FieldCodec.ForString(34);
+    private readonly pbc::RepeatedField<string> networkMessageNames_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> NetworkMessageNames {
+      get { return networkMessageNames_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as ReconnectionPlan);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(ReconnectionPlan other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (ImplementationStatus != other.ImplementationStatus) return false;
+      if(!proposedRestoreState_.Equals(other.proposedRestoreState_)) return false;
+      if (DisconnectTimeoutPolicy != other.DisconnectTimeoutPolicy) return false;
+      if(!networkMessageNames_.Equals(other.networkMessageNames_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (ImplementationStatus.Length != 0) hash ^= ImplementationStatus.GetHashCode();
+      hash ^= proposedRestoreState_.GetHashCode();
+      if (DisconnectTimeoutPolicy.Length != 0) hash ^= DisconnectTimeoutPolicy.GetHashCode();
+      hash ^= networkMessageNames_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (ImplementationStatus.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(ImplementationStatus);
+      }
+      proposedRestoreState_.WriteTo(output, _repeated_proposedRestoreState_codec);
+      if (DisconnectTimeoutPolicy.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(DisconnectTimeoutPolicy);
+      }
+      networkMessageNames_.WriteTo(output, _repeated_networkMessageNames_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (ImplementationStatus.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(ImplementationStatus);
+      }
+      proposedRestoreState_.WriteTo(ref output, _repeated_proposedRestoreState_codec);
+      if (DisconnectTimeoutPolicy.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(DisconnectTimeoutPolicy);
+      }
+      networkMessageNames_.WriteTo(ref output, _repeated_networkMessageNames_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (ImplementationStatus.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ImplementationStatus);
+      }
+      size += proposedRestoreState_.CalculateSize(_repeated_proposedRestoreState_codec);
+      if (DisconnectTimeoutPolicy.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(DisconnectTimeoutPolicy);
+      }
+      size += networkMessageNames_.CalculateSize(_repeated_networkMessageNames_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(ReconnectionPlan other) {
+      if (other == null) {
+        return;
+      }
+      if (other.ImplementationStatus.Length != 0) {
+        ImplementationStatus = other.ImplementationStatus;
+      }
+      proposedRestoreState_.Add(other.proposedRestoreState_);
+      if (other.DisconnectTimeoutPolicy.Length != 0) {
+        DisconnectTimeoutPolicy = other.DisconnectTimeoutPolicy;
+      }
+      networkMessageNames_.Add(other.networkMessageNames_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            ImplementationStatus = input.ReadString();
+            break;
+          }
+          case 18: {
+            proposedRestoreState_.AddEntriesFrom(input, _repeated_proposedRestoreState_codec);
+            break;
+          }
+          case 26: {
+            DisconnectTimeoutPolicy = input.ReadString();
+            break;
+          }
+          case 34: {
+            networkMessageNames_.AddEntriesFrom(input, _repeated_networkMessageNames_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            ImplementationStatus = input.ReadString();
+            break;
+          }
+          case 18: {
+            proposedRestoreState_.AddEntriesFrom(ref input, _repeated_proposedRestoreState_codec);
+            break;
+          }
+          case 26: {
+            DisconnectTimeoutPolicy = input.ReadString();
+            break;
+          }
+          case 34: {
+            networkMessageNames_.AddEntriesFrom(ref input, _repeated_networkMessageNames_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class StartPolicy : pb::IMessage<StartPolicy>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<StartPolicy> _parser = new pb::MessageParser<StartPolicy>(() => new StartPolicy());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<StartPolicy> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[29]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public StartPolicy() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public StartPolicy(StartPolicy other) : this() {
+      trigger_ = other.trigger_;
+      requiredPlayers_ = other.requiredPlayers_;
+      firstWaveDelaySecondsConfigKey_ = other.firstWaveDelaySecondsConfigKey_;
+      firstWaveDelayStatus_ = other.firstWaveDelayStatus_;
+      allowMovementBeforeStart_ = other.allowMovementBeforeStart_;
+      allowShootingBeforeStart_ = other.allowShootingBeforeStart_;
+      allowWeaponSwitchBeforeStart_ = other.allowWeaponSwitchBeforeStart_;
+      preStartActionsStatus_ = other.preStartActionsStatus_;
+      firstSpawn_ = other.firstSpawn_;
+      laterWaveStart_ = other.laterWaveStart_;
+      showWaveNumber_ = other.showWaveNumber_;
+      showWaveCountdown_ = other.showWaveCountdown_;
+      showWaveComplete_ = other.showWaveComplete_;
+      nextRoomEntryDoesNotRequireBothPlayers_ = other.nextRoomEntryDoesNotRequireBothPlayers_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public StartPolicy Clone() {
+      return new StartPolicy(this);
+    }
+
+    /// <summary>Field number for the "trigger" field.</summary>
+    public const int TriggerFieldNumber = 1;
+    private string trigger_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Trigger {
+      get { return trigger_; }
+      set {
+        trigger_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "required_players" field.</summary>
+    public const int RequiredPlayersFieldNumber = 2;
+    private uint requiredPlayers_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RequiredPlayers {
+      get { return requiredPlayers_; }
+      set {
+        requiredPlayers_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "first_wave_delay_seconds_config_key" field.</summary>
+    public const int FirstWaveDelaySecondsConfigKeyFieldNumber = 3;
+    private string firstWaveDelaySecondsConfigKey_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string FirstWaveDelaySecondsConfigKey {
+      get { return firstWaveDelaySecondsConfigKey_; }
+      set {
+        firstWaveDelaySecondsConfigKey_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "first_wave_delay_status" field.</summary>
+    public const int FirstWaveDelayStatusFieldNumber = 4;
+    private string firstWaveDelayStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string FirstWaveDelayStatus {
+      get { return firstWaveDelayStatus_; }
+      set {
+        firstWaveDelayStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "allow_movement_before_start" field.</summary>
+    public const int AllowMovementBeforeStartFieldNumber = 5;
+    private bool allowMovementBeforeStart_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AllowMovementBeforeStart {
+      get { return allowMovementBeforeStart_; }
+      set {
+        allowMovementBeforeStart_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "allow_shooting_before_start" field.</summary>
+    public const int AllowShootingBeforeStartFieldNumber = 6;
+    private bool allowShootingBeforeStart_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AllowShootingBeforeStart {
+      get { return allowShootingBeforeStart_; }
+      set {
+        allowShootingBeforeStart_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "allow_weapon_switch_before_start" field.</summary>
+    public const int AllowWeaponSwitchBeforeStartFieldNumber = 7;
+    private bool allowWeaponSwitchBeforeStart_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AllowWeaponSwitchBeforeStart {
+      get { return allowWeaponSwitchBeforeStart_; }
+      set {
+        allowWeaponSwitchBeforeStart_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "pre_start_actions_status" field.</summary>
+    public const int PreStartActionsStatusFieldNumber = 8;
+    private string preStartActionsStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PreStartActionsStatus {
+      get { return preStartActionsStatus_; }
+      set {
+        preStartActionsStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "first_spawn" field.</summary>
+    public const int FirstSpawnFieldNumber = 9;
+    private string firstSpawn_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string FirstSpawn {
+      get { return firstSpawn_; }
+      set {
+        firstSpawn_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "later_wave_start" field.</summary>
+    public const int LaterWaveStartFieldNumber = 10;
+    private string laterWaveStart_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string LaterWaveStart {
+      get { return laterWaveStart_; }
+      set {
+        laterWaveStart_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "show_wave_number" field.</summary>
+    public const int ShowWaveNumberFieldNumber = 11;
+    private bool showWaveNumber_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ShowWaveNumber {
+      get { return showWaveNumber_; }
+      set {
+        showWaveNumber_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "show_wave_countdown" field.</summary>
+    public const int ShowWaveCountdownFieldNumber = 12;
+    private bool showWaveCountdown_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ShowWaveCountdown {
+      get { return showWaveCountdown_; }
+      set {
+        showWaveCountdown_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "show_wave_complete" field.</summary>
+    public const int ShowWaveCompleteFieldNumber = 13;
+    private bool showWaveComplete_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ShowWaveComplete {
+      get { return showWaveComplete_; }
+      set {
+        showWaveComplete_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "next_room_entry_does_not_require_both_players" field.</summary>
+    public const int NextRoomEntryDoesNotRequireBothPlayersFieldNumber = 14;
+    private bool nextRoomEntryDoesNotRequireBothPlayers_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool NextRoomEntryDoesNotRequireBothPlayers {
+      get { return nextRoomEntryDoesNotRequireBothPlayers_; }
+      set {
+        nextRoomEntryDoesNotRequireBothPlayers_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as StartPolicy);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(StartPolicy other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Trigger != other.Trigger) return false;
+      if (RequiredPlayers != other.RequiredPlayers) return false;
+      if (FirstWaveDelaySecondsConfigKey != other.FirstWaveDelaySecondsConfigKey) return false;
+      if (FirstWaveDelayStatus != other.FirstWaveDelayStatus) return false;
+      if (AllowMovementBeforeStart != other.AllowMovementBeforeStart) return false;
+      if (AllowShootingBeforeStart != other.AllowShootingBeforeStart) return false;
+      if (AllowWeaponSwitchBeforeStart != other.AllowWeaponSwitchBeforeStart) return false;
+      if (PreStartActionsStatus != other.PreStartActionsStatus) return false;
+      if (FirstSpawn != other.FirstSpawn) return false;
+      if (LaterWaveStart != other.LaterWaveStart) return false;
+      if (ShowWaveNumber != other.ShowWaveNumber) return false;
+      if (ShowWaveCountdown != other.ShowWaveCountdown) return false;
+      if (ShowWaveComplete != other.ShowWaveComplete) return false;
+      if (NextRoomEntryDoesNotRequireBothPlayers != other.NextRoomEntryDoesNotRequireBothPlayers) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Trigger.Length != 0) hash ^= Trigger.GetHashCode();
+      if (RequiredPlayers != 0) hash ^= RequiredPlayers.GetHashCode();
+      if (FirstWaveDelaySecondsConfigKey.Length != 0) hash ^= FirstWaveDelaySecondsConfigKey.GetHashCode();
+      if (FirstWaveDelayStatus.Length != 0) hash ^= FirstWaveDelayStatus.GetHashCode();
+      if (AllowMovementBeforeStart != false) hash ^= AllowMovementBeforeStart.GetHashCode();
+      if (AllowShootingBeforeStart != false) hash ^= AllowShootingBeforeStart.GetHashCode();
+      if (AllowWeaponSwitchBeforeStart != false) hash ^= AllowWeaponSwitchBeforeStart.GetHashCode();
+      if (PreStartActionsStatus.Length != 0) hash ^= PreStartActionsStatus.GetHashCode();
+      if (FirstSpawn.Length != 0) hash ^= FirstSpawn.GetHashCode();
+      if (LaterWaveStart.Length != 0) hash ^= LaterWaveStart.GetHashCode();
+      if (ShowWaveNumber != false) hash ^= ShowWaveNumber.GetHashCode();
+      if (ShowWaveCountdown != false) hash ^= ShowWaveCountdown.GetHashCode();
+      if (ShowWaveComplete != false) hash ^= ShowWaveComplete.GetHashCode();
+      if (NextRoomEntryDoesNotRequireBothPlayers != false) hash ^= NextRoomEntryDoesNotRequireBothPlayers.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Trigger.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Trigger);
+      }
+      if (RequiredPlayers != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(RequiredPlayers);
+      }
+      if (FirstWaveDelaySecondsConfigKey.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(FirstWaveDelaySecondsConfigKey);
+      }
+      if (FirstWaveDelayStatus.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(FirstWaveDelayStatus);
+      }
+      if (AllowMovementBeforeStart != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(AllowMovementBeforeStart);
+      }
+      if (AllowShootingBeforeStart != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(AllowShootingBeforeStart);
+      }
+      if (AllowWeaponSwitchBeforeStart != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(AllowWeaponSwitchBeforeStart);
+      }
+      if (PreStartActionsStatus.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(PreStartActionsStatus);
+      }
+      if (FirstSpawn.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(FirstSpawn);
+      }
+      if (LaterWaveStart.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(LaterWaveStart);
+      }
+      if (ShowWaveNumber != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(ShowWaveNumber);
+      }
+      if (ShowWaveCountdown != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(ShowWaveCountdown);
+      }
+      if (ShowWaveComplete != false) {
+        output.WriteRawTag(104);
+        output.WriteBool(ShowWaveComplete);
+      }
+      if (NextRoomEntryDoesNotRequireBothPlayers != false) {
+        output.WriteRawTag(112);
+        output.WriteBool(NextRoomEntryDoesNotRequireBothPlayers);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Trigger.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Trigger);
+      }
+      if (RequiredPlayers != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(RequiredPlayers);
+      }
+      if (FirstWaveDelaySecondsConfigKey.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(FirstWaveDelaySecondsConfigKey);
+      }
+      if (FirstWaveDelayStatus.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(FirstWaveDelayStatus);
+      }
+      if (AllowMovementBeforeStart != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(AllowMovementBeforeStart);
+      }
+      if (AllowShootingBeforeStart != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(AllowShootingBeforeStart);
+      }
+      if (AllowWeaponSwitchBeforeStart != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(AllowWeaponSwitchBeforeStart);
+      }
+      if (PreStartActionsStatus.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(PreStartActionsStatus);
+      }
+      if (FirstSpawn.Length != 0) {
+        output.WriteRawTag(74);
+        output.WriteString(FirstSpawn);
+      }
+      if (LaterWaveStart.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(LaterWaveStart);
+      }
+      if (ShowWaveNumber != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(ShowWaveNumber);
+      }
+      if (ShowWaveCountdown != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(ShowWaveCountdown);
+      }
+      if (ShowWaveComplete != false) {
+        output.WriteRawTag(104);
+        output.WriteBool(ShowWaveComplete);
+      }
+      if (NextRoomEntryDoesNotRequireBothPlayers != false) {
+        output.WriteRawTag(112);
+        output.WriteBool(NextRoomEntryDoesNotRequireBothPlayers);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Trigger.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Trigger);
+      }
+      if (RequiredPlayers != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RequiredPlayers);
+      }
+      if (FirstWaveDelaySecondsConfigKey.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(FirstWaveDelaySecondsConfigKey);
+      }
+      if (FirstWaveDelayStatus.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(FirstWaveDelayStatus);
+      }
+      if (AllowMovementBeforeStart != false) {
+        size += 1 + 1;
+      }
+      if (AllowShootingBeforeStart != false) {
+        size += 1 + 1;
+      }
+      if (AllowWeaponSwitchBeforeStart != false) {
+        size += 1 + 1;
+      }
+      if (PreStartActionsStatus.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PreStartActionsStatus);
+      }
+      if (FirstSpawn.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(FirstSpawn);
+      }
+      if (LaterWaveStart.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(LaterWaveStart);
+      }
+      if (ShowWaveNumber != false) {
+        size += 1 + 1;
+      }
+      if (ShowWaveCountdown != false) {
+        size += 1 + 1;
+      }
+      if (ShowWaveComplete != false) {
+        size += 1 + 1;
+      }
+      if (NextRoomEntryDoesNotRequireBothPlayers != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(StartPolicy other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Trigger.Length != 0) {
+        Trigger = other.Trigger;
+      }
+      if (other.RequiredPlayers != 0) {
+        RequiredPlayers = other.RequiredPlayers;
+      }
+      if (other.FirstWaveDelaySecondsConfigKey.Length != 0) {
+        FirstWaveDelaySecondsConfigKey = other.FirstWaveDelaySecondsConfigKey;
+      }
+      if (other.FirstWaveDelayStatus.Length != 0) {
+        FirstWaveDelayStatus = other.FirstWaveDelayStatus;
+      }
+      if (other.AllowMovementBeforeStart != false) {
+        AllowMovementBeforeStart = other.AllowMovementBeforeStart;
+      }
+      if (other.AllowShootingBeforeStart != false) {
+        AllowShootingBeforeStart = other.AllowShootingBeforeStart;
+      }
+      if (other.AllowWeaponSwitchBeforeStart != false) {
+        AllowWeaponSwitchBeforeStart = other.AllowWeaponSwitchBeforeStart;
+      }
+      if (other.PreStartActionsStatus.Length != 0) {
+        PreStartActionsStatus = other.PreStartActionsStatus;
+      }
+      if (other.FirstSpawn.Length != 0) {
+        FirstSpawn = other.FirstSpawn;
+      }
+      if (other.LaterWaveStart.Length != 0) {
+        LaterWaveStart = other.LaterWaveStart;
+      }
+      if (other.ShowWaveNumber != false) {
+        ShowWaveNumber = other.ShowWaveNumber;
+      }
+      if (other.ShowWaveCountdown != false) {
+        ShowWaveCountdown = other.ShowWaveCountdown;
+      }
+      if (other.ShowWaveComplete != false) {
+        ShowWaveComplete = other.ShowWaveComplete;
+      }
+      if (other.NextRoomEntryDoesNotRequireBothPlayers != false) {
+        NextRoomEntryDoesNotRequireBothPlayers = other.NextRoomEntryDoesNotRequireBothPlayers;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Trigger = input.ReadString();
+            break;
+          }
+          case 16: {
+            RequiredPlayers = input.ReadUInt32();
+            break;
+          }
+          case 26: {
+            FirstWaveDelaySecondsConfigKey = input.ReadString();
+            break;
+          }
+          case 34: {
+            FirstWaveDelayStatus = input.ReadString();
+            break;
+          }
+          case 40: {
+            AllowMovementBeforeStart = input.ReadBool();
+            break;
+          }
+          case 48: {
+            AllowShootingBeforeStart = input.ReadBool();
+            break;
+          }
+          case 56: {
+            AllowWeaponSwitchBeforeStart = input.ReadBool();
+            break;
+          }
+          case 66: {
+            PreStartActionsStatus = input.ReadString();
+            break;
+          }
+          case 74: {
+            FirstSpawn = input.ReadString();
+            break;
+          }
+          case 82: {
+            LaterWaveStart = input.ReadString();
+            break;
+          }
+          case 88: {
+            ShowWaveNumber = input.ReadBool();
+            break;
+          }
+          case 96: {
+            ShowWaveCountdown = input.ReadBool();
+            break;
+          }
+          case 104: {
+            ShowWaveComplete = input.ReadBool();
+            break;
+          }
+          case 112: {
+            NextRoomEntryDoesNotRequireBothPlayers = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Trigger = input.ReadString();
+            break;
+          }
+          case 16: {
+            RequiredPlayers = input.ReadUInt32();
+            break;
+          }
+          case 26: {
+            FirstWaveDelaySecondsConfigKey = input.ReadString();
+            break;
+          }
+          case 34: {
+            FirstWaveDelayStatus = input.ReadString();
+            break;
+          }
+          case 40: {
+            AllowMovementBeforeStart = input.ReadBool();
+            break;
+          }
+          case 48: {
+            AllowShootingBeforeStart = input.ReadBool();
+            break;
+          }
+          case 56: {
+            AllowWeaponSwitchBeforeStart = input.ReadBool();
+            break;
+          }
+          case 66: {
+            PreStartActionsStatus = input.ReadString();
+            break;
+          }
+          case 74: {
+            FirstSpawn = input.ReadString();
+            break;
+          }
+          case 82: {
+            LaterWaveStart = input.ReadString();
+            break;
+          }
+          case 88: {
+            ShowWaveNumber = input.ReadBool();
+            break;
+          }
+          case 96: {
+            ShowWaveCountdown = input.ReadBool();
+            break;
+          }
+          case 104: {
+            ShowWaveComplete = input.ReadBool();
+            break;
+          }
+          case 112: {
+            NextRoomEntryDoesNotRequireBothPlayers = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// 마지막 일반 웨이브 뒤 제한 시간 동안 압박 스폰
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class ObjectivePressure : pb::IMessage<ObjectivePressure>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<ObjectivePressure> _parser = new pb::MessageParser<ObjectivePressure>(() => new ObjectivePressure());
+    private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<ObjectivePressure> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[30]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ObjectivePressure() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ObjectivePressure(ObjectivePressure other) : this() {
+      _hasBits0 = other._hasBits0;
+      enabled_ = other.enabled_;
+      trigger_ = other.trigger_;
+      durationSeconds_ = other.durationSeconds_;
+      durationConfigurable_ = other.durationConfigurable_;
+      onTimeout_ = other.onTimeout_;
+      timeoutPresentationAndLobbyFlow_ = other.timeoutPresentationAndLobbyFlow_;
+      objectiveSuccessAtDeadlineOrder_ = other.objectiveSuccessAtDeadlineOrder_;
+      timerStartsWithPressureState_ = other.timerStartsWithPressureState_;
+      timerAffectedByUltimate_ = other.timerAffectedByUltimate_;
+      spawnPointCount_ = other.spawnPointCount_;
+      spawnIntervalSecondsPerPoint_ = other.spawnIntervalSecondsPerPoint_;
+      spawnIntervalConfigurable_ = other.spawnIntervalConfigurable_;
+      spawnCountPerPointPerTick_ = other.spawnCountPerPointPerTick_;
+      firstTick_ = other.firstTick_;
+      lastTick_ = other.lastTick_;
+      spawnLoop_ = other.spawnLoop_;
+      spawnAnchorIds_ = other.spawnAnchorIds_.Clone();
+      anchorIdsStatus_ = other.anchorIdsStatus_;
+      anchorReservationScope_ = other.anchorReservationScope_;
+      spawnSlotLayout_ = other.spawnSlotLayout_ != null ? other.spawnSlotLayout_.Clone() : null;
+      monsterPool_ = other.monsterPool_.Clone();
+      poolSelection_ = other.poolSelection_;
+      poolStatus_ = other.poolStatus_;
+      maxConcurrentMonsters_ = other.maxConcurrentMonsters_;
+      concurrencyLimitStatus_ = other.concurrencyLimitStatus_;
+      doNotConsumeNormalWaveQuotas_ = other.doNotConsumeNormalWaveQuotas_;
+      doNotGateNormalWaveClear_ = other.doNotGateNormalWaveClear_;
+      aliveEnemiesChaseNearestLivingPlayer_ = other.aliveEnemiesChaseNearestLivingPlayer_;
+      onObjectiveSolved_ = other.onObjectiveSolved_;
+      onTimeExpired_ = other.onTimeExpired_;
+      onSceneUnload_ = other.onSceneUnload_;
+      onSpawnFailure_ = other.onSpawnFailure_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ObjectivePressure Clone() {
+      return new ObjectivePressure(this);
+    }
+
+    /// <summary>Field number for the "enabled" field.</summary>
+    public const int EnabledFieldNumber = 1;
+    private bool enabled_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Enabled {
+      get { return enabled_; }
+      set {
+        enabled_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "trigger" field.</summary>
+    public const int TriggerFieldNumber = 2;
+    private string trigger_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Trigger {
+      get { return trigger_; }
+      set {
+        trigger_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "duration_seconds" field.</summary>
+    public const int DurationSecondsFieldNumber = 3;
+    private float durationSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float DurationSeconds {
+      get { return durationSeconds_; }
+      set {
+        durationSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "duration_configurable" field.</summary>
+    public const int DurationConfigurableFieldNumber = 4;
+    private bool durationConfigurable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DurationConfigurable {
+      get { return durationConfigurable_; }
+      set {
+        durationConfigurable_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "on_timeout" field.</summary>
+    public const int OnTimeoutFieldNumber = 5;
+    private string onTimeout_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnTimeout {
+      get { return onTimeout_; }
+      set {
+        onTimeout_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "timeout_presentation_and_lobby_flow" field.</summary>
+    public const int TimeoutPresentationAndLobbyFlowFieldNumber = 6;
+    private string timeoutPresentationAndLobbyFlow_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TimeoutPresentationAndLobbyFlow {
+      get { return timeoutPresentationAndLobbyFlow_; }
+      set {
+        timeoutPresentationAndLobbyFlow_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "objective_success_at_deadline_order" field.</summary>
+    public const int ObjectiveSuccessAtDeadlineOrderFieldNumber = 7;
+    private string objectiveSuccessAtDeadlineOrder_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ObjectiveSuccessAtDeadlineOrder {
+      get { return objectiveSuccessAtDeadlineOrder_; }
+      set {
+        objectiveSuccessAtDeadlineOrder_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "timer_starts_with_pressure_state" field.</summary>
+    public const int TimerStartsWithPressureStateFieldNumber = 8;
+    private bool timerStartsWithPressureState_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool TimerStartsWithPressureState {
+      get { return timerStartsWithPressureState_; }
+      set {
+        timerStartsWithPressureState_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "timer_affected_by_ultimate" field.</summary>
+    public const int TimerAffectedByUltimateFieldNumber = 9;
+    private bool timerAffectedByUltimate_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool TimerAffectedByUltimate {
+      get { return timerAffectedByUltimate_; }
+      set {
+        timerAffectedByUltimate_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "spawn_point_count" field.</summary>
+    public const int SpawnPointCountFieldNumber = 10;
+    private uint spawnPointCount_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint SpawnPointCount {
+      get { return spawnPointCount_; }
+      set {
+        spawnPointCount_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "spawn_interval_seconds_per_point" field.</summary>
+    public const int SpawnIntervalSecondsPerPointFieldNumber = 11;
+    private float spawnIntervalSecondsPerPoint_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float SpawnIntervalSecondsPerPoint {
+      get { return spawnIntervalSecondsPerPoint_; }
+      set {
+        spawnIntervalSecondsPerPoint_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "spawn_interval_configurable" field.</summary>
+    public const int SpawnIntervalConfigurableFieldNumber = 12;
+    private bool spawnIntervalConfigurable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SpawnIntervalConfigurable {
+      get { return spawnIntervalConfigurable_; }
+      set {
+        spawnIntervalConfigurable_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "spawn_count_per_point_per_tick" field.</summary>
+    public const int SpawnCountPerPointPerTickFieldNumber = 13;
+    private uint spawnCountPerPointPerTick_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint SpawnCountPerPointPerTick {
+      get { return spawnCountPerPointPerTick_; }
+      set {
+        spawnCountPerPointPerTick_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "first_tick" field.</summary>
+    public const int FirstTickFieldNumber = 14;
+    private string firstTick_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string FirstTick {
+      get { return firstTick_; }
+      set {
+        firstTick_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "last_tick" field.</summary>
+    public const int LastTickFieldNumber = 15;
+    private string lastTick_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string LastTick {
+      get { return lastTick_; }
+      set {
+        lastTick_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "spawn_loop" field.</summary>
+    public const int SpawnLoopFieldNumber = 16;
+    private string spawnLoop_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SpawnLoop {
+      get { return spawnLoop_; }
+      set {
+        spawnLoop_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "spawn_anchor_ids" field.</summary>
+    public const int SpawnAnchorIdsFieldNumber = 17;
+    private static readonly pb::FieldCodec<string> _repeated_spawnAnchorIds_codec
+        = pb::FieldCodec.ForString(138);
+    private readonly pbc::RepeatedField<string> spawnAnchorIds_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> SpawnAnchorIds {
+      get { return spawnAnchorIds_; }
+    }
+
+    /// <summary>Field number for the "anchor_ids_status" field.</summary>
+    public const int AnchorIdsStatusFieldNumber = 18;
+    private string anchorIdsStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AnchorIdsStatus {
+      get { return anchorIdsStatus_; }
+      set {
+        anchorIdsStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "anchor_reservation_scope" field.</summary>
+    public const int AnchorReservationScopeFieldNumber = 19;
+    private string anchorReservationScope_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string AnchorReservationScope {
+      get { return anchorReservationScope_; }
+      set {
+        anchorReservationScope_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "spawn_slot_layout" field.</summary>
+    public const int SpawnSlotLayoutFieldNumber = 20;
+    private global::Google.Protobuf.WellKnownTypes.Value spawnSlotLayout_;
+    /// <summary>
+    /// 미정
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Google.Protobuf.WellKnownTypes.Value SpawnSlotLayout {
+      get { return spawnSlotLayout_; }
+      set {
+        spawnSlotLayout_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "monster_pool" field.</summary>
+    public const int MonsterPoolFieldNumber = 21;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.WeightedMonster> _repeated_monsterPool_codec
+        = pb::FieldCodec.ForMessage(170, global::N3.Protocol.V1.WeightedMonster.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.WeightedMonster> monsterPool_ = new pbc::RepeatedField<global::N3.Protocol.V1.WeightedMonster>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::N3.Protocol.V1.WeightedMonster> MonsterPool {
+      get { return monsterPool_; }
+    }
+
+    /// <summary>Field number for the "pool_selection" field.</summary>
+    public const int PoolSelectionFieldNumber = 22;
+    private string poolSelection_ = "";
+    /// <summary>
+    /// 예: random_independent_per_point (전투 서버가 BattleSetup.seed 로 뽑는다)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PoolSelection {
+      get { return poolSelection_; }
+      set {
+        poolSelection_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "pool_status" field.</summary>
+    public const int PoolStatusFieldNumber = 23;
+    private string poolStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PoolStatus {
+      get { return poolStatus_; }
+      set {
+        poolStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "max_concurrent_monsters" field.</summary>
+    public const int MaxConcurrentMonstersFieldNumber = 24;
+    private readonly static uint MaxConcurrentMonstersDefaultValue = 0;
+
+    private uint maxConcurrentMonsters_;
+    /// <summary>
+    /// 없으면 제한 없음
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint MaxConcurrentMonsters {
+      get { if ((_hasBits0 & 1) != 0) { return maxConcurrentMonsters_; } else { return MaxConcurrentMonstersDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        maxConcurrentMonsters_ = value;
+      }
+    }
+    /// <summary>Gets whether the "max_concurrent_monsters" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasMaxConcurrentMonsters {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "max_concurrent_monsters" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearMaxConcurrentMonsters() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "concurrency_limit_status" field.</summary>
+    public const int ConcurrencyLimitStatusFieldNumber = 25;
+    private string concurrencyLimitStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ConcurrencyLimitStatus {
+      get { return concurrencyLimitStatus_; }
+      set {
+        concurrencyLimitStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "do_not_consume_normal_wave_quotas" field.</summary>
+    public const int DoNotConsumeNormalWaveQuotasFieldNumber = 26;
+    private bool doNotConsumeNormalWaveQuotas_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DoNotConsumeNormalWaveQuotas {
+      get { return doNotConsumeNormalWaveQuotas_; }
+      set {
+        doNotConsumeNormalWaveQuotas_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "do_not_gate_normal_wave_clear" field.</summary>
+    public const int DoNotGateNormalWaveClearFieldNumber = 27;
+    private bool doNotGateNormalWaveClear_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DoNotGateNormalWaveClear {
+      get { return doNotGateNormalWaveClear_; }
+      set {
+        doNotGateNormalWaveClear_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "alive_enemies_chase_nearest_living_player" field.</summary>
+    public const int AliveEnemiesChaseNearestLivingPlayerFieldNumber = 28;
+    private bool aliveEnemiesChaseNearestLivingPlayer_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AliveEnemiesChaseNearestLivingPlayer {
+      get { return aliveEnemiesChaseNearestLivingPlayer_; }
+      set {
+        aliveEnemiesChaseNearestLivingPlayer_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "on_objective_solved" field.</summary>
+    public const int OnObjectiveSolvedFieldNumber = 29;
+    private string onObjectiveSolved_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnObjectiveSolved {
+      get { return onObjectiveSolved_; }
+      set {
+        onObjectiveSolved_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_time_expired" field.</summary>
+    public const int OnTimeExpiredFieldNumber = 30;
+    private string onTimeExpired_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnTimeExpired {
+      get { return onTimeExpired_; }
+      set {
+        onTimeExpired_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_scene_unload" field.</summary>
+    public const int OnSceneUnloadFieldNumber = 31;
+    private string onSceneUnload_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnSceneUnload {
+      get { return onSceneUnload_; }
+      set {
+        onSceneUnload_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_spawn_failure" field.</summary>
+    public const int OnSpawnFailureFieldNumber = 32;
+    private string onSpawnFailure_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnSpawnFailure {
+      get { return onSpawnFailure_; }
+      set {
+        onSpawnFailure_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as ObjectivePressure);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(ObjectivePressure other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Enabled != other.Enabled) return false;
+      if (Trigger != other.Trigger) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(DurationSeconds, other.DurationSeconds)) return false;
+      if (DurationConfigurable != other.DurationConfigurable) return false;
+      if (OnTimeout != other.OnTimeout) return false;
+      if (TimeoutPresentationAndLobbyFlow != other.TimeoutPresentationAndLobbyFlow) return false;
+      if (ObjectiveSuccessAtDeadlineOrder != other.ObjectiveSuccessAtDeadlineOrder) return false;
+      if (TimerStartsWithPressureState != other.TimerStartsWithPressureState) return false;
+      if (TimerAffectedByUltimate != other.TimerAffectedByUltimate) return false;
+      if (SpawnPointCount != other.SpawnPointCount) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(SpawnIntervalSecondsPerPoint, other.SpawnIntervalSecondsPerPoint)) return false;
+      if (SpawnIntervalConfigurable != other.SpawnIntervalConfigurable) return false;
+      if (SpawnCountPerPointPerTick != other.SpawnCountPerPointPerTick) return false;
+      if (FirstTick != other.FirstTick) return false;
+      if (LastTick != other.LastTick) return false;
+      if (SpawnLoop != other.SpawnLoop) return false;
+      if(!spawnAnchorIds_.Equals(other.spawnAnchorIds_)) return false;
+      if (AnchorIdsStatus != other.AnchorIdsStatus) return false;
+      if (AnchorReservationScope != other.AnchorReservationScope) return false;
+      if (!object.Equals(SpawnSlotLayout, other.SpawnSlotLayout)) return false;
+      if(!monsterPool_.Equals(other.monsterPool_)) return false;
+      if (PoolSelection != other.PoolSelection) return false;
+      if (PoolStatus != other.PoolStatus) return false;
+      if (MaxConcurrentMonsters != other.MaxConcurrentMonsters) return false;
+      if (ConcurrencyLimitStatus != other.ConcurrencyLimitStatus) return false;
+      if (DoNotConsumeNormalWaveQuotas != other.DoNotConsumeNormalWaveQuotas) return false;
+      if (DoNotGateNormalWaveClear != other.DoNotGateNormalWaveClear) return false;
+      if (AliveEnemiesChaseNearestLivingPlayer != other.AliveEnemiesChaseNearestLivingPlayer) return false;
+      if (OnObjectiveSolved != other.OnObjectiveSolved) return false;
+      if (OnTimeExpired != other.OnTimeExpired) return false;
+      if (OnSceneUnload != other.OnSceneUnload) return false;
+      if (OnSpawnFailure != other.OnSpawnFailure) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Enabled != false) hash ^= Enabled.GetHashCode();
+      if (Trigger.Length != 0) hash ^= Trigger.GetHashCode();
+      if (DurationSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(DurationSeconds);
+      if (DurationConfigurable != false) hash ^= DurationConfigurable.GetHashCode();
+      if (OnTimeout.Length != 0) hash ^= OnTimeout.GetHashCode();
+      if (TimeoutPresentationAndLobbyFlow.Length != 0) hash ^= TimeoutPresentationAndLobbyFlow.GetHashCode();
+      if (ObjectiveSuccessAtDeadlineOrder.Length != 0) hash ^= ObjectiveSuccessAtDeadlineOrder.GetHashCode();
+      if (TimerStartsWithPressureState != false) hash ^= TimerStartsWithPressureState.GetHashCode();
+      if (TimerAffectedByUltimate != false) hash ^= TimerAffectedByUltimate.GetHashCode();
+      if (SpawnPointCount != 0) hash ^= SpawnPointCount.GetHashCode();
+      if (SpawnIntervalSecondsPerPoint != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(SpawnIntervalSecondsPerPoint);
+      if (SpawnIntervalConfigurable != false) hash ^= SpawnIntervalConfigurable.GetHashCode();
+      if (SpawnCountPerPointPerTick != 0) hash ^= SpawnCountPerPointPerTick.GetHashCode();
+      if (FirstTick.Length != 0) hash ^= FirstTick.GetHashCode();
+      if (LastTick.Length != 0) hash ^= LastTick.GetHashCode();
+      if (SpawnLoop.Length != 0) hash ^= SpawnLoop.GetHashCode();
+      hash ^= spawnAnchorIds_.GetHashCode();
+      if (AnchorIdsStatus.Length != 0) hash ^= AnchorIdsStatus.GetHashCode();
+      if (AnchorReservationScope.Length != 0) hash ^= AnchorReservationScope.GetHashCode();
+      if (spawnSlotLayout_ != null) hash ^= SpawnSlotLayout.GetHashCode();
+      hash ^= monsterPool_.GetHashCode();
+      if (PoolSelection.Length != 0) hash ^= PoolSelection.GetHashCode();
+      if (PoolStatus.Length != 0) hash ^= PoolStatus.GetHashCode();
+      if (HasMaxConcurrentMonsters) hash ^= MaxConcurrentMonsters.GetHashCode();
+      if (ConcurrencyLimitStatus.Length != 0) hash ^= ConcurrencyLimitStatus.GetHashCode();
+      if (DoNotConsumeNormalWaveQuotas != false) hash ^= DoNotConsumeNormalWaveQuotas.GetHashCode();
+      if (DoNotGateNormalWaveClear != false) hash ^= DoNotGateNormalWaveClear.GetHashCode();
+      if (AliveEnemiesChaseNearestLivingPlayer != false) hash ^= AliveEnemiesChaseNearestLivingPlayer.GetHashCode();
+      if (OnObjectiveSolved.Length != 0) hash ^= OnObjectiveSolved.GetHashCode();
+      if (OnTimeExpired.Length != 0) hash ^= OnTimeExpired.GetHashCode();
+      if (OnSceneUnload.Length != 0) hash ^= OnSceneUnload.GetHashCode();
+      if (OnSpawnFailure.Length != 0) hash ^= OnSpawnFailure.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Enabled != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(Enabled);
+      }
+      if (Trigger.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Trigger);
+      }
+      if (DurationSeconds != 0F) {
+        output.WriteRawTag(29);
+        output.WriteFloat(DurationSeconds);
+      }
+      if (DurationConfigurable != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(DurationConfigurable);
+      }
+      if (OnTimeout.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(OnTimeout);
+      }
+      if (TimeoutPresentationAndLobbyFlow.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(TimeoutPresentationAndLobbyFlow);
+      }
+      if (ObjectiveSuccessAtDeadlineOrder.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(ObjectiveSuccessAtDeadlineOrder);
+      }
+      if (TimerStartsWithPressureState != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(TimerStartsWithPressureState);
+      }
+      if (TimerAffectedByUltimate != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(TimerAffectedByUltimate);
+      }
+      if (SpawnPointCount != 0) {
+        output.WriteRawTag(80);
+        output.WriteUInt32(SpawnPointCount);
+      }
+      if (SpawnIntervalSecondsPerPoint != 0F) {
+        output.WriteRawTag(93);
+        output.WriteFloat(SpawnIntervalSecondsPerPoint);
+      }
+      if (SpawnIntervalConfigurable != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(SpawnIntervalConfigurable);
+      }
+      if (SpawnCountPerPointPerTick != 0) {
+        output.WriteRawTag(104);
+        output.WriteUInt32(SpawnCountPerPointPerTick);
+      }
+      if (FirstTick.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(FirstTick);
+      }
+      if (LastTick.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(LastTick);
+      }
+      if (SpawnLoop.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(SpawnLoop);
+      }
+      spawnAnchorIds_.WriteTo(output, _repeated_spawnAnchorIds_codec);
+      if (AnchorIdsStatus.Length != 0) {
+        output.WriteRawTag(146, 1);
+        output.WriteString(AnchorIdsStatus);
+      }
+      if (AnchorReservationScope.Length != 0) {
+        output.WriteRawTag(154, 1);
+        output.WriteString(AnchorReservationScope);
+      }
+      if (spawnSlotLayout_ != null) {
+        output.WriteRawTag(162, 1);
+        output.WriteMessage(SpawnSlotLayout);
+      }
+      monsterPool_.WriteTo(output, _repeated_monsterPool_codec);
+      if (PoolSelection.Length != 0) {
+        output.WriteRawTag(178, 1);
+        output.WriteString(PoolSelection);
+      }
+      if (PoolStatus.Length != 0) {
+        output.WriteRawTag(186, 1);
+        output.WriteString(PoolStatus);
+      }
+      if (HasMaxConcurrentMonsters) {
+        output.WriteRawTag(192, 1);
+        output.WriteUInt32(MaxConcurrentMonsters);
+      }
+      if (ConcurrencyLimitStatus.Length != 0) {
+        output.WriteRawTag(202, 1);
+        output.WriteString(ConcurrencyLimitStatus);
+      }
+      if (DoNotConsumeNormalWaveQuotas != false) {
+        output.WriteRawTag(208, 1);
+        output.WriteBool(DoNotConsumeNormalWaveQuotas);
+      }
+      if (DoNotGateNormalWaveClear != false) {
+        output.WriteRawTag(216, 1);
+        output.WriteBool(DoNotGateNormalWaveClear);
+      }
+      if (AliveEnemiesChaseNearestLivingPlayer != false) {
+        output.WriteRawTag(224, 1);
+        output.WriteBool(AliveEnemiesChaseNearestLivingPlayer);
+      }
+      if (OnObjectiveSolved.Length != 0) {
+        output.WriteRawTag(234, 1);
+        output.WriteString(OnObjectiveSolved);
+      }
+      if (OnTimeExpired.Length != 0) {
+        output.WriteRawTag(242, 1);
+        output.WriteString(OnTimeExpired);
+      }
+      if (OnSceneUnload.Length != 0) {
+        output.WriteRawTag(250, 1);
+        output.WriteString(OnSceneUnload);
+      }
+      if (OnSpawnFailure.Length != 0) {
+        output.WriteRawTag(130, 2);
+        output.WriteString(OnSpawnFailure);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Enabled != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(Enabled);
+      }
+      if (Trigger.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Trigger);
+      }
+      if (DurationSeconds != 0F) {
+        output.WriteRawTag(29);
+        output.WriteFloat(DurationSeconds);
+      }
+      if (DurationConfigurable != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(DurationConfigurable);
+      }
+      if (OnTimeout.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(OnTimeout);
+      }
+      if (TimeoutPresentationAndLobbyFlow.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(TimeoutPresentationAndLobbyFlow);
+      }
+      if (ObjectiveSuccessAtDeadlineOrder.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(ObjectiveSuccessAtDeadlineOrder);
+      }
+      if (TimerStartsWithPressureState != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(TimerStartsWithPressureState);
+      }
+      if (TimerAffectedByUltimate != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(TimerAffectedByUltimate);
+      }
+      if (SpawnPointCount != 0) {
+        output.WriteRawTag(80);
+        output.WriteUInt32(SpawnPointCount);
+      }
+      if (SpawnIntervalSecondsPerPoint != 0F) {
+        output.WriteRawTag(93);
+        output.WriteFloat(SpawnIntervalSecondsPerPoint);
+      }
+      if (SpawnIntervalConfigurable != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(SpawnIntervalConfigurable);
+      }
+      if (SpawnCountPerPointPerTick != 0) {
+        output.WriteRawTag(104);
+        output.WriteUInt32(SpawnCountPerPointPerTick);
+      }
+      if (FirstTick.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(FirstTick);
+      }
+      if (LastTick.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(LastTick);
+      }
+      if (SpawnLoop.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(SpawnLoop);
+      }
+      spawnAnchorIds_.WriteTo(ref output, _repeated_spawnAnchorIds_codec);
+      if (AnchorIdsStatus.Length != 0) {
+        output.WriteRawTag(146, 1);
+        output.WriteString(AnchorIdsStatus);
+      }
+      if (AnchorReservationScope.Length != 0) {
+        output.WriteRawTag(154, 1);
+        output.WriteString(AnchorReservationScope);
+      }
+      if (spawnSlotLayout_ != null) {
+        output.WriteRawTag(162, 1);
+        output.WriteMessage(SpawnSlotLayout);
+      }
+      monsterPool_.WriteTo(ref output, _repeated_monsterPool_codec);
+      if (PoolSelection.Length != 0) {
+        output.WriteRawTag(178, 1);
+        output.WriteString(PoolSelection);
+      }
+      if (PoolStatus.Length != 0) {
+        output.WriteRawTag(186, 1);
+        output.WriteString(PoolStatus);
+      }
+      if (HasMaxConcurrentMonsters) {
+        output.WriteRawTag(192, 1);
+        output.WriteUInt32(MaxConcurrentMonsters);
+      }
+      if (ConcurrencyLimitStatus.Length != 0) {
+        output.WriteRawTag(202, 1);
+        output.WriteString(ConcurrencyLimitStatus);
+      }
+      if (DoNotConsumeNormalWaveQuotas != false) {
+        output.WriteRawTag(208, 1);
+        output.WriteBool(DoNotConsumeNormalWaveQuotas);
+      }
+      if (DoNotGateNormalWaveClear != false) {
+        output.WriteRawTag(216, 1);
+        output.WriteBool(DoNotGateNormalWaveClear);
+      }
+      if (AliveEnemiesChaseNearestLivingPlayer != false) {
+        output.WriteRawTag(224, 1);
+        output.WriteBool(AliveEnemiesChaseNearestLivingPlayer);
+      }
+      if (OnObjectiveSolved.Length != 0) {
+        output.WriteRawTag(234, 1);
+        output.WriteString(OnObjectiveSolved);
+      }
+      if (OnTimeExpired.Length != 0) {
+        output.WriteRawTag(242, 1);
+        output.WriteString(OnTimeExpired);
+      }
+      if (OnSceneUnload.Length != 0) {
+        output.WriteRawTag(250, 1);
+        output.WriteString(OnSceneUnload);
+      }
+      if (OnSpawnFailure.Length != 0) {
+        output.WriteRawTag(130, 2);
+        output.WriteString(OnSpawnFailure);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Enabled != false) {
+        size += 1 + 1;
+      }
+      if (Trigger.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Trigger);
+      }
+      if (DurationSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (DurationConfigurable != false) {
+        size += 1 + 1;
+      }
+      if (OnTimeout.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnTimeout);
+      }
+      if (TimeoutPresentationAndLobbyFlow.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TimeoutPresentationAndLobbyFlow);
+      }
+      if (ObjectiveSuccessAtDeadlineOrder.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ObjectiveSuccessAtDeadlineOrder);
+      }
+      if (TimerStartsWithPressureState != false) {
+        size += 1 + 1;
+      }
+      if (TimerAffectedByUltimate != false) {
+        size += 1 + 1;
+      }
+      if (SpawnPointCount != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(SpawnPointCount);
+      }
+      if (SpawnIntervalSecondsPerPoint != 0F) {
+        size += 1 + 4;
+      }
+      if (SpawnIntervalConfigurable != false) {
+        size += 1 + 1;
+      }
+      if (SpawnCountPerPointPerTick != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(SpawnCountPerPointPerTick);
+      }
+      if (FirstTick.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(FirstTick);
+      }
+      if (LastTick.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(LastTick);
+      }
+      if (SpawnLoop.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(SpawnLoop);
+      }
+      size += spawnAnchorIds_.CalculateSize(_repeated_spawnAnchorIds_codec);
+      if (AnchorIdsStatus.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(AnchorIdsStatus);
+      }
+      if (AnchorReservationScope.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(AnchorReservationScope);
+      }
+      if (spawnSlotLayout_ != null) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(SpawnSlotLayout);
+      }
+      size += monsterPool_.CalculateSize(_repeated_monsterPool_codec);
+      if (PoolSelection.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(PoolSelection);
+      }
+      if (PoolStatus.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(PoolStatus);
+      }
+      if (HasMaxConcurrentMonsters) {
+        size += 2 + pb::CodedOutputStream.ComputeUInt32Size(MaxConcurrentMonsters);
+      }
+      if (ConcurrencyLimitStatus.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(ConcurrencyLimitStatus);
+      }
+      if (DoNotConsumeNormalWaveQuotas != false) {
+        size += 2 + 1;
+      }
+      if (DoNotGateNormalWaveClear != false) {
+        size += 2 + 1;
+      }
+      if (AliveEnemiesChaseNearestLivingPlayer != false) {
+        size += 2 + 1;
+      }
+      if (OnObjectiveSolved.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(OnObjectiveSolved);
+      }
+      if (OnTimeExpired.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(OnTimeExpired);
+      }
+      if (OnSceneUnload.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(OnSceneUnload);
+      }
+      if (OnSpawnFailure.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(OnSpawnFailure);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(ObjectivePressure other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Enabled != false) {
+        Enabled = other.Enabled;
+      }
+      if (other.Trigger.Length != 0) {
+        Trigger = other.Trigger;
+      }
+      if (other.DurationSeconds != 0F) {
+        DurationSeconds = other.DurationSeconds;
+      }
+      if (other.DurationConfigurable != false) {
+        DurationConfigurable = other.DurationConfigurable;
+      }
+      if (other.OnTimeout.Length != 0) {
+        OnTimeout = other.OnTimeout;
+      }
+      if (other.TimeoutPresentationAndLobbyFlow.Length != 0) {
+        TimeoutPresentationAndLobbyFlow = other.TimeoutPresentationAndLobbyFlow;
+      }
+      if (other.ObjectiveSuccessAtDeadlineOrder.Length != 0) {
+        ObjectiveSuccessAtDeadlineOrder = other.ObjectiveSuccessAtDeadlineOrder;
+      }
+      if (other.TimerStartsWithPressureState != false) {
+        TimerStartsWithPressureState = other.TimerStartsWithPressureState;
+      }
+      if (other.TimerAffectedByUltimate != false) {
+        TimerAffectedByUltimate = other.TimerAffectedByUltimate;
+      }
+      if (other.SpawnPointCount != 0) {
+        SpawnPointCount = other.SpawnPointCount;
+      }
+      if (other.SpawnIntervalSecondsPerPoint != 0F) {
+        SpawnIntervalSecondsPerPoint = other.SpawnIntervalSecondsPerPoint;
+      }
+      if (other.SpawnIntervalConfigurable != false) {
+        SpawnIntervalConfigurable = other.SpawnIntervalConfigurable;
+      }
+      if (other.SpawnCountPerPointPerTick != 0) {
+        SpawnCountPerPointPerTick = other.SpawnCountPerPointPerTick;
+      }
+      if (other.FirstTick.Length != 0) {
+        FirstTick = other.FirstTick;
+      }
+      if (other.LastTick.Length != 0) {
+        LastTick = other.LastTick;
+      }
+      if (other.SpawnLoop.Length != 0) {
+        SpawnLoop = other.SpawnLoop;
+      }
+      spawnAnchorIds_.Add(other.spawnAnchorIds_);
+      if (other.AnchorIdsStatus.Length != 0) {
+        AnchorIdsStatus = other.AnchorIdsStatus;
+      }
+      if (other.AnchorReservationScope.Length != 0) {
+        AnchorReservationScope = other.AnchorReservationScope;
+      }
+      if (other.spawnSlotLayout_ != null) {
+        if (spawnSlotLayout_ == null) {
+          SpawnSlotLayout = new global::Google.Protobuf.WellKnownTypes.Value();
+        }
+        SpawnSlotLayout.MergeFrom(other.SpawnSlotLayout);
+      }
+      monsterPool_.Add(other.monsterPool_);
+      if (other.PoolSelection.Length != 0) {
+        PoolSelection = other.PoolSelection;
+      }
+      if (other.PoolStatus.Length != 0) {
+        PoolStatus = other.PoolStatus;
+      }
+      if (other.HasMaxConcurrentMonsters) {
+        MaxConcurrentMonsters = other.MaxConcurrentMonsters;
+      }
+      if (other.ConcurrencyLimitStatus.Length != 0) {
+        ConcurrencyLimitStatus = other.ConcurrencyLimitStatus;
+      }
+      if (other.DoNotConsumeNormalWaveQuotas != false) {
+        DoNotConsumeNormalWaveQuotas = other.DoNotConsumeNormalWaveQuotas;
+      }
+      if (other.DoNotGateNormalWaveClear != false) {
+        DoNotGateNormalWaveClear = other.DoNotGateNormalWaveClear;
+      }
+      if (other.AliveEnemiesChaseNearestLivingPlayer != false) {
+        AliveEnemiesChaseNearestLivingPlayer = other.AliveEnemiesChaseNearestLivingPlayer;
+      }
+      if (other.OnObjectiveSolved.Length != 0) {
+        OnObjectiveSolved = other.OnObjectiveSolved;
+      }
+      if (other.OnTimeExpired.Length != 0) {
+        OnTimeExpired = other.OnTimeExpired;
+      }
+      if (other.OnSceneUnload.Length != 0) {
+        OnSceneUnload = other.OnSceneUnload;
+      }
+      if (other.OnSpawnFailure.Length != 0) {
+        OnSpawnFailure = other.OnSpawnFailure;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Enabled = input.ReadBool();
+            break;
+          }
+          case 18: {
+            Trigger = input.ReadString();
+            break;
+          }
+          case 29: {
+            DurationSeconds = input.ReadFloat();
+            break;
+          }
+          case 32: {
+            DurationConfigurable = input.ReadBool();
+            break;
+          }
+          case 42: {
+            OnTimeout = input.ReadString();
+            break;
+          }
+          case 50: {
+            TimeoutPresentationAndLobbyFlow = input.ReadString();
+            break;
+          }
+          case 58: {
+            ObjectiveSuccessAtDeadlineOrder = input.ReadString();
+            break;
+          }
+          case 64: {
+            TimerStartsWithPressureState = input.ReadBool();
+            break;
+          }
+          case 72: {
+            TimerAffectedByUltimate = input.ReadBool();
+            break;
+          }
+          case 80: {
+            SpawnPointCount = input.ReadUInt32();
+            break;
+          }
+          case 93: {
+            SpawnIntervalSecondsPerPoint = input.ReadFloat();
+            break;
+          }
+          case 96: {
+            SpawnIntervalConfigurable = input.ReadBool();
+            break;
+          }
+          case 104: {
+            SpawnCountPerPointPerTick = input.ReadUInt32();
+            break;
+          }
+          case 114: {
+            FirstTick = input.ReadString();
+            break;
+          }
+          case 122: {
+            LastTick = input.ReadString();
+            break;
+          }
+          case 130: {
+            SpawnLoop = input.ReadString();
+            break;
+          }
+          case 138: {
+            spawnAnchorIds_.AddEntriesFrom(input, _repeated_spawnAnchorIds_codec);
+            break;
+          }
+          case 146: {
+            AnchorIdsStatus = input.ReadString();
+            break;
+          }
+          case 154: {
+            AnchorReservationScope = input.ReadString();
+            break;
+          }
+          case 162: {
+            if (spawnSlotLayout_ == null) {
+              SpawnSlotLayout = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(SpawnSlotLayout);
+            break;
+          }
+          case 170: {
+            monsterPool_.AddEntriesFrom(input, _repeated_monsterPool_codec);
+            break;
+          }
+          case 178: {
+            PoolSelection = input.ReadString();
+            break;
+          }
+          case 186: {
+            PoolStatus = input.ReadString();
+            break;
+          }
+          case 192: {
+            MaxConcurrentMonsters = input.ReadUInt32();
+            break;
+          }
+          case 202: {
+            ConcurrencyLimitStatus = input.ReadString();
+            break;
+          }
+          case 208: {
+            DoNotConsumeNormalWaveQuotas = input.ReadBool();
+            break;
+          }
+          case 216: {
+            DoNotGateNormalWaveClear = input.ReadBool();
+            break;
+          }
+          case 224: {
+            AliveEnemiesChaseNearestLivingPlayer = input.ReadBool();
+            break;
+          }
+          case 234: {
+            OnObjectiveSolved = input.ReadString();
+            break;
+          }
+          case 242: {
+            OnTimeExpired = input.ReadString();
+            break;
+          }
+          case 250: {
+            OnSceneUnload = input.ReadString();
+            break;
+          }
+          case 258: {
+            OnSpawnFailure = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Enabled = input.ReadBool();
+            break;
+          }
+          case 18: {
+            Trigger = input.ReadString();
+            break;
+          }
+          case 29: {
+            DurationSeconds = input.ReadFloat();
+            break;
+          }
+          case 32: {
+            DurationConfigurable = input.ReadBool();
+            break;
+          }
+          case 42: {
+            OnTimeout = input.ReadString();
+            break;
+          }
+          case 50: {
+            TimeoutPresentationAndLobbyFlow = input.ReadString();
+            break;
+          }
+          case 58: {
+            ObjectiveSuccessAtDeadlineOrder = input.ReadString();
+            break;
+          }
+          case 64: {
+            TimerStartsWithPressureState = input.ReadBool();
+            break;
+          }
+          case 72: {
+            TimerAffectedByUltimate = input.ReadBool();
+            break;
+          }
+          case 80: {
+            SpawnPointCount = input.ReadUInt32();
+            break;
+          }
+          case 93: {
+            SpawnIntervalSecondsPerPoint = input.ReadFloat();
+            break;
+          }
+          case 96: {
+            SpawnIntervalConfigurable = input.ReadBool();
+            break;
+          }
+          case 104: {
+            SpawnCountPerPointPerTick = input.ReadUInt32();
+            break;
+          }
+          case 114: {
+            FirstTick = input.ReadString();
+            break;
+          }
+          case 122: {
+            LastTick = input.ReadString();
+            break;
+          }
+          case 130: {
+            SpawnLoop = input.ReadString();
+            break;
+          }
+          case 138: {
+            spawnAnchorIds_.AddEntriesFrom(ref input, _repeated_spawnAnchorIds_codec);
+            break;
+          }
+          case 146: {
+            AnchorIdsStatus = input.ReadString();
+            break;
+          }
+          case 154: {
+            AnchorReservationScope = input.ReadString();
+            break;
+          }
+          case 162: {
+            if (spawnSlotLayout_ == null) {
+              SpawnSlotLayout = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(SpawnSlotLayout);
+            break;
+          }
+          case 170: {
+            monsterPool_.AddEntriesFrom(ref input, _repeated_monsterPool_codec);
+            break;
+          }
+          case 178: {
+            PoolSelection = input.ReadString();
+            break;
+          }
+          case 186: {
+            PoolStatus = input.ReadString();
+            break;
+          }
+          case 192: {
+            MaxConcurrentMonsters = input.ReadUInt32();
+            break;
+          }
+          case 202: {
+            ConcurrencyLimitStatus = input.ReadString();
+            break;
+          }
+          case 208: {
+            DoNotConsumeNormalWaveQuotas = input.ReadBool();
+            break;
+          }
+          case 216: {
+            DoNotGateNormalWaveClear = input.ReadBool();
+            break;
+          }
+          case 224: {
+            AliveEnemiesChaseNearestLivingPlayer = input.ReadBool();
+            break;
+          }
+          case 234: {
+            OnObjectiveSolved = input.ReadString();
+            break;
+          }
+          case 242: {
+            OnTimeExpired = input.ReadString();
+            break;
+          }
+          case 250: {
+            OnSceneUnload = input.ReadString();
+            break;
+          }
+          case 258: {
+            OnSpawnFailure = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class WeightedMonster : pb::IMessage<WeightedMonster>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<WeightedMonster> _parser = new pb::MessageParser<WeightedMonster>(() => new WeightedMonster());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<WeightedMonster> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[31]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public WeightedMonster() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public WeightedMonster(WeightedMonster other) : this() {
+      monsterType_ = other.monsterType_;
+      weight_ = other.weight_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public WeightedMonster Clone() {
+      return new WeightedMonster(this);
+    }
+
+    /// <summary>Field number for the "monster_type" field.</summary>
+    public const int MonsterTypeFieldNumber = 1;
+    private string monsterType_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string MonsterType {
+      get { return monsterType_; }
+      set {
+        monsterType_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "weight" field.</summary>
+    public const int WeightFieldNumber = 2;
+    private float weight_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float Weight {
+      get { return weight_; }
+      set {
+        weight_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as WeightedMonster);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(WeightedMonster other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (MonsterType != other.MonsterType) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(Weight, other.Weight)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (MonsterType.Length != 0) hash ^= MonsterType.GetHashCode();
+      if (Weight != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(Weight);
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (MonsterType.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(MonsterType);
+      }
+      if (Weight != 0F) {
+        output.WriteRawTag(21);
+        output.WriteFloat(Weight);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (MonsterType.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(MonsterType);
+      }
+      if (Weight != 0F) {
+        output.WriteRawTag(21);
+        output.WriteFloat(Weight);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (MonsterType.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(MonsterType);
+      }
+      if (Weight != 0F) {
+        size += 1 + 4;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(WeightedMonster other) {
+      if (other == null) {
+        return;
+      }
+      if (other.MonsterType.Length != 0) {
+        MonsterType = other.MonsterType;
+      }
+      if (other.Weight != 0F) {
+        Weight = other.Weight;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            MonsterType = input.ReadString();
+            break;
+          }
+          case 21: {
+            Weight = input.ReadFloat();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            MonsterType = input.ReadString();
+            break;
+          }
+          case 21: {
+            Weight = input.ReadFloat();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class TransitionPolicy : pb::IMessage<TransitionPolicy>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<TransitionPolicy> _parser = new pb::MessageParser<TransitionPolicy>(() => new TransitionPolicy());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<TransitionPolicy> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[32]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TransitionPolicy() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TransitionPolicy(TransitionPolicy other) : this() {
+      sameScene_ = other.sameScene_ != null ? other.sameScene_.Clone() : null;
+      sceneChange_ = other.sceneChange_ != null ? other.sceneChange_.Clone() : null;
+      seamlessRoomMusicSwap_ = other.seamlessRoomMusicSwap_ != null ? other.seamlessRoomMusicSwap_.Clone() : null;
+      mapAnimationReadiness_ = other.mapAnimationReadiness_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TransitionPolicy Clone() {
+      return new TransitionPolicy(this);
+    }
+
+    /// <summary>Field number for the "same_scene" field.</summary>
+    public const int SameSceneFieldNumber = 1;
+    private global::N3.Protocol.V1.SameSceneTransition sameScene_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.SameSceneTransition SameScene {
+      get { return sameScene_; }
+      set {
+        sameScene_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "scene_change" field.</summary>
+    public const int SceneChangeFieldNumber = 2;
+    private global::N3.Protocol.V1.SceneChangeTransition sceneChange_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.SceneChangeTransition SceneChange {
+      get { return sceneChange_; }
+      set {
+        sceneChange_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "seamless_room_music_swap" field.</summary>
+    public const int SeamlessRoomMusicSwapFieldNumber = 3;
+    private global::N3.Protocol.V1.SeamlessRoomMusicSwap seamlessRoomMusicSwap_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.SeamlessRoomMusicSwap SeamlessRoomMusicSwap {
+      get { return seamlessRoomMusicSwap_; }
+      set {
+        seamlessRoomMusicSwap_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "map_animation_readiness" field.</summary>
+    public const int MapAnimationReadinessFieldNumber = 4;
+    private string mapAnimationReadiness_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string MapAnimationReadiness {
+      get { return mapAnimationReadiness_; }
+      set {
+        mapAnimationReadiness_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as TransitionPolicy);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(TransitionPolicy other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (!object.Equals(SameScene, other.SameScene)) return false;
+      if (!object.Equals(SceneChange, other.SceneChange)) return false;
+      if (!object.Equals(SeamlessRoomMusicSwap, other.SeamlessRoomMusicSwap)) return false;
+      if (MapAnimationReadiness != other.MapAnimationReadiness) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (sameScene_ != null) hash ^= SameScene.GetHashCode();
+      if (sceneChange_ != null) hash ^= SceneChange.GetHashCode();
+      if (seamlessRoomMusicSwap_ != null) hash ^= SeamlessRoomMusicSwap.GetHashCode();
+      if (MapAnimationReadiness.Length != 0) hash ^= MapAnimationReadiness.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (sameScene_ != null) {
+        output.WriteRawTag(10);
+        output.WriteMessage(SameScene);
+      }
+      if (sceneChange_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(SceneChange);
+      }
+      if (seamlessRoomMusicSwap_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(SeamlessRoomMusicSwap);
+      }
+      if (MapAnimationReadiness.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(MapAnimationReadiness);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (sameScene_ != null) {
+        output.WriteRawTag(10);
+        output.WriteMessage(SameScene);
+      }
+      if (sceneChange_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(SceneChange);
+      }
+      if (seamlessRoomMusicSwap_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(SeamlessRoomMusicSwap);
+      }
+      if (MapAnimationReadiness.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(MapAnimationReadiness);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (sameScene_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(SameScene);
+      }
+      if (sceneChange_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(SceneChange);
+      }
+      if (seamlessRoomMusicSwap_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(SeamlessRoomMusicSwap);
+      }
+      if (MapAnimationReadiness.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(MapAnimationReadiness);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(TransitionPolicy other) {
+      if (other == null) {
+        return;
+      }
+      if (other.sameScene_ != null) {
+        if (sameScene_ == null) {
+          SameScene = new global::N3.Protocol.V1.SameSceneTransition();
+        }
+        SameScene.MergeFrom(other.SameScene);
+      }
+      if (other.sceneChange_ != null) {
+        if (sceneChange_ == null) {
+          SceneChange = new global::N3.Protocol.V1.SceneChangeTransition();
+        }
+        SceneChange.MergeFrom(other.SceneChange);
+      }
+      if (other.seamlessRoomMusicSwap_ != null) {
+        if (seamlessRoomMusicSwap_ == null) {
+          SeamlessRoomMusicSwap = new global::N3.Protocol.V1.SeamlessRoomMusicSwap();
+        }
+        SeamlessRoomMusicSwap.MergeFrom(other.SeamlessRoomMusicSwap);
+      }
+      if (other.MapAnimationReadiness.Length != 0) {
+        MapAnimationReadiness = other.MapAnimationReadiness;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            if (sameScene_ == null) {
+              SameScene = new global::N3.Protocol.V1.SameSceneTransition();
+            }
+            input.ReadMessage(SameScene);
+            break;
+          }
+          case 18: {
+            if (sceneChange_ == null) {
+              SceneChange = new global::N3.Protocol.V1.SceneChangeTransition();
+            }
+            input.ReadMessage(SceneChange);
+            break;
+          }
+          case 26: {
+            if (seamlessRoomMusicSwap_ == null) {
+              SeamlessRoomMusicSwap = new global::N3.Protocol.V1.SeamlessRoomMusicSwap();
+            }
+            input.ReadMessage(SeamlessRoomMusicSwap);
+            break;
+          }
+          case 34: {
+            MapAnimationReadiness = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            if (sameScene_ == null) {
+              SameScene = new global::N3.Protocol.V1.SameSceneTransition();
+            }
+            input.ReadMessage(SameScene);
+            break;
+          }
+          case 18: {
+            if (sceneChange_ == null) {
+              SceneChange = new global::N3.Protocol.V1.SceneChangeTransition();
+            }
+            input.ReadMessage(SceneChange);
+            break;
+          }
+          case 26: {
+            if (seamlessRoomMusicSwap_ == null) {
+              SeamlessRoomMusicSwap = new global::N3.Protocol.V1.SeamlessRoomMusicSwap();
+            }
+            input.ReadMessage(SeamlessRoomMusicSwap);
+            break;
+          }
+          case 34: {
+            MapAnimationReadiness = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class SameSceneTransition : pb::IMessage<SameSceneTransition>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<SameSceneTransition> _parser = new pb::MessageParser<SameSceneTransition>(() => new SameSceneTransition());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<SameSceneTransition> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[33]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SameSceneTransition() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SameSceneTransition(SameSceneTransition other) : this() {
+      condition_ = other.condition_;
+      requiredPlayers_ = other.requiredPlayers_;
+      doNotWaitForPartner_ = other.doNotWaitForPartner_;
+      startsNextRoomBy_ = other.startsNextRoomBy_;
+      downedPartnerMayBeLeftBehind_ = other.downedPartnerMayBeLeftBehind_;
+      downedPlayerMovementAllowed_ = other.downedPlayerMovementAllowed_;
+      preserveAmmoHealthWeaponAndStaminaState_ = other.preserveAmmoHealthWeaponAndStaminaState_;
+      refillAmmo_ = other.refillAmmo_;
+      preserveInFlightProjectiles_ = other.preserveInFlightProjectiles_;
+      sceneTransitionRuleDoesNotApply_ = other.sceneTransitionRuleDoesNotApply_;
+      subjectToReviveWindow_ = other.subjectToReviveWindow_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SameSceneTransition Clone() {
+      return new SameSceneTransition(this);
+    }
+
+    /// <summary>Field number for the "condition" field.</summary>
+    public const int ConditionFieldNumber = 1;
+    private string condition_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Condition {
+      get { return condition_; }
+      set {
+        condition_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "required_players" field.</summary>
+    public const int RequiredPlayersFieldNumber = 2;
+    private uint requiredPlayers_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RequiredPlayers {
+      get { return requiredPlayers_; }
+      set {
+        requiredPlayers_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "do_not_wait_for_partner" field.</summary>
+    public const int DoNotWaitForPartnerFieldNumber = 3;
+    private bool doNotWaitForPartner_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DoNotWaitForPartner {
+      get { return doNotWaitForPartner_; }
+      set {
+        doNotWaitForPartner_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "starts_next_room_by" field.</summary>
+    public const int StartsNextRoomByFieldNumber = 4;
+    private string startsNextRoomBy_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string StartsNextRoomBy {
+      get { return startsNextRoomBy_; }
+      set {
+        startsNextRoomBy_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "downed_partner_may_be_left_behind" field.</summary>
+    public const int DownedPartnerMayBeLeftBehindFieldNumber = 5;
+    private bool downedPartnerMayBeLeftBehind_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DownedPartnerMayBeLeftBehind {
+      get { return downedPartnerMayBeLeftBehind_; }
+      set {
+        downedPartnerMayBeLeftBehind_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "downed_player_movement_allowed" field.</summary>
+    public const int DownedPlayerMovementAllowedFieldNumber = 6;
+    private bool downedPlayerMovementAllowed_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DownedPlayerMovementAllowed {
+      get { return downedPlayerMovementAllowed_; }
+      set {
+        downedPlayerMovementAllowed_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "preserve_ammo_health_weapon_and_stamina_state" field.</summary>
+    public const int PreserveAmmoHealthWeaponAndStaminaStateFieldNumber = 7;
+    private bool preserveAmmoHealthWeaponAndStaminaState_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PreserveAmmoHealthWeaponAndStaminaState {
+      get { return preserveAmmoHealthWeaponAndStaminaState_; }
+      set {
+        preserveAmmoHealthWeaponAndStaminaState_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "refill_ammo" field.</summary>
+    public const int RefillAmmoFieldNumber = 8;
+    private bool refillAmmo_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool RefillAmmo {
+      get { return refillAmmo_; }
+      set {
+        refillAmmo_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "preserve_in_flight_projectiles" field.</summary>
+    public const int PreserveInFlightProjectilesFieldNumber = 9;
+    private bool preserveInFlightProjectiles_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PreserveInFlightProjectiles {
+      get { return preserveInFlightProjectiles_; }
+      set {
+        preserveInFlightProjectiles_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "scene_transition_rule_does_not_apply" field.</summary>
+    public const int SceneTransitionRuleDoesNotApplyFieldNumber = 10;
+    private bool sceneTransitionRuleDoesNotApply_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SceneTransitionRuleDoesNotApply {
+      get { return sceneTransitionRuleDoesNotApply_; }
+      set {
+        sceneTransitionRuleDoesNotApply_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "subject_to_revive_window" field.</summary>
+    public const int SubjectToReviveWindowFieldNumber = 11;
+    private bool subjectToReviveWindow_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SubjectToReviveWindow {
+      get { return subjectToReviveWindow_; }
+      set {
+        subjectToReviveWindow_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as SameSceneTransition);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(SameSceneTransition other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Condition != other.Condition) return false;
+      if (RequiredPlayers != other.RequiredPlayers) return false;
+      if (DoNotWaitForPartner != other.DoNotWaitForPartner) return false;
+      if (StartsNextRoomBy != other.StartsNextRoomBy) return false;
+      if (DownedPartnerMayBeLeftBehind != other.DownedPartnerMayBeLeftBehind) return false;
+      if (DownedPlayerMovementAllowed != other.DownedPlayerMovementAllowed) return false;
+      if (PreserveAmmoHealthWeaponAndStaminaState != other.PreserveAmmoHealthWeaponAndStaminaState) return false;
+      if (RefillAmmo != other.RefillAmmo) return false;
+      if (PreserveInFlightProjectiles != other.PreserveInFlightProjectiles) return false;
+      if (SceneTransitionRuleDoesNotApply != other.SceneTransitionRuleDoesNotApply) return false;
+      if (SubjectToReviveWindow != other.SubjectToReviveWindow) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Condition.Length != 0) hash ^= Condition.GetHashCode();
+      if (RequiredPlayers != 0) hash ^= RequiredPlayers.GetHashCode();
+      if (DoNotWaitForPartner != false) hash ^= DoNotWaitForPartner.GetHashCode();
+      if (StartsNextRoomBy.Length != 0) hash ^= StartsNextRoomBy.GetHashCode();
+      if (DownedPartnerMayBeLeftBehind != false) hash ^= DownedPartnerMayBeLeftBehind.GetHashCode();
+      if (DownedPlayerMovementAllowed != false) hash ^= DownedPlayerMovementAllowed.GetHashCode();
+      if (PreserveAmmoHealthWeaponAndStaminaState != false) hash ^= PreserveAmmoHealthWeaponAndStaminaState.GetHashCode();
+      if (RefillAmmo != false) hash ^= RefillAmmo.GetHashCode();
+      if (PreserveInFlightProjectiles != false) hash ^= PreserveInFlightProjectiles.GetHashCode();
+      if (SceneTransitionRuleDoesNotApply != false) hash ^= SceneTransitionRuleDoesNotApply.GetHashCode();
+      if (SubjectToReviveWindow != false) hash ^= SubjectToReviveWindow.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Condition.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Condition);
+      }
+      if (RequiredPlayers != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(RequiredPlayers);
+      }
+      if (DoNotWaitForPartner != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(DoNotWaitForPartner);
+      }
+      if (StartsNextRoomBy.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(StartsNextRoomBy);
+      }
+      if (DownedPartnerMayBeLeftBehind != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(DownedPartnerMayBeLeftBehind);
+      }
+      if (DownedPlayerMovementAllowed != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(DownedPlayerMovementAllowed);
+      }
+      if (PreserveAmmoHealthWeaponAndStaminaState != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(PreserveAmmoHealthWeaponAndStaminaState);
+      }
+      if (RefillAmmo != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(RefillAmmo);
+      }
+      if (PreserveInFlightProjectiles != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(PreserveInFlightProjectiles);
+      }
+      if (SceneTransitionRuleDoesNotApply != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(SceneTransitionRuleDoesNotApply);
+      }
+      if (SubjectToReviveWindow != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(SubjectToReviveWindow);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Condition.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Condition);
+      }
+      if (RequiredPlayers != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(RequiredPlayers);
+      }
+      if (DoNotWaitForPartner != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(DoNotWaitForPartner);
+      }
+      if (StartsNextRoomBy.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(StartsNextRoomBy);
+      }
+      if (DownedPartnerMayBeLeftBehind != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(DownedPartnerMayBeLeftBehind);
+      }
+      if (DownedPlayerMovementAllowed != false) {
+        output.WriteRawTag(48);
+        output.WriteBool(DownedPlayerMovementAllowed);
+      }
+      if (PreserveAmmoHealthWeaponAndStaminaState != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(PreserveAmmoHealthWeaponAndStaminaState);
+      }
+      if (RefillAmmo != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(RefillAmmo);
+      }
+      if (PreserveInFlightProjectiles != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(PreserveInFlightProjectiles);
+      }
+      if (SceneTransitionRuleDoesNotApply != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(SceneTransitionRuleDoesNotApply);
+      }
+      if (SubjectToReviveWindow != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(SubjectToReviveWindow);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Condition.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Condition);
+      }
+      if (RequiredPlayers != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RequiredPlayers);
+      }
+      if (DoNotWaitForPartner != false) {
+        size += 1 + 1;
+      }
+      if (StartsNextRoomBy.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(StartsNextRoomBy);
+      }
+      if (DownedPartnerMayBeLeftBehind != false) {
+        size += 1 + 1;
+      }
+      if (DownedPlayerMovementAllowed != false) {
+        size += 1 + 1;
+      }
+      if (PreserveAmmoHealthWeaponAndStaminaState != false) {
+        size += 1 + 1;
+      }
+      if (RefillAmmo != false) {
+        size += 1 + 1;
+      }
+      if (PreserveInFlightProjectiles != false) {
+        size += 1 + 1;
+      }
+      if (SceneTransitionRuleDoesNotApply != false) {
+        size += 1 + 1;
+      }
+      if (SubjectToReviveWindow != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(SameSceneTransition other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Condition.Length != 0) {
+        Condition = other.Condition;
+      }
+      if (other.RequiredPlayers != 0) {
+        RequiredPlayers = other.RequiredPlayers;
+      }
+      if (other.DoNotWaitForPartner != false) {
+        DoNotWaitForPartner = other.DoNotWaitForPartner;
+      }
+      if (other.StartsNextRoomBy.Length != 0) {
+        StartsNextRoomBy = other.StartsNextRoomBy;
+      }
+      if (other.DownedPartnerMayBeLeftBehind != false) {
+        DownedPartnerMayBeLeftBehind = other.DownedPartnerMayBeLeftBehind;
+      }
+      if (other.DownedPlayerMovementAllowed != false) {
+        DownedPlayerMovementAllowed = other.DownedPlayerMovementAllowed;
+      }
+      if (other.PreserveAmmoHealthWeaponAndStaminaState != false) {
+        PreserveAmmoHealthWeaponAndStaminaState = other.PreserveAmmoHealthWeaponAndStaminaState;
+      }
+      if (other.RefillAmmo != false) {
+        RefillAmmo = other.RefillAmmo;
+      }
+      if (other.PreserveInFlightProjectiles != false) {
+        PreserveInFlightProjectiles = other.PreserveInFlightProjectiles;
+      }
+      if (other.SceneTransitionRuleDoesNotApply != false) {
+        SceneTransitionRuleDoesNotApply = other.SceneTransitionRuleDoesNotApply;
+      }
+      if (other.SubjectToReviveWindow != false) {
+        SubjectToReviveWindow = other.SubjectToReviveWindow;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Condition = input.ReadString();
+            break;
+          }
+          case 16: {
+            RequiredPlayers = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            DoNotWaitForPartner = input.ReadBool();
+            break;
+          }
+          case 34: {
+            StartsNextRoomBy = input.ReadString();
+            break;
+          }
+          case 40: {
+            DownedPartnerMayBeLeftBehind = input.ReadBool();
+            break;
+          }
+          case 48: {
+            DownedPlayerMovementAllowed = input.ReadBool();
+            break;
+          }
+          case 56: {
+            PreserveAmmoHealthWeaponAndStaminaState = input.ReadBool();
+            break;
+          }
+          case 64: {
+            RefillAmmo = input.ReadBool();
+            break;
+          }
+          case 72: {
+            PreserveInFlightProjectiles = input.ReadBool();
+            break;
+          }
+          case 80: {
+            SceneTransitionRuleDoesNotApply = input.ReadBool();
+            break;
+          }
+          case 88: {
+            SubjectToReviveWindow = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Condition = input.ReadString();
+            break;
+          }
+          case 16: {
+            RequiredPlayers = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            DoNotWaitForPartner = input.ReadBool();
+            break;
+          }
+          case 34: {
+            StartsNextRoomBy = input.ReadString();
+            break;
+          }
+          case 40: {
+            DownedPartnerMayBeLeftBehind = input.ReadBool();
+            break;
+          }
+          case 48: {
+            DownedPlayerMovementAllowed = input.ReadBool();
+            break;
+          }
+          case 56: {
+            PreserveAmmoHealthWeaponAndStaminaState = input.ReadBool();
+            break;
+          }
+          case 64: {
+            RefillAmmo = input.ReadBool();
+            break;
+          }
+          case 72: {
+            PreserveInFlightProjectiles = input.ReadBool();
+            break;
+          }
+          case 80: {
+            SceneTransitionRuleDoesNotApply = input.ReadBool();
+            break;
+          }
+          case 88: {
+            SubjectToReviveWindow = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class SceneChangeTransition : pb::IMessage<SceneChangeTransition>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<SceneChangeTransition> _parser = new pb::MessageParser<SceneChangeTransition>(() => new SceneChangeTransition());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<SceneChangeTransition> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[34]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SceneChangeTransition() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SceneChangeTransition(SceneChangeTransition other) : this() {
+      condition_ = other.condition_;
+      requiredPlayers_ = other.requiredPlayers_;
+      sameAnchorIdRequired_ = other.sameAnchorIdRequired_;
+      doNotLeaveDownedPartnerBehind_ = other.doNotLeaveDownedPartnerBehind_;
+      automaticPartnerTeleport_ = other.automaticPartnerTeleport_;
+      downedInsideAnchorEligibility_ = other.downedInsideAnchorEligibility_ != null ? other.downedInsideAnchorEligibility_.Clone() : null;
+      downedInsideAnchorEligibilityStatus_ = other.downedInsideAnchorEligibilityStatus_;
+      commitImmediatelyWhenConditionMet_ = other.commitImmediatelyWhenConditionMet_;
+      countdownSeconds_ = other.countdownSeconds_;
+      cancelAfterCommit_ = other.cancelAfterCommit_;
+      preserveAmmoHealthWeaponAndStaminaState_ = other.preserveAmmoHealthWeaponAndStaminaState_;
+      refillAmmo_ = other.refillAmmo_;
+      onSceneUnloadProjectiles_ = other.onSceneUnloadProjectiles_;
+      musicResumeGate_ = other.musicResumeGate_;
+      musicPostTransitionGraceSeconds_ = other.musicPostTransitionGraceSeconds_;
+      musicGraceConfigurable_ = other.musicGraceConfigurable_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SceneChangeTransition Clone() {
+      return new SceneChangeTransition(this);
+    }
+
+    /// <summary>Field number for the "condition" field.</summary>
+    public const int ConditionFieldNumber = 1;
+    private string condition_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Condition {
+      get { return condition_; }
+      set {
+        condition_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "required_players" field.</summary>
+    public const int RequiredPlayersFieldNumber = 2;
+    private uint requiredPlayers_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RequiredPlayers {
+      get { return requiredPlayers_; }
+      set {
+        requiredPlayers_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "same_anchor_id_required" field.</summary>
+    public const int SameAnchorIdRequiredFieldNumber = 3;
+    private bool sameAnchorIdRequired_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SameAnchorIdRequired {
+      get { return sameAnchorIdRequired_; }
+      set {
+        sameAnchorIdRequired_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "do_not_leave_downed_partner_behind" field.</summary>
+    public const int DoNotLeaveDownedPartnerBehindFieldNumber = 4;
+    private bool doNotLeaveDownedPartnerBehind_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DoNotLeaveDownedPartnerBehind {
+      get { return doNotLeaveDownedPartnerBehind_; }
+      set {
+        doNotLeaveDownedPartnerBehind_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "automatic_partner_teleport" field.</summary>
+    public const int AutomaticPartnerTeleportFieldNumber = 5;
+    private bool automaticPartnerTeleport_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AutomaticPartnerTeleport {
+      get { return automaticPartnerTeleport_; }
+      set {
+        automaticPartnerTeleport_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "downed_inside_anchor_eligibility" field.</summary>
+    public const int DownedInsideAnchorEligibilityFieldNumber = 6;
+    private global::Google.Protobuf.WellKnownTypes.Value downedInsideAnchorEligibility_;
+    /// <summary>
+    /// 미정
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Google.Protobuf.WellKnownTypes.Value DownedInsideAnchorEligibility {
+      get { return downedInsideAnchorEligibility_; }
+      set {
+        downedInsideAnchorEligibility_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "downed_inside_anchor_eligibility_status" field.</summary>
+    public const int DownedInsideAnchorEligibilityStatusFieldNumber = 7;
+    private string downedInsideAnchorEligibilityStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string DownedInsideAnchorEligibilityStatus {
+      get { return downedInsideAnchorEligibilityStatus_; }
+      set {
+        downedInsideAnchorEligibilityStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "commit_immediately_when_condition_met" field.</summary>
+    public const int CommitImmediatelyWhenConditionMetFieldNumber = 8;
+    private bool commitImmediatelyWhenConditionMet_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool CommitImmediatelyWhenConditionMet {
+      get { return commitImmediatelyWhenConditionMet_; }
+      set {
+        commitImmediatelyWhenConditionMet_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "countdown_seconds" field.</summary>
+    public const int CountdownSecondsFieldNumber = 9;
+    private float countdownSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float CountdownSeconds {
+      get { return countdownSeconds_; }
+      set {
+        countdownSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "cancel_after_commit" field.</summary>
+    public const int CancelAfterCommitFieldNumber = 10;
+    private bool cancelAfterCommit_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool CancelAfterCommit {
+      get { return cancelAfterCommit_; }
+      set {
+        cancelAfterCommit_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "preserve_ammo_health_weapon_and_stamina_state" field.</summary>
+    public const int PreserveAmmoHealthWeaponAndStaminaStateFieldNumber = 11;
+    private bool preserveAmmoHealthWeaponAndStaminaState_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PreserveAmmoHealthWeaponAndStaminaState {
+      get { return preserveAmmoHealthWeaponAndStaminaState_; }
+      set {
+        preserveAmmoHealthWeaponAndStaminaState_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "refill_ammo" field.</summary>
+    public const int RefillAmmoFieldNumber = 12;
+    private bool refillAmmo_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool RefillAmmo {
+      get { return refillAmmo_; }
+      set {
+        refillAmmo_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "on_scene_unload_projectiles" field.</summary>
+    public const int OnSceneUnloadProjectilesFieldNumber = 13;
+    private string onSceneUnloadProjectiles_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnSceneUnloadProjectiles {
+      get { return onSceneUnloadProjectiles_; }
+      set {
+        onSceneUnloadProjectiles_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "music_resume_gate" field.</summary>
+    public const int MusicResumeGateFieldNumber = 14;
+    private string musicResumeGate_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string MusicResumeGate {
+      get { return musicResumeGate_; }
+      set {
+        musicResumeGate_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "music_post_transition_grace_seconds" field.</summary>
+    public const int MusicPostTransitionGraceSecondsFieldNumber = 15;
+    private float musicPostTransitionGraceSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float MusicPostTransitionGraceSeconds {
+      get { return musicPostTransitionGraceSeconds_; }
+      set {
+        musicPostTransitionGraceSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "music_grace_configurable" field.</summary>
+    public const int MusicGraceConfigurableFieldNumber = 16;
+    private bool musicGraceConfigurable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool MusicGraceConfigurable {
+      get { return musicGraceConfigurable_; }
+      set {
+        musicGraceConfigurable_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as SceneChangeTransition);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(SceneChangeTransition other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Condition != other.Condition) return false;
+      if (RequiredPlayers != other.RequiredPlayers) return false;
+      if (SameAnchorIdRequired != other.SameAnchorIdRequired) return false;
+      if (DoNotLeaveDownedPartnerBehind != other.DoNotLeaveDownedPartnerBehind) return false;
+      if (AutomaticPartnerTeleport != other.AutomaticPartnerTeleport) return false;
+      if (!object.Equals(DownedInsideAnchorEligibility, other.DownedInsideAnchorEligibility)) return false;
+      if (DownedInsideAnchorEligibilityStatus != other.DownedInsideAnchorEligibilityStatus) return false;
+      if (CommitImmediatelyWhenConditionMet != other.CommitImmediatelyWhenConditionMet) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(CountdownSeconds, other.CountdownSeconds)) return false;
+      if (CancelAfterCommit != other.CancelAfterCommit) return false;
+      if (PreserveAmmoHealthWeaponAndStaminaState != other.PreserveAmmoHealthWeaponAndStaminaState) return false;
+      if (RefillAmmo != other.RefillAmmo) return false;
+      if (OnSceneUnloadProjectiles != other.OnSceneUnloadProjectiles) return false;
+      if (MusicResumeGate != other.MusicResumeGate) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(MusicPostTransitionGraceSeconds, other.MusicPostTransitionGraceSeconds)) return false;
+      if (MusicGraceConfigurable != other.MusicGraceConfigurable) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Condition.Length != 0) hash ^= Condition.GetHashCode();
+      if (RequiredPlayers != 0) hash ^= RequiredPlayers.GetHashCode();
+      if (SameAnchorIdRequired != false) hash ^= SameAnchorIdRequired.GetHashCode();
+      if (DoNotLeaveDownedPartnerBehind != false) hash ^= DoNotLeaveDownedPartnerBehind.GetHashCode();
+      if (AutomaticPartnerTeleport != false) hash ^= AutomaticPartnerTeleport.GetHashCode();
+      if (downedInsideAnchorEligibility_ != null) hash ^= DownedInsideAnchorEligibility.GetHashCode();
+      if (DownedInsideAnchorEligibilityStatus.Length != 0) hash ^= DownedInsideAnchorEligibilityStatus.GetHashCode();
+      if (CommitImmediatelyWhenConditionMet != false) hash ^= CommitImmediatelyWhenConditionMet.GetHashCode();
+      if (CountdownSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(CountdownSeconds);
+      if (CancelAfterCommit != false) hash ^= CancelAfterCommit.GetHashCode();
+      if (PreserveAmmoHealthWeaponAndStaminaState != false) hash ^= PreserveAmmoHealthWeaponAndStaminaState.GetHashCode();
+      if (RefillAmmo != false) hash ^= RefillAmmo.GetHashCode();
+      if (OnSceneUnloadProjectiles.Length != 0) hash ^= OnSceneUnloadProjectiles.GetHashCode();
+      if (MusicResumeGate.Length != 0) hash ^= MusicResumeGate.GetHashCode();
+      if (MusicPostTransitionGraceSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(MusicPostTransitionGraceSeconds);
+      if (MusicGraceConfigurable != false) hash ^= MusicGraceConfigurable.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Condition.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Condition);
+      }
+      if (RequiredPlayers != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(RequiredPlayers);
+      }
+      if (SameAnchorIdRequired != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(SameAnchorIdRequired);
+      }
+      if (DoNotLeaveDownedPartnerBehind != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(DoNotLeaveDownedPartnerBehind);
+      }
+      if (AutomaticPartnerTeleport != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(AutomaticPartnerTeleport);
+      }
+      if (downedInsideAnchorEligibility_ != null) {
+        output.WriteRawTag(50);
+        output.WriteMessage(DownedInsideAnchorEligibility);
+      }
+      if (DownedInsideAnchorEligibilityStatus.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(DownedInsideAnchorEligibilityStatus);
+      }
+      if (CommitImmediatelyWhenConditionMet != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(CommitImmediatelyWhenConditionMet);
+      }
+      if (CountdownSeconds != 0F) {
+        output.WriteRawTag(77);
+        output.WriteFloat(CountdownSeconds);
+      }
+      if (CancelAfterCommit != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(CancelAfterCommit);
+      }
+      if (PreserveAmmoHealthWeaponAndStaminaState != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(PreserveAmmoHealthWeaponAndStaminaState);
+      }
+      if (RefillAmmo != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(RefillAmmo);
+      }
+      if (OnSceneUnloadProjectiles.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(OnSceneUnloadProjectiles);
+      }
+      if (MusicResumeGate.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(MusicResumeGate);
+      }
+      if (MusicPostTransitionGraceSeconds != 0F) {
+        output.WriteRawTag(125);
+        output.WriteFloat(MusicPostTransitionGraceSeconds);
+      }
+      if (MusicGraceConfigurable != false) {
+        output.WriteRawTag(128, 1);
+        output.WriteBool(MusicGraceConfigurable);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Condition.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Condition);
+      }
+      if (RequiredPlayers != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(RequiredPlayers);
+      }
+      if (SameAnchorIdRequired != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(SameAnchorIdRequired);
+      }
+      if (DoNotLeaveDownedPartnerBehind != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(DoNotLeaveDownedPartnerBehind);
+      }
+      if (AutomaticPartnerTeleport != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(AutomaticPartnerTeleport);
+      }
+      if (downedInsideAnchorEligibility_ != null) {
+        output.WriteRawTag(50);
+        output.WriteMessage(DownedInsideAnchorEligibility);
+      }
+      if (DownedInsideAnchorEligibilityStatus.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(DownedInsideAnchorEligibilityStatus);
+      }
+      if (CommitImmediatelyWhenConditionMet != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(CommitImmediatelyWhenConditionMet);
+      }
+      if (CountdownSeconds != 0F) {
+        output.WriteRawTag(77);
+        output.WriteFloat(CountdownSeconds);
+      }
+      if (CancelAfterCommit != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(CancelAfterCommit);
+      }
+      if (PreserveAmmoHealthWeaponAndStaminaState != false) {
+        output.WriteRawTag(88);
+        output.WriteBool(PreserveAmmoHealthWeaponAndStaminaState);
+      }
+      if (RefillAmmo != false) {
+        output.WriteRawTag(96);
+        output.WriteBool(RefillAmmo);
+      }
+      if (OnSceneUnloadProjectiles.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(OnSceneUnloadProjectiles);
+      }
+      if (MusicResumeGate.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(MusicResumeGate);
+      }
+      if (MusicPostTransitionGraceSeconds != 0F) {
+        output.WriteRawTag(125);
+        output.WriteFloat(MusicPostTransitionGraceSeconds);
+      }
+      if (MusicGraceConfigurable != false) {
+        output.WriteRawTag(128, 1);
+        output.WriteBool(MusicGraceConfigurable);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Condition.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Condition);
+      }
+      if (RequiredPlayers != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RequiredPlayers);
+      }
+      if (SameAnchorIdRequired != false) {
+        size += 1 + 1;
+      }
+      if (DoNotLeaveDownedPartnerBehind != false) {
+        size += 1 + 1;
+      }
+      if (AutomaticPartnerTeleport != false) {
+        size += 1 + 1;
+      }
+      if (downedInsideAnchorEligibility_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(DownedInsideAnchorEligibility);
+      }
+      if (DownedInsideAnchorEligibilityStatus.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(DownedInsideAnchorEligibilityStatus);
+      }
+      if (CommitImmediatelyWhenConditionMet != false) {
+        size += 1 + 1;
+      }
+      if (CountdownSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (CancelAfterCommit != false) {
+        size += 1 + 1;
+      }
+      if (PreserveAmmoHealthWeaponAndStaminaState != false) {
+        size += 1 + 1;
+      }
+      if (RefillAmmo != false) {
+        size += 1 + 1;
+      }
+      if (OnSceneUnloadProjectiles.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnSceneUnloadProjectiles);
+      }
+      if (MusicResumeGate.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(MusicResumeGate);
+      }
+      if (MusicPostTransitionGraceSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (MusicGraceConfigurable != false) {
+        size += 2 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(SceneChangeTransition other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Condition.Length != 0) {
+        Condition = other.Condition;
+      }
+      if (other.RequiredPlayers != 0) {
+        RequiredPlayers = other.RequiredPlayers;
+      }
+      if (other.SameAnchorIdRequired != false) {
+        SameAnchorIdRequired = other.SameAnchorIdRequired;
+      }
+      if (other.DoNotLeaveDownedPartnerBehind != false) {
+        DoNotLeaveDownedPartnerBehind = other.DoNotLeaveDownedPartnerBehind;
+      }
+      if (other.AutomaticPartnerTeleport != false) {
+        AutomaticPartnerTeleport = other.AutomaticPartnerTeleport;
+      }
+      if (other.downedInsideAnchorEligibility_ != null) {
+        if (downedInsideAnchorEligibility_ == null) {
+          DownedInsideAnchorEligibility = new global::Google.Protobuf.WellKnownTypes.Value();
+        }
+        DownedInsideAnchorEligibility.MergeFrom(other.DownedInsideAnchorEligibility);
+      }
+      if (other.DownedInsideAnchorEligibilityStatus.Length != 0) {
+        DownedInsideAnchorEligibilityStatus = other.DownedInsideAnchorEligibilityStatus;
+      }
+      if (other.CommitImmediatelyWhenConditionMet != false) {
+        CommitImmediatelyWhenConditionMet = other.CommitImmediatelyWhenConditionMet;
+      }
+      if (other.CountdownSeconds != 0F) {
+        CountdownSeconds = other.CountdownSeconds;
+      }
+      if (other.CancelAfterCommit != false) {
+        CancelAfterCommit = other.CancelAfterCommit;
+      }
+      if (other.PreserveAmmoHealthWeaponAndStaminaState != false) {
+        PreserveAmmoHealthWeaponAndStaminaState = other.PreserveAmmoHealthWeaponAndStaminaState;
+      }
+      if (other.RefillAmmo != false) {
+        RefillAmmo = other.RefillAmmo;
+      }
+      if (other.OnSceneUnloadProjectiles.Length != 0) {
+        OnSceneUnloadProjectiles = other.OnSceneUnloadProjectiles;
+      }
+      if (other.MusicResumeGate.Length != 0) {
+        MusicResumeGate = other.MusicResumeGate;
+      }
+      if (other.MusicPostTransitionGraceSeconds != 0F) {
+        MusicPostTransitionGraceSeconds = other.MusicPostTransitionGraceSeconds;
+      }
+      if (other.MusicGraceConfigurable != false) {
+        MusicGraceConfigurable = other.MusicGraceConfigurable;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Condition = input.ReadString();
+            break;
+          }
+          case 16: {
+            RequiredPlayers = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            SameAnchorIdRequired = input.ReadBool();
+            break;
+          }
+          case 32: {
+            DoNotLeaveDownedPartnerBehind = input.ReadBool();
+            break;
+          }
+          case 40: {
+            AutomaticPartnerTeleport = input.ReadBool();
+            break;
+          }
+          case 50: {
+            if (downedInsideAnchorEligibility_ == null) {
+              DownedInsideAnchorEligibility = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(DownedInsideAnchorEligibility);
+            break;
+          }
+          case 58: {
+            DownedInsideAnchorEligibilityStatus = input.ReadString();
+            break;
+          }
+          case 64: {
+            CommitImmediatelyWhenConditionMet = input.ReadBool();
+            break;
+          }
+          case 77: {
+            CountdownSeconds = input.ReadFloat();
+            break;
+          }
+          case 80: {
+            CancelAfterCommit = input.ReadBool();
+            break;
+          }
+          case 88: {
+            PreserveAmmoHealthWeaponAndStaminaState = input.ReadBool();
+            break;
+          }
+          case 96: {
+            RefillAmmo = input.ReadBool();
+            break;
+          }
+          case 106: {
+            OnSceneUnloadProjectiles = input.ReadString();
+            break;
+          }
+          case 114: {
+            MusicResumeGate = input.ReadString();
+            break;
+          }
+          case 125: {
+            MusicPostTransitionGraceSeconds = input.ReadFloat();
+            break;
+          }
+          case 128: {
+            MusicGraceConfigurable = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Condition = input.ReadString();
+            break;
+          }
+          case 16: {
+            RequiredPlayers = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            SameAnchorIdRequired = input.ReadBool();
+            break;
+          }
+          case 32: {
+            DoNotLeaveDownedPartnerBehind = input.ReadBool();
+            break;
+          }
+          case 40: {
+            AutomaticPartnerTeleport = input.ReadBool();
+            break;
+          }
+          case 50: {
+            if (downedInsideAnchorEligibility_ == null) {
+              DownedInsideAnchorEligibility = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(DownedInsideAnchorEligibility);
+            break;
+          }
+          case 58: {
+            DownedInsideAnchorEligibilityStatus = input.ReadString();
+            break;
+          }
+          case 64: {
+            CommitImmediatelyWhenConditionMet = input.ReadBool();
+            break;
+          }
+          case 77: {
+            CountdownSeconds = input.ReadFloat();
+            break;
+          }
+          case 80: {
+            CancelAfterCommit = input.ReadBool();
+            break;
+          }
+          case 88: {
+            PreserveAmmoHealthWeaponAndStaminaState = input.ReadBool();
+            break;
+          }
+          case 96: {
+            RefillAmmo = input.ReadBool();
+            break;
+          }
+          case 106: {
+            OnSceneUnloadProjectiles = input.ReadString();
+            break;
+          }
+          case 114: {
+            MusicResumeGate = input.ReadString();
+            break;
+          }
+          case 125: {
+            MusicPostTransitionGraceSeconds = input.ReadFloat();
+            break;
+          }
+          case 128: {
+            MusicGraceConfigurable = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class SeamlessRoomMusicSwap : pb::IMessage<SeamlessRoomMusicSwap>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<SeamlessRoomMusicSwap> _parser = new pb::MessageParser<SeamlessRoomMusicSwap>(() => new SeamlessRoomMusicSwap());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<SeamlessRoomMusicSwap> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[35]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SeamlessRoomMusicSwap() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SeamlessRoomMusicSwap(SeamlessRoomMusicSwap other) : this() {
+      doesNotPauseComboTimerByItself_ = other.doesNotPauseComboTimerByItself_;
+      pauseOnlyForRealLoadingOrCommittedControlLock_ = other.pauseOnlyForRealLoadingOrCommittedControlLock_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SeamlessRoomMusicSwap Clone() {
+      return new SeamlessRoomMusicSwap(this);
+    }
+
+    /// <summary>Field number for the "does_not_pause_combo_timer_by_itself" field.</summary>
+    public const int DoesNotPauseComboTimerByItselfFieldNumber = 1;
+    private bool doesNotPauseComboTimerByItself_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DoesNotPauseComboTimerByItself {
+      get { return doesNotPauseComboTimerByItself_; }
+      set {
+        doesNotPauseComboTimerByItself_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "pause_only_for_real_loading_or_committed_control_lock" field.</summary>
+    public const int PauseOnlyForRealLoadingOrCommittedControlLockFieldNumber = 2;
+    private bool pauseOnlyForRealLoadingOrCommittedControlLock_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PauseOnlyForRealLoadingOrCommittedControlLock {
+      get { return pauseOnlyForRealLoadingOrCommittedControlLock_; }
+      set {
+        pauseOnlyForRealLoadingOrCommittedControlLock_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as SeamlessRoomMusicSwap);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(SeamlessRoomMusicSwap other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (DoesNotPauseComboTimerByItself != other.DoesNotPauseComboTimerByItself) return false;
+      if (PauseOnlyForRealLoadingOrCommittedControlLock != other.PauseOnlyForRealLoadingOrCommittedControlLock) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (DoesNotPauseComboTimerByItself != false) hash ^= DoesNotPauseComboTimerByItself.GetHashCode();
+      if (PauseOnlyForRealLoadingOrCommittedControlLock != false) hash ^= PauseOnlyForRealLoadingOrCommittedControlLock.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (DoesNotPauseComboTimerByItself != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(DoesNotPauseComboTimerByItself);
+      }
+      if (PauseOnlyForRealLoadingOrCommittedControlLock != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(PauseOnlyForRealLoadingOrCommittedControlLock);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (DoesNotPauseComboTimerByItself != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(DoesNotPauseComboTimerByItself);
+      }
+      if (PauseOnlyForRealLoadingOrCommittedControlLock != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(PauseOnlyForRealLoadingOrCommittedControlLock);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (DoesNotPauseComboTimerByItself != false) {
+        size += 1 + 1;
+      }
+      if (PauseOnlyForRealLoadingOrCommittedControlLock != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(SeamlessRoomMusicSwap other) {
+      if (other == null) {
+        return;
+      }
+      if (other.DoesNotPauseComboTimerByItself != false) {
+        DoesNotPauseComboTimerByItself = other.DoesNotPauseComboTimerByItself;
+      }
+      if (other.PauseOnlyForRealLoadingOrCommittedControlLock != false) {
+        PauseOnlyForRealLoadingOrCommittedControlLock = other.PauseOnlyForRealLoadingOrCommittedControlLock;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            DoesNotPauseComboTimerByItself = input.ReadBool();
+            break;
+          }
+          case 16: {
+            PauseOnlyForRealLoadingOrCommittedControlLock = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            DoesNotPauseComboTimerByItself = input.ReadBool();
+            break;
+          }
+          case 16: {
+            PauseOnlyForRealLoadingOrCommittedControlLock = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class DownedPolicy : pb::IMessage<DownedPolicy>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<DownedPolicy> _parser = new pb::MessageParser<DownedPolicy>(() => new DownedPolicy());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<DownedPolicy> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[36]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DownedPolicy() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DownedPolicy(DownedPolicy other) : this() {
+      downedPlayerRemainsAtLocation_ = other.downedPlayerRemainsAtLocation_;
+      downedMovementAllowed_ = other.downedMovementAllowed_;
+      livingPlayerMayEnterNextRoomInSameScene_ = other.livingPlayerMayEnterNextRoomInSameScene_;
+      sceneChangeRequiresBothAtSameAnchor_ = other.sceneChangeRequiresBothAtSameAnchor_;
+      stopWavesWhenOneDowned_ = other.stopWavesWhenOneDowned_;
+      rage_ = other.rage_ != null ? other.rage_.Clone() : null;
+      reviveHealth_ = other.reviveHealth_;
+      reviveUsesExistingRescueRules_ = other.reviveUsesExistingRescueRules_;
+      reviveRageResetTo_ = other.reviveRageResetTo_;
+      oneSurvivorSkillChargePerKill_ = other.oneSurvivorSkillChargePerKill_;
+      bothDowned_ = other.bothDowned_;
+      reviveWindow_ = other.reviveWindow_ != null ? other.reviveWindow_.Clone() : null;
+      sameSceneLeaveBehindCondition_ = other.sameSceneLeaveBehindCondition_;
+      onAnyPlayerBleedOut_ = other.onAnyPlayerBleedOut_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DownedPolicy Clone() {
+      return new DownedPolicy(this);
+    }
+
+    /// <summary>Field number for the "downed_player_remains_at_location" field.</summary>
+    public const int DownedPlayerRemainsAtLocationFieldNumber = 1;
+    private bool downedPlayerRemainsAtLocation_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DownedPlayerRemainsAtLocation {
+      get { return downedPlayerRemainsAtLocation_; }
+      set {
+        downedPlayerRemainsAtLocation_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "downed_movement_allowed" field.</summary>
+    public const int DownedMovementAllowedFieldNumber = 2;
+    private bool downedMovementAllowed_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DownedMovementAllowed {
+      get { return downedMovementAllowed_; }
+      set {
+        downedMovementAllowed_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "living_player_may_enter_next_room_in_same_scene" field.</summary>
+    public const int LivingPlayerMayEnterNextRoomInSameSceneFieldNumber = 3;
+    private bool livingPlayerMayEnterNextRoomInSameScene_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool LivingPlayerMayEnterNextRoomInSameScene {
+      get { return livingPlayerMayEnterNextRoomInSameScene_; }
+      set {
+        livingPlayerMayEnterNextRoomInSameScene_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "scene_change_requires_both_at_same_anchor" field.</summary>
+    public const int SceneChangeRequiresBothAtSameAnchorFieldNumber = 4;
+    private bool sceneChangeRequiresBothAtSameAnchor_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SceneChangeRequiresBothAtSameAnchor {
+      get { return sceneChangeRequiresBothAtSameAnchor_; }
+      set {
+        sceneChangeRequiresBothAtSameAnchor_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "stop_waves_when_one_downed" field.</summary>
+    public const int StopWavesWhenOneDownedFieldNumber = 5;
+    private bool stopWavesWhenOneDowned_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool StopWavesWhenOneDowned {
+      get { return stopWavesWhenOneDowned_; }
+      set {
+        stopWavesWhenOneDowned_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "rage" field.</summary>
+    public const int RageFieldNumber = 6;
+    private global::N3.Protocol.V1.RagePolicy rage_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.RagePolicy Rage {
+      get { return rage_; }
+      set {
+        rage_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "revive_health" field.</summary>
+    public const int ReviveHealthFieldNumber = 7;
+    private float reviveHealth_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float ReviveHealth {
+      get { return reviveHealth_; }
+      set {
+        reviveHealth_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "revive_uses_existing_rescue_rules" field.</summary>
+    public const int ReviveUsesExistingRescueRulesFieldNumber = 8;
+    private bool reviveUsesExistingRescueRules_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ReviveUsesExistingRescueRules {
+      get { return reviveUsesExistingRescueRules_; }
+      set {
+        reviveUsesExistingRescueRules_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "revive_rage_reset_to" field.</summary>
+    public const int ReviveRageResetToFieldNumber = 9;
+    private float reviveRageResetTo_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float ReviveRageResetTo {
+      get { return reviveRageResetTo_; }
+      set {
+        reviveRageResetTo_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "one_survivor_skill_charge_per_kill" field.</summary>
+    public const int OneSurvivorSkillChargePerKillFieldNumber = 10;
+    private uint oneSurvivorSkillChargePerKill_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint OneSurvivorSkillChargePerKill {
+      get { return oneSurvivorSkillChargePerKill_; }
+      set {
+        oneSurvivorSkillChargePerKill_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "both_downed" field.</summary>
+    public const int BothDownedFieldNumber = 11;
+    private string bothDowned_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string BothDowned {
+      get { return bothDowned_; }
+      set {
+        bothDowned_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "revive_window" field.</summary>
+    public const int ReviveWindowFieldNumber = 12;
+    private global::N3.Protocol.V1.ReviveWindow reviveWindow_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReviveWindow ReviveWindow {
+      get { return reviveWindow_; }
+      set {
+        reviveWindow_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "same_scene_leave_behind_condition" field.</summary>
+    public const int SameSceneLeaveBehindConditionFieldNumber = 13;
+    private string sameSceneLeaveBehindCondition_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SameSceneLeaveBehindCondition {
+      get { return sameSceneLeaveBehindCondition_; }
+      set {
+        sameSceneLeaveBehindCondition_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_any_player_bleed_out" field.</summary>
+    public const int OnAnyPlayerBleedOutFieldNumber = 14;
+    private string onAnyPlayerBleedOut_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnAnyPlayerBleedOut {
+      get { return onAnyPlayerBleedOut_; }
+      set {
+        onAnyPlayerBleedOut_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as DownedPolicy);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(DownedPolicy other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (DownedPlayerRemainsAtLocation != other.DownedPlayerRemainsAtLocation) return false;
+      if (DownedMovementAllowed != other.DownedMovementAllowed) return false;
+      if (LivingPlayerMayEnterNextRoomInSameScene != other.LivingPlayerMayEnterNextRoomInSameScene) return false;
+      if (SceneChangeRequiresBothAtSameAnchor != other.SceneChangeRequiresBothAtSameAnchor) return false;
+      if (StopWavesWhenOneDowned != other.StopWavesWhenOneDowned) return false;
+      if (!object.Equals(Rage, other.Rage)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(ReviveHealth, other.ReviveHealth)) return false;
+      if (ReviveUsesExistingRescueRules != other.ReviveUsesExistingRescueRules) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(ReviveRageResetTo, other.ReviveRageResetTo)) return false;
+      if (OneSurvivorSkillChargePerKill != other.OneSurvivorSkillChargePerKill) return false;
+      if (BothDowned != other.BothDowned) return false;
+      if (!object.Equals(ReviveWindow, other.ReviveWindow)) return false;
+      if (SameSceneLeaveBehindCondition != other.SameSceneLeaveBehindCondition) return false;
+      if (OnAnyPlayerBleedOut != other.OnAnyPlayerBleedOut) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (DownedPlayerRemainsAtLocation != false) hash ^= DownedPlayerRemainsAtLocation.GetHashCode();
+      if (DownedMovementAllowed != false) hash ^= DownedMovementAllowed.GetHashCode();
+      if (LivingPlayerMayEnterNextRoomInSameScene != false) hash ^= LivingPlayerMayEnterNextRoomInSameScene.GetHashCode();
+      if (SceneChangeRequiresBothAtSameAnchor != false) hash ^= SceneChangeRequiresBothAtSameAnchor.GetHashCode();
+      if (StopWavesWhenOneDowned != false) hash ^= StopWavesWhenOneDowned.GetHashCode();
+      if (rage_ != null) hash ^= Rage.GetHashCode();
+      if (ReviveHealth != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(ReviveHealth);
+      if (ReviveUsesExistingRescueRules != false) hash ^= ReviveUsesExistingRescueRules.GetHashCode();
+      if (ReviveRageResetTo != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(ReviveRageResetTo);
+      if (OneSurvivorSkillChargePerKill != 0) hash ^= OneSurvivorSkillChargePerKill.GetHashCode();
+      if (BothDowned.Length != 0) hash ^= BothDowned.GetHashCode();
+      if (reviveWindow_ != null) hash ^= ReviveWindow.GetHashCode();
+      if (SameSceneLeaveBehindCondition.Length != 0) hash ^= SameSceneLeaveBehindCondition.GetHashCode();
+      if (OnAnyPlayerBleedOut.Length != 0) hash ^= OnAnyPlayerBleedOut.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (DownedPlayerRemainsAtLocation != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(DownedPlayerRemainsAtLocation);
+      }
+      if (DownedMovementAllowed != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(DownedMovementAllowed);
+      }
+      if (LivingPlayerMayEnterNextRoomInSameScene != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(LivingPlayerMayEnterNextRoomInSameScene);
+      }
+      if (SceneChangeRequiresBothAtSameAnchor != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(SceneChangeRequiresBothAtSameAnchor);
+      }
+      if (StopWavesWhenOneDowned != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(StopWavesWhenOneDowned);
+      }
+      if (rage_ != null) {
+        output.WriteRawTag(50);
+        output.WriteMessage(Rage);
+      }
+      if (ReviveHealth != 0F) {
+        output.WriteRawTag(61);
+        output.WriteFloat(ReviveHealth);
+      }
+      if (ReviveUsesExistingRescueRules != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(ReviveUsesExistingRescueRules);
+      }
+      if (ReviveRageResetTo != 0F) {
+        output.WriteRawTag(77);
+        output.WriteFloat(ReviveRageResetTo);
+      }
+      if (OneSurvivorSkillChargePerKill != 0) {
+        output.WriteRawTag(80);
+        output.WriteUInt32(OneSurvivorSkillChargePerKill);
+      }
+      if (BothDowned.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(BothDowned);
+      }
+      if (reviveWindow_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(ReviveWindow);
+      }
+      if (SameSceneLeaveBehindCondition.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(SameSceneLeaveBehindCondition);
+      }
+      if (OnAnyPlayerBleedOut.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(OnAnyPlayerBleedOut);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (DownedPlayerRemainsAtLocation != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(DownedPlayerRemainsAtLocation);
+      }
+      if (DownedMovementAllowed != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(DownedMovementAllowed);
+      }
+      if (LivingPlayerMayEnterNextRoomInSameScene != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(LivingPlayerMayEnterNextRoomInSameScene);
+      }
+      if (SceneChangeRequiresBothAtSameAnchor != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(SceneChangeRequiresBothAtSameAnchor);
+      }
+      if (StopWavesWhenOneDowned != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(StopWavesWhenOneDowned);
+      }
+      if (rage_ != null) {
+        output.WriteRawTag(50);
+        output.WriteMessage(Rage);
+      }
+      if (ReviveHealth != 0F) {
+        output.WriteRawTag(61);
+        output.WriteFloat(ReviveHealth);
+      }
+      if (ReviveUsesExistingRescueRules != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(ReviveUsesExistingRescueRules);
+      }
+      if (ReviveRageResetTo != 0F) {
+        output.WriteRawTag(77);
+        output.WriteFloat(ReviveRageResetTo);
+      }
+      if (OneSurvivorSkillChargePerKill != 0) {
+        output.WriteRawTag(80);
+        output.WriteUInt32(OneSurvivorSkillChargePerKill);
+      }
+      if (BothDowned.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(BothDowned);
+      }
+      if (reviveWindow_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(ReviveWindow);
+      }
+      if (SameSceneLeaveBehindCondition.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(SameSceneLeaveBehindCondition);
+      }
+      if (OnAnyPlayerBleedOut.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(OnAnyPlayerBleedOut);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (DownedPlayerRemainsAtLocation != false) {
+        size += 1 + 1;
+      }
+      if (DownedMovementAllowed != false) {
+        size += 1 + 1;
+      }
+      if (LivingPlayerMayEnterNextRoomInSameScene != false) {
+        size += 1 + 1;
+      }
+      if (SceneChangeRequiresBothAtSameAnchor != false) {
+        size += 1 + 1;
+      }
+      if (StopWavesWhenOneDowned != false) {
+        size += 1 + 1;
+      }
+      if (rage_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Rage);
+      }
+      if (ReviveHealth != 0F) {
+        size += 1 + 4;
+      }
+      if (ReviveUsesExistingRescueRules != false) {
+        size += 1 + 1;
+      }
+      if (ReviveRageResetTo != 0F) {
+        size += 1 + 4;
+      }
+      if (OneSurvivorSkillChargePerKill != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(OneSurvivorSkillChargePerKill);
+      }
+      if (BothDowned.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(BothDowned);
+      }
+      if (reviveWindow_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ReviveWindow);
+      }
+      if (SameSceneLeaveBehindCondition.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SameSceneLeaveBehindCondition);
+      }
+      if (OnAnyPlayerBleedOut.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnAnyPlayerBleedOut);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(DownedPolicy other) {
+      if (other == null) {
+        return;
+      }
+      if (other.DownedPlayerRemainsAtLocation != false) {
+        DownedPlayerRemainsAtLocation = other.DownedPlayerRemainsAtLocation;
+      }
+      if (other.DownedMovementAllowed != false) {
+        DownedMovementAllowed = other.DownedMovementAllowed;
+      }
+      if (other.LivingPlayerMayEnterNextRoomInSameScene != false) {
+        LivingPlayerMayEnterNextRoomInSameScene = other.LivingPlayerMayEnterNextRoomInSameScene;
+      }
+      if (other.SceneChangeRequiresBothAtSameAnchor != false) {
+        SceneChangeRequiresBothAtSameAnchor = other.SceneChangeRequiresBothAtSameAnchor;
+      }
+      if (other.StopWavesWhenOneDowned != false) {
+        StopWavesWhenOneDowned = other.StopWavesWhenOneDowned;
+      }
+      if (other.rage_ != null) {
+        if (rage_ == null) {
+          Rage = new global::N3.Protocol.V1.RagePolicy();
+        }
+        Rage.MergeFrom(other.Rage);
+      }
+      if (other.ReviveHealth != 0F) {
+        ReviveHealth = other.ReviveHealth;
+      }
+      if (other.ReviveUsesExistingRescueRules != false) {
+        ReviveUsesExistingRescueRules = other.ReviveUsesExistingRescueRules;
+      }
+      if (other.ReviveRageResetTo != 0F) {
+        ReviveRageResetTo = other.ReviveRageResetTo;
+      }
+      if (other.OneSurvivorSkillChargePerKill != 0) {
+        OneSurvivorSkillChargePerKill = other.OneSurvivorSkillChargePerKill;
+      }
+      if (other.BothDowned.Length != 0) {
+        BothDowned = other.BothDowned;
+      }
+      if (other.reviveWindow_ != null) {
+        if (reviveWindow_ == null) {
+          ReviveWindow = new global::N3.Protocol.V1.ReviveWindow();
+        }
+        ReviveWindow.MergeFrom(other.ReviveWindow);
+      }
+      if (other.SameSceneLeaveBehindCondition.Length != 0) {
+        SameSceneLeaveBehindCondition = other.SameSceneLeaveBehindCondition;
+      }
+      if (other.OnAnyPlayerBleedOut.Length != 0) {
+        OnAnyPlayerBleedOut = other.OnAnyPlayerBleedOut;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            DownedPlayerRemainsAtLocation = input.ReadBool();
+            break;
+          }
+          case 16: {
+            DownedMovementAllowed = input.ReadBool();
+            break;
+          }
+          case 24: {
+            LivingPlayerMayEnterNextRoomInSameScene = input.ReadBool();
+            break;
+          }
+          case 32: {
+            SceneChangeRequiresBothAtSameAnchor = input.ReadBool();
+            break;
+          }
+          case 40: {
+            StopWavesWhenOneDowned = input.ReadBool();
+            break;
+          }
+          case 50: {
+            if (rage_ == null) {
+              Rage = new global::N3.Protocol.V1.RagePolicy();
+            }
+            input.ReadMessage(Rage);
+            break;
+          }
+          case 61: {
+            ReviveHealth = input.ReadFloat();
+            break;
+          }
+          case 64: {
+            ReviveUsesExistingRescueRules = input.ReadBool();
+            break;
+          }
+          case 77: {
+            ReviveRageResetTo = input.ReadFloat();
+            break;
+          }
+          case 80: {
+            OneSurvivorSkillChargePerKill = input.ReadUInt32();
+            break;
+          }
+          case 90: {
+            BothDowned = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (reviveWindow_ == null) {
+              ReviveWindow = new global::N3.Protocol.V1.ReviveWindow();
+            }
+            input.ReadMessage(ReviveWindow);
+            break;
+          }
+          case 106: {
+            SameSceneLeaveBehindCondition = input.ReadString();
+            break;
+          }
+          case 114: {
+            OnAnyPlayerBleedOut = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            DownedPlayerRemainsAtLocation = input.ReadBool();
+            break;
+          }
+          case 16: {
+            DownedMovementAllowed = input.ReadBool();
+            break;
+          }
+          case 24: {
+            LivingPlayerMayEnterNextRoomInSameScene = input.ReadBool();
+            break;
+          }
+          case 32: {
+            SceneChangeRequiresBothAtSameAnchor = input.ReadBool();
+            break;
+          }
+          case 40: {
+            StopWavesWhenOneDowned = input.ReadBool();
+            break;
+          }
+          case 50: {
+            if (rage_ == null) {
+              Rage = new global::N3.Protocol.V1.RagePolicy();
+            }
+            input.ReadMessage(Rage);
+            break;
+          }
+          case 61: {
+            ReviveHealth = input.ReadFloat();
+            break;
+          }
+          case 64: {
+            ReviveUsesExistingRescueRules = input.ReadBool();
+            break;
+          }
+          case 77: {
+            ReviveRageResetTo = input.ReadFloat();
+            break;
+          }
+          case 80: {
+            OneSurvivorSkillChargePerKill = input.ReadUInt32();
+            break;
+          }
+          case 90: {
+            BothDowned = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (reviveWindow_ == null) {
+              ReviveWindow = new global::N3.Protocol.V1.ReviveWindow();
+            }
+            input.ReadMessage(ReviveWindow);
+            break;
+          }
+          case 106: {
+            SameSceneLeaveBehindCondition = input.ReadString();
+            break;
+          }
+          case 114: {
+            OnAnyPlayerBleedOut = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class RagePolicy : pb::IMessage<RagePolicy>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<RagePolicy> _parser = new pb::MessageParser<RagePolicy>(() => new RagePolicy());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<RagePolicy> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[37]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RagePolicy() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RagePolicy(RagePolicy other) : this() {
+      overridePriorPauseRule_ = other.overridePriorPauseRule_;
+      increasePerRealSecond_ = other.increasePerRealSecond_;
+      increaseRateConfigurable_ = other.increaseRateConfigurable_;
+      status_ = other.status_;
+      maxGauge_ = other.maxGauge_;
+      damageAndAttackSpeed_ = other.damageAndAttackSpeed_;
+      forceDeathAtFullGauge_ = other.forceDeathAtFullGauge_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RagePolicy Clone() {
+      return new RagePolicy(this);
+    }
+
+    /// <summary>Field number for the "override_prior_pause_rule" field.</summary>
+    public const int OverridePriorPauseRuleFieldNumber = 1;
+    private bool overridePriorPauseRule_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool OverridePriorPauseRule {
+      get { return overridePriorPauseRule_; }
+      set {
+        overridePriorPauseRule_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "increase_per_real_second" field.</summary>
+    public const int IncreasePerRealSecondFieldNumber = 2;
+    private float increasePerRealSecond_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float IncreasePerRealSecond {
+      get { return increasePerRealSecond_; }
+      set {
+        increasePerRealSecond_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "increase_rate_configurable" field.</summary>
+    public const int IncreaseRateConfigurableFieldNumber = 3;
+    private bool increaseRateConfigurable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool IncreaseRateConfigurable {
+      get { return increaseRateConfigurable_; }
+      set {
+        increaseRateConfigurable_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 4;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "max_gauge" field.</summary>
+    public const int MaxGaugeFieldNumber = 5;
+    private float maxGauge_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float MaxGauge {
+      get { return maxGauge_; }
+      set {
+        maxGauge_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "damage_and_attack_speed" field.</summary>
+    public const int DamageAndAttackSpeedFieldNumber = 6;
+    private string damageAndAttackSpeed_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string DamageAndAttackSpeed {
+      get { return damageAndAttackSpeed_; }
+      set {
+        damageAndAttackSpeed_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "force_death_at_full_gauge" field.</summary>
+    public const int ForceDeathAtFullGaugeFieldNumber = 7;
+    private bool forceDeathAtFullGauge_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ForceDeathAtFullGauge {
+      get { return forceDeathAtFullGauge_; }
+      set {
+        forceDeathAtFullGauge_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as RagePolicy);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(RagePolicy other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (OverridePriorPauseRule != other.OverridePriorPauseRule) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(IncreasePerRealSecond, other.IncreasePerRealSecond)) return false;
+      if (IncreaseRateConfigurable != other.IncreaseRateConfigurable) return false;
+      if (Status != other.Status) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(MaxGauge, other.MaxGauge)) return false;
+      if (DamageAndAttackSpeed != other.DamageAndAttackSpeed) return false;
+      if (ForceDeathAtFullGauge != other.ForceDeathAtFullGauge) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (OverridePriorPauseRule != false) hash ^= OverridePriorPauseRule.GetHashCode();
+      if (IncreasePerRealSecond != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(IncreasePerRealSecond);
+      if (IncreaseRateConfigurable != false) hash ^= IncreaseRateConfigurable.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (MaxGauge != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(MaxGauge);
+      if (DamageAndAttackSpeed.Length != 0) hash ^= DamageAndAttackSpeed.GetHashCode();
+      if (ForceDeathAtFullGauge != false) hash ^= ForceDeathAtFullGauge.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (OverridePriorPauseRule != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(OverridePriorPauseRule);
+      }
+      if (IncreasePerRealSecond != 0F) {
+        output.WriteRawTag(21);
+        output.WriteFloat(IncreasePerRealSecond);
+      }
+      if (IncreaseRateConfigurable != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(IncreaseRateConfigurable);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Status);
+      }
+      if (MaxGauge != 0F) {
+        output.WriteRawTag(45);
+        output.WriteFloat(MaxGauge);
+      }
+      if (DamageAndAttackSpeed.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(DamageAndAttackSpeed);
+      }
+      if (ForceDeathAtFullGauge != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(ForceDeathAtFullGauge);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (OverridePriorPauseRule != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(OverridePriorPauseRule);
+      }
+      if (IncreasePerRealSecond != 0F) {
+        output.WriteRawTag(21);
+        output.WriteFloat(IncreasePerRealSecond);
+      }
+      if (IncreaseRateConfigurable != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(IncreaseRateConfigurable);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Status);
+      }
+      if (MaxGauge != 0F) {
+        output.WriteRawTag(45);
+        output.WriteFloat(MaxGauge);
+      }
+      if (DamageAndAttackSpeed.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(DamageAndAttackSpeed);
+      }
+      if (ForceDeathAtFullGauge != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(ForceDeathAtFullGauge);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (OverridePriorPauseRule != false) {
+        size += 1 + 1;
+      }
+      if (IncreasePerRealSecond != 0F) {
+        size += 1 + 4;
+      }
+      if (IncreaseRateConfigurable != false) {
+        size += 1 + 1;
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (MaxGauge != 0F) {
+        size += 1 + 4;
+      }
+      if (DamageAndAttackSpeed.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(DamageAndAttackSpeed);
+      }
+      if (ForceDeathAtFullGauge != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(RagePolicy other) {
+      if (other == null) {
+        return;
+      }
+      if (other.OverridePriorPauseRule != false) {
+        OverridePriorPauseRule = other.OverridePriorPauseRule;
+      }
+      if (other.IncreasePerRealSecond != 0F) {
+        IncreasePerRealSecond = other.IncreasePerRealSecond;
+      }
+      if (other.IncreaseRateConfigurable != false) {
+        IncreaseRateConfigurable = other.IncreaseRateConfigurable;
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      if (other.MaxGauge != 0F) {
+        MaxGauge = other.MaxGauge;
+      }
+      if (other.DamageAndAttackSpeed.Length != 0) {
+        DamageAndAttackSpeed = other.DamageAndAttackSpeed;
+      }
+      if (other.ForceDeathAtFullGauge != false) {
+        ForceDeathAtFullGauge = other.ForceDeathAtFullGauge;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            OverridePriorPauseRule = input.ReadBool();
+            break;
+          }
+          case 21: {
+            IncreasePerRealSecond = input.ReadFloat();
+            break;
+          }
+          case 24: {
+            IncreaseRateConfigurable = input.ReadBool();
+            break;
+          }
+          case 34: {
+            Status = input.ReadString();
+            break;
+          }
+          case 45: {
+            MaxGauge = input.ReadFloat();
+            break;
+          }
+          case 50: {
+            DamageAndAttackSpeed = input.ReadString();
+            break;
+          }
+          case 56: {
+            ForceDeathAtFullGauge = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            OverridePriorPauseRule = input.ReadBool();
+            break;
+          }
+          case 21: {
+            IncreasePerRealSecond = input.ReadFloat();
+            break;
+          }
+          case 24: {
+            IncreaseRateConfigurable = input.ReadBool();
+            break;
+          }
+          case 34: {
+            Status = input.ReadString();
+            break;
+          }
+          case 45: {
+            MaxGauge = input.ReadFloat();
+            break;
+          }
+          case 50: {
+            DamageAndAttackSpeed = input.ReadString();
+            break;
+          }
+          case 56: {
+            ForceDeathAtFullGauge = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class ReviveWindow : pb::IMessage<ReviveWindow>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<ReviveWindow> _parser = new pb::MessageParser<ReviveWindow>(() => new ReviveWindow());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<ReviveWindow> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[38]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviveWindow() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviveWindow(ReviveWindow other) : this() {
+      durationSeconds_ = other.durationSeconds_;
+      durationConfigurable_ = other.durationConfigurable_;
+      status_ = other.status_;
+      startsWhen_ = other.startsWhen_;
+      requiredAction_ = other.requiredAction_;
+      timeBasis_ = other.timeBasis_;
+      affectedByUltimateSlow_ = other.affectedByUltimateSlow_;
+      continuesDuringSameSceneMovement_ = other.continuesDuringSameSceneMovement_;
+      continuesDuringWaveAndObjectiveProgress_ = other.continuesDuringWaveAndObjectiveProgress_;
+      onSuccessfulRevive_ = other.onSuccessfulRevive_;
+      onNextDowned_ = other.onNextDowned_;
+      onTimeout_ = other.onTimeout_ != null ? other.onTimeout_.Clone() : null;
+      sameTimestampOrder_ = other.sameTimestampOrder_;
+      timerAuthority_ = other.timerAuthority_;
+      reconnectResetsTimer_ = other.reconnectResetsTimer_;
+      actualSceneTransitionTimerPolicy_ = other.actualSceneTransitionTimerPolicy_;
+      actualSceneTransitionTimerPolicyStatus_ = other.actualSceneTransitionTimerPolicyStatus_;
+      presentation_ = other.presentation_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviveWindow Clone() {
+      return new ReviveWindow(this);
+    }
+
+    /// <summary>Field number for the "duration_seconds" field.</summary>
+    public const int DurationSecondsFieldNumber = 1;
+    private float durationSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float DurationSeconds {
+      get { return durationSeconds_; }
+      set {
+        durationSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "duration_configurable" field.</summary>
+    public const int DurationConfigurableFieldNumber = 2;
+    private bool durationConfigurable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool DurationConfigurable {
+      get { return durationConfigurable_; }
+      set {
+        durationConfigurable_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 3;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "starts_when" field.</summary>
+    public const int StartsWhenFieldNumber = 4;
+    private string startsWhen_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string StartsWhen {
+      get { return startsWhen_; }
+      set {
+        startsWhen_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "required_action" field.</summary>
+    public const int RequiredActionFieldNumber = 5;
+    private string requiredAction_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RequiredAction {
+      get { return requiredAction_; }
+      set {
+        requiredAction_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "time_basis" field.</summary>
+    public const int TimeBasisFieldNumber = 6;
+    private string timeBasis_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TimeBasis {
+      get { return timeBasis_; }
+      set {
+        timeBasis_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "affected_by_ultimate_slow" field.</summary>
+    public const int AffectedByUltimateSlowFieldNumber = 7;
+    private bool affectedByUltimateSlow_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool AffectedByUltimateSlow {
+      get { return affectedByUltimateSlow_; }
+      set {
+        affectedByUltimateSlow_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "continues_during_same_scene_movement" field.</summary>
+    public const int ContinuesDuringSameSceneMovementFieldNumber = 8;
+    private bool continuesDuringSameSceneMovement_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ContinuesDuringSameSceneMovement {
+      get { return continuesDuringSameSceneMovement_; }
+      set {
+        continuesDuringSameSceneMovement_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "continues_during_wave_and_objective_progress" field.</summary>
+    public const int ContinuesDuringWaveAndObjectiveProgressFieldNumber = 9;
+    private bool continuesDuringWaveAndObjectiveProgress_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ContinuesDuringWaveAndObjectiveProgress {
+      get { return continuesDuringWaveAndObjectiveProgress_; }
+      set {
+        continuesDuringWaveAndObjectiveProgress_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "on_successful_revive" field.</summary>
+    public const int OnSuccessfulReviveFieldNumber = 10;
+    private string onSuccessfulRevive_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnSuccessfulRevive {
+      get { return onSuccessfulRevive_; }
+      set {
+        onSuccessfulRevive_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_next_downed" field.</summary>
+    public const int OnNextDownedFieldNumber = 11;
+    private string onNextDowned_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string OnNextDowned {
+      get { return onNextDowned_; }
+      set {
+        onNextDowned_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "on_timeout" field.</summary>
+    public const int OnTimeoutFieldNumber = 12;
+    private global::N3.Protocol.V1.ReviveTimeout onTimeout_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.ReviveTimeout OnTimeout {
+      get { return onTimeout_; }
+      set {
+        onTimeout_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "same_timestamp_order" field.</summary>
+    public const int SameTimestampOrderFieldNumber = 13;
+    private string sameTimestampOrder_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SameTimestampOrder {
+      get { return sameTimestampOrder_; }
+      set {
+        sameTimestampOrder_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "timer_authority" field.</summary>
+    public const int TimerAuthorityFieldNumber = 14;
+    private string timerAuthority_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TimerAuthority {
+      get { return timerAuthority_; }
+      set {
+        timerAuthority_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "reconnect_resets_timer" field.</summary>
+    public const int ReconnectResetsTimerFieldNumber = 15;
+    private bool reconnectResetsTimer_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ReconnectResetsTimer {
+      get { return reconnectResetsTimer_; }
+      set {
+        reconnectResetsTimer_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "actual_scene_transition_timer_policy" field.</summary>
+    public const int ActualSceneTransitionTimerPolicyFieldNumber = 16;
+    private string actualSceneTransitionTimerPolicy_ = "";
+    /// <summary>
+    /// 미정이면 ""
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ActualSceneTransitionTimerPolicy {
+      get { return actualSceneTransitionTimerPolicy_; }
+      set {
+        actualSceneTransitionTimerPolicy_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "actual_scene_transition_timer_policy_status" field.</summary>
+    public const int ActualSceneTransitionTimerPolicyStatusFieldNumber = 17;
+    private string actualSceneTransitionTimerPolicyStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ActualSceneTransitionTimerPolicyStatus {
+      get { return actualSceneTransitionTimerPolicyStatus_; }
+      set {
+        actualSceneTransitionTimerPolicyStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "presentation" field.</summary>
+    public const int PresentationFieldNumber = 18;
+    private string presentation_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Presentation {
+      get { return presentation_; }
+      set {
+        presentation_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as ReviveWindow);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(ReviveWindow other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(DurationSeconds, other.DurationSeconds)) return false;
+      if (DurationConfigurable != other.DurationConfigurable) return false;
+      if (Status != other.Status) return false;
+      if (StartsWhen != other.StartsWhen) return false;
+      if (RequiredAction != other.RequiredAction) return false;
+      if (TimeBasis != other.TimeBasis) return false;
+      if (AffectedByUltimateSlow != other.AffectedByUltimateSlow) return false;
+      if (ContinuesDuringSameSceneMovement != other.ContinuesDuringSameSceneMovement) return false;
+      if (ContinuesDuringWaveAndObjectiveProgress != other.ContinuesDuringWaveAndObjectiveProgress) return false;
+      if (OnSuccessfulRevive != other.OnSuccessfulRevive) return false;
+      if (OnNextDowned != other.OnNextDowned) return false;
+      if (!object.Equals(OnTimeout, other.OnTimeout)) return false;
+      if (SameTimestampOrder != other.SameTimestampOrder) return false;
+      if (TimerAuthority != other.TimerAuthority) return false;
+      if (ReconnectResetsTimer != other.ReconnectResetsTimer) return false;
+      if (ActualSceneTransitionTimerPolicy != other.ActualSceneTransitionTimerPolicy) return false;
+      if (ActualSceneTransitionTimerPolicyStatus != other.ActualSceneTransitionTimerPolicyStatus) return false;
+      if (Presentation != other.Presentation) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (DurationSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(DurationSeconds);
+      if (DurationConfigurable != false) hash ^= DurationConfigurable.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (StartsWhen.Length != 0) hash ^= StartsWhen.GetHashCode();
+      if (RequiredAction.Length != 0) hash ^= RequiredAction.GetHashCode();
+      if (TimeBasis.Length != 0) hash ^= TimeBasis.GetHashCode();
+      if (AffectedByUltimateSlow != false) hash ^= AffectedByUltimateSlow.GetHashCode();
+      if (ContinuesDuringSameSceneMovement != false) hash ^= ContinuesDuringSameSceneMovement.GetHashCode();
+      if (ContinuesDuringWaveAndObjectiveProgress != false) hash ^= ContinuesDuringWaveAndObjectiveProgress.GetHashCode();
+      if (OnSuccessfulRevive.Length != 0) hash ^= OnSuccessfulRevive.GetHashCode();
+      if (OnNextDowned.Length != 0) hash ^= OnNextDowned.GetHashCode();
+      if (onTimeout_ != null) hash ^= OnTimeout.GetHashCode();
+      if (SameTimestampOrder.Length != 0) hash ^= SameTimestampOrder.GetHashCode();
+      if (TimerAuthority.Length != 0) hash ^= TimerAuthority.GetHashCode();
+      if (ReconnectResetsTimer != false) hash ^= ReconnectResetsTimer.GetHashCode();
+      if (ActualSceneTransitionTimerPolicy.Length != 0) hash ^= ActualSceneTransitionTimerPolicy.GetHashCode();
+      if (ActualSceneTransitionTimerPolicyStatus.Length != 0) hash ^= ActualSceneTransitionTimerPolicyStatus.GetHashCode();
+      if (Presentation.Length != 0) hash ^= Presentation.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (DurationSeconds != 0F) {
+        output.WriteRawTag(13);
+        output.WriteFloat(DurationSeconds);
+      }
+      if (DurationConfigurable != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(DurationConfigurable);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(Status);
+      }
+      if (StartsWhen.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(StartsWhen);
+      }
+      if (RequiredAction.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(RequiredAction);
+      }
+      if (TimeBasis.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(TimeBasis);
+      }
+      if (AffectedByUltimateSlow != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(AffectedByUltimateSlow);
+      }
+      if (ContinuesDuringSameSceneMovement != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(ContinuesDuringSameSceneMovement);
+      }
+      if (ContinuesDuringWaveAndObjectiveProgress != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(ContinuesDuringWaveAndObjectiveProgress);
+      }
+      if (OnSuccessfulRevive.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(OnSuccessfulRevive);
+      }
+      if (OnNextDowned.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(OnNextDowned);
+      }
+      if (onTimeout_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(OnTimeout);
+      }
+      if (SameTimestampOrder.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(SameTimestampOrder);
+      }
+      if (TimerAuthority.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(TimerAuthority);
+      }
+      if (ReconnectResetsTimer != false) {
+        output.WriteRawTag(120);
+        output.WriteBool(ReconnectResetsTimer);
+      }
+      if (ActualSceneTransitionTimerPolicy.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(ActualSceneTransitionTimerPolicy);
+      }
+      if (ActualSceneTransitionTimerPolicyStatus.Length != 0) {
+        output.WriteRawTag(138, 1);
+        output.WriteString(ActualSceneTransitionTimerPolicyStatus);
+      }
+      if (Presentation.Length != 0) {
+        output.WriteRawTag(146, 1);
+        output.WriteString(Presentation);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (DurationSeconds != 0F) {
+        output.WriteRawTag(13);
+        output.WriteFloat(DurationSeconds);
+      }
+      if (DurationConfigurable != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(DurationConfigurable);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(Status);
+      }
+      if (StartsWhen.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(StartsWhen);
+      }
+      if (RequiredAction.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(RequiredAction);
+      }
+      if (TimeBasis.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(TimeBasis);
+      }
+      if (AffectedByUltimateSlow != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(AffectedByUltimateSlow);
+      }
+      if (ContinuesDuringSameSceneMovement != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(ContinuesDuringSameSceneMovement);
+      }
+      if (ContinuesDuringWaveAndObjectiveProgress != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(ContinuesDuringWaveAndObjectiveProgress);
+      }
+      if (OnSuccessfulRevive.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(OnSuccessfulRevive);
+      }
+      if (OnNextDowned.Length != 0) {
+        output.WriteRawTag(90);
+        output.WriteString(OnNextDowned);
+      }
+      if (onTimeout_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(OnTimeout);
+      }
+      if (SameTimestampOrder.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(SameTimestampOrder);
+      }
+      if (TimerAuthority.Length != 0) {
+        output.WriteRawTag(114);
+        output.WriteString(TimerAuthority);
+      }
+      if (ReconnectResetsTimer != false) {
+        output.WriteRawTag(120);
+        output.WriteBool(ReconnectResetsTimer);
+      }
+      if (ActualSceneTransitionTimerPolicy.Length != 0) {
+        output.WriteRawTag(130, 1);
+        output.WriteString(ActualSceneTransitionTimerPolicy);
+      }
+      if (ActualSceneTransitionTimerPolicyStatus.Length != 0) {
+        output.WriteRawTag(138, 1);
+        output.WriteString(ActualSceneTransitionTimerPolicyStatus);
+      }
+      if (Presentation.Length != 0) {
+        output.WriteRawTag(146, 1);
+        output.WriteString(Presentation);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (DurationSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (DurationConfigurable != false) {
+        size += 1 + 1;
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (StartsWhen.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(StartsWhen);
+      }
+      if (RequiredAction.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RequiredAction);
+      }
+      if (TimeBasis.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TimeBasis);
+      }
+      if (AffectedByUltimateSlow != false) {
+        size += 1 + 1;
+      }
+      if (ContinuesDuringSameSceneMovement != false) {
+        size += 1 + 1;
+      }
+      if (ContinuesDuringWaveAndObjectiveProgress != false) {
+        size += 1 + 1;
+      }
+      if (OnSuccessfulRevive.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnSuccessfulRevive);
+      }
+      if (OnNextDowned.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(OnNextDowned);
+      }
+      if (onTimeout_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(OnTimeout);
+      }
+      if (SameTimestampOrder.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SameTimestampOrder);
+      }
+      if (TimerAuthority.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TimerAuthority);
+      }
+      if (ReconnectResetsTimer != false) {
+        size += 1 + 1;
+      }
+      if (ActualSceneTransitionTimerPolicy.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(ActualSceneTransitionTimerPolicy);
+      }
+      if (ActualSceneTransitionTimerPolicyStatus.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(ActualSceneTransitionTimerPolicyStatus);
+      }
+      if (Presentation.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(Presentation);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(ReviveWindow other) {
+      if (other == null) {
+        return;
+      }
+      if (other.DurationSeconds != 0F) {
+        DurationSeconds = other.DurationSeconds;
+      }
+      if (other.DurationConfigurable != false) {
+        DurationConfigurable = other.DurationConfigurable;
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      if (other.StartsWhen.Length != 0) {
+        StartsWhen = other.StartsWhen;
+      }
+      if (other.RequiredAction.Length != 0) {
+        RequiredAction = other.RequiredAction;
+      }
+      if (other.TimeBasis.Length != 0) {
+        TimeBasis = other.TimeBasis;
+      }
+      if (other.AffectedByUltimateSlow != false) {
+        AffectedByUltimateSlow = other.AffectedByUltimateSlow;
+      }
+      if (other.ContinuesDuringSameSceneMovement != false) {
+        ContinuesDuringSameSceneMovement = other.ContinuesDuringSameSceneMovement;
+      }
+      if (other.ContinuesDuringWaveAndObjectiveProgress != false) {
+        ContinuesDuringWaveAndObjectiveProgress = other.ContinuesDuringWaveAndObjectiveProgress;
+      }
+      if (other.OnSuccessfulRevive.Length != 0) {
+        OnSuccessfulRevive = other.OnSuccessfulRevive;
+      }
+      if (other.OnNextDowned.Length != 0) {
+        OnNextDowned = other.OnNextDowned;
+      }
+      if (other.onTimeout_ != null) {
+        if (onTimeout_ == null) {
+          OnTimeout = new global::N3.Protocol.V1.ReviveTimeout();
+        }
+        OnTimeout.MergeFrom(other.OnTimeout);
+      }
+      if (other.SameTimestampOrder.Length != 0) {
+        SameTimestampOrder = other.SameTimestampOrder;
+      }
+      if (other.TimerAuthority.Length != 0) {
+        TimerAuthority = other.TimerAuthority;
+      }
+      if (other.ReconnectResetsTimer != false) {
+        ReconnectResetsTimer = other.ReconnectResetsTimer;
+      }
+      if (other.ActualSceneTransitionTimerPolicy.Length != 0) {
+        ActualSceneTransitionTimerPolicy = other.ActualSceneTransitionTimerPolicy;
+      }
+      if (other.ActualSceneTransitionTimerPolicyStatus.Length != 0) {
+        ActualSceneTransitionTimerPolicyStatus = other.ActualSceneTransitionTimerPolicyStatus;
+      }
+      if (other.Presentation.Length != 0) {
+        Presentation = other.Presentation;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 13: {
+            DurationSeconds = input.ReadFloat();
+            break;
+          }
+          case 16: {
+            DurationConfigurable = input.ReadBool();
+            break;
+          }
+          case 26: {
+            Status = input.ReadString();
+            break;
+          }
+          case 34: {
+            StartsWhen = input.ReadString();
+            break;
+          }
+          case 42: {
+            RequiredAction = input.ReadString();
+            break;
+          }
+          case 50: {
+            TimeBasis = input.ReadString();
+            break;
+          }
+          case 56: {
+            AffectedByUltimateSlow = input.ReadBool();
+            break;
+          }
+          case 64: {
+            ContinuesDuringSameSceneMovement = input.ReadBool();
+            break;
+          }
+          case 72: {
+            ContinuesDuringWaveAndObjectiveProgress = input.ReadBool();
+            break;
+          }
+          case 82: {
+            OnSuccessfulRevive = input.ReadString();
+            break;
+          }
+          case 90: {
+            OnNextDowned = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (onTimeout_ == null) {
+              OnTimeout = new global::N3.Protocol.V1.ReviveTimeout();
+            }
+            input.ReadMessage(OnTimeout);
+            break;
+          }
+          case 106: {
+            SameTimestampOrder = input.ReadString();
+            break;
+          }
+          case 114: {
+            TimerAuthority = input.ReadString();
+            break;
+          }
+          case 120: {
+            ReconnectResetsTimer = input.ReadBool();
+            break;
+          }
+          case 130: {
+            ActualSceneTransitionTimerPolicy = input.ReadString();
+            break;
+          }
+          case 138: {
+            ActualSceneTransitionTimerPolicyStatus = input.ReadString();
+            break;
+          }
+          case 146: {
+            Presentation = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 13: {
+            DurationSeconds = input.ReadFloat();
+            break;
+          }
+          case 16: {
+            DurationConfigurable = input.ReadBool();
+            break;
+          }
+          case 26: {
+            Status = input.ReadString();
+            break;
+          }
+          case 34: {
+            StartsWhen = input.ReadString();
+            break;
+          }
+          case 42: {
+            RequiredAction = input.ReadString();
+            break;
+          }
+          case 50: {
+            TimeBasis = input.ReadString();
+            break;
+          }
+          case 56: {
+            AffectedByUltimateSlow = input.ReadBool();
+            break;
+          }
+          case 64: {
+            ContinuesDuringSameSceneMovement = input.ReadBool();
+            break;
+          }
+          case 72: {
+            ContinuesDuringWaveAndObjectiveProgress = input.ReadBool();
+            break;
+          }
+          case 82: {
+            OnSuccessfulRevive = input.ReadString();
+            break;
+          }
+          case 90: {
+            OnNextDowned = input.ReadString();
+            break;
+          }
+          case 98: {
+            if (onTimeout_ == null) {
+              OnTimeout = new global::N3.Protocol.V1.ReviveTimeout();
+            }
+            input.ReadMessage(OnTimeout);
+            break;
+          }
+          case 106: {
+            SameTimestampOrder = input.ReadString();
+            break;
+          }
+          case 114: {
+            TimerAuthority = input.ReadString();
+            break;
+          }
+          case 120: {
+            ReconnectResetsTimer = input.ReadBool();
+            break;
+          }
+          case 130: {
+            ActualSceneTransitionTimerPolicy = input.ReadString();
+            break;
+          }
+          case 138: {
+            ActualSceneTransitionTimerPolicyStatus = input.ReadString();
+            break;
+          }
+          case 146: {
+            Presentation = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class ReviveTimeout : pb::IMessage<ReviveTimeout>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<ReviveTimeout> _parser = new pb::MessageParser<ReviveTimeout>(() => new ReviveTimeout());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<ReviveTimeout> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[39]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviveTimeout() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviveTimeout(ReviveTimeout other) : this() {
+      playerState_ = other.playerState_;
+      teamResult_ = other.teamResult_;
+      survivorContinues_ = other.survivorContinues_;
+      reviveAfterTimeoutAllowed_ = other.reviveAfterTimeoutAllowed_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ReviveTimeout Clone() {
+      return new ReviveTimeout(this);
+    }
+
+    /// <summary>Field number for the "player_state" field.</summary>
+    public const int PlayerStateFieldNumber = 1;
+    private string playerState_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PlayerState {
+      get { return playerState_; }
+      set {
+        playerState_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "team_result" field.</summary>
+    public const int TeamResultFieldNumber = 2;
+    private string teamResult_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TeamResult {
+      get { return teamResult_; }
+      set {
+        teamResult_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "survivor_continues" field.</summary>
+    public const int SurvivorContinuesFieldNumber = 3;
+    private bool survivorContinues_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SurvivorContinues {
+      get { return survivorContinues_; }
+      set {
+        survivorContinues_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "revive_after_timeout_allowed" field.</summary>
+    public const int ReviveAfterTimeoutAllowedFieldNumber = 4;
+    private bool reviveAfterTimeoutAllowed_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ReviveAfterTimeoutAllowed {
+      get { return reviveAfterTimeoutAllowed_; }
+      set {
+        reviveAfterTimeoutAllowed_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as ReviveTimeout);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(ReviveTimeout other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (PlayerState != other.PlayerState) return false;
+      if (TeamResult != other.TeamResult) return false;
+      if (SurvivorContinues != other.SurvivorContinues) return false;
+      if (ReviveAfterTimeoutAllowed != other.ReviveAfterTimeoutAllowed) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (PlayerState.Length != 0) hash ^= PlayerState.GetHashCode();
+      if (TeamResult.Length != 0) hash ^= TeamResult.GetHashCode();
+      if (SurvivorContinues != false) hash ^= SurvivorContinues.GetHashCode();
+      if (ReviveAfterTimeoutAllowed != false) hash ^= ReviveAfterTimeoutAllowed.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (PlayerState.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(PlayerState);
+      }
+      if (TeamResult.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(TeamResult);
+      }
+      if (SurvivorContinues != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(SurvivorContinues);
+      }
+      if (ReviveAfterTimeoutAllowed != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(ReviveAfterTimeoutAllowed);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (PlayerState.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(PlayerState);
+      }
+      if (TeamResult.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(TeamResult);
+      }
+      if (SurvivorContinues != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(SurvivorContinues);
+      }
+      if (ReviveAfterTimeoutAllowed != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(ReviveAfterTimeoutAllowed);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (PlayerState.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PlayerState);
+      }
+      if (TeamResult.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TeamResult);
+      }
+      if (SurvivorContinues != false) {
+        size += 1 + 1;
+      }
+      if (ReviveAfterTimeoutAllowed != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(ReviveTimeout other) {
+      if (other == null) {
+        return;
+      }
+      if (other.PlayerState.Length != 0) {
+        PlayerState = other.PlayerState;
+      }
+      if (other.TeamResult.Length != 0) {
+        TeamResult = other.TeamResult;
+      }
+      if (other.SurvivorContinues != false) {
+        SurvivorContinues = other.SurvivorContinues;
+      }
+      if (other.ReviveAfterTimeoutAllowed != false) {
+        ReviveAfterTimeoutAllowed = other.ReviveAfterTimeoutAllowed;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            PlayerState = input.ReadString();
+            break;
+          }
+          case 18: {
+            TeamResult = input.ReadString();
+            break;
+          }
+          case 24: {
+            SurvivorContinues = input.ReadBool();
+            break;
+          }
+          case 32: {
+            ReviveAfterTimeoutAllowed = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            PlayerState = input.ReadString();
+            break;
+          }
+          case 18: {
+            TeamResult = input.ReadString();
+            break;
+          }
+          case 24: {
+            SurvivorContinues = input.ReadBool();
+            break;
+          }
+          case 32: {
+            ReviveAfterTimeoutAllowed = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class KillCreditPolicy : pb::IMessage<KillCreditPolicy>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<KillCreditPolicy> _parser = new pb::MessageParser<KillCreditPolicy>(() => new KillCreditPolicy());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<KillCreditPolicy> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[40]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public KillCreditPolicy() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public KillCreditPolicy(KillCreditPolicy other) : this() {
+      teamMusicCounter_ = other.teamMusicCounter_;
+      personalResult_ = other.personalResult_;
+      eligiblePlayerCauses_ = other.eligiblePlayerCauses_.Clone();
+      explosiveSupportDoesNotConfirmNewWeaponFeature_ = other.explosiveSupportDoesNotConfirmNewWeaponFeature_;
+      cooperativeDeviceImplementation_ = other.cooperativeDeviceImplementation_;
+      playerTriggeredChainReaction_ = other.playerTriggeredChainReaction_;
+      unattributedEnvironmentDeath_ = other.unattributedEnvironmentDeath_;
+      despawnOrDebugRemoval_ = other.despawnOrDebugRemoval_;
+      monstersAffectedByTraps_ = other.monstersAffectedByTraps_;
+      forcedNormalMonsterRemoval_ = other.forcedNormalMonsterRemoval_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public KillCreditPolicy Clone() {
+      return new KillCreditPolicy(this);
+    }
+
+    /// <summary>Field number for the "team_music_counter" field.</summary>
+    public const int TeamMusicCounterFieldNumber = 1;
+    private string teamMusicCounter_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string TeamMusicCounter {
+      get { return teamMusicCounter_; }
+      set {
+        teamMusicCounter_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "personal_result" field.</summary>
+    public const int PersonalResultFieldNumber = 2;
+    private string personalResult_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PersonalResult {
+      get { return personalResult_; }
+      set {
+        personalResult_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "eligible_player_causes" field.</summary>
+    public const int EligiblePlayerCausesFieldNumber = 3;
+    private static readonly pb::FieldCodec<string> _repeated_eligiblePlayerCauses_codec
+        = pb::FieldCodec.ForString(26);
+    private readonly pbc::RepeatedField<string> eligiblePlayerCauses_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> EligiblePlayerCauses {
+      get { return eligiblePlayerCauses_; }
+    }
+
+    /// <summary>Field number for the "explosive_support_does_not_confirm_new_weapon_feature" field.</summary>
+    public const int ExplosiveSupportDoesNotConfirmNewWeaponFeatureFieldNumber = 4;
+    private bool explosiveSupportDoesNotConfirmNewWeaponFeature_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool ExplosiveSupportDoesNotConfirmNewWeaponFeature {
+      get { return explosiveSupportDoesNotConfirmNewWeaponFeature_; }
+      set {
+        explosiveSupportDoesNotConfirmNewWeaponFeature_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "cooperative_device_implementation" field.</summary>
+    public const int CooperativeDeviceImplementationFieldNumber = 5;
+    private string cooperativeDeviceImplementation_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string CooperativeDeviceImplementation {
+      get { return cooperativeDeviceImplementation_; }
+      set {
+        cooperativeDeviceImplementation_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "player_triggered_chain_reaction" field.</summary>
+    public const int PlayerTriggeredChainReactionFieldNumber = 6;
+    private string playerTriggeredChainReaction_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string PlayerTriggeredChainReaction {
+      get { return playerTriggeredChainReaction_; }
+      set {
+        playerTriggeredChainReaction_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "unattributed_environment_death" field.</summary>
+    public const int UnattributedEnvironmentDeathFieldNumber = 7;
+    private string unattributedEnvironmentDeath_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string UnattributedEnvironmentDeath {
+      get { return unattributedEnvironmentDeath_; }
+      set {
+        unattributedEnvironmentDeath_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "despawn_or_debug_removal" field.</summary>
+    public const int DespawnOrDebugRemovalFieldNumber = 8;
+    private string despawnOrDebugRemoval_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string DespawnOrDebugRemoval {
+      get { return despawnOrDebugRemoval_; }
+      set {
+        despawnOrDebugRemoval_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "monsters_affected_by_traps" field.</summary>
+    public const int MonstersAffectedByTrapsFieldNumber = 9;
+    private bool monstersAffectedByTraps_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool MonstersAffectedByTraps {
+      get { return monstersAffectedByTraps_; }
+      set {
+        monstersAffectedByTraps_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "forced_normal_monster_removal" field.</summary>
+    public const int ForcedNormalMonsterRemovalFieldNumber = 10;
+    private string forcedNormalMonsterRemoval_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ForcedNormalMonsterRemoval {
+      get { return forcedNormalMonsterRemoval_; }
+      set {
+        forcedNormalMonsterRemoval_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as KillCreditPolicy);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(KillCreditPolicy other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (TeamMusicCounter != other.TeamMusicCounter) return false;
+      if (PersonalResult != other.PersonalResult) return false;
+      if(!eligiblePlayerCauses_.Equals(other.eligiblePlayerCauses_)) return false;
+      if (ExplosiveSupportDoesNotConfirmNewWeaponFeature != other.ExplosiveSupportDoesNotConfirmNewWeaponFeature) return false;
+      if (CooperativeDeviceImplementation != other.CooperativeDeviceImplementation) return false;
+      if (PlayerTriggeredChainReaction != other.PlayerTriggeredChainReaction) return false;
+      if (UnattributedEnvironmentDeath != other.UnattributedEnvironmentDeath) return false;
+      if (DespawnOrDebugRemoval != other.DespawnOrDebugRemoval) return false;
+      if (MonstersAffectedByTraps != other.MonstersAffectedByTraps) return false;
+      if (ForcedNormalMonsterRemoval != other.ForcedNormalMonsterRemoval) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (TeamMusicCounter.Length != 0) hash ^= TeamMusicCounter.GetHashCode();
+      if (PersonalResult.Length != 0) hash ^= PersonalResult.GetHashCode();
+      hash ^= eligiblePlayerCauses_.GetHashCode();
+      if (ExplosiveSupportDoesNotConfirmNewWeaponFeature != false) hash ^= ExplosiveSupportDoesNotConfirmNewWeaponFeature.GetHashCode();
+      if (CooperativeDeviceImplementation.Length != 0) hash ^= CooperativeDeviceImplementation.GetHashCode();
+      if (PlayerTriggeredChainReaction.Length != 0) hash ^= PlayerTriggeredChainReaction.GetHashCode();
+      if (UnattributedEnvironmentDeath.Length != 0) hash ^= UnattributedEnvironmentDeath.GetHashCode();
+      if (DespawnOrDebugRemoval.Length != 0) hash ^= DespawnOrDebugRemoval.GetHashCode();
+      if (MonstersAffectedByTraps != false) hash ^= MonstersAffectedByTraps.GetHashCode();
+      if (ForcedNormalMonsterRemoval.Length != 0) hash ^= ForcedNormalMonsterRemoval.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (TeamMusicCounter.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(TeamMusicCounter);
+      }
+      if (PersonalResult.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(PersonalResult);
+      }
+      eligiblePlayerCauses_.WriteTo(output, _repeated_eligiblePlayerCauses_codec);
+      if (ExplosiveSupportDoesNotConfirmNewWeaponFeature != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(ExplosiveSupportDoesNotConfirmNewWeaponFeature);
+      }
+      if (CooperativeDeviceImplementation.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(CooperativeDeviceImplementation);
+      }
+      if (PlayerTriggeredChainReaction.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(PlayerTriggeredChainReaction);
+      }
+      if (UnattributedEnvironmentDeath.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(UnattributedEnvironmentDeath);
+      }
+      if (DespawnOrDebugRemoval.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(DespawnOrDebugRemoval);
+      }
+      if (MonstersAffectedByTraps != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(MonstersAffectedByTraps);
+      }
+      if (ForcedNormalMonsterRemoval.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(ForcedNormalMonsterRemoval);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (TeamMusicCounter.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(TeamMusicCounter);
+      }
+      if (PersonalResult.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(PersonalResult);
+      }
+      eligiblePlayerCauses_.WriteTo(ref output, _repeated_eligiblePlayerCauses_codec);
+      if (ExplosiveSupportDoesNotConfirmNewWeaponFeature != false) {
+        output.WriteRawTag(32);
+        output.WriteBool(ExplosiveSupportDoesNotConfirmNewWeaponFeature);
+      }
+      if (CooperativeDeviceImplementation.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(CooperativeDeviceImplementation);
+      }
+      if (PlayerTriggeredChainReaction.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(PlayerTriggeredChainReaction);
+      }
+      if (UnattributedEnvironmentDeath.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(UnattributedEnvironmentDeath);
+      }
+      if (DespawnOrDebugRemoval.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(DespawnOrDebugRemoval);
+      }
+      if (MonstersAffectedByTraps != false) {
+        output.WriteRawTag(72);
+        output.WriteBool(MonstersAffectedByTraps);
+      }
+      if (ForcedNormalMonsterRemoval.Length != 0) {
+        output.WriteRawTag(82);
+        output.WriteString(ForcedNormalMonsterRemoval);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (TeamMusicCounter.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(TeamMusicCounter);
+      }
+      if (PersonalResult.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PersonalResult);
+      }
+      size += eligiblePlayerCauses_.CalculateSize(_repeated_eligiblePlayerCauses_codec);
+      if (ExplosiveSupportDoesNotConfirmNewWeaponFeature != false) {
+        size += 1 + 1;
+      }
+      if (CooperativeDeviceImplementation.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CooperativeDeviceImplementation);
+      }
+      if (PlayerTriggeredChainReaction.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(PlayerTriggeredChainReaction);
+      }
+      if (UnattributedEnvironmentDeath.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(UnattributedEnvironmentDeath);
+      }
+      if (DespawnOrDebugRemoval.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(DespawnOrDebugRemoval);
+      }
+      if (MonstersAffectedByTraps != false) {
+        size += 1 + 1;
+      }
+      if (ForcedNormalMonsterRemoval.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ForcedNormalMonsterRemoval);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(KillCreditPolicy other) {
+      if (other == null) {
+        return;
+      }
+      if (other.TeamMusicCounter.Length != 0) {
+        TeamMusicCounter = other.TeamMusicCounter;
+      }
+      if (other.PersonalResult.Length != 0) {
+        PersonalResult = other.PersonalResult;
+      }
+      eligiblePlayerCauses_.Add(other.eligiblePlayerCauses_);
+      if (other.ExplosiveSupportDoesNotConfirmNewWeaponFeature != false) {
+        ExplosiveSupportDoesNotConfirmNewWeaponFeature = other.ExplosiveSupportDoesNotConfirmNewWeaponFeature;
+      }
+      if (other.CooperativeDeviceImplementation.Length != 0) {
+        CooperativeDeviceImplementation = other.CooperativeDeviceImplementation;
+      }
+      if (other.PlayerTriggeredChainReaction.Length != 0) {
+        PlayerTriggeredChainReaction = other.PlayerTriggeredChainReaction;
+      }
+      if (other.UnattributedEnvironmentDeath.Length != 0) {
+        UnattributedEnvironmentDeath = other.UnattributedEnvironmentDeath;
+      }
+      if (other.DespawnOrDebugRemoval.Length != 0) {
+        DespawnOrDebugRemoval = other.DespawnOrDebugRemoval;
+      }
+      if (other.MonstersAffectedByTraps != false) {
+        MonstersAffectedByTraps = other.MonstersAffectedByTraps;
+      }
+      if (other.ForcedNormalMonsterRemoval.Length != 0) {
+        ForcedNormalMonsterRemoval = other.ForcedNormalMonsterRemoval;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            TeamMusicCounter = input.ReadString();
+            break;
+          }
+          case 18: {
+            PersonalResult = input.ReadString();
+            break;
+          }
+          case 26: {
+            eligiblePlayerCauses_.AddEntriesFrom(input, _repeated_eligiblePlayerCauses_codec);
+            break;
+          }
+          case 32: {
+            ExplosiveSupportDoesNotConfirmNewWeaponFeature = input.ReadBool();
+            break;
+          }
+          case 42: {
+            CooperativeDeviceImplementation = input.ReadString();
+            break;
+          }
+          case 50: {
+            PlayerTriggeredChainReaction = input.ReadString();
+            break;
+          }
+          case 58: {
+            UnattributedEnvironmentDeath = input.ReadString();
+            break;
+          }
+          case 66: {
+            DespawnOrDebugRemoval = input.ReadString();
+            break;
+          }
+          case 72: {
+            MonstersAffectedByTraps = input.ReadBool();
+            break;
+          }
+          case 82: {
+            ForcedNormalMonsterRemoval = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            TeamMusicCounter = input.ReadString();
+            break;
+          }
+          case 18: {
+            PersonalResult = input.ReadString();
+            break;
+          }
+          case 26: {
+            eligiblePlayerCauses_.AddEntriesFrom(ref input, _repeated_eligiblePlayerCauses_codec);
+            break;
+          }
+          case 32: {
+            ExplosiveSupportDoesNotConfirmNewWeaponFeature = input.ReadBool();
+            break;
+          }
+          case 42: {
+            CooperativeDeviceImplementation = input.ReadString();
+            break;
+          }
+          case 50: {
+            PlayerTriggeredChainReaction = input.ReadString();
+            break;
+          }
+          case 58: {
+            UnattributedEnvironmentDeath = input.ReadString();
+            break;
+          }
+          case 66: {
+            DespawnOrDebugRemoval = input.ReadString();
+            break;
+          }
+          case 72: {
+            MonstersAffectedByTraps = input.ReadBool();
+            break;
+          }
+          case 82: {
+            ForcedNormalMonsterRemoval = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class AudioTransitionProfiles : pb::IMessage<AudioTransitionProfiles>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<AudioTransitionProfiles> _parser = new pb::MessageParser<AudioTransitionProfiles>(() => new AudioTransitionProfiles());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<AudioTransitionProfiles> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[41]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public AudioTransitionProfiles() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public AudioTransitionProfiles(AudioTransitionProfiles other) : this() {
+      configurable_ = other.configurable_;
+      units_ = other.units_;
+      profiles_ = other.profiles_.Clone();
+      valueStatus_ = other.valueStatus_;
+      singleSourceOfTruth_ = other.singleSourceOfTruth_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public AudioTransitionProfiles Clone() {
+      return new AudioTransitionProfiles(this);
+    }
+
+    /// <summary>Field number for the "configurable" field.</summary>
+    public const int ConfigurableFieldNumber = 1;
+    private bool configurable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Configurable {
+      get { return configurable_; }
+      set {
+        configurable_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "units" field.</summary>
+    public const int UnitsFieldNumber = 2;
+    private string units_ = "";
+    /// <summary>
+    /// seconds
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Units {
+      get { return units_; }
+      set {
+        units_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "profiles" field.</summary>
+    public const int ProfilesFieldNumber = 3;
+    private static readonly pbc::MapField<string, global::N3.Protocol.V1.AudioTransitionProfile>.Codec _map_profiles_codec
+        = new pbc::MapField<string, global::N3.Protocol.V1.AudioTransitionProfile>.Codec(pb::FieldCodec.ForString(10, ""), pb::FieldCodec.ForMessage(18, global::N3.Protocol.V1.AudioTransitionProfile.Parser), 26);
+    private readonly pbc::MapField<string, global::N3.Protocol.V1.AudioTransitionProfile> profiles_ = new pbc::MapField<string, global::N3.Protocol.V1.AudioTransitionProfile>();
+    /// <summary>
+    /// 이름(layer_change 등) -> 설정
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::MapField<string, global::N3.Protocol.V1.AudioTransitionProfile> Profiles {
+      get { return profiles_; }
+    }
+
+    /// <summary>Field number for the "value_status" field.</summary>
+    public const int ValueStatusFieldNumber = 4;
+    private string valueStatus_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string ValueStatus {
+      get { return valueStatus_; }
+      set {
+        valueStatus_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "single_source_of_truth" field.</summary>
+    public const int SingleSourceOfTruthFieldNumber = 5;
+    private bool singleSourceOfTruth_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SingleSourceOfTruth {
+      get { return singleSourceOfTruth_; }
+      set {
+        singleSourceOfTruth_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as AudioTransitionProfiles);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(AudioTransitionProfiles other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Configurable != other.Configurable) return false;
+      if (Units != other.Units) return false;
+      if (!Profiles.Equals(other.Profiles)) return false;
+      if (ValueStatus != other.ValueStatus) return false;
+      if (SingleSourceOfTruth != other.SingleSourceOfTruth) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Configurable != false) hash ^= Configurable.GetHashCode();
+      if (Units.Length != 0) hash ^= Units.GetHashCode();
+      hash ^= Profiles.GetHashCode();
+      if (ValueStatus.Length != 0) hash ^= ValueStatus.GetHashCode();
+      if (SingleSourceOfTruth != false) hash ^= SingleSourceOfTruth.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Configurable != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(Configurable);
+      }
+      if (Units.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Units);
+      }
+      profiles_.WriteTo(output, _map_profiles_codec);
+      if (ValueStatus.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(ValueStatus);
+      }
+      if (SingleSourceOfTruth != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(SingleSourceOfTruth);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Configurable != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(Configurable);
+      }
+      if (Units.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Units);
+      }
+      profiles_.WriteTo(ref output, _map_profiles_codec);
+      if (ValueStatus.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(ValueStatus);
+      }
+      if (SingleSourceOfTruth != false) {
+        output.WriteRawTag(40);
+        output.WriteBool(SingleSourceOfTruth);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Configurable != false) {
+        size += 1 + 1;
+      }
+      if (Units.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Units);
+      }
+      size += profiles_.CalculateSize(_map_profiles_codec);
+      if (ValueStatus.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(ValueStatus);
+      }
+      if (SingleSourceOfTruth != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(AudioTransitionProfiles other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Configurable != false) {
+        Configurable = other.Configurable;
+      }
+      if (other.Units.Length != 0) {
+        Units = other.Units;
+      }
+      profiles_.MergeFrom(other.profiles_);
+      if (other.ValueStatus.Length != 0) {
+        ValueStatus = other.ValueStatus;
+      }
+      if (other.SingleSourceOfTruth != false) {
+        SingleSourceOfTruth = other.SingleSourceOfTruth;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Configurable = input.ReadBool();
+            break;
+          }
+          case 18: {
+            Units = input.ReadString();
+            break;
+          }
+          case 26: {
+            profiles_.AddEntriesFrom(input, _map_profiles_codec);
+            break;
+          }
+          case 34: {
+            ValueStatus = input.ReadString();
+            break;
+          }
+          case 40: {
+            SingleSourceOfTruth = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Configurable = input.ReadBool();
+            break;
+          }
+          case 18: {
+            Units = input.ReadString();
+            break;
+          }
+          case 26: {
+            profiles_.AddEntriesFrom(ref input, _map_profiles_codec);
+            break;
+          }
+          case 34: {
+            ValueStatus = input.ReadString();
+            break;
+          }
+          case 40: {
+            SingleSourceOfTruth = input.ReadBool();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// 프로필마다 쓰는 항목만 채운다
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class AudioTransitionProfile : pb::IMessage<AudioTransitionProfile>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<AudioTransitionProfile> _parser = new pb::MessageParser<AudioTransitionProfile>(() => new AudioTransitionProfile());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<AudioTransitionProfile> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[42]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public AudioTransitionProfile() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public AudioTransitionProfile(AudioTransitionProfile other) : this() {
+      mode_ = other.mode_;
+      fadeOutSeconds_ = other.fadeOutSeconds_;
+      fadeInSeconds_ = other.fadeInSeconds_;
+      bgmFadeOutSeconds_ = other.bgmFadeOutSeconds_;
+      downedCueFadeInSeconds_ = other.downedCueFadeInSeconds_;
+      downedCueFadeOutSeconds_ = other.downedCueFadeOutSeconds_;
+      bgmFadeInSeconds_ = other.bgmFadeInSeconds_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public AudioTransitionProfile Clone() {
+      return new AudioTransitionProfile(this);
+    }
+
+    /// <summary>Field number for the "mode" field.</summary>
+    public const int ModeFieldNumber = 1;
+    private string mode_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Mode {
+      get { return mode_; }
+      set {
+        mode_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "fade_out_seconds" field.</summary>
+    public const int FadeOutSecondsFieldNumber = 2;
+    private float fadeOutSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float FadeOutSeconds {
+      get { return fadeOutSeconds_; }
+      set {
+        fadeOutSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "fade_in_seconds" field.</summary>
+    public const int FadeInSecondsFieldNumber = 3;
+    private float fadeInSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float FadeInSeconds {
+      get { return fadeInSeconds_; }
+      set {
+        fadeInSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "bgm_fade_out_seconds" field.</summary>
+    public const int BgmFadeOutSecondsFieldNumber = 4;
+    private float bgmFadeOutSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float BgmFadeOutSeconds {
+      get { return bgmFadeOutSeconds_; }
+      set {
+        bgmFadeOutSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "downed_cue_fade_in_seconds" field.</summary>
+    public const int DownedCueFadeInSecondsFieldNumber = 5;
+    private float downedCueFadeInSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float DownedCueFadeInSeconds {
+      get { return downedCueFadeInSeconds_; }
+      set {
+        downedCueFadeInSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "downed_cue_fade_out_seconds" field.</summary>
+    public const int DownedCueFadeOutSecondsFieldNumber = 6;
+    private float downedCueFadeOutSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float DownedCueFadeOutSeconds {
+      get { return downedCueFadeOutSeconds_; }
+      set {
+        downedCueFadeOutSeconds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "bgm_fade_in_seconds" field.</summary>
+    public const int BgmFadeInSecondsFieldNumber = 7;
+    private float bgmFadeInSeconds_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float BgmFadeInSeconds {
+      get { return bgmFadeInSeconds_; }
+      set {
+        bgmFadeInSeconds_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as AudioTransitionProfile);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(AudioTransitionProfile other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Mode != other.Mode) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(FadeOutSeconds, other.FadeOutSeconds)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(FadeInSeconds, other.FadeInSeconds)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(BgmFadeOutSeconds, other.BgmFadeOutSeconds)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(DownedCueFadeInSeconds, other.DownedCueFadeInSeconds)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(DownedCueFadeOutSeconds, other.DownedCueFadeOutSeconds)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(BgmFadeInSeconds, other.BgmFadeInSeconds)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Mode.Length != 0) hash ^= Mode.GetHashCode();
+      if (FadeOutSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(FadeOutSeconds);
+      if (FadeInSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(FadeInSeconds);
+      if (BgmFadeOutSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(BgmFadeOutSeconds);
+      if (DownedCueFadeInSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(DownedCueFadeInSeconds);
+      if (DownedCueFadeOutSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(DownedCueFadeOutSeconds);
+      if (BgmFadeInSeconds != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(BgmFadeInSeconds);
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Mode.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Mode);
+      }
+      if (FadeOutSeconds != 0F) {
+        output.WriteRawTag(21);
+        output.WriteFloat(FadeOutSeconds);
+      }
+      if (FadeInSeconds != 0F) {
+        output.WriteRawTag(29);
+        output.WriteFloat(FadeInSeconds);
+      }
+      if (BgmFadeOutSeconds != 0F) {
+        output.WriteRawTag(37);
+        output.WriteFloat(BgmFadeOutSeconds);
+      }
+      if (DownedCueFadeInSeconds != 0F) {
+        output.WriteRawTag(45);
+        output.WriteFloat(DownedCueFadeInSeconds);
+      }
+      if (DownedCueFadeOutSeconds != 0F) {
+        output.WriteRawTag(53);
+        output.WriteFloat(DownedCueFadeOutSeconds);
+      }
+      if (BgmFadeInSeconds != 0F) {
+        output.WriteRawTag(61);
+        output.WriteFloat(BgmFadeInSeconds);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Mode.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Mode);
+      }
+      if (FadeOutSeconds != 0F) {
+        output.WriteRawTag(21);
+        output.WriteFloat(FadeOutSeconds);
+      }
+      if (FadeInSeconds != 0F) {
+        output.WriteRawTag(29);
+        output.WriteFloat(FadeInSeconds);
+      }
+      if (BgmFadeOutSeconds != 0F) {
+        output.WriteRawTag(37);
+        output.WriteFloat(BgmFadeOutSeconds);
+      }
+      if (DownedCueFadeInSeconds != 0F) {
+        output.WriteRawTag(45);
+        output.WriteFloat(DownedCueFadeInSeconds);
+      }
+      if (DownedCueFadeOutSeconds != 0F) {
+        output.WriteRawTag(53);
+        output.WriteFloat(DownedCueFadeOutSeconds);
+      }
+      if (BgmFadeInSeconds != 0F) {
+        output.WriteRawTag(61);
+        output.WriteFloat(BgmFadeInSeconds);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Mode.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Mode);
+      }
+      if (FadeOutSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (FadeInSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (BgmFadeOutSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (DownedCueFadeInSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (DownedCueFadeOutSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (BgmFadeInSeconds != 0F) {
+        size += 1 + 4;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(AudioTransitionProfile other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Mode.Length != 0) {
+        Mode = other.Mode;
+      }
+      if (other.FadeOutSeconds != 0F) {
+        FadeOutSeconds = other.FadeOutSeconds;
+      }
+      if (other.FadeInSeconds != 0F) {
+        FadeInSeconds = other.FadeInSeconds;
+      }
+      if (other.BgmFadeOutSeconds != 0F) {
+        BgmFadeOutSeconds = other.BgmFadeOutSeconds;
+      }
+      if (other.DownedCueFadeInSeconds != 0F) {
+        DownedCueFadeInSeconds = other.DownedCueFadeInSeconds;
+      }
+      if (other.DownedCueFadeOutSeconds != 0F) {
+        DownedCueFadeOutSeconds = other.DownedCueFadeOutSeconds;
+      }
+      if (other.BgmFadeInSeconds != 0F) {
+        BgmFadeInSeconds = other.BgmFadeInSeconds;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Mode = input.ReadString();
+            break;
+          }
+          case 21: {
+            FadeOutSeconds = input.ReadFloat();
+            break;
+          }
+          case 29: {
+            FadeInSeconds = input.ReadFloat();
+            break;
+          }
+          case 37: {
+            BgmFadeOutSeconds = input.ReadFloat();
+            break;
+          }
+          case 45: {
+            DownedCueFadeInSeconds = input.ReadFloat();
+            break;
+          }
+          case 53: {
+            DownedCueFadeOutSeconds = input.ReadFloat();
+            break;
+          }
+          case 61: {
+            BgmFadeInSeconds = input.ReadFloat();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Mode = input.ReadString();
+            break;
+          }
+          case 21: {
+            FadeOutSeconds = input.ReadFloat();
+            break;
+          }
+          case 29: {
+            FadeInSeconds = input.ReadFloat();
+            break;
+          }
+          case 37: {
+            BgmFadeOutSeconds = input.ReadFloat();
+            break;
+          }
+          case 45: {
+            DownedCueFadeInSeconds = input.ReadFloat();
+            break;
+          }
+          case 53: {
+            DownedCueFadeOutSeconds = input.ReadFloat();
+            break;
+          }
+          case 61: {
+            BgmFadeInSeconds = input.ReadFloat();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class CampaignRoute : pb::IMessage<CampaignRoute>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<CampaignRoute> _parser = new pb::MessageParser<CampaignRoute>(() => new CampaignRoute());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<CampaignRoute> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[43]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public CampaignRoute() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public CampaignRoute(CampaignRoute other) : this() {
+      source_ = other.source_;
+      supersedesEarlierNineRoomOutline_ = other.supersedesEarlierNineRoomOutline_;
+      nodes_ = other.nodes_.Clone();
+      actualMapIdsAndSceneFileBoundaries_ = other.actualMapIdsAndSceneFileBoundaries_ != null ? other.actualMapIdsAndSceneFileBoundaries_.Clone() : null;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public CampaignRoute Clone() {
+      return new CampaignRoute(this);
+    }
+
+    /// <summary>Field number for the "source" field.</summary>
+    public const int SourceFieldNumber = 1;
+    private string source_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Source {
+      get { return source_; }
+      set {
+        source_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "supersedes_earlier_nine_room_outline" field.</summary>
+    public const int SupersedesEarlierNineRoomOutlineFieldNumber = 2;
+    private bool supersedesEarlierNineRoomOutline_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool SupersedesEarlierNineRoomOutline {
+      get { return supersedesEarlierNineRoomOutline_; }
+      set {
+        supersedesEarlierNineRoomOutline_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "nodes" field.</summary>
+    public const int NodesFieldNumber = 3;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.RouteNode> _repeated_nodes_codec
+        = pb::FieldCodec.ForMessage(26, global::N3.Protocol.V1.RouteNode.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.RouteNode> nodes_ = new pbc::RepeatedField<global::N3.Protocol.V1.RouteNode>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::N3.Protocol.V1.RouteNode> Nodes {
+      get { return nodes_; }
+    }
+
+    /// <summary>Field number for the "actual_map_ids_and_scene_file_boundaries" field.</summary>
+    public const int ActualMapIdsAndSceneFileBoundariesFieldNumber = 4;
+    private global::Google.Protobuf.WellKnownTypes.Value actualMapIdsAndSceneFileBoundaries_;
+    /// <summary>
+    /// 미정
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Google.Protobuf.WellKnownTypes.Value ActualMapIdsAndSceneFileBoundaries {
+      get { return actualMapIdsAndSceneFileBoundaries_; }
+      set {
+        actualMapIdsAndSceneFileBoundaries_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as CampaignRoute);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(CampaignRoute other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Source != other.Source) return false;
+      if (SupersedesEarlierNineRoomOutline != other.SupersedesEarlierNineRoomOutline) return false;
+      if(!nodes_.Equals(other.nodes_)) return false;
+      if (!object.Equals(ActualMapIdsAndSceneFileBoundaries, other.ActualMapIdsAndSceneFileBoundaries)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Source.Length != 0) hash ^= Source.GetHashCode();
+      if (SupersedesEarlierNineRoomOutline != false) hash ^= SupersedesEarlierNineRoomOutline.GetHashCode();
+      hash ^= nodes_.GetHashCode();
+      if (actualMapIdsAndSceneFileBoundaries_ != null) hash ^= ActualMapIdsAndSceneFileBoundaries.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Source.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Source);
+      }
+      if (SupersedesEarlierNineRoomOutline != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(SupersedesEarlierNineRoomOutline);
+      }
+      nodes_.WriteTo(output, _repeated_nodes_codec);
+      if (actualMapIdsAndSceneFileBoundaries_ != null) {
+        output.WriteRawTag(34);
+        output.WriteMessage(ActualMapIdsAndSceneFileBoundaries);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Source.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Source);
+      }
+      if (SupersedesEarlierNineRoomOutline != false) {
+        output.WriteRawTag(16);
+        output.WriteBool(SupersedesEarlierNineRoomOutline);
+      }
+      nodes_.WriteTo(ref output, _repeated_nodes_codec);
+      if (actualMapIdsAndSceneFileBoundaries_ != null) {
+        output.WriteRawTag(34);
+        output.WriteMessage(ActualMapIdsAndSceneFileBoundaries);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Source.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Source);
+      }
+      if (SupersedesEarlierNineRoomOutline != false) {
+        size += 1 + 1;
+      }
+      size += nodes_.CalculateSize(_repeated_nodes_codec);
+      if (actualMapIdsAndSceneFileBoundaries_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ActualMapIdsAndSceneFileBoundaries);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(CampaignRoute other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Source.Length != 0) {
+        Source = other.Source;
+      }
+      if (other.SupersedesEarlierNineRoomOutline != false) {
+        SupersedesEarlierNineRoomOutline = other.SupersedesEarlierNineRoomOutline;
+      }
+      nodes_.Add(other.nodes_);
+      if (other.actualMapIdsAndSceneFileBoundaries_ != null) {
+        if (actualMapIdsAndSceneFileBoundaries_ == null) {
+          ActualMapIdsAndSceneFileBoundaries = new global::Google.Protobuf.WellKnownTypes.Value();
+        }
+        ActualMapIdsAndSceneFileBoundaries.MergeFrom(other.ActualMapIdsAndSceneFileBoundaries);
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Source = input.ReadString();
+            break;
+          }
+          case 16: {
+            SupersedesEarlierNineRoomOutline = input.ReadBool();
+            break;
+          }
+          case 26: {
+            nodes_.AddEntriesFrom(input, _repeated_nodes_codec);
+            break;
+          }
+          case 34: {
+            if (actualMapIdsAndSceneFileBoundaries_ == null) {
+              ActualMapIdsAndSceneFileBoundaries = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(ActualMapIdsAndSceneFileBoundaries);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Source = input.ReadString();
+            break;
+          }
+          case 16: {
+            SupersedesEarlierNineRoomOutline = input.ReadBool();
+            break;
+          }
+          case 26: {
+            nodes_.AddEntriesFrom(ref input, _repeated_nodes_codec);
+            break;
+          }
+          case 34: {
+            if (actualMapIdsAndSceneFileBoundaries_ == null) {
+              ActualMapIdsAndSceneFileBoundaries = new global::Google.Protobuf.WellKnownTypes.Value();
+            }
+            input.ReadMessage(ActualMapIdsAndSceneFileBoundaries);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class RouteNode : pb::IMessage<RouteNode>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<RouteNode> _parser = new pb::MessageParser<RouteNode>(() => new RouteNode());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<RouteNode> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MapReflection.Descriptor.MessageTypes[44]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RouteNode() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RouteNode(RouteNode other) : this() {
+      label_ = other.label_;
+      gimmick_ = other.gimmick_;
+      nextTransfer_ = other.nextTransfer_;
+      status_ = other.status_;
+      role_ = other.role_;
+      musicMode_ = other.musicMode_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public RouteNode Clone() {
+      return new RouteNode(this);
+    }
+
+    /// <summary>Field number for the "label" field.</summary>
+    public const int LabelFieldNumber = 1;
+    private string label_ = "";
+    /// <summary>
+    /// 예: 1-1, B1-2, Boss
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Label {
+      get { return label_; }
+      set {
+        label_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "gimmick" field.</summary>
+    public const int GimmickFieldNumber = 2;
+    private string gimmick_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Gimmick {
+      get { return gimmick_; }
+      set {
+        gimmick_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "next_transfer" field.</summary>
+    public const int NextTransferFieldNumber = 3;
+    private string nextTransfer_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string NextTransfer {
+      get { return nextTransfer_; }
+      set {
+        nextTransfer_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "status" field.</summary>
+    public const int StatusFieldNumber = 4;
+    private string status_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Status {
+      get { return status_; }
+      set {
+        status_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "role" field.</summary>
+    public const int RoleFieldNumber = 5;
+    private string role_ = "";
+    /// <summary>
+    /// 예: mid_boss
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Role {
+      get { return role_; }
+      set {
+        role_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "music_mode" field.</summary>
+    public const int MusicModeFieldNumber = 6;
+    private string musicMode_ = "";
+    /// <summary>
+    /// 예: boss_phase
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string MusicMode {
+      get { return musicMode_; }
+      set {
+        musicMode_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as RouteNode);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(RouteNode other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Label != other.Label) return false;
+      if (Gimmick != other.Gimmick) return false;
+      if (NextTransfer != other.NextTransfer) return false;
+      if (Status != other.Status) return false;
+      if (Role != other.Role) return false;
+      if (MusicMode != other.MusicMode) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Label.Length != 0) hash ^= Label.GetHashCode();
+      if (Gimmick.Length != 0) hash ^= Gimmick.GetHashCode();
+      if (NextTransfer.Length != 0) hash ^= NextTransfer.GetHashCode();
+      if (Status.Length != 0) hash ^= Status.GetHashCode();
+      if (Role.Length != 0) hash ^= Role.GetHashCode();
+      if (MusicMode.Length != 0) hash ^= MusicMode.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Label.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Label);
+      }
+      if (Gimmick.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Gimmick);
+      }
+      if (NextTransfer.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(NextTransfer);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Status);
+      }
+      if (Role.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(Role);
+      }
+      if (MusicMode.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(MusicMode);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Label.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(Label);
+      }
+      if (Gimmick.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Gimmick);
+      }
+      if (NextTransfer.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(NextTransfer);
+      }
+      if (Status.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Status);
+      }
+      if (Role.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(Role);
+      }
+      if (MusicMode.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(MusicMode);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Label.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Label);
+      }
+      if (Gimmick.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Gimmick);
+      }
+      if (NextTransfer.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(NextTransfer);
+      }
+      if (Status.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Status);
+      }
+      if (Role.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Role);
+      }
+      if (MusicMode.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(MusicMode);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(RouteNode other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Label.Length != 0) {
+        Label = other.Label;
+      }
+      if (other.Gimmick.Length != 0) {
+        Gimmick = other.Gimmick;
+      }
+      if (other.NextTransfer.Length != 0) {
+        NextTransfer = other.NextTransfer;
+      }
+      if (other.Status.Length != 0) {
+        Status = other.Status;
+      }
+      if (other.Role.Length != 0) {
+        Role = other.Role;
+      }
+      if (other.MusicMode.Length != 0) {
+        MusicMode = other.MusicMode;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            Label = input.ReadString();
+            break;
+          }
+          case 18: {
+            Gimmick = input.ReadString();
+            break;
+          }
+          case 26: {
+            NextTransfer = input.ReadString();
+            break;
+          }
+          case 34: {
+            Status = input.ReadString();
+            break;
+          }
+          case 42: {
+            Role = input.ReadString();
+            break;
+          }
+          case 50: {
+            MusicMode = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            Label = input.ReadString();
+            break;
+          }
+          case 18: {
+            Gimmick = input.ReadString();
+            break;
+          }
+          case 26: {
+            NextTransfer = input.ReadString();
+            break;
+          }
+          case 34: {
+            Status = input.ReadString();
+            break;
+          }
+          case 42: {
+            Role = input.ReadString();
+            break;
+          }
+          case 50: {
+            MusicMode = input.ReadString();
             break;
           }
         }

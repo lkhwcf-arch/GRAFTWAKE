@@ -44,6 +44,7 @@ namespace N3.Client.Battle
         static bool _reconnectPending;
         static bool _battleActive;
         static BattleStart _latestStart;
+        static MapDefinition _latestMap;
         static BattleEnd _latestEnd;
         static BattleSnapshot _latestSnapshot;
 
@@ -67,6 +68,8 @@ namespace N3.Client.Battle
         public static bool IsBattleActive => _battleActive;
         /// <summary>마지막으로 받은 서버 BattleStart 사본 (없으면 null).</summary>
         public static BattleStart LatestBattleStart => _latestStart?.Clone();
+        /// <summary>마지막 BattleStart의 맵 (해시 확인을 통과한 것만, 아니면 null). 메인 서버 → 전투 서버 → 클라이언트로 온 같은 바이트입니다.</summary>
+        public static MapDefinition LatestMap => _latestMap?.Clone();
         /// <summary>마지막으로 받은 서버 BattleEnd 사본 (없으면 null).</summary>
         public static BattleEnd LatestBattleEnd => _latestEnd?.Clone();
         /// <summary>현재 전투에서 마지막으로 받아들인 BattleSnapshot 사본 (없거나 비운 뒤면 null).</summary>
@@ -116,6 +119,7 @@ namespace N3.Client.Battle
             _reconnectPending = false;
             _battleActive = false;
             _latestStart = null;
+            _latestMap = null;
             _latestEnd = null;
             _latestSnapshot = null;
         }
@@ -184,10 +188,39 @@ namespace N3.Client.Battle
                 return;
             }
             _latestStart = start.Clone();
+            _latestMap = ReadMap(start);
             _latestSnapshot = null; // 새 전투·재접속: 이전 tick 기준을 버림
             _battleActive = true;
             SetStatus("전투 중: " + string.Join(", ", start.PlayerIds));
             BattleStarted?.Invoke(start);
+        }
+
+        /// <summary>BattleStart의 맵 바이트를 sha256으로 확인한 뒤 읽습니다. 맞지 않으면 null (로그 남김).</summary>
+        static MapDefinition ReadMap(BattleStart start)
+        {
+            if (start.MapData.IsEmpty)
+            {
+                Debug.LogWarning("[BattleClient] BattleStart에 맵 데이터가 없습니다.");
+                return null;
+            }
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                var hash = ByteString.CopyFrom(sha.ComputeHash(start.MapData.ToByteArray()));
+                if (!hash.Equals(start.MapSha256))
+                {
+                    Debug.LogError($"[BattleClient] 맵 해시가 맞지 않습니다 ({start.MapData.Length}바이트). 받은 맵을 쓰지 않습니다.");
+                    return null;
+                }
+            }
+            try
+            {
+                return MapDefinition.Parser.ParseFrom(start.MapData);
+            }
+            catch (InvalidProtocolBufferException e)
+            {
+                Debug.LogError("[BattleClient] 맵 데이터를 읽을 수 없습니다: " + e.Message);
+                return null;
+            }
         }
 
         internal static void HandleBattleEnd(ClientNetworkManager owner, byte[] data)
@@ -291,7 +324,9 @@ namespace N3.Client.Battle
             _battleHandlerOwner = owner;
             NetworkClient.ReplaceHandler<BattleStartPacket>(packet => HandleBattleStart(owner, packet.Data));
             NetworkClient.ReplaceHandler<BattleEndPacket>(packet => HandleBattleEnd(owner, packet.Data));
-            NetworkClient.ReplaceHandler<BattleSnapshotPacket>(packet => HandleSnapshot(owner, packet.Data));
+            // 스냅샷은 비신뢰 채널이라 신뢰 채널의 입장 승인보다 먼저 도착할 수 있습니다 (마지막 입장자: 승인과 동시에 전투 시작).
+            // 인증 필수로 두면 Mirror가 그 연결을 끊으므로 인증 전에도 받고, BattleStart 전 스냅샷은 HandleSnapshot이 버립니다.
+            NetworkClient.ReplaceHandler<BattleSnapshotPacket>(packet => HandleSnapshot(owner, packet.Data), false);
         }
 
         internal static void UnregisterBattleHandlers(ClientNetworkManager owner)
@@ -436,6 +471,7 @@ namespace N3.Client.Battle
             _reconnectPending = false;
             _battleActive = false;
             _latestStart = null;
+            _latestMap = null;
             _latestEnd = null;
             _latestSnapshot = null;
             RoomId = null;

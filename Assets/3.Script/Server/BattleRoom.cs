@@ -38,14 +38,21 @@ namespace N3.Server
             && setup.PlayerIds.All(id => !string.IsNullOrEmpty(id))
             && setup.PlayerIds.Distinct().Count() == Capacity;
 
+        /// <summary>메인 서버가 보낸 원본 (확인을 마친 것). 방 번호 RoomNo, 시드 Seed, 맵 바이트 MapData·MapSha256</summary>
         public readonly BattleSetup Setup;
+        /// <summary>이번 판의 맵 (Setup.MapData를 읽은 것). 전투 담당은 이 데이터로 맵 구성·웨이브 진행을 합니다</summary>
+        public readonly MapDefinition Map;
+        /// <summary>이번 판의 난수. Setup.Seed로 시작하므로 같은 시드면 같은 순서로 나옵니다 (스폰 종류 뽑기 등은 이것만 쓰세요)</summary>
+        public readonly System.Random Random;
         public readonly Scene Scene;
         public readonly Dictionary<string, PlayerSlot> Players;
         public BattleRoomState State = BattleRoomState.WaitingPlayers;
 
-        public BattleRoom(BattleSetup setup, Scene scene)
+        public BattleRoom(BattleSetup setup, MapDefinition map, Scene scene)
         {
             Setup = setup;
+            Map = map;
+            Random = new System.Random(unchecked((int)setup.Seed));
             Scene = scene;
             Players = setup.PlayerIds.ToDictionary(id => id, id => new PlayerSlot(id));
             // 임시 스폰: 기준점에서 X축으로 2m 간격 (스테이지 데이터 확정 전)
@@ -81,6 +88,11 @@ namespace N3.Server
 
         public string RoomId => Setup.RoomId;
 
+        public uint RoomNo => Setup.RoomNo;
+
+        /// <summary>아직 아무도 들어오지 않았는지 (메인 서버가 다시 보낸 전투 정보로 바꿔도 되는지)</summary>
+        public bool NobodyJoined => State == BattleRoomState.WaitingPlayers && Players.Values.All(slot => !slot.EverConnected);
+
         public bool AllConnected => Players.Values.All(slot => slot.Connected);
 
         public bool AllLeft => Players.Values.All(slot => slot.Left);
@@ -88,10 +100,10 @@ namespace N3.Server
         public IEnumerable<NetworkConnectionToClient> Connections =>
             Players.Values.Where(slot => slot.Connected).Select(slot => slot.Connection);
 
-        /// <summary>클라이언트에 보낼 전투 시작 정보. 맵은 전투 서버가 보내도 되는 부분만 담습니다 (규칙 2).</summary>
+        /// <summary>클라이언트에 보낼 전투 시작 정보. 맵은 메인 서버가 보낸 바이트·해시 그대로 (클라이언트가 해시로 확인)</summary>
         public BattleStart CreateBattleStart()
         {
-            var start = new BattleStart { Map = Setup.Map?.Clone() ?? new MapInfo() };
+            var start = new BattleStart { MapData = Setup.MapData, MapSha256 = Setup.MapSha256, RoomNo = Setup.RoomNo };
             start.PlayerIds.AddRange(Setup.PlayerIds);
             return start;
         }

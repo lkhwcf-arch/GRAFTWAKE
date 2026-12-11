@@ -69,7 +69,7 @@ namespace N3.Client.Battle
             GUILayout.Label("상태: " + BattleClient.Status);
             GUILayout.Label("서버 전투 진행: " + (BattleClient.IsBattleActive ? "예" : "아니오"));
             var start = BattleClient.LatestBattleStart;
-            GUILayout.Label("BattleStart 참가자: " + (start == null ? "-" : string.Join(", ", start.PlayerIds) + (start.Map == null ? " (map 없음)" : " (map 수신)")));
+            GUILayout.Label("BattleStart 참가자: " + (start == null ? "-" : string.Join(", ", start.PlayerIds) + (BattleClient.LatestMap == null ? " (맵 없음/확인 실패)" : $" (맵 {BattleClient.LatestMap.MapId}, 해시 확인)")));
             var end = BattleClient.LatestBattleEnd;
             GUILayout.Label("BattleEnd 승자: " + (end == null ? "-" : string.Join(", ", end.WinnerIds)));
             GUILayout.EndArea();

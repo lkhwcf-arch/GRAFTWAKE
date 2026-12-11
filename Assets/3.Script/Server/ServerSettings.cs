@@ -15,6 +15,10 @@ namespace N3.Server
         /// <summary>입장권 확인 공개키 (key_id → Ed25519 공개키 32바이트). BATTLE_TICKET_PUBLIC_KEYS="id:base64[,id:base64]"</summary>
         public IReadOnlyDictionary<string, byte[]> TicketPublicKeys { get; private set; } = new Dictionary<string, byte[]>();
         public ushort Port { get; private set; } = BattleNetwork.DefaultPort;
+        /// <summary>메인 서버가 전투 정보를 밀어 넣는 내부 HTTP 포트 (BATTLE_SETUP_PORT, 기본 7780). 외부에 열지 않습니다</summary>
+        public ushort SetupPort { get; private set; } = 7780;
+        /// <summary>내부 HTTP 를 받을 주소 (BATTLE_SETUP_HOST, 기본 + = 모든 주소). Windows 에서 직접 실행하면 localhost</summary>
+        public string SetupHost { get; private set; } = "+";
         public int RoomWarn { get; private set; } = 10;
 
         // 끊김 임시 규칙 (기획 확정 전). 설계 5.4
@@ -47,6 +51,14 @@ namespace N3.Server
                 if (ushort.TryParse(port, out var value) && value > 0) settings.Port = value;
                 else errors.Add($"BATTLE_PORT는 1~65535여야 합니다: '{port}'");
             }
+            var setupPort = read("BATTLE_SETUP_PORT");
+            if (!string.IsNullOrEmpty(setupPort))
+            {
+                if (ushort.TryParse(setupPort, out var value) && value > 0) settings.SetupPort = value;
+                else errors.Add($"BATTLE_SETUP_PORT는 1~65535여야 합니다: '{setupPort}'");
+            }
+            var setupHost = read("BATTLE_SETUP_HOST");
+            if (!string.IsNullOrWhiteSpace(setupHost)) settings.SetupHost = setupHost.Trim();
             var warn = read("BATTLE_ROOM_WARN");
             if (!string.IsNullOrEmpty(warn))
             {
@@ -82,6 +94,6 @@ namespace N3.Server
         }
 
         public override string ToString() =>
-            $"메인 서버 {MainServerUrl}, 입장권 키 {string.Join("/", TicketPublicKeys.Keys)}, 포트 {Port}/udp, 방 경고 기준 {RoomWarn}, 재접속 대기 {ReconnectWaitSeconds}초·{ReconnectLimit}회";
+            $"메인 서버 {MainServerUrl}, 입장권 키 {string.Join("/", TicketPublicKeys.Keys)}, 포트 {Port}/udp, 전투 정보 받는 포트 {SetupHost}:{SetupPort}/tcp, 방 경고 기준 {RoomWarn}, 재접속 대기 {ReconnectWaitSeconds}초·{ReconnectLimit}회";
     }
 }

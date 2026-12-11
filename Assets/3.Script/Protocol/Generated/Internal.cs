@@ -24,17 +24,20 @@ namespace N3.Protocol.V1 {
     static InternalReflection() {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
-            "ChRuMy92MS9pbnRlcm5hbC5wcm90bxIFbjMudjEaD24zL3YxL21hcC5wcm90",
-            "byIlChJCYXR0bGVTZXR1cFJlcXVlc3QSDwoHcm9vbV9pZBgBIAEoCSJVCgtC",
-            "YXR0bGVTZXR1cBIPCgdyb29tX2lkGAEgASgJEhIKCnBsYXllcl9pZHMYAiAD",
-            "KAkSGwoDbWFwGAQgASgLMg4ubjMudjEuTWFwSW5mb0oECAMQBCIzCgxCYXR0",
-            "bGVSZXN1bHQSDwoHcm9vbV9pZBgBIAEoCRISCgp3aW5uZXJfaWRzGAIgAygJ",
-            "QhGqAg5OMy5Qcm90b2NvbC5WMWIGcHJvdG8z"));
+            "ChRuMy92MS9pbnRlcm5hbC5wcm90bxIFbjMudjEiJQoSQmF0dGxlU2V0dXBS",
+            "ZXF1ZXN0Eg8KB3Jvb21faWQYASABKAkimgEKC0JhdHRsZVNldHVwEg8KB3Jv",
+            "b21faWQYASABKAkSEgoKcGxheWVyX2lkcxgCIAMoCRIPCgdyb29tX25vGAUg",
+            "ASgNEgwKBHNlZWQYBiABKA0SEAoIbWFwX2RhdGEYByABKAwSEgoKbWFwX3No",
+            "YTI1NhgIIAEoDBIVCg1zdGFydGVkX2F0X21zGAkgASgDSgQIAxAESgQIBBAF",
+            "IjUKDkJhdHRsZVNldHVwQWNrEg8KB3Jvb21faWQYASABKAkSEgoKbWFwX3No",
+            "YTI1NhgCIAEoDCIzCgxCYXR0bGVSZXN1bHQSDwoHcm9vbV9pZBgBIAEoCRIS",
+            "Cgp3aW5uZXJfaWRzGAIgAygJQhGqAg5OMy5Qcm90b2NvbC5WMWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
-          new pbr::FileDescriptor[] { global::N3.Protocol.V1.MapReflection.Descriptor, },
+          new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetupRequest), global::N3.Protocol.V1.BattleSetupRequest.Parser, new[]{ "RoomId" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetup), global::N3.Protocol.V1.BattleSetup.Parser, new[]{ "RoomId", "PlayerIds", "Map" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetup), global::N3.Protocol.V1.BattleSetup.Parser, new[]{ "RoomId", "PlayerIds", "RoomNo", "Seed", "MapData", "MapSha256", "StartedAtMs" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetupAck), global::N3.Protocol.V1.BattleSetupAck.Parser, new[]{ "RoomId", "MapSha256" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleResult), global::N3.Protocol.V1.BattleResult.Parser, new[]{ "RoomId", "WinnerIds" }, null, null, null, null)
           }));
     }
@@ -43,7 +46,7 @@ namespace N3.Protocol.V1 {
   }
   #region Messages
   /// <summary>
-  /// POST /internal/battles/setup 요청
+  /// POST /internal/battles/setup (메인 서버) 요청
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class BattleSetupRequest : pb::IMessage<BattleSetupRequest>
@@ -244,8 +247,7 @@ namespace N3.Protocol.V1 {
   }
 
   /// <summary>
-  /// POST /internal/battles/setup 응답: 전투를 시작하는 데 필요한 정보
-  /// 시드는 주지 않는다: 맵은 생성된 데이터로 받고, 전투 중 난수는 전투 서버가 자체적으로 만든다.
+  /// 전투를 시작하는 데 필요한 정보. 전투 서버는 이 정보로 맵을 구성하고 진행한다.
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class BattleSetup : pb::IMessage<BattleSetup>
@@ -284,7 +286,11 @@ namespace N3.Protocol.V1 {
     public BattleSetup(BattleSetup other) : this() {
       roomId_ = other.roomId_;
       playerIds_ = other.playerIds_.Clone();
-      map_ = other.map_ != null ? other.map_.Clone() : null;
+      roomNo_ = other.roomNo_;
+      seed_ = other.seed_;
+      mapData_ = other.mapData_;
+      mapSha256_ = other.mapSha256_;
+      startedAtMs_ = other.startedAtMs_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -311,24 +317,87 @@ namespace N3.Protocol.V1 {
     private static readonly pb::FieldCodec<string> _repeated_playerIds_codec
         = pb::FieldCodec.ForString(18);
     private readonly pbc::RepeatedField<string> playerIds_ = new pbc::RepeatedField<string>();
+    /// <summary>
+    /// 참가자 ID (2인 전용, 방장이 첫 번째)
+    /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public pbc::RepeatedField<string> PlayerIds {
       get { return playerIds_; }
     }
 
-    /// <summary>Field number for the "map" field.</summary>
-    public const int MapFieldNumber = 4;
-    private global::N3.Protocol.V1.MapInfo map_;
+    /// <summary>Field number for the "room_no" field.</summary>
+    public const int RoomNoFieldNumber = 5;
+    private uint roomNo_;
     /// <summary>
-    /// 메인 서버가 생성한 맵. 클라이언트에는 전투 서버가 전달한다
+    /// 로비에 보인 방 번호 (로그·표시용. 방 식별은 room_id)
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::N3.Protocol.V1.MapInfo Map {
-      get { return map_; }
+    public uint RoomNo {
+      get { return roomNo_; }
       set {
-        map_ = value;
+        roomNo_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "seed" field.</summary>
+    public const int SeedFieldNumber = 6;
+    private uint seed_;
+    /// <summary>
+    /// 이번 판의 난수 시드 (0 아님). 맵 선택에 썼고, 전투 서버의 무작위 요소(스폰 종류 뽑기 등)도 이 값으로 시작한다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Seed {
+      get { return seed_; }
+      set {
+        seed_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "map_data" field.</summary>
+    public const int MapDataFieldNumber = 7;
+    private pb::ByteString mapData_ = pb::ByteString.Empty;
+    /// <summary>
+    /// MapDefinition 직렬화 바이트. 받은 바이트 그대로 해시를 확인한 뒤 읽는다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pb::ByteString MapData {
+      get { return mapData_; }
+      set {
+        mapData_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "map_sha256" field.</summary>
+    public const int MapSha256FieldNumber = 8;
+    private pb::ByteString mapSha256_ = pb::ByteString.Empty;
+    /// <summary>
+    /// sha256(map_data), 32바이트
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pb::ByteString MapSha256 {
+      get { return mapSha256_; }
+      set {
+        mapSha256_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "started_at_ms" field.</summary>
+    public const int StartedAtMsFieldNumber = 9;
+    private long startedAtMs_;
+    /// <summary>
+    /// 방이 시작된 시각 (Unix ms)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public long StartedAtMs {
+      get { return startedAtMs_; }
+      set {
+        startedAtMs_ = value;
       }
     }
 
@@ -349,7 +418,11 @@ namespace N3.Protocol.V1 {
       }
       if (RoomId != other.RoomId) return false;
       if(!playerIds_.Equals(other.playerIds_)) return false;
-      if (!object.Equals(Map, other.Map)) return false;
+      if (RoomNo != other.RoomNo) return false;
+      if (Seed != other.Seed) return false;
+      if (MapData != other.MapData) return false;
+      if (MapSha256 != other.MapSha256) return false;
+      if (StartedAtMs != other.StartedAtMs) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -359,7 +432,11 @@ namespace N3.Protocol.V1 {
       int hash = 1;
       if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
       hash ^= playerIds_.GetHashCode();
-      if (map_ != null) hash ^= Map.GetHashCode();
+      if (RoomNo != 0) hash ^= RoomNo.GetHashCode();
+      if (Seed != 0) hash ^= Seed.GetHashCode();
+      if (MapData.Length != 0) hash ^= MapData.GetHashCode();
+      if (MapSha256.Length != 0) hash ^= MapSha256.GetHashCode();
+      if (StartedAtMs != 0L) hash ^= StartedAtMs.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -383,9 +460,25 @@ namespace N3.Protocol.V1 {
         output.WriteString(RoomId);
       }
       playerIds_.WriteTo(output, _repeated_playerIds_codec);
-      if (map_ != null) {
-        output.WriteRawTag(34);
-        output.WriteMessage(Map);
+      if (RoomNo != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(RoomNo);
+      }
+      if (Seed != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(Seed);
+      }
+      if (MapData.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteBytes(MapData);
+      }
+      if (MapSha256.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteBytes(MapSha256);
+      }
+      if (StartedAtMs != 0L) {
+        output.WriteRawTag(72);
+        output.WriteInt64(StartedAtMs);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -402,9 +495,25 @@ namespace N3.Protocol.V1 {
         output.WriteString(RoomId);
       }
       playerIds_.WriteTo(ref output, _repeated_playerIds_codec);
-      if (map_ != null) {
-        output.WriteRawTag(34);
-        output.WriteMessage(Map);
+      if (RoomNo != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(RoomNo);
+      }
+      if (Seed != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(Seed);
+      }
+      if (MapData.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteBytes(MapData);
+      }
+      if (MapSha256.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteBytes(MapSha256);
+      }
+      if (StartedAtMs != 0L) {
+        output.WriteRawTag(72);
+        output.WriteInt64(StartedAtMs);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -420,8 +529,20 @@ namespace N3.Protocol.V1 {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
       }
       size += playerIds_.CalculateSize(_repeated_playerIds_codec);
-      if (map_ != null) {
-        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Map);
+      if (RoomNo != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RoomNo);
+      }
+      if (Seed != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Seed);
+      }
+      if (MapData.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeBytesSize(MapData);
+      }
+      if (MapSha256.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeBytesSize(MapSha256);
+      }
+      if (StartedAtMs != 0L) {
+        size += 1 + pb::CodedOutputStream.ComputeInt64Size(StartedAtMs);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -439,11 +560,20 @@ namespace N3.Protocol.V1 {
         RoomId = other.RoomId;
       }
       playerIds_.Add(other.playerIds_);
-      if (other.map_ != null) {
-        if (map_ == null) {
-          Map = new global::N3.Protocol.V1.MapInfo();
-        }
-        Map.MergeFrom(other.Map);
+      if (other.RoomNo != 0) {
+        RoomNo = other.RoomNo;
+      }
+      if (other.Seed != 0) {
+        Seed = other.Seed;
+      }
+      if (other.MapData.Length != 0) {
+        MapData = other.MapData;
+      }
+      if (other.MapSha256.Length != 0) {
+        MapSha256 = other.MapSha256;
+      }
+      if (other.StartedAtMs != 0L) {
+        StartedAtMs = other.StartedAtMs;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -472,11 +602,24 @@ namespace N3.Protocol.V1 {
             playerIds_.AddEntriesFrom(input, _repeated_playerIds_codec);
             break;
           }
-          case 34: {
-            if (map_ == null) {
-              Map = new global::N3.Protocol.V1.MapInfo();
-            }
-            input.ReadMessage(Map);
+          case 40: {
+            RoomNo = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            Seed = input.ReadUInt32();
+            break;
+          }
+          case 58: {
+            MapData = input.ReadBytes();
+            break;
+          }
+          case 66: {
+            MapSha256 = input.ReadBytes();
+            break;
+          }
+          case 72: {
+            StartedAtMs = input.ReadInt64();
             break;
           }
         }
@@ -506,11 +649,266 @@ namespace N3.Protocol.V1 {
             playerIds_.AddEntriesFrom(ref input, _repeated_playerIds_codec);
             break;
           }
-          case 34: {
-            if (map_ == null) {
-              Map = new global::N3.Protocol.V1.MapInfo();
-            }
-            input.ReadMessage(Map);
+          case 40: {
+            RoomNo = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            Seed = input.ReadUInt32();
+            break;
+          }
+          case 58: {
+            MapData = input.ReadBytes();
+            break;
+          }
+          case 66: {
+            MapSha256 = input.ReadBytes();
+            break;
+          }
+          case 72: {
+            StartedAtMs = input.ReadInt64();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// POST /battles/setup (전투 서버) 응답: 확인을 마치고 방을 준비했다는 답.
+  /// 이미 같은 방이 같은 내용으로 준비돼 있으면(재전송) 같은 ack 를 다시 돌려준다. 내용이 다르면 409.
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class BattleSetupAck : pb::IMessage<BattleSetupAck>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<BattleSetupAck> _parser = new pb::MessageParser<BattleSetupAck>(() => new BattleSetupAck());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<BattleSetupAck> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[2]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattleSetupAck() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattleSetupAck(BattleSetupAck other) : this() {
+      roomId_ = other.roomId_;
+      mapSha256_ = other.mapSha256_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattleSetupAck Clone() {
+      return new BattleSetupAck(this);
+    }
+
+    /// <summary>Field number for the "room_id" field.</summary>
+    public const int RoomIdFieldNumber = 1;
+    private string roomId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoomId {
+      get { return roomId_; }
+      set {
+        roomId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "map_sha256" field.</summary>
+    public const int MapSha256FieldNumber = 2;
+    private pb::ByteString mapSha256_ = pb::ByteString.Empty;
+    /// <summary>
+    /// 전투 서버가 받은 map_data 로 직접 계산한 값
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pb::ByteString MapSha256 {
+      get { return mapSha256_; }
+      set {
+        mapSha256_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as BattleSetupAck);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(BattleSetupAck other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RoomId != other.RoomId) return false;
+      if (MapSha256 != other.MapSha256) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
+      if (MapSha256.Length != 0) hash ^= MapSha256.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (MapSha256.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteBytes(MapSha256);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (MapSha256.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteBytes(MapSha256);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RoomId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
+      }
+      if (MapSha256.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeBytesSize(MapSha256);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(BattleSetupAck other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RoomId.Length != 0) {
+        RoomId = other.RoomId;
+      }
+      if (other.MapSha256.Length != 0) {
+        MapSha256 = other.MapSha256;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 18: {
+            MapSha256 = input.ReadBytes();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 18: {
+            MapSha256 = input.ReadBytes();
             break;
           }
         }
@@ -538,7 +936,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[2]; }
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[3]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
