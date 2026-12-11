@@ -137,10 +137,11 @@ namespace N3.Client.Battle
         {
             if (!_live) return;
             ClearPlayers(); // 새 전투·재접속: 이전 표시를 버리고 다음 스냅샷으로 다시 만듦
-            var map = start.Map;
-            Debug.Log(map == null || string.IsNullOrEmpty(map.MapId)
-                ? "[BattleWorld] 맵 데이터 없음"
-                : $"[BattleWorld] 맵 수신: {map.MapId} ({map.MapName}), 웨이브 {map.Waves.Count}개, 맵 변화 {map.MapChanges.Count}개, BGM {map.Bgm?.List.Count ?? 0}개");
+            var map = BattleClient.LatestMap; // 해시 확인을 통과한 맵만
+            Debug.Log(map == null
+                ? "[BattleWorld] 맵 데이터 없음 또는 확인 실패"
+                : $"[BattleWorld] 맵 수신(해시 확인): 방 #{start.RoomNo}, {map.MapId}, 일반 웨이브 {map.SpawnPolicy?.Waves.Count ?? 0}개, " +
+                  $"음악 레이어 {map.Music?.Layers.Count ?? 0}개, 압박 스폰 {(map.ObjectivePressure?.Enabled == true ? map.ObjectivePressure.DurationSeconds + "초" : "없음")}");
         }
 
         // BattleClient가 검사·순서 확인을 마친 스냅샷만 옵니다.

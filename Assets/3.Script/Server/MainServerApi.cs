@@ -31,14 +31,31 @@ namespace N3.Server
             _http.DefaultRequestHeaders.Add("x-internal-key", settings.InternalApiKey);
         }
 
-        /// <summary>시작된 방의 참가자와 맵을 받습니다. 연결 실패·5xx는 짧게 재시도합니다.</summary>
+        /// <summary>
+        /// 예비 경로: 밀어 넣기를 받지 못한 방(전투 서버 재시작 등)의 전투 정보를 가져옵니다. 연결 실패·5xx·읽을 수 없는 응답은 짧게 재시도합니다.
+        /// 내용 확인(해시·명단·시드)은 호출하는 쪽(BattleServer)이 BattleSetupCheck로 합니다.
+        /// </summary>
         public async Task<(SetupStatus Status, BattleSetup Setup)> FetchSetupAsync(string roomId)
         {
             var request = new BattleSetupRequest { RoomId = roomId };
             for (var attempt = 0; ; attempt++)
             {
                 var (code, body) = await PostAsync("internal/battles/setup", request);
-                if (code == HttpStatusCode.OK) return (SetupStatus.Ok, BattleSetup.Parser.ParseFrom(body));
+                if (code == HttpStatusCode.OK)
+                {
+                    try
+                    {
+                        return (SetupStatus.Ok, BattleSetup.Parser.ParseFrom(body));
+                    }
+                    catch (InvalidProtocolBufferException e)
+                    {
+                        // 응답이 잘렸거나 손상됨: 연결 문제와 같이 재시도합니다
+                        Debug.LogWarning($"[MainServerApi] 전투 준비 정보 응답을 읽을 수 없습니다: 방 {roomId}, {e.Message}");
+                        if (attempt >= SetupRetryDelaysMs.Length) return (SetupStatus.Failed, null);
+                        await Task.Delay(SetupRetryDelaysMs[attempt]);
+                        continue;
+                    }
+                }
                 if (code == HttpStatusCode.NotFound) return (SetupStatus.NotFound, null);
                 if (code == HttpStatusCode.Unauthorized)
                 {

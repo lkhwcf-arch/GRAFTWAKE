@@ -27,12 +27,12 @@ namespace N3.Protocol.V1 {
             "ChJuMy92MS9jb21tb24ucHJvdG8SBW4zLnYxIkAKDUVycm9yUmVzcG9uc2US",
             "HgoEY29kZRgBIAEoDjIQLm4zLnYxLkVycm9yQ29kZRIPCgdtZXNzYWdlGAIg",
             "ASgJIjgKDkhlYWx0aFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoCRIWCg5zZXJ2",
-            "ZXJfdGltZV9tcxgCIAEoAyq1AQoJRXJyb3JDb2RlEhoKFkVSUk9SX0NPREVf",
+            "ZXJfdGltZV9tcxgCIAEoAyrfAQoJRXJyb3JDb2RlEhoKFkVSUk9SX0NPREVf",
             "VU5TUEVDSUZJRUQQABIaChZFUlJPUl9DT0RFX0JBRF9SRVFVRVNUEAESGwoX",
             "RVJST1JfQ09ERV9VTkFVVEhPUklaRUQQAhIYChRFUlJPUl9DT0RFX05PVF9G",
             "T1VORBADEhcKE0VSUk9SX0NPREVfSU5URVJOQUwQBBIgChxFUlJPUl9DT0RF",
-            "X1RPT19NQU5ZX1JFUVVFU1RTEAVCEaoCDk4zLlByb3RvY29sLlYxYgZwcm90",
-            "bzM="));
+            "X1RPT19NQU5ZX1JFUVVFU1RTEAUSKAokRVJST1JfQ09ERV9CQVRUTEVfU0VS",
+            "VkVSX1VOQVZBSUxBQkxFEAZCEaoCDk4zLlByb3RvY29sLlYxYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.ErrorCode), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -57,6 +57,10 @@ namespace N3.Protocol.V1 {
     /// HTTP 429. 잠시 뒤 다시 시도
     /// </summary>
     [pbr::OriginalName("ERROR_CODE_TOO_MANY_REQUESTS")] TooManyRequests = 5,
+    /// <summary>
+    /// HTTP 503. 전투 서버에 전투 정보를 넘기지 못함 (방은 대기 상태로 돌아감). 잠시 뒤 다시 시작
+    /// </summary>
+    [pbr::OriginalName("ERROR_CODE_BATTLE_SERVER_UNAVAILABLE")] BattleServerUnavailable = 6,
   }
 
   #endregion

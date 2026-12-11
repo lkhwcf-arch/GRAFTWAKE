@@ -16,6 +16,8 @@ RUN chmod +x GRAFTWAKEServer.x86_64
 
 USER n3
 EXPOSE 7777/udp
+# 메인 서버가 전투 정보를 밀어 넣는 내부 HTTP (BATTLE_SETUP_PORT). 외부에 publish 하지 않음
+EXPOSE 7780/tcp
 
 # 로그를 표준 출력으로 보내 docker logs 로 확인합니다.
 ENTRYPOINT ["./GRAFTWAKEServer.x86_64", "-batchmode", "-nographics", "-logFile", "-"]

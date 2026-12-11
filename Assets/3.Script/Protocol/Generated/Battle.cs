@@ -24,33 +24,33 @@ namespace N3.Protocol.V1 {
     static BattleReflection() {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
-            "ChJuMy92MS9iYXR0bGUucHJvdG8SBW4zLnYxGg9uMy92MS9tYXAucHJvdG8a",
-            "Em4zL3YxL3RpY2tldC5wcm90byJYChFKb2luQmF0dGxlUmVxdWVzdBIjCgZ0",
-            "aWNrZXQYAyABKAsyEy5uMy52MS5CYXR0bGVUaWNrZXRKBAgBEAJKBAgCEANS",
-            "B3Jvb21faWRSCXBsYXllcl9pZCI9ChJKb2luQmF0dGxlUmVzcG9uc2USJwoG",
-            "cmVzdWx0GAEgASgOMhcubjMudjEuSm9pbkJhdHRsZVJlc3VsdCI+CgtCYXR0",
-            "bGVTdGFydBISCgpwbGF5ZXJfaWRzGAEgAygJEhsKA21hcBgCIAEoCzIOLm4z",
-            "LnYxLk1hcEluZm8iHwoJQmF0dGxlRW5kEhIKCndpbm5lcl9pZHMYASADKAki",
-            "JwoEVmVjMxIJCgF4GAEgASgCEgkKAXkYAiABKAISCQoBehgDIAEoAiItCgtQ",
-            "bGF5ZXJJbnB1dBIOCgZtb3ZlX3gYASABKAISDgoGbW92ZV96GAIgASgCIj8K",
-            "C1BsYXllclN0YXRlEhEKCXBsYXllcl9pZBgBIAEoCRIdCghwb3NpdGlvbhgC",
-            "IAEoCzILLm4zLnYxLlZlYzMiQwoOQmF0dGxlU25hcHNob3QSDAoEdGljaxgB",
-            "IAEoDRIjCgdwbGF5ZXJzGAIgAygLMhIubjMudjEuUGxheWVyU3RhdGUq4wIK",
-            "EEpvaW5CYXR0bGVSZXN1bHQSIgoeSk9JTl9CQVRUTEVfUkVTVUxUX1VOU1BF",
-            "Q0lGSUVEEAASHwobSk9JTl9CQVRUTEVfUkVTVUxUX0FDQ0VQVEVEEAESJQoh",
-            "Sk9JTl9CQVRUTEVfUkVTVUxUX1JPT01fTk9UX0ZPVU5EEAISKAokSk9JTl9C",
-            "QVRUTEVfUkVTVUxUX05PVF9BX1BBUlRJQ0lQQU5UEAMSKAokSk9JTl9CQVRU",
-            "TEVfUkVTVUxUX0FMUkVBRFlfQ09OTkVDVEVEEAQSGwoXSk9JTl9CQVRUTEVf",
-            "UkVTVUxUX0xFRlQQBRImCiJKT0lOX0JBVFRMRV9SRVNVTFRfQkFUVExFX0ZJ",
-            "TklTSEVEEAYSIwofSk9JTl9CQVRUTEVfUkVTVUxUX1NFUlZFUl9FUlJPUhAH",
-            "EiUKIUpPSU5fQkFUVExFX1JFU1VMVF9JTlZBTElEX1RJQ0tFVBAIQhGqAg5O",
-            "My5Qcm90b2NvbC5WMWIGcHJvdG8z"));
+            "ChJuMy92MS9iYXR0bGUucHJvdG8SBW4zLnYxGhJuMy92MS90aWNrZXQucHJv",
+            "dG8iWAoRSm9pbkJhdHRsZVJlcXVlc3QSIwoGdGlja2V0GAMgASgLMhMubjMu",
+            "djEuQmF0dGxlVGlja2V0SgQIARACSgQIAhADUgdyb29tX2lkUglwbGF5ZXJf",
+            "aWQiPQoSSm9pbkJhdHRsZVJlc3BvbnNlEicKBnJlc3VsdBgBIAEoDjIXLm4z",
+            "LnYxLkpvaW5CYXR0bGVSZXN1bHQiXgoLQmF0dGxlU3RhcnQSEgoKcGxheWVy",
+            "X2lkcxgBIAMoCRIQCghtYXBfZGF0YRgDIAEoDBISCgptYXBfc2hhMjU2GAQg",
+            "ASgMEg8KB3Jvb21fbm8YBSABKA1KBAgCEAMiHwoJQmF0dGxlRW5kEhIKCndp",
+            "bm5lcl9pZHMYASADKAkiJwoEVmVjMxIJCgF4GAEgASgCEgkKAXkYAiABKAIS",
+            "CQoBehgDIAEoAiItCgtQbGF5ZXJJbnB1dBIOCgZtb3ZlX3gYASABKAISDgoG",
+            "bW92ZV96GAIgASgCIj8KC1BsYXllclN0YXRlEhEKCXBsYXllcl9pZBgBIAEo",
+            "CRIdCghwb3NpdGlvbhgCIAEoCzILLm4zLnYxLlZlYzMiQwoOQmF0dGxlU25h",
+            "cHNob3QSDAoEdGljaxgBIAEoDRIjCgdwbGF5ZXJzGAIgAygLMhIubjMudjEu",
+            "UGxheWVyU3RhdGUq4wIKEEpvaW5CYXR0bGVSZXN1bHQSIgoeSk9JTl9CQVRU",
+            "TEVfUkVTVUxUX1VOU1BFQ0lGSUVEEAASHwobSk9JTl9CQVRUTEVfUkVTVUxU",
+            "X0FDQ0VQVEVEEAESJQohSk9JTl9CQVRUTEVfUkVTVUxUX1JPT01fTk9UX0ZP",
+            "VU5EEAISKAokSk9JTl9CQVRUTEVfUkVTVUxUX05PVF9BX1BBUlRJQ0lQQU5U",
+            "EAMSKAokSk9JTl9CQVRUTEVfUkVTVUxUX0FMUkVBRFlfQ09OTkVDVEVEEAQS",
+            "GwoXSk9JTl9CQVRUTEVfUkVTVUxUX0xFRlQQBRImCiJKT0lOX0JBVFRMRV9S",
+            "RVNVTFRfQkFUVExFX0ZJTklTSEVEEAYSIwofSk9JTl9CQVRUTEVfUkVTVUxU",
+            "X1NFUlZFUl9FUlJPUhAHEiUKIUpPSU5fQkFUVExFX1JFU1VMVF9JTlZBTElE",
+            "X1RJQ0tFVBAIQhGqAg5OMy5Qcm90b2NvbC5WMWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
-          new pbr::FileDescriptor[] { global::N3.Protocol.V1.MapReflection.Descriptor, global::N3.Protocol.V1.TicketReflection.Descriptor, },
+          new pbr::FileDescriptor[] { global::N3.Protocol.V1.TicketReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.JoinBattleResult), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinBattleRequest), global::N3.Protocol.V1.JoinBattleRequest.Parser, new[]{ "Ticket" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinBattleResponse), global::N3.Protocol.V1.JoinBattleResponse.Parser, new[]{ "Result" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleStart), global::N3.Protocol.V1.BattleStart.Parser, new[]{ "PlayerIds", "Map" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleStart), global::N3.Protocol.V1.BattleStart.Parser, new[]{ "PlayerIds", "MapData", "MapSha256", "RoomNo" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleEnd), global::N3.Protocol.V1.BattleEnd.Parser, new[]{ "WinnerIds" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.Vec3), global::N3.Protocol.V1.Vec3.Parser, new[]{ "X", "Y", "Z" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerInput), global::N3.Protocol.V1.PlayerInput.Parser, new[]{ "MoveX", "MoveZ" }, null, null, null, null),
@@ -551,7 +551,9 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public BattleStart(BattleStart other) : this() {
       playerIds_ = other.playerIds_.Clone();
-      map_ = other.map_ != null ? other.map_.Clone() : null;
+      mapData_ = other.mapData_;
+      mapSha256_ = other.mapSha256_;
+      roomNo_ = other.roomNo_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -572,18 +574,45 @@ namespace N3.Protocol.V1 {
       get { return playerIds_; }
     }
 
-    /// <summary>Field number for the "map" field.</summary>
-    public const int MapFieldNumber = 2;
-    private global::N3.Protocol.V1.MapInfo map_;
+    /// <summary>Field number for the "map_data" field.</summary>
+    public const int MapDataFieldNumber = 3;
+    private pb::ByteString mapData_ = pb::ByteString.Empty;
     /// <summary>
-    /// 전투 서버가 클라이언트에 보내도 되는 부분만 담는다
+    /// 메인 서버가 보낸 MapDefinition 바이트 그대로
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::N3.Protocol.V1.MapInfo Map {
-      get { return map_; }
+    public pb::ByteString MapData {
+      get { return mapData_; }
       set {
-        map_ = value;
+        mapData_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "map_sha256" field.</summary>
+    public const int MapSha256FieldNumber = 4;
+    private pb::ByteString mapSha256_ = pb::ByteString.Empty;
+    /// <summary>
+    /// sha256(map_data). 클라이언트는 받은 바이트로 다시 계산해 같은지 확인한다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pb::ByteString MapSha256 {
+      get { return mapSha256_; }
+      set {
+        mapSha256_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "room_no" field.</summary>
+    public const int RoomNoFieldNumber = 5;
+    private uint roomNo_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RoomNo {
+      get { return roomNo_; }
+      set {
+        roomNo_ = value;
       }
     }
 
@@ -603,7 +632,9 @@ namespace N3.Protocol.V1 {
         return true;
       }
       if(!playerIds_.Equals(other.playerIds_)) return false;
-      if (!object.Equals(Map, other.Map)) return false;
+      if (MapData != other.MapData) return false;
+      if (MapSha256 != other.MapSha256) return false;
+      if (RoomNo != other.RoomNo) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -612,7 +643,9 @@ namespace N3.Protocol.V1 {
     public override int GetHashCode() {
       int hash = 1;
       hash ^= playerIds_.GetHashCode();
-      if (map_ != null) hash ^= Map.GetHashCode();
+      if (MapData.Length != 0) hash ^= MapData.GetHashCode();
+      if (MapSha256.Length != 0) hash ^= MapSha256.GetHashCode();
+      if (RoomNo != 0) hash ^= RoomNo.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -632,9 +665,17 @@ namespace N3.Protocol.V1 {
       output.WriteRawMessage(this);
     #else
       playerIds_.WriteTo(output, _repeated_playerIds_codec);
-      if (map_ != null) {
-        output.WriteRawTag(18);
-        output.WriteMessage(Map);
+      if (MapData.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteBytes(MapData);
+      }
+      if (MapSha256.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteBytes(MapSha256);
+      }
+      if (RoomNo != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(RoomNo);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -647,9 +688,17 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
       playerIds_.WriteTo(ref output, _repeated_playerIds_codec);
-      if (map_ != null) {
-        output.WriteRawTag(18);
-        output.WriteMessage(Map);
+      if (MapData.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteBytes(MapData);
+      }
+      if (MapSha256.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteBytes(MapSha256);
+      }
+      if (RoomNo != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(RoomNo);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -662,8 +711,14 @@ namespace N3.Protocol.V1 {
     public int CalculateSize() {
       int size = 0;
       size += playerIds_.CalculateSize(_repeated_playerIds_codec);
-      if (map_ != null) {
-        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Map);
+      if (MapData.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeBytesSize(MapData);
+      }
+      if (MapSha256.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeBytesSize(MapSha256);
+      }
+      if (RoomNo != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RoomNo);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -678,11 +733,14 @@ namespace N3.Protocol.V1 {
         return;
       }
       playerIds_.Add(other.playerIds_);
-      if (other.map_ != null) {
-        if (map_ == null) {
-          Map = new global::N3.Protocol.V1.MapInfo();
-        }
-        Map.MergeFrom(other.Map);
+      if (other.MapData.Length != 0) {
+        MapData = other.MapData;
+      }
+      if (other.MapSha256.Length != 0) {
+        MapSha256 = other.MapSha256;
+      }
+      if (other.RoomNo != 0) {
+        RoomNo = other.RoomNo;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -707,11 +765,16 @@ namespace N3.Protocol.V1 {
             playerIds_.AddEntriesFrom(input, _repeated_playerIds_codec);
             break;
           }
-          case 18: {
-            if (map_ == null) {
-              Map = new global::N3.Protocol.V1.MapInfo();
-            }
-            input.ReadMessage(Map);
+          case 26: {
+            MapData = input.ReadBytes();
+            break;
+          }
+          case 34: {
+            MapSha256 = input.ReadBytes();
+            break;
+          }
+          case 40: {
+            RoomNo = input.ReadUInt32();
             break;
           }
         }
@@ -737,11 +800,16 @@ namespace N3.Protocol.V1 {
             playerIds_.AddEntriesFrom(ref input, _repeated_playerIds_codec);
             break;
           }
-          case 18: {
-            if (map_ == null) {
-              Map = new global::N3.Protocol.V1.MapInfo();
-            }
-            input.ReadMessage(Map);
+          case 26: {
+            MapData = input.ReadBytes();
+            break;
+          }
+          case 34: {
+            MapSha256 = input.ReadBytes();
+            break;
+          }
+          case 40: {
+            RoomNo = input.ReadUInt32();
             break;
           }
         }
