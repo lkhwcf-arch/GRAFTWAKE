@@ -2,18 +2,21 @@ using System;
 using System.Threading.Tasks;
 using N3.Client.Auth;
 using N3.Client.Battle;
+using N3.Client.Flow;
 using N3.Client.Lobby;
 using N3.Protocol.V1;
 using N3.Shared.Config;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace N3.Client.Testing
 {
     /// <summary>
-    /// 개발용 자동 확인 (실제 클라이언트 경로 그대로): 로그인 → 방 STARTED 대기 → 전투 서버 접속 → BattleStart의 맵 해시 확인 → 종료.
+    /// 개발용 자동 확인 (실제 클라이언트 경로 그대로): 로그인 → 방 STARTED 대기 → SceneFlow.EnterBattle(접속 → BattleStart 맵 확인 → 맵에 맞는 전투 씬) → BattleWorld 생성 확인 → 종료.
     /// 실행: GRAFTWAKE.exe -batchmode -nographics -n3Smoke -n3SmokeId dev_p1 -n3SmokeRole host -logFile smoke_p1.log
     ///       GRAFTWAKE.exe -batchmode -nographics -n3Smoke -n3SmokeId dev_p2 -n3SmokeRole guest -logFile smoke_p2.log
     /// host: 제목 smoke 방을 만들고 상대가 준비하면 시작, guest: smoke 방에 들어가 준비. 역할이 없으면 이미 시작된 방을 기다립니다.
+    /// -n3SmokeHold N: 전투에 들어간 뒤 N초 동안 유지합니다 (그 사이 전투 서버를 재시작해 재접속·같은 씬 유지를 확인).
     /// 비밀번호는 명령줄에 남지 않도록 환경 변수 N3_SMOKE_PASSWORD로 받습니다.
     /// 종료 코드: 0 성공, 1 실패. cloud 빌드에서는 동작하지 않습니다.
     /// </summary>
@@ -67,19 +70,40 @@ namespace N3.Client.Testing
                 if (room == null) { Finish(false, "방이 STARTED가 되지 않음"); return; }
                 Debug.Log($"[Smoke] 방 STARTED: {room.RoomId}");
 
-                var done = new TaskCompletionSource<string>();
-                BattleClient.BattleStarted += _ => done.TrySetResult(null);
-                BattleClient.Closed += reason => done.TrySetResult("연결 종료: " + reason);
-                BattleClient.Connect(room.RoomId, PlayerSession.PlayerId);
+                // 실제 화면 흐름 그대로: SceneFlow가 접속 → BattleStart → 맵에 맞는 전투 씬 → BattleWorld
+                var starts = 0;
+                string closed = null;
+                BattleClient.BattleStarted += _ => starts++;
+                BattleClient.Closed += reason => closed ??= reason;
+                SceneFlow.EnterBattle(room.RoomId);
 
-                var first = await Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromSeconds(TimeoutSeconds)));
-                if (first != done.Task) { Finish(false, "BattleStart 시간 초과 (" + BattleClient.Status + ")"); return; }
-                if (done.Task.Result != null) { Finish(false, done.Task.Result); return; }
+                while (closed == null && UnityEngine.Object.FindAnyObjectByType<BattleWorld>() == null)
+                {
+                    if (TimedOut()) { Finish(false, "전투 씬 준비 시간 초과 (" + BattleClient.Status + ")"); return; }
+                    await Task.Yield();
+                }
+                if (closed != null) { Finish(false, "연결 종료: " + closed); return; }
 
                 var start = BattleClient.LatestBattleStart;
                 var map = BattleClient.LatestMap;
-                if (map == null) { Finish(false, "BattleStart는 왔지만 맵 확인 실패 (해시 불일치 또는 파싱 실패)"); return; }
-                Finish(true, $"맵 수신(해시 확인): 방 #{start.RoomNo}, mapId {map.MapId}, {start.MapData.Length}바이트, 참가자 {string.Join(", ", start.PlayerIds)}");
+                var scene = SceneManager.GetActiveScene().path;
+                var summary = $"맵 수신(해시 확인)·전투 씬 {scene}: 방 #{start.RoomNo}, mapId {map.MapId}, {start.MapData.Length}바이트, 참가자 {string.Join(", ", start.PlayerIds)}";
+
+                // -n3SmokeHold N: N초 동안 전투를 유지합니다 (그 사이 전투 서버 재시작 → 재접속 확인용)
+                if (float.TryParse(Arg(Environment.GetCommandLineArgs(), "-n3SmokeHold"), out var hold) && hold > 0)
+                {
+                    Debug.Log($"[Smoke] 전투 유지 {hold}초");
+                    var until = Time.realtimeSinceStartup + hold;
+                    while (Time.realtimeSinceStartup < until && closed == null) await Task.Yield();
+                    if (closed != null) { Finish(false, $"유지 중 연결 종료: {closed} (BattleStart {starts}회)"); return; }
+                    if (!BattleClient.IsBattleActive || SceneManager.GetActiveScene().path != scene)
+                    {
+                        Finish(false, $"유지 뒤 상태 이상: 전투 {BattleClient.IsBattleActive}, 씬 {SceneManager.GetActiveScene().path}");
+                        return;
+                    }
+                    summary += $", 유지 {hold}초 동안 BattleStart {starts}회 (같은 씬 유지)";
+                }
+                Finish(true, summary);
             }
             catch (Exception e)
             {
