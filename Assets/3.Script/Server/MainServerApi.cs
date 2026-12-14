@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Threading;
 using System.Threading.Tasks;
 using Google.Protobuf;
 using N3.Protocol.V1;
@@ -21,7 +22,9 @@ namespace N3.Server
     {
         const string ContentType = "application/x-protobuf";
         static readonly int[] SetupRetryDelaysMs = { 500, 1000 };
-        static readonly int[] ResultRetryDelaysMs = { 1000, 2000, 4000, 8000 };
+        // 전투 결과: 한 번에 1초씩 최대 3회(약 3초) 기다리고, 그래도 응답이 없으면 포기합니다 (방은 호출한 쪽이 해제).
+        public const int ResultAttempts = 3;
+        static readonly TimeSpan ResultAttemptTimeout = TimeSpan.FromSeconds(1);
 
         readonly HttpClient _http;
 
@@ -71,14 +74,17 @@ namespace N3.Server
             }
         }
 
-        /// <summary>전투 결과를 보고합니다. 같은 결과 재전송은 메인 서버가 204로 처리하므로 실패 시 같은 내용으로 재시도합니다.</summary>
+        /// <summary>
+        /// 전투 결과를 보고합니다. 메인 서버가 응답(204·409·404 등)하면 그 결과로 끝내고,
+        /// 응답이 없거나 5xx면 1초 제한으로 최대 3회 보냅니다. 같은 결과 재전송은 메인 서버가 204로 처리합니다.
+        /// </summary>
         public async Task<bool> ReportResultAsync(string roomId, IEnumerable<string> winnerIds)
         {
             var result = new BattleResult { RoomId = roomId };
             result.WinnerIds.AddRange(winnerIds);
-            for (var attempt = 0; ; attempt++)
+            for (var attempt = 1; ; attempt++)
             {
-                var (code, _) = await PostAsync("internal/battles/result", result);
+                var (code, _) = await PostAsync("internal/battles/result", result, ResultAttemptTimeout);
                 if (code == HttpStatusCode.NoContent) return true;
                 if (code == HttpStatusCode.Conflict)
                 {
@@ -90,26 +96,29 @@ namespace N3.Server
                     Debug.LogError($"[MainServerApi] 방 {roomId}가 메인 서버에 없습니다 (404, 시작 후 1시간 경과 등).");
                     return false;
                 }
-                if (!IsRetryable(code) || attempt >= ResultRetryDelaysMs.Length)
+                if (!IsRetryable(code))
                 {
-                    Debug.LogError($"[MainServerApi] 전투 결과 보고 실패: 방 {roomId}, 응답 {Describe(code)}");
+                    Debug.LogError($"[MainServerApi] 전투 결과 보고 거절: 방 {roomId}, 응답 {Describe(code)}");
                     return false;
                 }
-                await Task.Delay(ResultRetryDelaysMs[attempt]);
+                Debug.LogWarning($"[MainServerApi] 전투 결과 보고 응답 없음 ({attempt}/{ResultAttempts}): 방 {roomId}, {Describe(code)}");
+                if (attempt >= ResultAttempts) return false;
             }
         }
 
         // 연결 실패는 상태 코드 0으로 돌려줍니다.
-        async Task<(HttpStatusCode Code, byte[] Body)> PostAsync(string path, IMessage message)
+        // timeout: 이 요청만의 응답 제한 (없으면 HttpClient 기본 10초).
+        async Task<(HttpStatusCode Code, byte[] Body)> PostAsync(string path, IMessage message, TimeSpan? timeout = null)
         {
+            using var cts = timeout is { } t ? new CancellationTokenSource(t) : new CancellationTokenSource();
             try
             {
                 var content = new ByteArrayContent(message.ToByteArray());
                 content.Headers.ContentType = new MediaTypeHeaderValue(ContentType);
-                using var response = await _http.PostAsync(path, content);
+                using var response = await _http.PostAsync(path, content, cts.Token);
                 return (response.StatusCode, await response.Content.ReadAsByteArrayAsync());
             }
-            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException)
+            catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException)
             {
                 Debug.LogWarning($"[MainServerApi] {path} 연결 실패: {e.Message}");
                 return (0, null);

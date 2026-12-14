@@ -276,7 +276,10 @@ namespace N3.Server
             }
         }
 
-        /// <summary>전투 종료: 클라이언트에 알리고 메인 서버에 결과를 보고한 뒤 방을 닫습니다. 전투 계산 코드가 호출합니다.</summary>
+        /// <summary>
+        /// 전투 종료: 클라이언트에 알리고 메인 서버에 결과를 보고합니다. 메인 서버가 응답하면 방을 해제하고,
+        /// 응답이 없으면 1초씩 3회(약 3초) 시도한 뒤 실패로 기록하고 해제합니다. 전투 계산 코드가 호출합니다.
+        /// </summary>
         public async Task FinishAsync(BattleRoom room, IReadOnlyList<string> winnerIds)
         {
             if (room.State == BattleRoomState.Finished) return;
@@ -287,7 +290,7 @@ namespace N3.Server
             foreach (var connection in room.Connections) connection.Send(packet);
 
             var reported = await _api.ReportResultAsync(room.RoomId, winnerIds);
-            Debug.Log($"[BattleServer] 전투 종료: 방 {room.RoomId}, 승자 {string.Join(", ", winnerIds)}, 결과 보고 {(reported ? "완료" : "실패")}");
+            Debug.Log($"[BattleServer] 전투 종료: 방 {room.RoomId}, 승자 {string.Join(", ", winnerIds)}, 결과 보고 {(reported ? "완료" : "실패(방은 해제, 메인 서버 방은 1시간 뒤 정리)")}");
             CloseRoom(room);
         }
 
