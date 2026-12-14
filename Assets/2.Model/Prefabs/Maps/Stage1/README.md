@@ -133,7 +133,7 @@ GW_Stage1_Progression
 
 - Play 모드에서 `Transform` 상태의 프레임 재생을 확인했다. 별도로 `Animator.Update`로 중간·끝 시각을 명시해 두 번 검사했다. 자연 재생과 명시적 시간 검사를 구분한다.
 - 바인딩 11개·대상 경로 3개 누락 0. 검사 후 `Rebind`·초기 상태 복구, Play 종료.
-- 기존 컨트롤러·FBX 클립은 유지. 기본 `Rest`라 일반 Play만으로 자동 개방하지 않는다. 직접 미리보기는 해당 FBX 루트 선택 → `Window > Animation > Animation` → `Module export` 클립의 Preview/재생을 사용한다.
+- 기존 컨트롤러·FBX 클립은 유지. 기본 `Rest`라 일반 Play만으로 자동 개방하지 않는다. 직접 미리보기는 해당 FBX 루트 선택 → `Window > Animation > Animation` → `Module export` 클립의 Preview/재생을 사용한다. 여러 게이트·석판을 함께 보려면 `N3 > 기믹 테스트` 창을 쓴다 (편집 모드는 저장되지 않는 미리보기, Play 모드는 이 PC에서만 재생).
 - `S1A_005/006/011/012` 경계 벽 4개에는 원본 애니메이션 클립이 없다. 이 벽의 신규 슬라이드·왕복 기믹이나 서버 동기화가 구현된 것으로 해석하지 않는다.
 
 코드 검사는 실제 Claude Code가 개인 Temp에 작성했고 GPT가 MCP로 연결·배치·실행했다. 제품 C#·서버·Docker·빌드·커밋·푸시 변경 없음. 기존 `Client/Battle/README.md`의 사용자 수정은 보존.
