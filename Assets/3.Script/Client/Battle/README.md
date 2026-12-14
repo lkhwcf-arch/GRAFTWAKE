@@ -29,9 +29,16 @@
 ## 맵 확인 실패 시 닫기 (2026-12-14)
 
 - `BattleStart` 파싱 실패, `map_data` 없음·512KB 초과, `map_sha256` 길이 틀림·불일치, `MapDefinition` 파싱 실패, 빈 `map_id`이면 거절한다.
-- 거절 시 `BattleStarted` 없음, `IsBattleActive=false`, `LatestBattleStart`·`LatestMap`·`LatestSnapshot`을 비우고 기존 종료 경로(`Close` → 콜백 밖 `StopClient` → `Destroy` → `Closed`)로 닫는다. 패킷 콜백 안에서 직접 `StopClient`하지 않는다.
+- 거절 시 `BattleStarted` 없음, `IsBattleActive=false`, `LatestBattleStart`·`LatestMap`·`LatestSnapshot`을 비우고 `ReportReady(false, 사유)`로 서버에 알린다. 서버가 `BattleEnd{reason}`으로 방을 닫으면 기존 종료 경로(`Close` → 콜백 밖 `StopClient` → `Destroy` → `Closed`)로 닫히고, 3초 안에 오지 않으면 스스로 같은 경로로 닫는다. 패킷 콜백 안에서 직접 `StopClient`하지 않는다.
 - 정상 `BattleStart`를 받은 뒤에 온 잘못된 `BattleStart`도 똑같이 거절한다. 이전 세션 매니저 콜백은 무시한다.
 - 씬 로드 순서(SceneFlow)는 이번 범위가 아니며 바꾸지 않았다.
+
+## 맵·씬 준비 결과 알림 (BattleReady, 2026-12-14)
+
+- `SceneFlow`가 `BattleStart`를 받으면 맵에 맞는 전투 씬과 `BattleWorld`를 준비한다. 실패하면 5초 동안 1초 간격으로 다시 시도한다.
+- 결과는 `BattleClient.ReportReady(ok, reason)`로 서버에 보낸다 (신뢰 채널). 서버는 두 사람 모두 ok여야 전투(이동 계산·스냅샷)를 시작한다.
+- 실패면 서버가 "맵 로드 실패" 로그를 남기고 `BattleEnd{reason}`으로 방을 닫는다 → `Closed` → 로비. 결과 보고(전적)는 없다.
+- 재접속으로 `BattleStart`를 다시 받으면 씬은 다시 불러오지 않고 ok를 다시 보낸다.
 
 ## 서버 tick과 입력 seq (2026-12-14)
 

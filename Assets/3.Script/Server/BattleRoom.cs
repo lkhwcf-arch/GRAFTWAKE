@@ -7,7 +7,11 @@ using UnityEngine.SceneManagement;
 
 namespace N3.Server
 {
-    public enum BattleRoomState { WaitingPlayers, InBattle, Finished }
+    /// <summary>
+    /// WaitingPlayers: 참가자 접속 대기 → Loading: 전원 접속, BattleStart 보냄, 클라이언트의 맵·씬 준비(BattleReady) 대기
+    /// → InBattle: 모두 준비 완료, 이동 계산·스냅샷 → Finished
+    /// </summary>
+    public enum BattleRoomState { WaitingPlayers, Loading, InBattle, Finished }
 
     /// <summary>방 하나의 전투 상태. 방마다 씬(물리 포함)을 따로 가지며 방 사이에 상태를 공유하지 않습니다. 설계 3.3</summary>
     public sealed class BattleRoom
@@ -27,6 +31,8 @@ namespace N3.Server
             /// <summary>현재 연결에서 seq 있는 입력을 받은 적이 있는지와 마지막으로 받은 seq. 새 연결을 받을 때만 초기화합니다</summary>
             public bool InputSequenced;
             public uint LastInputSeq;
+            /// <summary>클라이언트가 맵·씬 준비 완료(BattleReady ok)를 보냈는지</summary>
+            public bool Ready;
 
             public PlayerSlot(string playerId) => PlayerId = playerId;
 
@@ -143,6 +149,12 @@ namespace N3.Server
         public bool AllConnected => Players.Values.All(slot => slot.Connected);
 
         public bool AllLeft => Players.Values.All(slot => slot.Left);
+
+        /// <summary>참가자 모두 맵·씬 준비 완료</summary>
+        public bool AllReady => Players.Values.All(slot => slot.Ready);
+
+        /// <summary>Loading이 된 시각 (Time.realtimeSinceStartup). 준비 응답 제한 시간 계산용</summary>
+        public float LoadingSince;
 
         public IEnumerable<NetworkConnectionToClient> Connections =>
             Players.Values.Where(slot => slot.Connected).Select(slot => slot.Connection);

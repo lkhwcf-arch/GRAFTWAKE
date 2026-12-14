@@ -13,7 +13,8 @@ namespace N3.Server
 {
     /// <summary>
     /// 전투 서버 본체. 한 프로세스가 여러 방을 맡습니다 (현재 운영 기준 10방 이하, 강제 상한 아님).
-    /// 전투 정보 받기(메인 서버가 밀어 넣음, 예비로 가져옴) → 입장 확인 → 전원 접속 시 전투 시작 → 끊김 처리(재접속 대기·횟수) → 결과 보고.
+    /// 전투 정보 받기(메인 서버가 밀어 넣음, 예비로 가져옴) → 입장 확인 → 전원 접속 시 BattleStart → 전원 맵·씬 준비(BattleReady) 시 전투 시작
+    /// → 끊김 처리(재접속 대기·횟수) → 결과 보고. 준비 실패·응답 없음이면 "맵 로드 실패"로 방을 닫습니다 (결과 보고 없음).
     /// 설계: N3_Server/docs/BATTLE_SERVER_DESIGN.md 3.3, 5장
     /// </summary>
     public sealed class BattleServer : MonoBehaviour
@@ -39,6 +40,12 @@ namespace N3.Server
         // 입력 메시지 상한. 클라이언트는 초당 20회 보내므로 넉넉히 두 배. 넘는 입력은 버립니다.
         const int InputMaxBytes = 64;
         const int InputsPerSecond = 40;
+        // 맵·씬 준비 응답(BattleReady) 상한과 제한 시간. 클라이언트는 실패 시 5초 동안 다시 시도하므로 씬 로드 시간을 더해 넉넉히 둡니다.
+        const int ReadyMaxBytes = 1024;
+        const float ReadyTimeoutSeconds = 30f;
+        const int ReadyReasonMaxLength = 200;
+        // 맵 로드 실패로 BattleEnd를 보낸 뒤 연결을 끊기까지 (메시지가 전송될 시간)
+        const int FailCloseDelayMs = 1000;
         readonly Dictionary<int, (float WindowStart, int Count)> _inputRate = new();
         float _snapshotTimer;
 
@@ -53,6 +60,7 @@ namespace N3.Server
             Instance = server;
             manager.StartServer();
             NetworkServer.RegisterHandler<PlayerInputPacket>((connection, packet) => server.OnInput(connection, packet.Data));
+            NetworkServer.RegisterHandler<BattleReadyPacket>((connection, packet) => server.OnReady(connection, packet.Data));
             Debug.Log($"[BattleServer] 시작: {settings}");
         }
 
@@ -157,6 +165,7 @@ namespace N3.Server
             }
             slot.Connection = connection;
             slot.ResetInputSeq(); // 새 연결(새 클라이언트 프로세스일 수 있음)은 seq를 처음부터 받음. 이전 연결은 _byConnection에서 이미 빠져 거절됨
+            if (room.State != BattleRoomState.InBattle) slot.Ready = false; // 준비 전이면 새 연결이 다시 준비를 알려야 시작
             slot.EverConnected = true;
             _byConnection[connection.connectionId] = (room, slot.PlayerId);
             return JoinBattleResult.Accepted;
@@ -175,22 +184,77 @@ namespace N3.Server
             }
         }
 
-        /// <summary>입장 수락 응답을 보낸 뒤 호출합니다. 전원이 모이면 전투를 시작하고, 진행 중이면 재접속한 플레이어에게 다시 보냅니다.</summary>
+        /// <summary>
+        /// 입장 수락 응답을 보낸 뒤 호출합니다. 전원이 모이면 BattleStart를 보내고 맵·씬 준비(BattleReady)를 기다립니다.
+        /// 준비 중·전투 중이면 재접속한 플레이어에게 BattleStart를 다시 보냅니다.
+        /// </summary>
         public void OnJoined(NetworkConnectionToClient connection)
         {
             if (!_byConnection.TryGetValue(connection.connectionId, out var entry)) return;
             var room = entry.Room;
-            if (room.State == BattleRoomState.InBattle)
+            if (room.State == BattleRoomState.InBattle || room.State == BattleRoomState.Loading)
             {
                 connection.Send(new BattleStartPacket { Data = BattleNetwork.Pack(room.CreateBattleStart()) });
             }
             else if (room.State == BattleRoomState.WaitingPlayers && room.AllConnected)
             {
-                room.State = BattleRoomState.InBattle;
+                room.State = BattleRoomState.Loading;
+                room.LoadingSince = Time.realtimeSinceStartup;
                 var packet = new BattleStartPacket { Data = BattleNetwork.Pack(room.CreateBattleStart()) };
                 foreach (var each in room.Connections) each.Send(packet);
-                Debug.Log($"[BattleServer] 전투 시작: 방 {room.RoomId}, 참가자 {string.Join(", ", room.Players.Keys)}");
+                Debug.Log($"[BattleServer] 전투 준비: 방 {room.RoomId}, 참가자 {string.Join(", ", room.Players.Keys)}. 맵·씬 준비 응답을 기다립니다 (최대 {ReadyTimeoutSeconds}초).");
             }
+        }
+
+        /// <summary>
+        /// 맵·씬 준비 결과 (클라이언트 → 서버). 준비 중인 방에서 모두 ok면 전투를 시작하고, 하나라도 실패면 방을 닫습니다.
+        /// 전투 중(재접속)에 온 ok는 기록만, 실패는 같은 방식으로 방을 닫습니다.
+        /// </summary>
+        void OnReady(NetworkConnectionToClient connection, byte[] data)
+        {
+            if (!_byConnection.TryGetValue(connection.connectionId, out var entry)) return;
+            var room = entry.Room;
+            if (room.State != BattleRoomState.Loading && room.State != BattleRoomState.InBattle) return;
+            if (data == null || data.Length > ReadyMaxBytes) return;
+            BattleReady ready;
+            try { ready = BattleReady.Parser.ParseFrom(data); }
+            catch (Google.Protobuf.InvalidProtocolBufferException) { return; }
+
+            var slot = room.Players[entry.PlayerId];
+            if (!ready.Ok)
+            {
+                var reason = ready.Reason.Length > ReadyReasonMaxLength ? ready.Reason.Substring(0, ReadyReasonMaxLength) : ready.Reason;
+                FailLoading(room, $"{slot.PlayerId}: {(string.IsNullOrWhiteSpace(reason) ? "사유 없음" : reason)}");
+                return;
+            }
+            slot.Ready = true;
+            if (room.State == BattleRoomState.InBattle)
+            {
+                Debug.Log($"[BattleServer] 맵·씬 준비 완료(재접속): 방 {room.RoomId}, {slot.PlayerId}");
+                return;
+            }
+            Debug.Log($"[BattleServer] 맵·씬 준비 완료: 방 {room.RoomId}, {slot.PlayerId}");
+            if (!room.AllReady) return;
+            room.State = BattleRoomState.InBattle;
+            Debug.Log($"[BattleServer] 전투 시작: 방 {room.RoomId}, 참가자 {string.Join(", ", room.Players.Keys)} " +
+                      $"(모두 준비, {Time.realtimeSinceStartup - room.LoadingSince:0.0}초)");
+        }
+
+        /// <summary>
+        /// 맵 로드 실패: 로그를 남기고 모두에게 BattleEnd(사유)를 보낸 뒤 방을 닫습니다. 협동 게임이라 결과 보고(전적)는 하지 않습니다.
+        /// BattleEnd를 받은 클라이언트는 재접속하지 않고 로비로 돌아갑니다.
+        /// </summary>
+        async void FailLoading(BattleRoom room, string reason)
+        {
+            if (room.State == BattleRoomState.Finished) return;
+            var stage = room.State == BattleRoomState.InBattle ? "전투 중" : "전투 시작 전";
+            room.State = BattleRoomState.Finished;
+            Debug.LogWarning($"[BattleServer] 맵 로드 실패: 방 {room.RoomId} #{room.RoomNo}, 맵 {room.Map.MapId}, {stage}, 사유 {reason}. " +
+                             "방을 닫습니다 (결과 보고 없음, 협동 게임).");
+            var packet = new BattleEndPacket { Data = BattleNetwork.Pack(new BattleEnd { Reason = "맵 로드 실패: " + reason }) };
+            foreach (var each in room.Connections) each.Send(packet);
+            await Task.Delay(FailCloseDelayMs); // 메인 스레드에서 이어짐 (BattleEnd가 전송될 시간)
+            if (this != null && _rooms.TryGetValue(room.RoomId, out var current) && ReferenceEquals(current, room)) CloseRoom(room);
         }
 
         public void OnDisconnected(NetworkConnectionToClient connection)
@@ -259,6 +323,12 @@ namespace N3.Server
             foreach (var room in _rooms.Values.ToList())
             {
                 if (room.State == BattleRoomState.Finished) continue;
+                if (room.State == BattleRoomState.Loading && now - room.LoadingSince >= ReadyTimeoutSeconds)
+                {
+                    var waiting = room.Players.Values.Where(slot => !slot.Ready).Select(slot => slot.PlayerId);
+                    FailLoading(room, $"준비 응답 없음 ({ReadyTimeoutSeconds}초): {string.Join(", ", waiting)}");
+                    continue;
+                }
                 foreach (var slot in room.Players.Values)
                 {
                     if (slot.EverConnected && !slot.Connected && !slot.Left

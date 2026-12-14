@@ -12,7 +12,8 @@ namespace N3.Client.Flow
     /// <summary>
     /// 클라이언트 화면 흐름: 로그인 → 로비 → (방 시작) 전투 서버 접속 → BattleStart(맵 확인) → 맵에 맞는 전투 씬 → (전투 종료·끊김) 로비.
     /// 전투 씬은 BattleStart로 맵을 받은 뒤 고릅니다 (접속 전에는 어떤 맵인지 모름). 재접속으로 BattleStart가 다시 와도 씬은 다시 불러오지 않습니다.
-    /// 실패는 모두 "연결 닫기 → BattleClient.Closed → 로비"로 끝납니다 (맵 확인 실패는 BattleClient, 씬 로드 실패는 여기서 닫음).
+    /// 씬 준비는 실패하면 LoadRetrySeconds 동안 다시 시도하고, 결과(성공·실패)를 BattleClient.ReportReady로 서버에 알립니다.
+    /// 서버는 두 사람 모두 성공해야 전투를 시작하고, 실패면 방을 닫아 BattleEnd → Closed → 로비로 끝납니다 (맵 데이터 오류는 BattleClient가 바로 실패를 알림).
     /// 씬 경로는 여기서만 관리합니다. 빌드에 넣을 씬 목록은 Content/n3.v1.BuildScenes/client.json.
     /// </summary>
     public static class SceneFlow
@@ -21,6 +22,9 @@ namespace N3.Client.Flow
         public const string LobbyScene = "Assets/1.Scene/Lobby.unity";
         /// <summary>맵에 씬 값이 아직 없을 때 쓰는 전투 씬 (1-1 맵의 sceneFile 이 정해지면 그 값을 씀)</summary>
         public const string DefaultBattleScene = "Assets/1.Scene/Stage1_Casting_Cathedral.unity";
+        /// <summary>전투 씬 준비가 실패하면 이 시간 동안 다시 시도합니다</summary>
+        const float LoadRetrySeconds = 5f;
+        const int LoadRetryDelayMs = 1000;
 
         static string _notice;
         static bool _active;      // EnterBattle ~ Closed: 이번 전투 흐름이 살아 있음
@@ -83,36 +87,62 @@ namespace N3.Client.Flow
             }
         }
 
-        // 확인을 통과한 BattleStart만 옵니다 (실패면 BattleClient가 연결을 닫음).
+        // 확인을 통과한 BattleStart만 옵니다 (맵 데이터 오류면 BattleClient가 실패를 알림).
         static void OnBattleStarted(BattleStart start)
         {
-            if (!_active || _loading || _sceneReady) return; // 재접속 BattleStart: BattleWorld가 표시를 다시 만듦
+            if (!_active || _loading) return; // 불러오는 중: 끝나면 준비 결과를 보냄
+            if (_sceneReady)
+            {
+                BattleClient.ReportReady(true); // 재접속 BattleStart: 씬은 그대로, BattleWorld가 표시를 다시 만듦
+                return;
+            }
             LoadBattleScene(BattleSceneFor(BattleClient.LatestMap));
         }
 
+        /// <summary>전투 씬과 BattleWorld를 준비합니다. 실패하면 LoadRetrySeconds 동안 다시 시도하고, 결과를 서버에 알립니다.</summary>
         static async void LoadBattleScene(string path)
         {
             _loading = true;
+            var deadline = Time.realtimeSinceStartup + LoadRetrySeconds;
+            string error = null;
             try
             {
-                await Load(path);
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-                if (!_active) return;
-                _failure = "전투 씬을 불러오지 못함: " + e.Message;
-                BattleClient.Disconnect(); // Closed → 로비 (사유는 _failure)
-                return;
+                for (var attempt = 1; ; attempt++)
+                {
+                    try
+                    {
+                        await Load(path);
+                        if (!_active) return; // 불러오는 동안 연결이 닫힘: 로비로 가는 중
+                        new GameObject("N3 BattleWorld").AddComponent<BattleWorld>(); // 켜질 때 마지막 스냅샷으로 표시를 만들고, 입력을 보냄
+                        error = null;
+                        break;
+                    }
+                    catch (Exception e)
+                    {
+                        error = e.Message;
+                        Debug.LogWarning($"[SceneFlow] 전투 씬 준비 실패 ({attempt}회): {path}, {e.Message}");
+                    }
+                    if (!_active) return;
+                    if (Time.realtimeSinceStartup >= deadline) break; // 5초가 지날 때까지 다시 시도 (마지막 시도는 5초 시점)
+                    await Task.Delay(LoadRetryDelayMs);
+                    if (!_active) return;
+                }
             }
             finally
             {
                 _loading = false;
             }
-            if (!_active) return; // 불러오는 동안 연결이 닫힘: 로비로 가는 중
+
+            if (error != null)
+            {
+                Debug.LogError($"[SceneFlow] 전투 씬을 {LoadRetrySeconds}초 동안 준비하지 못했습니다: {path}, {error}");
+                _failure = "전투 씬을 불러오지 못함: " + error;
+                BattleClient.ReportReady(false, $"전투 씬 준비 실패 ({path}): {error}"); // 서버가 방을 닫음 → Closed → 로비 (사유는 _failure)
+                return;
+            }
             Debug.Log($"[SceneFlow] 전투 씬 불러옴: {path} (맵 {BattleClient.LatestMap?.MapId})");
             _sceneReady = true;
-            new GameObject("N3 BattleWorld").AddComponent<BattleWorld>(); // 켜질 때 마지막 스냅샷으로 표시를 만들고, 입력을 보냄
+            BattleClient.ReportReady(true);
         }
 
         /// <summary>

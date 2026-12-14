@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 namespace N3.Client.Testing
 {
     /// <summary>
-    /// 개발용 자동 확인 (실제 클라이언트 경로 그대로): 로그인 → 방 STARTED 대기 → SceneFlow.EnterBattle(접속 → BattleStart 맵 확인 → 맵에 맞는 전투 씬) → BattleWorld 생성 확인 → 종료.
+    /// 개발용 자동 확인 (실제 클라이언트 경로 그대로): 로그인 → 방 STARTED 대기 → SceneFlow.EnterBattle(접속 → BattleStart 맵 확인 → 맵에 맞는 전투 씬 → 준비 완료 알림) → BattleWorld·첫 스냅샷(전투 시작) 확인 → 종료.
     /// 실행: GRAFTWAKE.exe -batchmode -nographics -n3Smoke -n3SmokeId dev_p1 -n3SmokeRole host -logFile smoke_p1.log
     ///       GRAFTWAKE.exe -batchmode -nographics -n3Smoke -n3SmokeId dev_p2 -n3SmokeRole guest -logFile smoke_p2.log
     /// host: 제목 smoke 방을 만들고 상대가 준비하면 시작, guest: smoke 방에 들어가 준비. 역할이 없으면 이미 시작된 방을 기다립니다.
@@ -80,6 +80,14 @@ namespace N3.Client.Testing
                 while (closed == null && UnityEngine.Object.FindAnyObjectByType<BattleWorld>() == null)
                 {
                     if (TimedOut()) { Finish(false, "전투 씬 준비 시간 초과 (" + BattleClient.Status + ")"); return; }
+                    await Task.Yield();
+                }
+                if (closed != null) { Finish(false, "연결 종료: " + closed); return; }
+
+                // 서버는 두 사람 모두 준비(BattleReady)를 보내야 전투를 시작하므로, 첫 스냅샷이 오면 시작된 것
+                while (closed == null && BattleClient.LatestSnapshot == null)
+                {
+                    if (TimedOut()) { Finish(false, "전투 시작(첫 스냅샷) 시간 초과 (" + BattleClient.Status + ")"); return; }
                     await Task.Yield();
                 }
                 if (closed != null) { Finish(false, "연결 종료: " + closed); return; }

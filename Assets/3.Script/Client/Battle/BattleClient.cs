@@ -16,7 +16,8 @@ namespace N3.Client.Battle
     /// 전투 서버는 입장권 안의 방·플레이어만 믿습니다. room_id·player_id 인자는 표시와 로그용입니다.
     /// 주소는 접속 설정(NetworkProfiles.LoadActive)에서 읽습니다. 끊기면 최대 3번 다시 접속합니다 (임시 규칙, 설계 5.4).
     /// 서버가 보낸 BattleStart/BattleEnd와 마지막으로 받아들인 BattleSnapshot을 사본으로 보관합니다.
-    /// BattleStart는 맵(크기·sha256·파싱·map_id)까지 확인된 것만 받아들이고, 아니면 BattleStarted 없이 연결을 닫습니다.
+    /// BattleStart는 맵(크기·sha256·파싱·map_id)까지 확인된 것만 받아들이고, 아니면 BattleStarted 없이 실패(BattleReady)를 알리고 닫습니다.
+    /// 맵·씬 준비 결과는 ReportReady로 서버에 알립니다. 서버는 참가자 모두 준비돼야 전투(이동·스냅샷)를 시작하고, 실패면 BattleEnd(사유)로 방을 닫습니다.
     /// 이동은 PlayerInput(의도) → 서버 계산 → BattleSnapshot(전체 상태) 계약을 따릅니다. 공격·피해·AI·웨이브·맵 변화는 계약이 없어 구현하지 않습니다.
     ///
     /// 스냅샷 계약 (비신뢰 채널, 초당 20회):
@@ -180,7 +181,8 @@ namespace N3.Client.Battle
 
         /// <summary>
         /// 검사(파싱·맵 크기·sha256·맵 파싱·map_id)를 모두 통과한 BattleStart만 보관·활성화하고 BattleStarted를 알립니다.
-        /// 하나라도 실패하면(이전에 정상 BattleStart를 받았어도) 보관본을 비우고 비활성 상태로 연결을 닫습니다. 맵 없이 전투에 들어가지 않습니다.
+        /// 하나라도 실패하면(이전에 정상 BattleStart를 받았어도) 보관본을 비우고 비활성 상태로 서버에 실패를 알린 뒤 닫습니다 (같은 데이터라 다시 시도하지 않음).
+        /// 맵 없이 전투에 들어가지 않습니다.
         /// </summary>
         internal static void HandleBattleStart(ClientNetworkManager owner, byte[] data)
         {
@@ -193,7 +195,7 @@ namespace N3.Client.Battle
                 _latestMap = null;
                 _latestSnapshot = null;
                 Debug.LogError("[BattleClient] BattleStart 거절: " + error);
-                Close("잘못된 전투 시작 정보: " + error); // 종료는 CloseAsync가 콜백 밖에서 수행
+                ReportReady(false, "잘못된 전투 시작 정보: " + error); // 서버가 BattleEnd로 닫음. 오지 않으면 스스로 닫음
                 return;
             }
             _latestStart = start.Clone();
@@ -262,7 +264,8 @@ namespace N3.Client.Battle
             _battleActive = false;
             _latestSnapshot = null;
             BattleEnded?.Invoke(end);
-            if (IsCurrentSession(owner)) Close("전투 종료, 승자: " + string.Join(", ", end.WinnerIds));
+            if (IsCurrentSession(owner))
+                Close(string.IsNullOrEmpty(end.Reason) ? "전투 종료, 승자: " + string.Join(", ", end.WinnerIds) : "전투 종료: " + end.Reason);
         }
 
         internal static void HandleSnapshot(ClientNetworkManager owner, byte[] data)
@@ -323,6 +326,37 @@ namespace N3.Client.Battle
             if (!_battleActive || !NetworkClient.isConnected) return;
             NetworkClient.Send(new PlayerInputPacket { Data = BattleNetwork.Pack(new PlayerInput { MoveX = moveX, MoveZ = moveZ, Seq = _nextInputSeq }) }, Channels.Unreliable);
             _nextInputSeq = unchecked(_nextInputSeq + 1);
+        }
+
+        /// <summary>실패를 알린 뒤 서버의 BattleEnd를 기다리는 시간. 그 안에 오지 않으면 스스로 닫습니다</summary>
+        const int ReadyFailCloseMs = 3000;
+
+        /// <summary>
+        /// BattleStart를 받은 뒤 맵·씬 준비 결과를 서버로 보냅니다 (신뢰 채널). 재접속으로 BattleStart를 다시 받으면 다시 보냅니다.
+        /// 실패(ok=false)면 전투를 비활성으로 두고, 서버가 BattleEnd(사유)로 방을 닫기를 기다립니다. ReadyFailCloseMs 안에 오지 않으면 스스로 닫습니다.
+        /// </summary>
+        public static void ReportReady(bool ok, string reason = null)
+        {
+            var manager = _manager;
+            if (ReferenceEquals(manager, null)) return;
+            if (NetworkClient.isConnected)
+                NetworkClient.Send(new BattleReadyPacket { Data = BattleNetwork.Pack(new BattleReady { Ok = ok, Reason = reason ?? "" }) });
+            if (ok)
+            {
+                Debug.Log("[BattleClient] 맵·씬 준비 완료를 서버에 알림");
+                return;
+            }
+            Debug.LogWarning("[BattleClient] 맵·씬 준비 실패를 서버에 알림: " + reason);
+            _battleActive = false;
+            _latestSnapshot = null;
+            SetStatus("맵·씬 준비 실패: " + reason);
+            CloseAfterReadyFailure(manager, reason);
+        }
+
+        static async void CloseAfterReadyFailure(ClientNetworkManager manager, string reason)
+        {
+            await Task.Delay(ReadyFailCloseMs);
+            if (ReferenceEquals(_manager, manager)) Close("맵·씬 준비 실패: " + reason); // 서버 BattleEnd가 먼저 왔으면 이미 닫힘
         }
 
         /// <summary>입력이 null이거나 유한하지 않으면 false. 길이가 1을 넘으면 방향을 유지한 채 1로 줄입니다 (큰 값 오버플로 방지로 double 계산).</summary>

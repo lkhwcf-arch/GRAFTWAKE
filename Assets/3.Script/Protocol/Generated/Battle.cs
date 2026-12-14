@@ -30,29 +30,31 @@ namespace N3.Protocol.V1 {
             "aWQiPQoSSm9pbkJhdHRsZVJlc3BvbnNlEicKBnJlc3VsdBgBIAEoDjIXLm4z",
             "LnYxLkpvaW5CYXR0bGVSZXN1bHQiXgoLQmF0dGxlU3RhcnQSEgoKcGxheWVy",
             "X2lkcxgBIAMoCRIQCghtYXBfZGF0YRgDIAEoDBISCgptYXBfc2hhMjU2GAQg",
-            "ASgMEg8KB3Jvb21fbm8YBSABKA1KBAgCEAMiHwoJQmF0dGxlRW5kEhIKCndp",
-            "bm5lcl9pZHMYASADKAkiJwoEVmVjMxIJCgF4GAEgASgCEgkKAXkYAiABKAIS",
-            "CQoBehgDIAEoAiJHCgtQbGF5ZXJJbnB1dBIOCgZtb3ZlX3gYASABKAISDgoG",
-            "bW92ZV96GAIgASgCEhAKA3NlcRgDIAEoDUgAiAEBQgYKBF9zZXEiPwoLUGxh",
-            "eWVyU3RhdGUSEQoJcGxheWVyX2lkGAEgASgJEh0KCHBvc2l0aW9uGAIgASgL",
-            "MgsubjMudjEuVmVjMyJDCg5CYXR0bGVTbmFwc2hvdBIMCgR0aWNrGAEgASgN",
-            "EiMKB3BsYXllcnMYAiADKAsyEi5uMy52MS5QbGF5ZXJTdGF0ZSrjAgoQSm9p",
-            "bkJhdHRsZVJlc3VsdBIiCh5KT0lOX0JBVFRMRV9SRVNVTFRfVU5TUEVDSUZJ",
-            "RUQQABIfChtKT0lOX0JBVFRMRV9SRVNVTFRfQUNDRVBURUQQARIlCiFKT0lO",
-            "X0JBVFRMRV9SRVNVTFRfUk9PTV9OT1RfRk9VTkQQAhIoCiRKT0lOX0JBVFRM",
-            "RV9SRVNVTFRfTk9UX0FfUEFSVElDSVBBTlQQAxIoCiRKT0lOX0JBVFRMRV9S",
-            "RVNVTFRfQUxSRUFEWV9DT05ORUNURUQQBBIbChdKT0lOX0JBVFRMRV9SRVNV",
-            "TFRfTEVGVBAFEiYKIkpPSU5fQkFUVExFX1JFU1VMVF9CQVRUTEVfRklOSVNI",
-            "RUQQBhIjCh9KT0lOX0JBVFRMRV9SRVNVTFRfU0VSVkVSX0VSUk9SEAcSJQoh",
-            "Sk9JTl9CQVRUTEVfUkVTVUxUX0lOVkFMSURfVElDS0VUEAhCEaoCDk4zLlBy",
-            "b3RvY29sLlYxYgZwcm90bzM="));
+            "ASgMEg8KB3Jvb21fbm8YBSABKA1KBAgCEAMiKQoLQmF0dGxlUmVhZHkSCgoC",
+            "b2sYASABKAgSDgoGcmVhc29uGAIgASgJIi8KCUJhdHRsZUVuZBISCgp3aW5u",
+            "ZXJfaWRzGAEgAygJEg4KBnJlYXNvbhgCIAEoCSInCgRWZWMzEgkKAXgYASAB",
+            "KAISCQoBeRgCIAEoAhIJCgF6GAMgASgCIkcKC1BsYXllcklucHV0Eg4KBm1v",
+            "dmVfeBgBIAEoAhIOCgZtb3ZlX3oYAiABKAISEAoDc2VxGAMgASgNSACIAQFC",
+            "BgoEX3NlcSI/CgtQbGF5ZXJTdGF0ZRIRCglwbGF5ZXJfaWQYASABKAkSHQoI",
+            "cG9zaXRpb24YAiABKAsyCy5uMy52MS5WZWMzIkMKDkJhdHRsZVNuYXBzaG90",
+            "EgwKBHRpY2sYASABKA0SIwoHcGxheWVycxgCIAMoCzISLm4zLnYxLlBsYXll",
+            "clN0YXRlKuMCChBKb2luQmF0dGxlUmVzdWx0EiIKHkpPSU5fQkFUVExFX1JF",
+            "U1VMVF9VTlNQRUNJRklFRBAAEh8KG0pPSU5fQkFUVExFX1JFU1VMVF9BQ0NF",
+            "UFRFRBABEiUKIUpPSU5fQkFUVExFX1JFU1VMVF9ST09NX05PVF9GT1VORBAC",
+            "EigKJEpPSU5fQkFUVExFX1JFU1VMVF9OT1RfQV9QQVJUSUNJUEFOVBADEigK",
+            "JEpPSU5fQkFUVExFX1JFU1VMVF9BTFJFQURZX0NPTk5FQ1RFRBAEEhsKF0pP",
+            "SU5fQkFUVExFX1JFU1VMVF9MRUZUEAUSJgoiSk9JTl9CQVRUTEVfUkVTVUxU",
+            "X0JBVFRMRV9GSU5JU0hFRBAGEiMKH0pPSU5fQkFUVExFX1JFU1VMVF9TRVJW",
+            "RVJfRVJST1IQBxIlCiFKT0lOX0JBVFRMRV9SRVNVTFRfSU5WQUxJRF9USUNL",
+            "RVQQCEIRqgIOTjMuUHJvdG9jb2wuVjFiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::N3.Protocol.V1.TicketReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.JoinBattleResult), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinBattleRequest), global::N3.Protocol.V1.JoinBattleRequest.Parser, new[]{ "Ticket" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinBattleResponse), global::N3.Protocol.V1.JoinBattleResponse.Parser, new[]{ "Result" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleStart), global::N3.Protocol.V1.BattleStart.Parser, new[]{ "PlayerIds", "MapData", "MapSha256", "RoomNo" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleEnd), global::N3.Protocol.V1.BattleEnd.Parser, new[]{ "WinnerIds" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleReady), global::N3.Protocol.V1.BattleReady.Parser, new[]{ "Ok", "Reason" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleEnd), global::N3.Protocol.V1.BattleEnd.Parser, new[]{ "WinnerIds", "Reason" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.Vec3), global::N3.Protocol.V1.Vec3.Parser, new[]{ "X", "Y", "Z" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerInput), global::N3.Protocol.V1.PlayerInput.Parser, new[]{ "MoveX", "MoveZ", "Seq" }, new[]{ "Seq" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerState), global::N3.Protocol.V1.PlayerState.Parser, new[]{ "PlayerId", "Position" }, null, null, null, null),
@@ -514,7 +516,7 @@ namespace N3.Protocol.V1 {
   }
 
   /// <summary>
-  /// 전투 서버 -> 클라이언트: 참가자가 모두 모여 전투 시작 (재접속한 플레이어에게도 다시 보냄)
+  /// 전투 서버 -> 클라이언트: 참가자가 모두 모임. 클라이언트는 맵·씬을 준비하고 BattleReady로 결과를 알린다 (재접속한 플레이어에게도 다시 보냄)
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class BattleStart : pb::IMessage<BattleStart>
@@ -821,6 +823,250 @@ namespace N3.Protocol.V1 {
   }
 
   /// <summary>
+  /// 클라이언트 -> 전투 서버: BattleStart를 받은 뒤 맵·씬 준비 결과 (신뢰 채널).
+  /// 서버는 참가자 모두에게서 ok를 받아야 전투(이동 계산·스냅샷)를 시작한다.
+  /// ok=false(클라이언트가 5초 동안 다시 시도해도 실패, 또는 받은 맵 데이터 오류)면 서버가 방을 닫는다 (BattleEnd.reason).
+  /// 재접속 뒤 BattleStart를 다시 받으면 다시 보낸다 (이미 전투 중이면 서버는 ok를 기록만 한다).
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class BattleReady : pb::IMessage<BattleReady>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<BattleReady> _parser = new pb::MessageParser<BattleReady>(() => new BattleReady());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<BattleReady> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[3]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattleReady() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattleReady(BattleReady other) : this() {
+      ok_ = other.ok_;
+      reason_ = other.reason_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattleReady Clone() {
+      return new BattleReady(this);
+    }
+
+    /// <summary>Field number for the "ok" field.</summary>
+    public const int OkFieldNumber = 1;
+    private bool ok_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Ok {
+      get { return ok_; }
+      set {
+        ok_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "reason" field.</summary>
+    public const int ReasonFieldNumber = 2;
+    private string reason_ = "";
+    /// <summary>
+    /// 실패 사유 (로그용). 서버는 앞 200자만 기록한다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Reason {
+      get { return reason_; }
+      set {
+        reason_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as BattleReady);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(BattleReady other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Ok != other.Ok) return false;
+      if (Reason != other.Reason) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Ok != false) hash ^= Ok.GetHashCode();
+      if (Reason.Length != 0) hash ^= Reason.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Ok != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(Ok);
+      }
+      if (Reason.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Reason);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Ok != false) {
+        output.WriteRawTag(8);
+        output.WriteBool(Ok);
+      }
+      if (Reason.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Reason);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Ok != false) {
+        size += 1 + 1;
+      }
+      if (Reason.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Reason);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(BattleReady other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Ok != false) {
+        Ok = other.Ok;
+      }
+      if (other.Reason.Length != 0) {
+        Reason = other.Reason;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Ok = input.ReadBool();
+            break;
+          }
+          case 18: {
+            Reason = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Ok = input.ReadBool();
+            break;
+          }
+          case 18: {
+            Reason = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
   /// 전투 서버 -> 클라이언트: 전투 종료
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
@@ -838,7 +1084,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[3]; }
+      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[4]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -859,6 +1105,7 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public BattleEnd(BattleEnd other) : this() {
       winnerIds_ = other.winnerIds_.Clone();
+      reason_ = other.reason_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -879,6 +1126,21 @@ namespace N3.Protocol.V1 {
       get { return winnerIds_; }
     }
 
+    /// <summary>Field number for the "reason" field.</summary>
+    public const int ReasonFieldNumber = 2;
+    private string reason_ = "";
+    /// <summary>
+    /// 비어 있으면 정상 종료. 맵 로드 실패 등으로 전투 없이 끝났을 때 사유
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Reason {
+      get { return reason_; }
+      set {
+        reason_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -895,6 +1157,7 @@ namespace N3.Protocol.V1 {
         return true;
       }
       if(!winnerIds_.Equals(other.winnerIds_)) return false;
+      if (Reason != other.Reason) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -903,6 +1166,7 @@ namespace N3.Protocol.V1 {
     public override int GetHashCode() {
       int hash = 1;
       hash ^= winnerIds_.GetHashCode();
+      if (Reason.Length != 0) hash ^= Reason.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -922,6 +1186,10 @@ namespace N3.Protocol.V1 {
       output.WriteRawMessage(this);
     #else
       winnerIds_.WriteTo(output, _repeated_winnerIds_codec);
+      if (Reason.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Reason);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -933,6 +1201,10 @@ namespace N3.Protocol.V1 {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
       winnerIds_.WriteTo(ref output, _repeated_winnerIds_codec);
+      if (Reason.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Reason);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -944,6 +1216,9 @@ namespace N3.Protocol.V1 {
     public int CalculateSize() {
       int size = 0;
       size += winnerIds_.CalculateSize(_repeated_winnerIds_codec);
+      if (Reason.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Reason);
+      }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -957,6 +1232,9 @@ namespace N3.Protocol.V1 {
         return;
       }
       winnerIds_.Add(other.winnerIds_);
+      if (other.Reason.Length != 0) {
+        Reason = other.Reason;
+      }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -978,6 +1256,10 @@ namespace N3.Protocol.V1 {
             break;
           case 10: {
             winnerIds_.AddEntriesFrom(input, _repeated_winnerIds_codec);
+            break;
+          }
+          case 18: {
+            Reason = input.ReadString();
             break;
           }
         }
@@ -1003,6 +1285,10 @@ namespace N3.Protocol.V1 {
             winnerIds_.AddEntriesFrom(ref input, _repeated_winnerIds_codec);
             break;
           }
+          case 18: {
+            Reason = input.ReadString();
+            break;
+          }
         }
       }
     }
@@ -1025,7 +1311,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[4]; }
+      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[5]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1301,7 +1587,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[5]; }
+      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[6]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1600,7 +1886,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[6]; }
+      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[7]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1847,7 +2133,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[7]; }
+      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[8]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
