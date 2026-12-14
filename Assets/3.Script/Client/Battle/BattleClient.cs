@@ -16,6 +16,7 @@ namespace N3.Client.Battle
     /// 전투 서버는 입장권 안의 방·플레이어만 믿습니다. room_id·player_id 인자는 표시와 로그용입니다.
     /// 주소는 접속 설정(NetworkProfiles.LoadActive)에서 읽습니다. 끊기면 최대 3번 다시 접속합니다 (임시 규칙, 설계 5.4).
     /// 서버가 보낸 BattleStart/BattleEnd와 마지막으로 받아들인 BattleSnapshot을 사본으로 보관합니다.
+    /// BattleStart는 맵(크기·sha256·파싱·map_id)까지 확인된 것만 받아들이고, 아니면 BattleStarted 없이 연결을 닫습니다.
     /// 이동은 PlayerInput(의도) → 서버 계산 → BattleSnapshot(전체 상태) 계약을 따릅니다. 공격·피해·AI·웨이브·맵 변화는 계약이 없어 구현하지 않습니다.
     ///
     /// 스냅샷 계약 (비신뢰 채널, 초당 20회):
@@ -47,6 +48,8 @@ namespace N3.Client.Battle
         static MapDefinition _latestMap;
         static BattleEnd _latestEnd;
         static BattleSnapshot _latestSnapshot;
+        // 다음 PlayerInput.seq. 세션(BeginSession)·정적 초기화 때 0, 재접속은 유지. 실제로 보낸 뒤에만 증가합니다
+        static uint _nextInputSeq;
 
         public static string RoomId { get; private set; }
         public static string PlayerId { get; private set; }
@@ -68,7 +71,7 @@ namespace N3.Client.Battle
         public static bool IsBattleActive => _battleActive;
         /// <summary>마지막으로 받은 서버 BattleStart 사본 (없으면 null).</summary>
         public static BattleStart LatestBattleStart => _latestStart?.Clone();
-        /// <summary>마지막 BattleStart의 맵 (해시 확인을 통과한 것만, 아니면 null). 메인 서버 → 전투 서버 → 클라이언트로 온 같은 바이트입니다.</summary>
+        /// <summary>마지막 BattleStart의 맵 (크기·해시·파싱·map_id 확인 통과, BattleStart가 없으면 null). 메인 서버 → 전투 서버 → 클라이언트로 온 같은 바이트입니다.</summary>
         public static MapDefinition LatestMap => _latestMap?.Clone();
         /// <summary>마지막으로 받은 서버 BattleEnd 사본 (없으면 null).</summary>
         public static BattleEnd LatestBattleEnd => _latestEnd?.Clone();
@@ -122,6 +125,7 @@ namespace N3.Client.Battle
             _latestMap = null;
             _latestEnd = null;
             _latestSnapshot = null;
+            _nextInputSeq = 0;
         }
 
         internal static bool IsCurrentSession(ClientNetworkManager owner) =>
@@ -174,53 +178,71 @@ namespace N3.Client.Battle
             }
         }
 
+        /// <summary>
+        /// 검사(파싱·맵 크기·sha256·맵 파싱·map_id)를 모두 통과한 BattleStart만 보관·활성화하고 BattleStarted를 알립니다.
+        /// 하나라도 실패하면(이전에 정상 BattleStart를 받았어도) 보관본을 비우고 비활성 상태로 연결을 닫습니다. 맵 없이 전투에 들어가지 않습니다.
+        /// </summary>
         internal static void HandleBattleStart(ClientNetworkManager owner, byte[] data)
         {
             if (!IsCurrentSession(owner)) return;
-            BattleStart start;
-            try
+            var error = ReadStart(data, out var start, out var map);
+            if (error != null)
             {
-                start = BattleStart.Parser.ParseFrom(data);
-            }
-            catch (Exception e) when (e is InvalidProtocolBufferException || e is ArgumentNullException)
-            {
-                Debug.LogWarning("[BattleClient] 잘못된 BattleStart 무시: " + e.Message);
+                _battleActive = false;
+                _latestStart = null;
+                _latestMap = null;
+                _latestSnapshot = null;
+                Debug.LogError("[BattleClient] BattleStart 거절: " + error);
+                Close("잘못된 전투 시작 정보: " + error); // 종료는 CloseAsync가 콜백 밖에서 수행
                 return;
             }
             _latestStart = start.Clone();
-            _latestMap = ReadMap(start);
+            _latestMap = map;
             _latestSnapshot = null; // 새 전투·재접속: 이전 tick 기준을 버림
             _battleActive = true;
             SetStatus("전투 중: " + string.Join(", ", start.PlayerIds));
             BattleStarted?.Invoke(start);
         }
 
-        /// <summary>BattleStart의 맵 바이트를 sha256으로 확인한 뒤 읽습니다. 맞지 않으면 null (로그 남김).</summary>
-        static MapDefinition ReadMap(BattleStart start)
+        // 메인 서버 BattleSetupCheck와 같은 한도 (클라이언트는 서버 어셈블리를 참조하지 않으므로 값만 맞춤)
+        const int MaxMapBytes = 512 * 1024;
+        const int Sha256Bytes = 32;
+
+        /// <summary>BattleStart와 그 맵을 읽고 확인합니다. 통과하면 null, 아니면 거절 사유.</summary>
+        static string ReadStart(byte[] data, out BattleStart start, out MapDefinition map)
         {
-            if (start.MapData.IsEmpty)
-            {
-                Debug.LogWarning("[BattleClient] BattleStart에 맵 데이터가 없습니다.");
-                return null;
-            }
-            using (var sha = System.Security.Cryptography.SHA256.Create())
-            {
-                var hash = ByteString.CopyFrom(sha.ComputeHash(start.MapData.ToByteArray()));
-                if (!hash.Equals(start.MapSha256))
-                {
-                    Debug.LogError($"[BattleClient] 맵 해시가 맞지 않습니다 ({start.MapData.Length}바이트). 받은 맵을 쓰지 않습니다.");
-                    return null;
-                }
-            }
+            start = null;
+            map = null;
+            BattleStart parsed;
             try
             {
-                return MapDefinition.Parser.ParseFrom(start.MapData);
+                parsed = BattleStart.Parser.ParseFrom(data);
+            }
+            catch (Exception e) when (e is InvalidProtocolBufferException || e is ArgumentNullException)
+            {
+                return "BattleStart를 읽을 수 없음: " + e.Message;
+            }
+            if (parsed.MapData.IsEmpty) return "맵 데이터 없음";
+            if (parsed.MapData.Length > MaxMapBytes) return $"맵 데이터가 너무 큼 ({parsed.MapData.Length}바이트)";
+            if (parsed.MapSha256.Length != Sha256Bytes) return $"맵 해시 길이가 잘못됨 ({parsed.MapSha256.Length}바이트)";
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                if (!ByteString.CopyFrom(sha.ComputeHash(parsed.MapData.ToByteArray())).Equals(parsed.MapSha256))
+                    return $"맵 해시 불일치 ({parsed.MapData.Length}바이트)";
+            }
+            MapDefinition readMap;
+            try
+            {
+                readMap = MapDefinition.Parser.ParseFrom(parsed.MapData);
             }
             catch (InvalidProtocolBufferException e)
             {
-                Debug.LogError("[BattleClient] 맵 데이터를 읽을 수 없습니다: " + e.Message);
-                return null;
+                return "맵 데이터를 읽을 수 없음: " + e.Message;
             }
+            if (string.IsNullOrWhiteSpace(readMap.MapId)) return "map_id 없음";
+            start = parsed;
+            map = readMap;
+            return null;
         }
 
         internal static void HandleBattleEnd(ClientNetworkManager owner, byte[] data)
@@ -293,12 +315,14 @@ namespace N3.Client.Battle
         /// <summary>
         /// 이동 의도를 서버로 보냅니다 (전투 중·연결 중일 때만, 비신뢰 채널). 위치·최종 검증은 서버가 합니다.
         /// null·NaN·무한대 입력은 보내지 않고, 방향 길이는 1 이하로 줄여 보냅니다. 비신뢰 채널이라 정지(0) 입력도 도착이 보장되지 않습니다.
+        /// 호출자가 준 seq는 무시하고 세션이 소유한 seq(0부터, uint32 순환)를 붙입니다. 보내지 않은 호출은 seq를 쓰지 않습니다.
         /// </summary>
         public static void SendInput(PlayerInput input)
         {
             if (!TryNormalizeInput(input, out var moveX, out var moveZ)) return;
             if (!_battleActive || !NetworkClient.isConnected) return;
-            NetworkClient.Send(new PlayerInputPacket { Data = BattleNetwork.Pack(new PlayerInput { MoveX = moveX, MoveZ = moveZ }) }, Channels.Unreliable);
+            NetworkClient.Send(new PlayerInputPacket { Data = BattleNetwork.Pack(new PlayerInput { MoveX = moveX, MoveZ = moveZ, Seq = _nextInputSeq }) }, Channels.Unreliable);
+            _nextInputSeq = unchecked(_nextInputSeq + 1);
         }
 
         /// <summary>입력이 null이거나 유한하지 않으면 false. 길이가 1을 넘으면 방향을 유지한 채 1로 줄입니다 (큰 값 오버플로 방지로 double 계산).</summary>
@@ -474,6 +498,7 @@ namespace N3.Client.Battle
             _latestMap = null;
             _latestEnd = null;
             _latestSnapshot = null;
+            _nextInputSeq = 0;
             RoomId = null;
             PlayerId = null;
             Status = "대기";

@@ -32,19 +32,20 @@ namespace N3.Protocol.V1 {
             "X2lkcxgBIAMoCRIQCghtYXBfZGF0YRgDIAEoDBISCgptYXBfc2hhMjU2GAQg",
             "ASgMEg8KB3Jvb21fbm8YBSABKA1KBAgCEAMiHwoJQmF0dGxlRW5kEhIKCndp",
             "bm5lcl9pZHMYASADKAkiJwoEVmVjMxIJCgF4GAEgASgCEgkKAXkYAiABKAIS",
-            "CQoBehgDIAEoAiItCgtQbGF5ZXJJbnB1dBIOCgZtb3ZlX3gYASABKAISDgoG",
-            "bW92ZV96GAIgASgCIj8KC1BsYXllclN0YXRlEhEKCXBsYXllcl9pZBgBIAEo",
-            "CRIdCghwb3NpdGlvbhgCIAEoCzILLm4zLnYxLlZlYzMiQwoOQmF0dGxlU25h",
-            "cHNob3QSDAoEdGljaxgBIAEoDRIjCgdwbGF5ZXJzGAIgAygLMhIubjMudjEu",
-            "UGxheWVyU3RhdGUq4wIKEEpvaW5CYXR0bGVSZXN1bHQSIgoeSk9JTl9CQVRU",
-            "TEVfUkVTVUxUX1VOU1BFQ0lGSUVEEAASHwobSk9JTl9CQVRUTEVfUkVTVUxU",
-            "X0FDQ0VQVEVEEAESJQohSk9JTl9CQVRUTEVfUkVTVUxUX1JPT01fTk9UX0ZP",
-            "VU5EEAISKAokSk9JTl9CQVRUTEVfUkVTVUxUX05PVF9BX1BBUlRJQ0lQQU5U",
-            "EAMSKAokSk9JTl9CQVRUTEVfUkVTVUxUX0FMUkVBRFlfQ09OTkVDVEVEEAQS",
-            "GwoXSk9JTl9CQVRUTEVfUkVTVUxUX0xFRlQQBRImCiJKT0lOX0JBVFRMRV9S",
-            "RVNVTFRfQkFUVExFX0ZJTklTSEVEEAYSIwofSk9JTl9CQVRUTEVfUkVTVUxU",
-            "X1NFUlZFUl9FUlJPUhAHEiUKIUpPSU5fQkFUVExFX1JFU1VMVF9JTlZBTElE",
-            "X1RJQ0tFVBAIQhGqAg5OMy5Qcm90b2NvbC5WMWIGcHJvdG8z"));
+            "CQoBehgDIAEoAiJHCgtQbGF5ZXJJbnB1dBIOCgZtb3ZlX3gYASABKAISDgoG",
+            "bW92ZV96GAIgASgCEhAKA3NlcRgDIAEoDUgAiAEBQgYKBF9zZXEiPwoLUGxh",
+            "eWVyU3RhdGUSEQoJcGxheWVyX2lkGAEgASgJEh0KCHBvc2l0aW9uGAIgASgL",
+            "MgsubjMudjEuVmVjMyJDCg5CYXR0bGVTbmFwc2hvdBIMCgR0aWNrGAEgASgN",
+            "EiMKB3BsYXllcnMYAiADKAsyEi5uMy52MS5QbGF5ZXJTdGF0ZSrjAgoQSm9p",
+            "bkJhdHRsZVJlc3VsdBIiCh5KT0lOX0JBVFRMRV9SRVNVTFRfVU5TUEVDSUZJ",
+            "RUQQABIfChtKT0lOX0JBVFRMRV9SRVNVTFRfQUNDRVBURUQQARIlCiFKT0lO",
+            "X0JBVFRMRV9SRVNVTFRfUk9PTV9OT1RfRk9VTkQQAhIoCiRKT0lOX0JBVFRM",
+            "RV9SRVNVTFRfTk9UX0FfUEFSVElDSVBBTlQQAxIoCiRKT0lOX0JBVFRMRV9S",
+            "RVNVTFRfQUxSRUFEWV9DT05ORUNURUQQBBIbChdKT0lOX0JBVFRMRV9SRVNV",
+            "TFRfTEVGVBAFEiYKIkpPSU5fQkFUVExFX1JFU1VMVF9CQVRUTEVfRklOSVNI",
+            "RUQQBhIjCh9KT0lOX0JBVFRMRV9SRVNVTFRfU0VSVkVSX0VSUk9SEAcSJQoh",
+            "Sk9JTl9CQVRUTEVfUkVTVUxUX0lOVkFMSURfVElDS0VUEAhCEaoCDk4zLlBy",
+            "b3RvY29sLlYxYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::N3.Protocol.V1.TicketReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.JoinBattleResult), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -53,7 +54,7 @@ namespace N3.Protocol.V1 {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleStart), global::N3.Protocol.V1.BattleStart.Parser, new[]{ "PlayerIds", "MapData", "MapSha256", "RoomNo" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleEnd), global::N3.Protocol.V1.BattleEnd.Parser, new[]{ "WinnerIds" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.Vec3), global::N3.Protocol.V1.Vec3.Parser, new[]{ "X", "Y", "Z" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerInput), global::N3.Protocol.V1.PlayerInput.Parser, new[]{ "MoveX", "MoveZ" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerInput), global::N3.Protocol.V1.PlayerInput.Parser, new[]{ "MoveX", "MoveZ", "Seq" }, new[]{ "Seq" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerState), global::N3.Protocol.V1.PlayerState.Parser, new[]{ "PlayerId", "Position" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSnapshot), global::N3.Protocol.V1.BattleSnapshot.Parser, new[]{ "Tick", "Players" }, null, null, null, null)
           }));
@@ -1292,6 +1293,7 @@ namespace N3.Protocol.V1 {
   {
     private static readonly pb::MessageParser<PlayerInput> _parser = new pb::MessageParser<PlayerInput>(() => new PlayerInput());
     private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pb::MessageParser<PlayerInput> Parser { get { return _parser; } }
@@ -1319,8 +1321,10 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public PlayerInput(PlayerInput other) : this() {
+      _hasBits0 = other._hasBits0;
       moveX_ = other.moveX_;
       moveZ_ = other.moveZ_;
+      seq_ = other.seq_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -1360,6 +1364,38 @@ namespace N3.Protocol.V1 {
       }
     }
 
+    /// <summary>Field number for the "seq" field.</summary>
+    public const int SeqFieldNumber = 3;
+    private readonly static uint SeqDefaultValue = 0;
+
+    private uint seq_;
+    /// <summary>
+    /// 입력 순번. 클라이언트 세션이 0부터 실제로 보낸 입력마다 1씩 올린다 (uint32 순환).
+    /// 서버는 연결마다 마지막으로 받은 값보다 새로운 것만 쓴다 (순환 비교, 같은 값·과거 값은 버림). 새 연결을 받으면 처음부터 받는다.
+    /// optional: 값이 0이어도 보냈는지 구분한다. seq 없는 예전 입력은 그 연결에서 seq 있는 입력이 오기 전까지만 받는다.
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Seq {
+      get { if ((_hasBits0 & 1) != 0) { return seq_; } else { return SeqDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        seq_ = value;
+      }
+    }
+    /// <summary>Gets whether the "seq" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasSeq {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "seq" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearSeq() {
+      _hasBits0 &= ~1;
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -1377,6 +1413,7 @@ namespace N3.Protocol.V1 {
       }
       if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(MoveX, other.MoveX)) return false;
       if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(MoveZ, other.MoveZ)) return false;
+      if (Seq != other.Seq) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1386,6 +1423,7 @@ namespace N3.Protocol.V1 {
       int hash = 1;
       if (MoveX != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(MoveX);
       if (MoveZ != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(MoveZ);
+      if (HasSeq) hash ^= Seq.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1412,6 +1450,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(21);
         output.WriteFloat(MoveZ);
       }
+      if (HasSeq) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(Seq);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1430,6 +1472,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(21);
         output.WriteFloat(MoveZ);
       }
+      if (HasSeq) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(Seq);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1445,6 +1491,9 @@ namespace N3.Protocol.V1 {
       }
       if (MoveZ != 0F) {
         size += 1 + 4;
+      }
+      if (HasSeq) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Seq);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -1463,6 +1512,9 @@ namespace N3.Protocol.V1 {
       }
       if (other.MoveZ != 0F) {
         MoveZ = other.MoveZ;
+      }
+      if (other.HasSeq) {
+        Seq = other.Seq;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -1491,6 +1543,10 @@ namespace N3.Protocol.V1 {
             MoveZ = input.ReadFloat();
             break;
           }
+          case 24: {
+            Seq = input.ReadUInt32();
+            break;
+          }
         }
       }
     #endif
@@ -1516,6 +1572,10 @@ namespace N3.Protocol.V1 {
           }
           case 21: {
             MoveZ = input.ReadFloat();
+            break;
+          }
+          case 24: {
+            Seq = input.ReadUInt32();
             break;
           }
         }
@@ -1821,6 +1881,9 @@ namespace N3.Protocol.V1 {
     /// <summary>Field number for the "tick" field.</summary>
     public const int TickFieldNumber = 1;
     private uint tick_;
+    /// <summary>
+    /// 마지막으로 계산한 서버 고정 스텝 번호 (초당 30스텝, 전송 횟수 아님). 스냅샷 사이에 1 이상 늘 수 있다
+    /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public uint Tick {

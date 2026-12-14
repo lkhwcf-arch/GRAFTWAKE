@@ -19,6 +19,11 @@ namespace N3.Shared.Network
     {
         public const ushort DefaultPort = 7777;
 
+        /// <summary>전투 서버 고정 계산 주기 (초당 30스텝, 기술 초기값). BattleSnapshot.tick은 마지막으로 계산한 스텝 번호입니다. 스냅샷 전송(초당 20회)과 별개입니다.</summary>
+        public const int SimulationHz = 30;
+        /// <summary>스텝 하나의 이동 계산용 시간 (float). 스텝 경계 판정은 SimulationHz로 합니다</summary>
+        public const float SimulationStepSeconds = 1f / SimulationHz;
+
         /// <summary>
         /// 클라이언트와 서버가 같은 방식으로 NetworkManager를 만듭니다. NetworkManager·Authenticator는 네트워크 객체가 아니므로
         /// 서버와 클라이언트가 각자 다른 하위 클래스(Server/Client 어셈블리)를 씁니다.

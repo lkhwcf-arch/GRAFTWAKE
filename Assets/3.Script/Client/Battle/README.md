@@ -10,10 +10,10 @@
 | --- | --- |
 | `JoinBattleRequest` | 인증 콜백에서 메인 서버 `rooms/battle-ticket`으로 새 입장권을 받아 `ticket` 전송 (접속·재접속마다, 설계 5.1) |
 | `JoinBattleResponse` | 승인 시 Mirror 인증 완료, `JoinResult` 알림 |
-| `BattleStart` | `LatestBattleStart` 사본 보관, `IsBattleActive=true`, `BattleStarted` 알림 |
+| `BattleStart` | 맵 확인(아래) 통과 시에만 `LatestBattleStart`·`LatestMap` 사본 보관, `IsBattleActive=true`, `BattleStarted` 알림 |
 | `BattleEnd` | `LatestBattleEnd` 사본 보관, 활성 상태 해제, `BattleEnded` 후 연결 정리 |
 | `BattleSnapshot` | 전투 중에만 받음. 새 tick + 전체 검사 통과 시 `LatestSnapshot` 사본 보관, `SnapshotReceived` 알림 |
-| `PlayerInput` | `SendInput`: 전투 중·연결 중에만 비신뢰 채널로 전송. null·NaN·무한대는 보내지 않고 길이 1 초과는 1로 줄임 |
+| `PlayerInput` | `SendInput`: 전투 중·연결 중에만 비신뢰 채널로 전송. null·NaN·무한대는 보내지 않고 길이 1 초과는 1로 줄임. 세션이 소유한 `seq`를 붙임 (아래) |
 
 수신 최신 상태 속성은 매번 사본을 반환한다. 소비자가 이벤트 데이터나 반환값을 변경해도 저장 상태를 바꾸지 않는다. 빈 ID·잘못된 입장 응답·정의되지 않은 입장 결과는 거절한다. 파싱 불가능한 시작·종료 메시지는 경고 후 무시한다.
 
@@ -24,7 +24,27 @@
 - 순서: `tick`을 uint32 순환 비교(`(int)(tick - last) > 0`)해 더 새로운 것만 받는다. 늦게 온 것·중복은 조용히 버린다.
 - 검사: 패킷 전체를 확인한 뒤에만 상태를 바꾼다. 파싱 실패, 빈/중복 `player_id`, `BattleStart` 명단 밖 id, `position` 없음, NaN/무한대 좌표는 경고 후 통째로 버리고 tick 기준도 그대로 둔다.
 - 초기화: `BeginSession`·`BattleStart`(재접속 포함)·연결 끊김·`BattleEnd`·`Close`·정적 초기화 때 tick 기준과 `LatestSnapshot`을 비운다. 끊기면 즉시 `IsBattleActive=false`이며 기존 재접속 규칙은 그대로다. 재접속 후 서버가 다시 보낸 `BattleStart`로 다시 활성화된다.
-- 한계: 순환 비교 특성상 직전보다 2^31 이상 앞선 정상 형식 tick은 과거로 본다. 서버 tick은 1씩 늘어난다는 가정이다. 정지(0) 입력도 비신뢰 채널이라 도착이 보장되지 않는다. 연결이 끊기면 서버가 해당 플레이어 이동을 0으로 만든다.
+- 한계: 순환 비교 특성상 직전보다 2^31 이상 앞선 정상 형식 tick은 과거로 본다. 정지(0) 입력도 비신뢰 채널이라 도착이 보장되지 않는다. 연결이 끊기면 서버가 해당 플레이어 이동을 0으로 만든다.
+
+## 맵 확인 실패 시 닫기 (2026-12-14)
+
+- `BattleStart` 파싱 실패, `map_data` 없음·512KB 초과, `map_sha256` 길이 틀림·불일치, `MapDefinition` 파싱 실패, 빈 `map_id`이면 거절한다.
+- 거절 시 `BattleStarted` 없음, `IsBattleActive=false`, `LatestBattleStart`·`LatestMap`·`LatestSnapshot`을 비우고 기존 종료 경로(`Close` → 콜백 밖 `StopClient` → `Destroy` → `Closed`)로 닫는다. 패킷 콜백 안에서 직접 `StopClient`하지 않는다.
+- 정상 `BattleStart`를 받은 뒤에 온 잘못된 `BattleStart`도 똑같이 거절한다. 이전 세션 매니저 콜백은 무시한다.
+- 씬 로드 순서(SceneFlow)는 이번 범위가 아니며 바꾸지 않았다.
+
+## 서버 tick과 입력 seq (2026-12-14)
+
+- 서버는 방마다 `BattleNetwork.SimulationHz`(30, 기술 초기값) 고정 스텝으로 계산한다. 실제 경과 시간을 스텝 단위(double, `deltaTime × SimulationHz`)로 쌓아 1이 찰 때마다 한 번 계산하고 그때만 tick이 1 오른다 (정확히 1초 = 30스텝). 이동량만 float 스텝 시간으로 계산한다. 0·음수·NaN·무한대 `deltaTime`은 무시한다. 스냅샷 생성은 tick을 올리지 않는다.
+- 스냅샷 전송은 그대로 초당 20회라 받은 tick이 1~2씩 건너뛸 수 있다. 클라이언트 순환 비교는 그대로 맞다.
+- 따라잡기 상한은 따로 두지 않았다. 한 프레임 `deltaTime`은 Unity `Time.maximumDeltaTime`(기본 1/3초)로 잘리므로 그보다 긴 멈춤 시간은 계산되지 않고 버려진다.
+- 고정 스텝은 프레임 나눔에 따른 이동량 차이를 없앨 뿐, 결정적 재현(리플레이)을 보장하지 않는다.
+- `PlayerInput.seq` (optional uint32): `BattleClient`가 세션마다 0부터 붙이고 실제로 보낸 뒤에만 1 올린다 (uint32 순환). 호출자(`BattleWorld` 등)가 여럿이어도 같은 순번을 쓴다. 보내지 않은 호출(잘못된 값·비전투·미연결)은 순번을 쓰지 않는다. `BeginSession`·정적 초기화 때 0, 재접속은 유지.
+- 서버는 연결마다 마지막으로 받은 seq보다 새로운 것만(순환 비교) 쓴다. 값 검사(유한값)를 통과한 입력만 seq를 기록하므로 잘못된 입력의 높은 seq가 이후 정상 입력을 막지 못한다. 새 연결을 받을 때만 seq 기록을 비운다 (새 프로세스 재입장은 0부터 받음). 끊긴 이전 연결의 입력은 연결 매핑이 없어 계속 버린다.
+- 예전 클라이언트 호환: seq 없는 입력은 그 연결에서 seq 있는 입력을 받기 전까지만 받는다. 한 번 seq를 받은 뒤의 seq 없는 입력은 버린다. 첫 seq 0과 순환 후 0도 받는다. 직전보다 2^31 이상 앞선 seq는 과거로 본다.
+- 기존 서버 규칙(6m/s, 64바이트·초당 40개 제한, 길이 1 제한, 끊긴 플레이어 이동 0, 방 분리)은 그대로다.
+- 검증(2026-12-14): Unity 6000.3.30f1 컴파일 오류0. 실제 메서드 회귀277개 통과/실패0: 맵 거절·비동기 종료149, 서버 Tick·입력 순서101, 실제 SendInput 배치 바이트·순번27. 정확한1초의 여러 프레임 분할·부분 스텝·비유한 시간·tick/seq 순환·중복/역순·재접속·legacy 전환·유한값/크기/빈도 제한을 확인했다. Protobuf 코덱은 독립 Node 테스트4개 통과/실패0.
+- 이번 검증은 격리 검사다. Play에서 실제 Close→Destroy→Closed를 확인했지만 매니저는 Offline이어서 활성 소켓의 StopClient·실제 KCP 왕복·2클라이언트 통합 검증은 하지 않았다. 테스트 객체·구독을 정리하고 원래 Stage4 편집 씬(clean), 네트워크 비활성, runInBackground=false로 복구했다.
 
 `BattleWorld` (표시·입력):
 

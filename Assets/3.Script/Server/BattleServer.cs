@@ -33,7 +33,7 @@ namespace N3.Server
         readonly ConcurrentQueue<Action> _mainThread = new();
         int _sceneSerial;
 
-        // 임시 이동 규칙 (스테이지·캐릭터 데이터 확정 전). 스냅샷은 초당 20회
+        // 임시 이동 규칙 (스테이지·캐릭터 데이터 확정 전). 계산은 BattleNetwork.SimulationHz 고정 스텝, 스냅샷은 초당 20회
         const float MoveSpeed = 6f;
         const float SnapshotInterval = 0.05f;
         // 입력 메시지 상한. 클라이언트는 초당 20회 보내므로 넉넉히 두 배. 넘는 입력은 버립니다.
@@ -156,6 +156,7 @@ namespace N3.Server
                 Debug.Log($"[BattleServer] 재접속: 방 {room.RoomId}, {slot.PlayerId} ({slot.Reconnects}/{_settings.ReconnectLimit})");
             }
             slot.Connection = connection;
+            slot.ResetInputSeq(); // 새 연결(새 클라이언트 프로세스일 수 있음)은 seq를 처음부터 받음. 이전 연결은 _byConnection에서 이미 빠져 거절됨
             slot.EverConnected = true;
             _byConnection[connection.connectionId] = (room, slot.PlayerId);
             return JoinBattleResult.Accepted;
@@ -209,7 +210,10 @@ namespace N3.Server
             Debug.Log($"[BattleServer] 연결 끊김: 방 {room.RoomId}, {slot.PlayerId}. {_settings.ReconnectWaitSeconds}초 동안 재접속을 기다립니다.");
         }
 
-        /// <summary>이동 입력: 전투 중인 방의 자기 슬롯에만 반영합니다. 잘못된 값은 무시합니다.</summary>
+        /// <summary>
+        /// 이동 입력: 전투 중인 방의 자기 슬롯에만 반영합니다. 잘못된 값은 무시합니다.
+        /// 값 검사를 통과한 입력만 seq 순서 확인(PlayerSlot.TryAcceptInputSeq)에 넘깁니다. 잘못된 입력의 높은 seq가 이후 정상 입력을 막지 않게 하기 위함입니다.
+        /// </summary>
         void OnInput(NetworkConnectionToClient connection, byte[] data)
         {
             if (!_byConnection.TryGetValue(connection.connectionId, out var entry)) return;
@@ -221,7 +225,9 @@ namespace N3.Server
             var move = new Vector2(input.MoveX, input.MoveZ);
             // NaN·무한대는 버립니다 (무한대는 ClampMagnitude 뒤 NaN이 되어 위치가 깨짐)
             if (!float.IsFinite(move.x) || !float.IsFinite(move.y)) return;
-            entry.Room.Players[entry.PlayerId].Move = Vector2.ClampMagnitude(move, 1f);
+            var slot = entry.Room.Players[entry.PlayerId];
+            if (!slot.TryAcceptInputSeq(input.HasSeq, input.Seq)) return; // 늦게 온 것·중복·순서 모드 뒤 seq 없음
+            slot.Move = Vector2.ClampMagnitude(move, 1f);
         }
 
         /// <summary>연결별 1초 창에 InputsPerSecond 개까지 허용합니다.</summary>
@@ -244,7 +250,7 @@ namespace N3.Server
             foreach (var room in _rooms.Values)
             {
                 if (room.State != BattleRoomState.InBattle) continue;
-                room.Simulate(Time.deltaTime, MoveSpeed);
+                room.Advance(Time.deltaTime, MoveSpeed); // 고정 스텝, 스냅샷 전송 주기와 별개
                 if (!snapshotDue) continue;
                 var packet = new BattleSnapshotPacket { Data = BattleNetwork.Pack(room.CreateSnapshot()) };
                 foreach (var each in room.Connections) each.Send(packet, Channels.Unreliable);
