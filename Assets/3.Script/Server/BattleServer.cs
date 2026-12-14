@@ -270,14 +270,17 @@ namespace N3.Server
             }
         }
 
-        // 이탈 시 승패 처리는 기획 확정 전이라 기록만 합니다 (설계 5.4). 모두 이탈하면 결과 보고 없이 방을 닫습니다.
+        // 이탈은 기록만 합니다. 모두 이탈하면 "전투 미완료"로 남기고 결과 보고 없이 방을 닫습니다.
+        // 협동 게임이라 승패·무승부 전적을 쌓지 않습니다. 각 플레이어의 이탈 사유는 위 "이탈 처리" 로그에 있습니다.
         void MarkLeft(BattleRoom room, BattleRoom.PlayerSlot slot, string reason)
         {
             slot.Left = true;
             Debug.Log($"[BattleServer] 이탈 처리: 방 {room.RoomId}, {slot.PlayerId} ({reason})");
             if (room.AllLeft)
             {
-                Debug.Log($"[BattleServer] 모든 참가자가 이탈해 방 {room.RoomId}을 닫습니다. 결과는 보고하지 않습니다 (이탈 시 승패 규칙 미정).");
+                var stage = room.State == BattleRoomState.InBattle ? "전투 중" : "전투 시작 전";
+                Debug.LogWarning($"[BattleServer] 전투 미완료(전원 이탈): 방 {room.RoomId} #{room.RoomNo}, 맵 {room.Map.MapId}, {stage}, " +
+                                 $"참가자 {string.Join(", ", room.Players.Keys)}. 결과는 보고하지 않습니다 (협동 게임, 전적 없음).");
                 CloseRoom(room);
             }
         }
