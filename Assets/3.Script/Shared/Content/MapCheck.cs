@@ -37,8 +37,9 @@ namespace N3.Shared.Content
                 else if (count.Min > RoomCapacity || count.Max < RoomCapacity)
                     errors.Add($"playerCount({count.Min}~{count.Max}) 에 전투 방 인원 {RoomCapacity}명이 없음");
             }
-            if (map.StartPolicy != null && map.StartPolicy.RequiredPlayers != RoomCapacity)
-                errors.Add($"startPolicy.requiredPlayers 가 {map.StartPolicy.RequiredPlayers} (전투 방 인원 {RoomCapacity}명이어야 함)");
+            // 방 시작 인원 (기획 v08은 1: 먼저 들어온 생존자 1명으로 시작, 씬 전환만 2명)
+            if (map.StartPolicy != null && (map.StartPolicy.RequiredPlayers < 1 || map.StartPolicy.RequiredPlayers > RoomCapacity))
+                errors.Add($"startPolicy.requiredPlayers 가 {map.StartPolicy.RequiredPlayers} (1~{RoomCapacity}명이어야 함)");
 
             // ── 웨이브 ──
             var waves = map.SpawnPolicy?.Waves;
