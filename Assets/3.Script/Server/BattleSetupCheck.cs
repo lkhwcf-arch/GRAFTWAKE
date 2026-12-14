@@ -2,6 +2,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using Google.Protobuf;
 using N3.Protocol.V1;
+using N3.Shared.Content;
 
 namespace N3.Server
 {
@@ -35,6 +36,13 @@ namespace N3.Server
             if (string.IsNullOrEmpty(map.MapId))
             {
                 error = "map_id가 비어 있음 (메인 서버에 맵 콘텐츠가 없음)";
+                map = null;
+                return false;
+            }
+            var mapErrors = MapCheck.FindErrors(map);
+            if (mapErrors != null)
+            {
+                error = "맵 내용 오류: " + mapErrors;
                 map = null;
                 return false;
             }

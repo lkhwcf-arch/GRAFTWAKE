@@ -5,6 +5,7 @@ using Mirror;
 using N3.Client.Network;
 using N3.Protocol.V1;
 using N3.Shared.Config;
+using N3.Shared.Content;
 using N3.Shared.Network;
 using UnityEngine;
 
@@ -16,7 +17,7 @@ namespace N3.Client.Battle
     /// 전투 서버는 입장권 안의 방·플레이어만 믿습니다. room_id·player_id 인자는 표시와 로그용입니다.
     /// 주소는 접속 설정(NetworkProfiles.LoadActive)에서 읽습니다. 끊기면 최대 3번 다시 접속합니다 (임시 규칙, 설계 5.4).
     /// 서버가 보낸 BattleStart/BattleEnd와 마지막으로 받아들인 BattleSnapshot을 사본으로 보관합니다.
-    /// BattleStart는 맵(크기·sha256·파싱·map_id)까지 확인된 것만 받아들이고, 아니면 BattleStarted 없이 실패(BattleReady)를 알리고 닫습니다.
+    /// BattleStart는 맵(크기·sha256·파싱·map_id·내용 검사 MapCheck)까지 확인된 것만 받아들이고, 아니면 BattleStarted 없이 실패(BattleReady)를 알리고 닫습니다.
     /// 맵·씬 준비 결과는 ReportReady로 서버에 알립니다. 서버는 참가자 모두 준비돼야 전투(이동·스냅샷)를 시작하고, 실패면 BattleEnd(사유)로 방을 닫습니다.
     /// 이동은 PlayerInput(의도) → 서버 계산 → BattleSnapshot(전체 상태) 계약을 따릅니다. 공격·피해·AI·웨이브·맵 변화는 계약이 없어 구현하지 않습니다.
     ///
@@ -180,7 +181,7 @@ namespace N3.Client.Battle
         }
 
         /// <summary>
-        /// 검사(파싱·맵 크기·sha256·맵 파싱·map_id)를 모두 통과한 BattleStart만 보관·활성화하고 BattleStarted를 알립니다.
+        /// 검사(파싱·맵 크기·sha256·맵 파싱·map_id·맵 내용)를 모두 통과한 BattleStart만 보관·활성화하고 BattleStarted를 알립니다.
         /// 하나라도 실패하면(이전에 정상 BattleStart를 받았어도) 보관본을 비우고 비활성 상태로 서버에 실패를 알린 뒤 닫습니다 (같은 데이터라 다시 시도하지 않음).
         /// 맵 없이 전투에 들어가지 않습니다.
         /// </summary>
@@ -210,6 +211,9 @@ namespace N3.Client.Battle
         const int MaxMapBytes = 512 * 1024;
         const int Sha256Bytes = 32;
 
+        /// <summary>스모크 -n3SmokeBadMap 전용: 받은 맵의 첫 바이트를 바꿔 해시 불일치(맵 로드 실패) 경로를 실제 서버와 탑니다</summary>
+        internal static bool CorruptMapForSmoke;
+
         /// <summary>BattleStart와 그 맵을 읽고 확인합니다. 통과하면 null, 아니면 거절 사유.</summary>
         static string ReadStart(byte[] data, out BattleStart start, out MapDefinition map)
         {
@@ -225,6 +229,12 @@ namespace N3.Client.Battle
                 return "BattleStart를 읽을 수 없음: " + e.Message;
             }
             if (parsed.MapData.IsEmpty) return "맵 데이터 없음";
+            if (CorruptMapForSmoke)
+            {
+                var bytes = parsed.MapData.ToByteArray();
+                bytes[0] ^= 0xFF;
+                parsed.MapData = ByteString.CopyFrom(bytes);
+            }
             if (parsed.MapData.Length > MaxMapBytes) return $"맵 데이터가 너무 큼 ({parsed.MapData.Length}바이트)";
             if (parsed.MapSha256.Length != Sha256Bytes) return $"맵 해시 길이가 잘못됨 ({parsed.MapSha256.Length}바이트)";
             using (var sha = System.Security.Cryptography.SHA256.Create())
@@ -242,6 +252,8 @@ namespace N3.Client.Battle
                 return "맵 데이터를 읽을 수 없음: " + e.Message;
             }
             if (string.IsNullOrWhiteSpace(readMap.MapId)) return "map_id 없음";
+            var mapErrors = MapCheck.FindErrors(readMap);
+            if (mapErrors != null) return "맵 내용 오류: " + mapErrors;
             start = parsed;
             map = readMap;
             return null;
@@ -533,6 +545,7 @@ namespace N3.Client.Battle
             _latestEnd = null;
             _latestSnapshot = null;
             _nextInputSeq = 0;
+            CorruptMapForSmoke = false;
             RoomId = null;
             PlayerId = null;
             Status = "대기";

@@ -29,6 +29,8 @@
 ## 맵 확인 실패 시 닫기 (2026-12-14)
 
 - `BattleStart` 파싱 실패, `map_data` 없음·512KB 초과, `map_sha256` 길이 틀림·불일치, `MapDefinition` 파싱 실패, 빈 `map_id`이면 거절한다.
+- 맵 내용도 검사한다 (`N3.Shared.Content.MapCheck`, 2026-12-14). 메인 서버 `src/content/mapCheck.ts`의 오류 규칙(인원 2명·`startPolicy.requiredPlayers`, 웨이브 번호·수량·검증 합계, 좌표 단위, 시작 위치 역할·앵커 중복, 압박 스폰 앵커)과 같은 기준이며, 전투 서버 `BattleSetupCheck`도 같은 함수를 쓴다. 위치·영역처럼 타입이 정해지지 않은 항목(메인 서버 경고)은 검사하지 않는다. 규칙을 바꾸면 양쪽을 함께 바꾼다.
+- 실제 서버로 이 경로를 확인하려면 스모크를 한쪽 `-n3SmokeBadMap`, 다른 쪽 `-n3SmokeExpectLoadFail`로 실행한다 (`ClientSmokeRun`). 둘 다 전투 없이 `BattleEnd("맵 로드 실패: ...")`로 닫히면 성공.
 - 거절 시 `BattleStarted` 없음, `IsBattleActive=false`, `LatestBattleStart`·`LatestMap`·`LatestSnapshot`을 비우고 `ReportReady(false, 사유)`로 서버에 알린다. 서버가 `BattleEnd{reason}`으로 방을 닫으면 기존 종료 경로(`Close` → 콜백 밖 `StopClient` → `Destroy` → `Closed`)로 닫히고, 3초 안에 오지 않으면 스스로 같은 경로로 닫는다. 패킷 콜백 안에서 직접 `StopClient`하지 않는다.
 - 정상 `BattleStart`를 받은 뒤에 온 잘못된 `BattleStart`도 똑같이 거절한다. 이전 세션 매니저 콜백은 무시한다.
 - 씬 로드 순서(SceneFlow)는 이번 범위가 아니며 바꾸지 않았다.
