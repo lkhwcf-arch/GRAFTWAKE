@@ -21,6 +21,9 @@ namespace N3.EditorTools
     ///     -n3Network local|team|cloud  (client만, 기본 local)
     ///     -n3Version &lt;버전&gt;      (기본 local-yyyyMMdd-HHmm)
     ///     -n3Output &lt;실행 파일 경로&gt; (기본 Builds/...)
+    ///   명령줄 빌드는 -buildTarget도 함께 넣습니다 (에디터가 그 플랫폼 스크립트로 열리게):
+    ///     클라이언트 -buildTarget Win64 -standaloneBuildSubtarget Player
+    ///     전투 서버   -buildTarget Linux64 -standaloneBuildSubtarget Server
     /// 빌드 정보(StreamingAssets/BuildInfo.pb)를 기록하고, 빌드가 끝나면 지웁니다.
     /// 설계: N3_Server/docs/BATTLE_SERVER_DESIGN.md 4장
     /// </summary>
@@ -90,6 +93,7 @@ namespace N3.EditorTools
         public static string Build(AppTarget target, string network, string version, string output)
         {
             if (target == AppTarget.Client) CheckNetworkProfile(network);
+            EnsureEditorScripts(target);
 
             var buildTarget = target == AppTarget.Client ? BuildTarget.StandaloneWindows64 : BuildTarget.StandaloneLinux64;
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, buildTarget))
@@ -151,7 +155,28 @@ namespace N3.EditorTools
             }
         }
 
-        static void RestoreActiveTarget(BuildTarget target, StandaloneBuildSubtarget subtarget)
+        /// <summary>
+        /// 클라이언트 빌드는 에디터에 N3.Client 어셈블리가 있어야 합니다. 에디터가 전투 서버 플랫폼(UNITY_SERVER)이면 그 어셈블리가 빠져,
+        /// 빌드는 성공해도 씬의 UI 스크립트 연결이 모두 빠진 결과물이 나옵니다. 그런 빌드를 만들지 않고 바로 실패시킵니다.
+        /// 플랫폼을 바꾼 뒤 스크립트를 다시 불러와야 하므로 같은 호출 안에서 전환하고 이어서 빌드할 수는 없습니다.
+        /// </summary>
+        static void EnsureEditorScripts(AppTarget target)
+        {
+            if (target != AppTarget.Client || ClientScriptsLoaded()) return;
+            if (Application.isBatchMode)
+            {
+                throw new BuildFailedException("에디터가 전투 서버 플랫폼으로 열려 클라이언트 스크립트(N3.Client)가 없습니다. " +
+                                               "명령줄에 -buildTarget Win64 -standaloneBuildSubtarget Player 를 넣어 다시 빌드하세요.");
+            }
+            RestoreActiveTarget(BuildTarget.StandaloneWindows64, StandaloneBuildSubtarget.Player);
+            throw new BuildFailedException("에디터가 전투 서버 플랫폼이라 클라이언트 스크립트가 없어 Windows로 전환했습니다. " +
+                                           "스크립트 컴파일이 끝나면 다시 빌드하세요.");
+        }
+
+        internal static bool ClientScriptsLoaded() =>
+            AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "N3.Client");
+
+        internal static void RestoreActiveTarget(BuildTarget target, StandaloneBuildSubtarget subtarget)
         {
             // CI(명령줄)는 빌드 후 바로 종료하므로 플랫폼 전환(에셋 다시 가져오기)에 시간을 쓰지 않습니다.
             if (Application.isBatchMode) return;
