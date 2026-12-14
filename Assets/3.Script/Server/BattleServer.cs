@@ -241,19 +241,32 @@ namespace N3.Server
         }
 
         /// <summary>
-        /// 맵 로드 실패: 로그를 남기고 모두에게 BattleEnd(사유)를 보낸 뒤 방을 닫습니다. 협동 게임이라 결과 보고(전적)는 하지 않습니다.
-        /// BattleEnd를 받은 클라이언트는 재접속하지 않고 로비로 돌아갑니다.
+        /// 맵 로드 실패: 로그를 남기고 모두에게 BattleEnd(사유)를 보낸 뒤 메인 서버에 무산을 알리고 방을 닫습니다.
+        /// 협동 게임이라 전적은 남기지 않습니다. BattleEnd를 받은 클라이언트는 재접속하지 않고 로비로 돌아갑니다.
         /// </summary>
-        async void FailLoading(BattleRoom room, string reason)
+        void FailLoading(BattleRoom room, string reason)
         {
             if (room.State == BattleRoomState.Finished) return;
             var stage = room.State == BattleRoomState.InBattle ? "전투 중" : "전투 시작 전";
             room.State = BattleRoomState.Finished;
             Debug.LogWarning($"[BattleServer] 맵 로드 실패: 방 {room.RoomId} #{room.RoomNo}, 맵 {room.Map.MapId}, {stage}, 사유 {reason}. " +
-                             "방을 닫습니다 (결과 보고 없음, 협동 게임).");
+                             "메인 서버에 무산을 알리고 방을 닫습니다 (전적 없음, 협동 게임).");
             var packet = new BattleEndPacket { Data = BattleNetwork.Pack(new BattleEnd { Reason = "맵 로드 실패: " + reason }) };
             foreach (var each in room.Connections) each.Send(packet);
-            await Task.Delay(FailCloseDelayMs); // 메인 스레드에서 이어짐 (BattleEnd가 전송될 시간)
+            AbortRoom(room, BattleAbortReason.LoadFailed, reason, FailCloseDelayMs); // 최소 1초: BattleEnd가 전송될 시간
+        }
+
+        /// <summary>
+        /// 결과 없이 끝난 전투: 메인 서버에 무산을 알려 메인 서버의 방도 지우게 한 뒤 방을 닫습니다.
+        /// 결과 보고와 같이 메인 서버가 응답하면 바로, 응답이 없으면 1초씩 3회 시도한 뒤 닫습니다. 최소 minDelayMs는 기다립니다.
+        /// </summary>
+        async void AbortRoom(BattleRoom room, BattleAbortReason reason, string detail, int minDelayMs)
+        {
+            room.State = BattleRoomState.Finished;
+            var report = _api.ReportAbortAsync(room.RoomId, reason, detail);
+            if (minDelayMs > 0) await Task.Delay(minDelayMs); // 메인 스레드에서 이어짐
+            var reported = await report;
+            Debug.Log($"[BattleServer] 전투 무산 보고 {(reported ? "완료" : "실패(메인 서버 방은 1시간 뒤 정리)")}: 방 {room.RoomId}, {reason}");
             if (this != null && _rooms.TryGetValue(room.RoomId, out var current) && ReferenceEquals(current, room)) CloseRoom(room);
         }
 
@@ -340,7 +353,7 @@ namespace N3.Server
             }
         }
 
-        // 이탈은 기록만 합니다. 모두 이탈하면 "전투 미완료"로 남기고 결과 보고 없이 방을 닫습니다.
+        // 이탈은 기록만 합니다. 모두 이탈하면 "전투 미완료"로 남기고 메인 서버에 무산을 알린 뒤 방을 닫습니다.
         // 협동 게임이라 승패·무승부 전적을 쌓지 않습니다. 각 플레이어의 이탈 사유는 위 "이탈 처리" 로그에 있습니다.
         void MarkLeft(BattleRoom room, BattleRoom.PlayerSlot slot, string reason)
         {
@@ -350,8 +363,8 @@ namespace N3.Server
             {
                 var stage = room.State == BattleRoomState.InBattle ? "전투 중" : "전투 시작 전";
                 Debug.LogWarning($"[BattleServer] 전투 미완료(전원 이탈): 방 {room.RoomId} #{room.RoomNo}, 맵 {room.Map.MapId}, {stage}, " +
-                                 $"참가자 {string.Join(", ", room.Players.Keys)}. 결과는 보고하지 않습니다 (협동 게임, 전적 없음).");
-                CloseRoom(room);
+                                 $"참가자 {string.Join(", ", room.Players.Keys)}. 메인 서버에 무산을 알리고 방을 닫습니다 (협동 게임, 전적 없음).");
+                AbortRoom(room, BattleAbortReason.AllLeft, $"{stage}, 참가자 {string.Join(", ", room.Players.Keys)}", 0);
             }
         }
 

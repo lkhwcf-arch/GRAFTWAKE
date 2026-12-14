@@ -82,27 +82,44 @@ namespace N3.Server
         {
             var result = new BattleResult { RoomId = roomId };
             result.WinnerIds.AddRange(winnerIds);
+            var code = await PostWithAttemptsAsync("internal/battles/result", result, "전투 결과 보고", roomId);
+            if (code == HttpStatusCode.NoContent) return true;
+            if (code == HttpStatusCode.Conflict)
+            {
+                Debug.LogError($"[MainServerApi] 방 {roomId}에 이미 다른 결과가 저장되어 있습니다 (409).");
+                return false;
+            }
+            if (code == HttpStatusCode.NotFound)
+            {
+                Debug.LogError($"[MainServerApi] 방 {roomId}가 메인 서버에 없습니다 (404, 시작 후 1시간 경과 등).");
+                return false;
+            }
+            Debug.LogError($"[MainServerApi] 전투 결과 보고 실패: 방 {roomId}, 응답 {Describe(code)}");
+            return false;
+        }
+
+        /// <summary>
+        /// 전투 무산(맵 로드 실패, 전원 이탈)을 알려 메인 서버가 방을 지우게 합니다. 전적은 남지 않습니다 (협동 게임).
+        /// 결과 보고와 같이 1초 제한으로 최대 3회 보냅니다. 이미 정리된 방도 메인 서버는 204로 답합니다.
+        /// </summary>
+        public async Task<bool> ReportAbortAsync(string roomId, BattleAbortReason reason, string detail)
+        {
+            var abort = new BattleAbort { RoomId = roomId, Reason = reason, Detail = detail ?? "" };
+            var code = await PostWithAttemptsAsync("internal/battles/abort", abort, "전투 무산 보고", roomId);
+            if (code == HttpStatusCode.NoContent) return true;
+            Debug.LogError($"[MainServerApi] 전투 무산 보고 실패: 방 {roomId}, 응답 {Describe(code)}");
+            return false;
+        }
+
+        /// <summary>1초 제한으로 최대 3회 보냅니다. 메인 서버가 응답하면(2xx·4xx) 그 코드로 끝내고, 응답 없음·5xx만 다시 보냅니다.</summary>
+        async Task<HttpStatusCode> PostWithAttemptsAsync(string path, IMessage message, string label, string roomId)
+        {
             for (var attempt = 1; ; attempt++)
             {
-                var (code, _) = await PostAsync("internal/battles/result", result, ResultAttemptTimeout);
-                if (code == HttpStatusCode.NoContent) return true;
-                if (code == HttpStatusCode.Conflict)
-                {
-                    Debug.LogError($"[MainServerApi] 방 {roomId}에 이미 다른 결과가 저장되어 있습니다 (409).");
-                    return false;
-                }
-                if (code == HttpStatusCode.NotFound)
-                {
-                    Debug.LogError($"[MainServerApi] 방 {roomId}가 메인 서버에 없습니다 (404, 시작 후 1시간 경과 등).");
-                    return false;
-                }
-                if (!IsRetryable(code))
-                {
-                    Debug.LogError($"[MainServerApi] 전투 결과 보고 거절: 방 {roomId}, 응답 {Describe(code)}");
-                    return false;
-                }
-                Debug.LogWarning($"[MainServerApi] 전투 결과 보고 응답 없음 ({attempt}/{ResultAttempts}): 방 {roomId}, {Describe(code)}");
-                if (attempt >= ResultAttempts) return false;
+                var (code, _) = await PostAsync(path, message, ResultAttemptTimeout);
+                if (!IsRetryable(code)) return code;
+                Debug.LogWarning($"[MainServerApi] {label} 응답 없음 ({attempt}/{ResultAttempts}): 방 {roomId}, {Describe(code)}");
+                if (attempt >= ResultAttempts) return code;
             }
         }
 
