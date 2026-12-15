@@ -14,7 +14,7 @@ namespace N3.Shared.Gimmicks
     }
 
     /// <summary>
-    /// 맵 기믹(문 버튼·엘리베이터·동시 압력판·엘리베이터 전원 등)의 틀. 씬 오브젝트에 붙이고 상태별 연출을 인스펙터 이벤트로 연결합니다
+    /// 맵 기믹(문·엘리베이터·동시 압력판·엘리베이터 전원 등)의 틀. 씬 오브젝트에 붙이고 상태별 연출을 인스펙터 이벤트로 연결합니다
     /// (예: onSolved → 게이트 Animator.Play("Transform")).
     /// - kind는 맵 JSON 값과 같은 문자열입니다 (clearPolicy.gimmickInteractionForRoom1_1, campaignRoute.nodes[].gimmick).
     /// - 상태 변경 입구는 Apply 하나입니다. 서버가 기믹 상태를 보내게 되면 수신 쪽에서 Gimmick.Find(id)?.Apply(state)만 부르면 됩니다.
@@ -28,7 +28,7 @@ namespace N3.Shared.Gimmicks
 
         [Tooltip("씬 안에서 겹치지 않는 ID. 서버 상태와 연결하는 키입니다")]
         [SerializeField] string gimmickId = "";
-        [Tooltip("맵 JSON의 기믹 값. 예: door_button_interaction, elevator_interaction, simultaneous_pressure_plates, elevator_power_supply")]
+        [Tooltip("맵 JSON의 기믹 값. 예: door_interaction, elevator_interaction, simultaneous_pressure_plates, elevator_power_supply")]
         [SerializeField] string kind = "";
         [SerializeField] UnityEvent onLocked = new UnityEvent();
         [SerializeField] UnityEvent onActive = new UnityEvent();

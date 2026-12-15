@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using N3.Shared.Gimmicks;
 using UnityEngine;
 
 namespace N3.Client.Testing
@@ -44,11 +45,10 @@ namespace N3.Client.Testing
             original = walls.Select(wall => wall.position).ToArray();
             if (walls.Length == 0)
             {
-                // 1-1 arena walls removed: skip the lane phases and open both gate sets.
-                PlayGates(false);
+                // 1-1 arena walls removed: skip the lane phases; only the start gate opens.
+                PlayStartGates();
                 SetPhase(4);
                 elapsed = TransitionSeconds;
-                PlayGates(true);
                 return;
             }
             var deck = walls[0].parent;
@@ -70,7 +70,7 @@ namespace N3.Client.Testing
                 walls[i].position = lowered[i];
             }
 
-            PlayGates(false);
+            PlayStartGates();
         }
 
         internal static Stage1ArenaPreview Create(GameObject player)
@@ -92,6 +92,24 @@ namespace N3.Client.Testing
                 Array.Find(anchors, t => t.name == "GW_Stage1_1_2"));
         }
 
+        // Puts the player on top of the start room deck mesh (the visual map has no colliders).
+        internal static void PlaceAtStartDeck(Transform player)
+        {
+            if (player.gameObject.scene.name != SceneName) return;
+            var deck = player.gameObject.scene.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Renderer>())
+                .FirstOrDefault(r => r.name == "ModulePart_Start_room_Walkable_deck");
+            // Collider, not Renderer: the cube renderer is off now that a character model stands in for it.
+            var body = player.GetComponent<Collider>();
+            if (!deck || !body)
+            {
+                Debug.LogWarning("Stage 1 preview: start room deck or player collider missing; player stays at scene position.");
+                return;
+            }
+            var b = deck.bounds;
+            player.position = new Vector3(b.center.x, b.max.y + player.position.y - body.bounds.min.y, b.center.z);
+        }
+
         internal void Advance(float deltaTime)
         {
             elapsed += deltaTime;
@@ -99,11 +117,7 @@ namespace N3.Client.Testing
             if (phase == 0 && elapsed >= 6f) SetPhase(1);
             else if (phase == 1 && elapsed >= 8f) SetPhase(2);
             else if (phase == 2 && elapsed >= 2f) SetPhase(3);
-            else if (phase == 3 && elapsed >= 8f)
-            {
-                SetPhase(4);
-                PlayGates(true);
-            }
+            else if (phase == 3 && elapsed >= 8f) SetPhase(4);
 
             var alpha = Mathf.SmoothStep(0, 1, elapsed / TransitionSeconds);
             for (int i = 0; i < walls.Length; i++)
@@ -131,7 +145,7 @@ namespace N3.Client.Testing
         {
             phase = next;
             elapsed = 0f;
-            Debug.Log($"Stage 1 preview: {(next == 1 ? "wide lane" : next == 3 ? "long lane" : next == 4 ? "exit open" : "walls retracting")}");
+            Debug.Log($"Stage 1 preview: {(next == 1 ? "wide lane" : next == 3 ? "long lane" : next == 4 ? "lanes released" : "walls retracting")}");
         }
 
         internal void UpdateThemeExit(float deltaTime, Vector3 player)
@@ -147,12 +161,15 @@ namespace N3.Client.Testing
             if (secondAreaTime < 6f) return;
             themeExitOpened = true;
             foreach (var gate in gates)
-                if (gate.isActiveAndEnabled && gate.transform.IsChildOf(secondArea) &&
+                // Gates with a Gimmick open only when it is Solved (plan v08: 1-2 = elevator_interaction).
+                if (gate.isActiveAndEnabled && gate.transform.IsChildOf(secondArea) && !gate.GetComponentInParent<Gimmick>() &&
                     gate.runtimeAnimatorController && gate.runtimeAnimatorController.name.StartsWith("GW_S1_19_", StringComparison.Ordinal))
                     PlayAndRecord(gate);
         }
 
-        void PlayGates(bool exit)
+        // Opens the 1-1 start gate only. The 1-1 -> 1-2 connector gate opens when its Gimmick
+        // (S1_1_1_ExitGate) becomes Solved: plan v08 = 3 normal waves cleared, then the door interaction gimmick.
+        void PlayStartGates()
         {
             foreach (var gate in gates)
             {
@@ -162,7 +179,7 @@ namespace N3.Client.Testing
                 bool splitGate = name.StartsWith("GW_S1_13_", StringComparison.Ordinal) ||
                     name.StartsWith("GW_S1_14_", StringComparison.Ordinal);
                 bool isConnector = connector && gate.transform.IsChildOf(connector);
-                if (splitGate && isConnector == exit)
+                if (splitGate && !isConnector)
                     PlayAndRecord(gate);
             }
         }

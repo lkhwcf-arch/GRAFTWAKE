@@ -1677,8 +1677,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d1600f411773454aac3233621bd1610c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: N3.Shared::N3.Shared.Gimmicks.Gimmick
-  gimmickId: S1_1_1_ExitGate
-  kind: door_button_interaction
+  gimmickId: S1_1_2_ExitGate
+  kind: elevator_interaction
   onLocked:
     m_PersistentCalls:
       m_Calls: []
@@ -1688,18 +1688,23 @@ MonoBehaviour:
   onSolved:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 5447354457094870526, guid: e07666ee731e996499edb89dbe668509, type: 3}
-        m_TargetAssemblyTypeName: 
-        m_MethodName: 
-        m_Mode: 0
+      - m_Target: {fileID: 9182736450021}
+        m_TargetAssemblyTypeName: UnityEngine.Animator, UnityEngine
+        m_MethodName: Play
+        m_Mode: 5
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: 
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: 
+          m_StringArgument: Transform
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!95 &9182736450021 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 328488820186464114, guid: e07666ee731e996499edb89dbe668509, type: 3}
+  m_PrefabInstance: {fileID: 3374661316915053906}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3518328350247911289
 PrefabInstance:
   m_ObjectHideFlags: 0

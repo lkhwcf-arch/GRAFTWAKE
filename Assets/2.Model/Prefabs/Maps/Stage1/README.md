@@ -247,3 +247,17 @@ Play 자연 프레임·실제 키 입력·런타임 OnDestroy·물리·서버 �
 
 - 사용자 지시로 1-1 경계벽 `S1A_005/006/011/012`와 `04_Exit_Bridge_Service_Fittings`의 `ModulePart_Handoff_Lamp_housing_1_06.001`·`ModulePart_Handoff_Ceramic_cap_1_06.001`를 `Stage1_Casting_Cathedral.unity`의 `GW_Stage1_CastingCathedral_Visual` 인스턴스에서 `m_IsActive: 0`으로 끈다(1-2 사본과 같은 방식). 프리팹 원본은 그대로다.
 - `Stage1ArenaPreview`는 비활성 벽을 없는 것으로 본다. 벽이 없으면 위 표의 1~3단계를 건너뛰고 시작 즉시 4단계(시작문·출구 개방, 이동 제한 없음)로 진행한다.
+
+### 1-1 → 1-2 연결문 방향·시작 위치 — 2026-12-15
+
+- `GW_Stage1_1_1_ConnectorGate`의 `Bulkhead Left Leaf`·`Bulkhead Right Leaf` 로컬 Y 스케일을 `-1.4999998`로 바꿔 문 평면 기준으로 미러했다. 같은 두 문짝(애니메이션 대상)만 1-2 쪽으로 1 U 옮겼다(로컬 z `0` → `-1`). 문틀 `Bulkhead Frame`과 연결문 루트 위치는 그대로다. 같은 클립이 반대쪽으로 열린다. 공유 클립·컨트롤러·시작문 `S1A_013/014`는 그대로다.
+- 연결문에 시작문 힌지 `GW_S1_03_Entry_Frame_Hinge_Hardware`(`ModulePart_Entry_bulkhead_Left/Right_fixed_hinge`, `_001` 포함 4개)를 프리팹 인스턴스로 추가했다(`Bulkhead Hinges`). 시작문의 `S1A_003`↔`S1A_013` 상대 배치를 `Bulkhead Left Leaf`(미러·z -1 포함)에 그대로 적용한 값이다. 오른쪽 문짝 기준으로 계산해도 같은 위치가 나온다.
+- 문 개방 조건(기획 v08): 1-1 시작문 `S1A_013/014`는 Play 시작 시 연다. 1-1→1-2 연결문은 `Stage1ArenaPreview`가 열지 않고, 씬의 `Gimmick`(`S1_1_1_ExitGate`, `door_interaction`)이 해결(Solved)될 때 `On Solved` 연결로 연다. 기획 조건은 정규 3웨이브 완료 → 30초 기믹(문 상호작용) 해결이다. 웨이브·문 상호작용 입력·서버 판정이 아직 없어 로컬에서는 `N3 > 기믹 테스트` 창에서 "해결"로 바꿔 확인한다. 위 11일 절의 "출구 개방"은 이 변경으로 대체된다.
+- 1-2 출구문 `GW_S1_1_2_ExitGate`의 Gimmick은 N3 v08 `campaignRoute`대로 `S1_1_2_ExitGate`/`elevator_interaction`이다(프로토타입 테스트용, 추후 원복 예정). 해결(Solved) 시 석판문 Animator `Transform`을 재생한다. Gimmick이 붙은 문은 `UpdateThemeExit`의 6초 자동 개방에서 빠진다.
+- Play 시작 시 `TestCubeWasdMover`가 `Stage1ArenaPreview.PlaceAtStartDeck`으로 플레이어를 `ModulePart_Start_room_Walkable_deck` 렌더 bounds 중앙, 윗면 위에 올린다. 시각 맵에 Collider가 없어 렌더 bounds 기준이다. 카메라는 고정이다.
+
+### 플레이어 캐릭터 배치 — 2026-12-15
+
+- 로컬 테스트 플레이어 `GW_PlayerSize_S_0.6x1.5x0.6` 아래에 `Player.fbx` 인스턴스 `P1_Character`(재질 `P1.mat`)를 넣고 큐브 MeshRenderer를 껐다. 메시 높이 0.994(발 원점)를 큐브 키 1.5에 맞추고 부모 비균등 배율을 자식 배율로 상쇄했다. 이동 중에는 `TestCubeWasdMover`가 이동 방향을 바라보게 돌린다(모델 정면 +Z). 시작 위치 계산은 꺼진 렌더러 대신 BoxCollider bounds를 쓴다.
+- `MutedArmor.shader`: 강조 마스크를 월드 좌표에서 캐릭터 원점 기준(높이·X축 측면, 오브젝트 단위)으로 바꿔 이동·회전·배율에 따라가게 했다. URP 태그와 ShadowCaster·DepthOnly·DepthNormals 패스를 추가했다.
+- 애니메이션 미연결: `Player.fbx`는 메시 노드 1개뿐(뼈대·스킨 없음)이고 `01_Run`·`02_Reload`·`03_Sprint`는 Mixamo 뼈대(`Armature/mixamorig:*`)만 있다. 같은 Mixamo 리그로 스킨된 캐릭터 FBX(With Skin)가 있어야 연결할 수 있다.

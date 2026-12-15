@@ -21,16 +21,50 @@ namespace N3.EditorTools
         sealed class Row
         {
             public Animator Animator;
-            public string Label, Search;
+            public string Label, Tooltip, Search;
             public string[] States;       // Animator.Play용 전체 경로 (예: "Base Layer.Transform")
+            public string[] StateLabels;  // 창 표시용 한글 이름
             public AnimationClip[] Clips; // 상태의 모션이 클립이 아니면 null
             public int State, DefaultState;
             public bool Checked;
         }
 
+        // 창에만 쓰는 한글 이름. 실제 오브젝트·프리팹 이름은 바꾸지 않습니다(참조·검색 코드가 영문 이름을 씀).
+        static readonly Dictionary<string, string> Areas = new Dictionary<string, string>
+        {
+            { "GW_Stage1_1_1_ConnectorGate", "1-1→1-2 연결문" },
+            { "S1A_013", "1-1 시작문" }, { "S1A_014", "1-1 시작문" },
+            { "GW_Stage1_1_2_to_2_1_Lift", "1-2→2-1 리프트" },
+            { "GW_Stage1_1_2", "1-2" }, { "GW_Stage1_1_3", "1-3" },
+            { "GW_Stage1_1_1", "1-1" }, { "GW_Stage1_CastingCathedral_Visual", "1-1" },
+        };
+        static readonly (string Prefix, string Name)[] Parts =
+        {
+            ("GW_S1_13_", "왼쪽 문짝"), ("GW_S1_14_", "오른쪽 문짝"), ("GW_S1_19_", "출구 석판문"),
+        };
+        static readonly Dictionary<string, string> StateNames = new Dictionary<string, string>
+        {
+            { "Rest", "닫힘 (기본)" }, { "Transform", "열기" }, { "Departure", "출발" }, { "Descend", "하강" },
+        };
+        static readonly Dictionary<string, string> Kinds = new Dictionary<string, string>
+        {
+            { "door_interaction", "문 상호작용" }, { "elevator_interaction", "엘리베이터 상호작용" },
+            { "simultaneous_pressure_plates", "동시 발판" }, { "elevator_power_supply", "엘리베이터 전력 공급" },
+            { "elevator_details_undecided", "엘리베이터 (상세 미정)" },
+        };
+        static readonly string[] GimmickStateNames = { "잠김", "진행 중", "해결 (문 열림)" };
+
+        static string Area(Transform t)
+        {
+            for (; t; t = t.parent)
+                if (Areas.TryGetValue(t.name, out var area)) return area;
+            return null;
+        }
+
         readonly List<Row> rows = new List<Row>();
         AnimationModeDriver driver;
         string filter = "";
+        bool hideInactive = true;
         float seconds;
         bool playing, restart;
         double lastTick;
@@ -94,6 +128,7 @@ namespace N3.EditorTools
                     rows.Add(row);
                 }
             }
+            rows.Sort((a, b) => string.CompareOrdinal(a.Label, b.Label));
             Repaint();
         }
 
@@ -117,12 +152,22 @@ namespace N3.EditorTools
 
             var path = animator.transform.name;
             for (var t = animator.transform.parent; t; t = t.parent) path = t.name + "/" + path;
+            var area = Area(animator.transform);
+            var part = Parts.FirstOrDefault(p => runtime.name.StartsWith(p.Prefix, System.StringComparison.Ordinal)).Name;
+            var label = area == null ? animator.name : area + " " + (part ?? animator.name);
+            var stateLabels = names.Select(n =>
+            {
+                var shortName = n.Substring(n.LastIndexOf('.') + 1);
+                return StateNames.TryGetValue(shortName, out var korean) ? korean : shortName;
+            }).ToArray();
             return new Row
             {
                 Animator = animator,
-                Label = animator.name + (animator.gameObject.activeInHierarchy ? "" : " (비활성)"),
-                Search = (path + " " + runtime.name).ToLowerInvariant(),
+                Label = label + (animator.gameObject.activeInHierarchy ? "" : " (비활성)"),
+                Tooltip = path,
+                Search = (label + " " + path + " " + runtime.name).ToLowerInvariant(),
                 States = names.ToArray(),
+                StateLabels = stateLabels,
                 Clips = clips.ToArray(),
                 State = first,
                 DefaultState = defaultIndex,
@@ -144,6 +189,7 @@ namespace N3.EditorTools
         }
 
         IEnumerable<Row> Visible() => rows.Where(r => r.Animator &&
+            (!hideInactive || r.Animator.gameObject.activeInHierarchy) &&
             (filter.Length == 0 || r.Search.Contains(filter.ToLowerInvariant())));
 
         IEnumerable<Row> Targets() => rows.Where(r => r.Checked && r.Animator);
@@ -156,6 +202,7 @@ namespace N3.EditorTools
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
                 filter = EditorGUILayout.TextField(filter, EditorStyles.toolbarSearchField);
+                hideInactive = GUILayout.Toggle(hideInactive, "비활성 숨김", EditorStyles.toolbarButton, GUILayout.Width(72));
                 if (GUILayout.Button("보이는 것 체크", EditorStyles.toolbarButton, GUILayout.Width(90))) SetChecked(true);
                 if (GUILayout.Button("체크 해제", EditorStyles.toolbarButton, GUILayout.Width(64))) SetChecked(false);
                 if (GUILayout.Button("새로고침", EditorStyles.toolbarButton, GUILayout.Width(60))) Refresh();
@@ -212,17 +259,18 @@ namespace N3.EditorTools
         void DrawGimmicks()
         {
             var gimmicks = Gimmick.All.Where(g => filter.Length == 0 ||
-                (g.Id + " " + g.Kind + " " + g.name).ToLowerInvariant().Contains(filter.ToLowerInvariant())).ToArray();
+                (Area(g.transform) + " " + g.Id + " " + g.Kind + " " + g.name).ToLowerInvariant().Contains(filter.ToLowerInvariant())).ToArray();
             if (gimmicks.Length == 0) return;
             EditorGUILayout.LabelField("기믹 상태", EditorStyles.boldLabel);
             foreach (var gimmick in gimmicks)
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button(gimmick.Id.Length > 0 ? gimmick.Id : gimmick.name, EditorStyles.label, GUILayout.MinWidth(120)))
+                    var id = gimmick.Id.Length > 0 ? gimmick.Id : gimmick.name;
+                    if (GUILayout.Button(new GUIContent(Area(gimmick.transform) ?? id, id), EditorStyles.label, GUILayout.MinWidth(120)))
                         Selection.activeGameObject = gimmick.gameObject;
-                    GUILayout.Label(gimmick.Kind, GUILayout.Width(190));
-                    var next = (GimmickState)EditorGUILayout.EnumPopup(gimmick.State, GUILayout.Width(80));
+                    GUILayout.Label(new GUIContent(Kinds.TryGetValue(gimmick.Kind, out var kind) ? kind : gimmick.Kind, gimmick.Kind), GUILayout.Width(150));
+                    var next = (GimmickState)EditorGUILayout.Popup((int)gimmick.State, GimmickStateNames, GUILayout.Width(110));
                     if (next != gimmick.State) gimmick.Apply(next);
                 }
             }
@@ -237,7 +285,7 @@ namespace N3.EditorTools
                 if (GUILayout.Button("끝 자세로")) PlayTargets(r => r.State, 1f);
                 if (GUILayout.Button("기본 상태로")) PlayTargets(r => r.DefaultState, 0f);
             }
-            EditorGUILayout.HelpBox("이 PC에서만 재생됩니다. 서버·다른 클라이언트와 동기화되지 않습니다.", MessageType.None);
+            EditorGUILayout.HelpBox("이 PC에서만 재생됩니다. 서버·다른 클라이언트와 동기화되지 않습니다. 1-1→1-2 연결문은 기믹을 \"해결\"로 바꾸면 열립니다.", MessageType.None);
         }
 
         void DrawRow(Row row, bool play)
@@ -246,12 +294,12 @@ namespace N3.EditorTools
             {
                 EditorGUI.BeginChangeCheck();
                 row.Checked = EditorGUILayout.Toggle(row.Checked, GUILayout.Width(16));
-                if (GUILayout.Button(row.Label, EditorStyles.label, GUILayout.MinWidth(120)))
+                if (GUILayout.Button(new GUIContent(row.Label, row.Tooltip), EditorStyles.label, GUILayout.MinWidth(120)))
                 {
                     Selection.activeGameObject = row.Animator.gameObject;
                     EditorGUIUtility.PingObject(row.Animator.gameObject);
                 }
-                row.State = EditorGUILayout.Popup(row.State, row.States, GUILayout.Width(170));
+                row.State = EditorGUILayout.Popup(row.State, row.StateLabels, GUILayout.Width(110));
                 var clip = row.Clips[row.State];
                 GUILayout.Label(clip ? clip.length.ToString("0.00") + "초" : "클립 없음", GUILayout.Width(60));
                 if (EditorGUI.EndChangeCheck() && !play)

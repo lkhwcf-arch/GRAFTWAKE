@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,6 +11,10 @@ namespace N3.Client.Testing
     public sealed class TestCubeWasdMover : MonoBehaviour
     {
         private const string MoveActionPath = "Player/Move";
+        private const string SpeedParameter = "Speed";
+        private const string BackwardParameter = "Backward";
+        // Moving more than ~110° away from where the character faces counts as walking backward.
+        private const float BackwardDot = -0.35f;
 
         [SerializeField] private InputActionAsset inputActions;
         [SerializeField] private Camera viewCamera;
@@ -18,6 +23,7 @@ namespace N3.Client.Testing
         private Stage1ArenaPreview _arenaPreview;
         private InputActionAsset _runtimeActions;
         private InputAction _moveAction;
+        private Animator _animator;
         private bool _started;
 
         private void OnEnable()
@@ -63,6 +69,9 @@ namespace N3.Client.Testing
         private void Start()
         {
             _started = true;
+            Stage1ArenaPreview.PlaceAtStartDeck(transform);
+            // Character model (Player.controller) idles/runs from Speed; a plain cube has no such Animator.
+            _animator = GetComponentsInChildren<Animator>().FirstOrDefault(a => a.parameters.Any(p => p.name == SpeedParameter));
             _arenaPreview = Stage1ArenaPreview.Create(gameObject);
         }
 
@@ -78,6 +87,8 @@ namespace N3.Client.Testing
             _arenaPreview?.Advance(Time.deltaTime);
             _arenaPreview?.UpdateThemeExit(Time.deltaTime, transform.position);
             Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
+            FaceMouse();
+            if (_animator != null) _animator.SetFloat(SpeedParameter, input.magnitude * moveSpeed);
             if (input.sqrMagnitude <= 0f)
             {
                 return;
@@ -101,10 +112,41 @@ namespace N3.Client.Testing
 
             Vector3 delta = (right * input.x + forward * input.y) * (moveSpeed * Time.deltaTime);
 
+            if (_animator != null)
+            {
+                // Character model faces +Z (transform.forward); moving against it plays the back-walk clip.
+                _animator.SetBool(BackwardParameter, Vector3.Dot(delta.normalized, transform.forward) < BackwardDot);
+            }
+
             Vector3 position = transform.position;
             position.x += delta.x;
             position.z += delta.z;
             transform.position = _arenaPreview?.Restrict(transform.position, position) ?? position;
+        }
+
+        // Turns the character toward the mouse cursor on the ground plane at the player's feet.
+        private void FaceMouse()
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null)
+            {
+                return;
+            }
+
+            Collider body = GetComponent<Collider>();
+            var ground = new Plane(Vector3.up, new Vector3(0f, body != null ? body.bounds.min.y : transform.position.y, 0f));
+            Ray ray = viewCamera.ScreenPointToRay(mouse.position.ReadValue());
+            if (!ground.Raycast(ray, out float distance))
+            {
+                return;
+            }
+
+            Vector3 look = ray.GetPoint(distance) - transform.position;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f)
+            {
+                transform.rotation = Quaternion.LookRotation(look);
+            }
         }
 
         private bool TryInitialize()

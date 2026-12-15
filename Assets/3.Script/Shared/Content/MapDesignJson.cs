@@ -1,0 +1,110 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace N3.Shared.Content
+{
+    /// <summary>
+    /// 기획 맵 설계 JSON(N3 content/n3.v1.MapDefinition/*_DESIGN_PROPOSAL_*.json) 중 로컬 1인 테스트에 쓰는 값만 읽습니다.
+    /// proto 계약이 아니라(status: design_only_not_validated_against_proto) ContentStore 대신 JsonUtility 로 읽고, 모르는 필드는 무시합니다.
+    /// 등록 위치는 UserSettings/N3SoloTest/map.json (git 제외, 각자 PC 전용). 등록은 N3 > 로컬 1인 테스트 창에서 합니다.
+    /// </summary>
+    [Serializable]
+    public sealed class MapDesignJson
+    {
+        /// <summary>EditorPrefs 키. 켜져 있으면 Stage1 Play 때 1인 테스트가 돌아갑니다.</summary>
+        public const string EnabledPrefKey = "N3.SoloTest.Enabled";
+
+        public static string RegisteredPath =>
+            Path.GetFullPath(Path.Combine(Application.dataPath, "..", "UserSettings", "N3SoloTest", "map.json"));
+
+        public string schemaVersion = "";
+        public string mapId = "";
+        public float startDelaySeconds;
+        public float interWaveDelaySeconds;
+        public SpawnPolicy spawnPolicy = new SpawnPolicy();
+        public ClearPolicy clearPolicy = new ClearPolicy();
+        public ObjectivePressure objectivePressure = new ObjectivePressure();
+        public Validation validation = new Validation();
+
+        [Serializable]
+        public sealed class SpawnPolicy
+        {
+            public Wave[] waves = new Wave[0];
+        }
+
+        [Serializable]
+        public sealed class Wave
+        {
+            public int waveNumber;
+            public int totalCount;
+            public float globalSpawnIntervalSeconds;
+            public int maxConcurrentMonsters;
+            public int maxConcurrentRanged;
+        }
+
+        [Serializable]
+        public sealed class ClearPolicy
+        {
+            public string gimmickInteractionForRoom1_1 = "";
+        }
+
+        [Serializable]
+        public sealed class ObjectivePressure
+        {
+            public bool enabled;
+            public float durationSeconds;
+            public int spawnPointCount;
+            public float spawnIntervalSecondsPerPoint;
+            public int spawnCountPerPointPerTick;
+        }
+
+        [Serializable]
+        public sealed class Validation
+        {
+            public int normalMeleeCount;
+            public int normalRangedCount;
+        }
+
+        /// <summary>일반 웨이브 중 원거리 비율 (validation 의 근거리·원거리 수 기준). 값이 없으면 0.</summary>
+        public float RangedShare
+        {
+            get
+            {
+                var total = validation.normalMeleeCount + validation.normalRangedCount;
+                return total > 0 ? (float)validation.normalRangedCount / total : 0f;
+            }
+        }
+
+        /// <summary>목표 단계에서 풀어야 하는 기믹 종류 (Gimmick.Kind 와 같은 문자열).</summary>
+        public string GimmickKind => clearPolicy.gimmickInteractionForRoom1_1;
+
+        /// <summary>JSON 을 읽고 테스트에 필요한 값이 있는지 확인합니다. 실패하면 null 과 이유를 돌려줍니다.</summary>
+        public static MapDesignJson Parse(string json, out string error)
+        {
+            error = null;
+            MapDesignJson map;
+            try
+            {
+                map = JsonUtility.FromJson<MapDesignJson>(json);
+            }
+            catch (ArgumentException e)
+            {
+                error = "JSON 형식 오류: " + e.Message;
+                return null;
+            }
+            if (map?.spawnPolicy?.waves == null || map.spawnPolicy.waves.Length == 0)
+            {
+                error = "spawnPolicy.waves 가 없습니다. 맵 설계 JSON 인지 확인하세요.";
+                return null;
+            }
+            foreach (var wave in map.spawnPolicy.waves)
+                if (wave.totalCount <= 0 || wave.globalSpawnIntervalSeconds <= 0f || wave.maxConcurrentMonsters <= 0)
+                {
+                    error = $"웨이브 {wave.waveNumber}: totalCount·globalSpawnIntervalSeconds·maxConcurrentMonsters 는 0보다 커야 합니다.";
+                    return null;
+                }
+            return map;
+        }
+    }
+}
