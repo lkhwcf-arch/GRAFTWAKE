@@ -251,7 +251,7 @@ namespace N3.EditorTools
             t.AddCondition(AnimatorConditionMode.Equals, index, "DeathIndex");
         }
 
-        static void SetTexture(string path, System.Action<TextureImporter> change)
+        internal static void SetTexture(string path, System.Action<TextureImporter> change)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) return;
