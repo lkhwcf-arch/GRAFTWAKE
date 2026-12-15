@@ -13,6 +13,31 @@ namespace N3.Server
 {
     public enum SetupStatus { Ok, NotFound, Failed }
 
+    /// <summary>방별 생존 신호 전송 간격과 중복 요청을 관리합니다. 시간은 소유자가 주입합니다.</summary>
+    public sealed class BattlePresenceSchedule
+    {
+        const double IntervalSeconds = 2;
+        double _nextAt;
+        bool _sending, _stopped;
+        BattlePresencePhase _lastAttempt;
+
+        public bool TryBegin(double now, BattlePresencePhase phase)
+        {
+            if (_stopped || _sending || (phase == _lastAttempt && now < _nextAt)) return false;
+            _sending = true;
+            _lastAttempt = phase;
+            return true;
+        }
+
+        public void Complete(double now)
+        {
+            _sending = false;
+            _nextAt = now + IntervalSeconds;
+        }
+
+        public void Stop() => _stopped = true;
+    }
+
     /// <summary>
     /// 메인 서버 내부 API(/internal/battles/*) 호출. 본문은 Protobuf, 헤더 x-internal-key.
     /// 응답 코드별 동작은 설계 5.2를 따릅니다.
@@ -32,6 +57,23 @@ namespace N3.Server
         {
             _http = new HttpClient { BaseAddress = new Uri(settings.MainServerUrl + "/"), Timeout = TimeSpan.FromSeconds(10) };
             _http.DefaultRequestHeaders.Add("x-internal-key", settings.InternalApiKey);
+        }
+
+        /// <summary>방 준비·실제 게임 진행 상태를 보고합니다. 1초 제한, 다음 Tick 주기에 재시도합니다.</summary>
+        public async Task<HttpStatusCode> ReportPresenceAsync(string roomId, BattlePresencePhase phase)
+        {
+            try
+            {
+                var (code, _) = await PostAsync("internal/battles/presence",
+                    new BattlePresence { RoomId = roomId, Phase = phase }, TimeSpan.FromSeconds(1));
+                return code;
+            }
+            catch (Exception e)
+            {
+                // 본문 읽기·종료 중 Dispose 등도 생존 신호 루프를 영구 중단시키지 않습니다.
+                Debug.LogWarning($"[MainServerApi] 전투 생존 신호 실패: 방 {roomId}, {e.Message}");
+                return 0;
+            }
         }
 
         /// <summary>

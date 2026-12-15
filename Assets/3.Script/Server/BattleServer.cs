@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using Mirror;
 using N3.Protocol.V1;
@@ -26,6 +27,7 @@ namespace N3.Server
         /// <summary>입장권 확인 (메인 서버 공개키)</summary>
         public BattleTicketVerifier Tickets { get; private set; }
         readonly Dictionary<string, BattleRoom> _rooms = new();
+        readonly Dictionary<string, BattlePresenceSchedule> _presence = new();
         // 같은 방에 동시에 들어온 플레이어가 전투 준비 정보를 한 번만 조회하도록 진행 중인 조회를 공유합니다.
         readonly Dictionary<string, Task<(SetupStatus Status, BattleSetup Setup)>> _pendingSetups = new();
         readonly Dictionary<int, (BattleRoom Room, string PlayerId)> _byConnection = new();
@@ -66,6 +68,8 @@ namespace N3.Server
 
         void OnDestroy()
         {
+            foreach (var schedule in _presence.Values) schedule.Stop();
+            _presence.Clear();
             _receiver?.Dispose();
             _api?.Dispose();
             if (Instance == this) Instance = null;
@@ -336,6 +340,7 @@ namespace N3.Server
             foreach (var room in _rooms.Values.ToList())
             {
                 if (room.State == BattleRoomState.Finished) continue;
+                UpdatePresence(room, now);
                 if (room.State == BattleRoomState.Loading && now - room.LoadingSince >= ReadyTimeoutSeconds)
                 {
                     var waiting = room.Players.Values.Where(slot => !slot.Ready).Select(slot => slot.PlayerId);
@@ -351,6 +356,35 @@ namespace N3.Server
                     }
                 }
             }
+        }
+
+        async void UpdatePresence(BattleRoom room, float now)
+        {
+            if (!_presence.TryGetValue(room.RoomId, out var schedule)) return;
+            var phase = room.State == BattleRoomState.InBattle ? BattlePresencePhase.Running : BattlePresencePhase.Prepared;
+            if (!schedule.TryBegin(now, phase)) return;
+            HttpStatusCode code = 0;
+            try
+            {
+                code = await _api.ReportPresenceAsync(room.RoomId, phase);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+            finally
+            {
+                schedule.Complete(this == null ? now : Time.realtimeSinceStartup);
+            }
+            if (this == null || !_rooms.TryGetValue(room.RoomId, out var current) || !ReferenceEquals(current, room)
+                || room.State == BattleRoomState.Finished) return;
+            if (code == HttpStatusCode.NotFound)
+            {
+                FailLoading(room, "메인 서버에서 방이 만료되거나 종료됨");
+                return;
+            }
+            if (code != HttpStatusCode.NoContent)
+                Debug.LogWarning($"[BattleServer] 상태 보고 재시도 예정: 방 {room.RoomId}, {phase}, HTTP {(int)code}");
         }
 
         // 이탈은 기록만 합니다. 모두 이탈하면 "전투 미완료"로 남기고 메인 서버에 무산을 알린 뒤 방을 닫습니다.
@@ -392,6 +426,7 @@ namespace N3.Server
             var scene = SceneManager.CreateScene($"Battle_{setup.RoomId}_{++_sceneSerial}", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
             var room = new BattleRoom(setup, map, scene);
             _rooms[room.RoomId] = room;
+            _presence[room.RoomId] = new BattlePresenceSchedule();
             Debug.Log($"[BattleServer] 방 생성({source}): {room.RoomId} #{setup.RoomNo}, 참가자 {string.Join(", ", setup.PlayerIds)}, " +
                       $"시드 {setup.Seed}, 맵 {map.MapId} ({setup.MapData.Length}바이트, sha256 {Hex(setup.MapSha256, 8)}…), 진행 중인 방 {_rooms.Count}개");
             if (_rooms.Count > _settings.RoomWarn)
@@ -406,6 +441,7 @@ namespace N3.Server
 
         void CloseRoom(BattleRoom room)
         {
+            if (_presence.Remove(room.RoomId, out var schedule)) schedule.Stop();
             room.State = BattleRoomState.Finished;
             foreach (var slot in room.Players.Values)
             {

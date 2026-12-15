@@ -83,7 +83,7 @@ namespace N3.Client.Lobby
             if (this == null || !isActiveAndEnabled) return;
             if (!result.Ok)
             {
-                message.text = result.Error;
+                message.text = RoomText.Error(result.Error);
                 return;
             }
             _rooms = result.Value.Rooms;
@@ -158,7 +158,7 @@ namespace N3.Client.Lobby
             if (this == null) return;
             if (!result.Ok)
             {
-                message.text = result.Error;
+                message.text = RoomText.Error(result.Error);
                 return;
             }
             title.text = "";
