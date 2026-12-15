@@ -1,0 +1,10 @@
+{
+  "name": "N3.Client.EditModeTests",
+  "references": ["N3.Client", "N3.Protocol", "N3.Server"],
+  "overrideReferences": true,
+  "precompiledReferences": ["Google.Protobuf.dll", "nunit.framework.dll"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false,
+  "defineConstraints": ["!UNITY_SERVER"]
+}

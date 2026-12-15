@@ -30,19 +30,25 @@ namespace N3.Protocol.V1 {
             "ASgNEgwKBHNlZWQYBiABKA0SEAoIbWFwX2RhdGEYByABKAwSEgoKbWFwX3No",
             "YTI1NhgIIAEoDBIVCg1zdGFydGVkX2F0X21zGAkgASgDSgQIAxAESgQIBBAF",
             "IjUKDkJhdHRsZVNldHVwQWNrEg8KB3Jvb21faWQYASABKAkSEgoKbWFwX3No",
-            "YTI1NhgCIAEoDCIzCgxCYXR0bGVSZXN1bHQSDwoHcm9vbV9pZBgBIAEoCRIS",
-            "Cgp3aW5uZXJfaWRzGAIgAygJIlgKC0JhdHRsZUFib3J0Eg8KB3Jvb21faWQY",
-            "ASABKAkSKAoGcmVhc29uGAIgASgOMhgubjMudjEuQmF0dGxlQWJvcnRSZWFz",
-            "b24SDgoGZGV0YWlsGAMgASgJKn8KEUJhdHRsZUFib3J0UmVhc29uEiMKH0JB",
-            "VFRMRV9BQk9SVF9SRUFTT05fVU5TUEVDSUZJRUQQABIjCh9CQVRUTEVfQUJP",
-            "UlRfUkVBU09OX0xPQURfRkFJTEVEEAESIAocQkFUVExFX0FCT1JUX1JFQVNP",
-            "Tl9BTExfTEVGVBACQhGqAg5OMy5Qcm90b2NvbC5WMWIGcHJvdG8z"));
+            "YTI1NhgCIAEoDCJMCg5CYXR0bGVQcmVzZW5jZRIPCgdyb29tX2lkGAEgASgJ",
+            "EikKBXBoYXNlGAIgASgOMhoubjMudjEuQmF0dGxlUHJlc2VuY2VQaGFzZSIz",
+            "CgxCYXR0bGVSZXN1bHQSDwoHcm9vbV9pZBgBIAEoCRISCgp3aW5uZXJfaWRz",
+            "GAIgAygJIlgKC0JhdHRsZUFib3J0Eg8KB3Jvb21faWQYASABKAkSKAoGcmVh",
+            "c29uGAIgASgOMhgubjMudjEuQmF0dGxlQWJvcnRSZWFzb24SDgoGZGV0YWls",
+            "GAMgASgJKoMBChNCYXR0bGVQcmVzZW5jZVBoYXNlEiUKIUJBVFRMRV9QUkVT",
+            "RU5DRV9QSEFTRV9VTlNQRUNJRklFRBAAEiIKHkJBVFRMRV9QUkVTRU5DRV9Q",
+            "SEFTRV9QUkVQQVJFRBABEiEKHUJBVFRMRV9QUkVTRU5DRV9QSEFTRV9SVU5O",
+            "SU5HEAIqfwoRQmF0dGxlQWJvcnRSZWFzb24SIwofQkFUVExFX0FCT1JUX1JF",
+            "QVNPTl9VTlNQRUNJRklFRBAAEiMKH0JBVFRMRV9BQk9SVF9SRUFTT05fTE9B",
+            "RF9GQUlMRUQQARIgChxCQVRUTEVfQUJPUlRfUkVBU09OX0FMTF9MRUZUEAJC",
+            "EaoCDk4zLlByb3RvY29sLlYxYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
-          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.BattleAbortReason), }, null, new pbr::GeneratedClrTypeInfo[] {
+          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.BattlePresencePhase), typeof(global::N3.Protocol.V1.BattleAbortReason), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetupRequest), global::N3.Protocol.V1.BattleSetupRequest.Parser, new[]{ "RoomId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetup), global::N3.Protocol.V1.BattleSetup.Parser, new[]{ "RoomId", "PlayerIds", "RoomNo", "Seed", "MapData", "MapSha256", "StartedAtMs" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetupAck), global::N3.Protocol.V1.BattleSetupAck.Parser, new[]{ "RoomId", "MapSha256" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattlePresence), global::N3.Protocol.V1.BattlePresence.Parser, new[]{ "RoomId", "Phase" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleResult), global::N3.Protocol.V1.BattleResult.Parser, new[]{ "RoomId", "WinnerIds" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleAbort), global::N3.Protocol.V1.BattleAbort.Parser, new[]{ "RoomId", "Reason", "Detail" }, null, null, null, null)
           }));
@@ -51,6 +57,15 @@ namespace N3.Protocol.V1 {
 
   }
   #region Enums
+  /// <summary>
+  /// 준비 ACK와 실제 게임 진행 상태를 구분합니다. 종료는 기존 result/abort API를 사용합니다.
+  /// </summary>
+  public enum BattlePresencePhase {
+    [pbr::OriginalName("BATTLE_PRESENCE_PHASE_UNSPECIFIED")] Unspecified = 0,
+    [pbr::OriginalName("BATTLE_PRESENCE_PHASE_PREPARED")] Prepared = 1,
+    [pbr::OriginalName("BATTLE_PRESENCE_PHASE_RUNNING")] Running = 2,
+  }
+
   /// <summary>
   /// 전투가 결과 없이 끝난 이유
   /// </summary>
@@ -943,6 +958,245 @@ namespace N3.Protocol.V1 {
   }
 
   /// <summary>
+  /// POST /internal/battles/presence -> 204. 전투 서버가 방별로 1~3초마다 전송합니다.
+  /// 메인 서버 수신 시각으로 생존 여부를 판단합니다. RUNNING 이후 PREPARED로 되돌리지 않습니다.
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class BattlePresence : pb::IMessage<BattlePresence>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<BattlePresence> _parser = new pb::MessageParser<BattlePresence>(() => new BattlePresence());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<BattlePresence> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[3]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattlePresence() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattlePresence(BattlePresence other) : this() {
+      roomId_ = other.roomId_;
+      phase_ = other.phase_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattlePresence Clone() {
+      return new BattlePresence(this);
+    }
+
+    /// <summary>Field number for the "room_id" field.</summary>
+    public const int RoomIdFieldNumber = 1;
+    private string roomId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoomId {
+      get { return roomId_; }
+      set {
+        roomId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "phase" field.</summary>
+    public const int PhaseFieldNumber = 2;
+    private global::N3.Protocol.V1.BattlePresencePhase phase_ = global::N3.Protocol.V1.BattlePresencePhase.Unspecified;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.BattlePresencePhase Phase {
+      get { return phase_; }
+      set {
+        phase_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as BattlePresence);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(BattlePresence other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RoomId != other.RoomId) return false;
+      if (Phase != other.Phase) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
+      if (Phase != global::N3.Protocol.V1.BattlePresencePhase.Unspecified) hash ^= Phase.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (Phase != global::N3.Protocol.V1.BattlePresencePhase.Unspecified) {
+        output.WriteRawTag(16);
+        output.WriteEnum((int) Phase);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (Phase != global::N3.Protocol.V1.BattlePresencePhase.Unspecified) {
+        output.WriteRawTag(16);
+        output.WriteEnum((int) Phase);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RoomId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
+      }
+      if (Phase != global::N3.Protocol.V1.BattlePresencePhase.Unspecified) {
+        size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) Phase);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(BattlePresence other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RoomId.Length != 0) {
+        RoomId = other.RoomId;
+      }
+      if (other.Phase != global::N3.Protocol.V1.BattlePresencePhase.Unspecified) {
+        Phase = other.Phase;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 16: {
+            Phase = (global::N3.Protocol.V1.BattlePresencePhase) input.ReadEnum();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 16: {
+            Phase = (global::N3.Protocol.V1.BattlePresencePhase) input.ReadEnum();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
   /// POST /internal/battles/result 요청: 전투 결과 보고 (응답 204)
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
@@ -960,7 +1214,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[3]; }
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[4]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1192,7 +1446,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[4]; }
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[5]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]

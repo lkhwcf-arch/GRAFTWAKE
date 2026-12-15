@@ -1,5 +1,4 @@
 using N3.Client.Localization;
-using N3.Client.Network;
 
 namespace N3.Client.Lobby
 {
@@ -29,13 +28,19 @@ namespace N3.Client.Lobby
         public static string EnteringBattle => Texts.Get("room.entering_battle");
         public static string BattleClosed(string reason) => Texts.Get("battle.closed", reason);
 
-        public static string Error(string action, MainServerException e)
+        public static string Error(RoomApiError error)
         {
-            if (e.IsConnectionFailure) return Texts.Get("network.connection_failed");
-            if (e.StatusCode == 401) return Texts.Get("network.unauthorized");
-            if (e.StatusCode == 429) return Texts.Get("network.too_many_requests");
-            var key = $"room.{action}_error.{e.StatusCode}";
-            return Texts.Has(key) ? Texts.Get(key) : Texts.Get("network.server_error", e.StatusCode);
+            if (error == null) return "";
+            if (error.IsConnectionFailure) return Texts.Get("network.connection_failed");
+            if (error.Kind == RoomApiErrorKind.InvalidResponse || error.Kind == RoomApiErrorKind.Unexpected)
+            {
+                var kindKey = error.Kind == RoomApiErrorKind.InvalidResponse ? "network.invalid_response" : "network.unexpected_error";
+                return Texts.Has(kindKey) ? Texts.Get(kindKey) : Texts.Get("network.server_error", error.StatusCode);
+            }
+            if (error.StatusCode == 401) return Texts.Get("network.unauthorized");
+            if (error.StatusCode == 429) return Texts.Get("network.too_many_requests");
+            var key = $"room.{error.Action}_error.{error.StatusCode}";
+            return Texts.Has(key) ? Texts.Get(key) : Texts.Get("network.server_error", error.StatusCode);
         }
     }
 }
