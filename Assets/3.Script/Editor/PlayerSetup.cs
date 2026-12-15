@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using N3.Shared.Characters;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
@@ -12,6 +14,7 @@ namespace N3.EditorTools
     /// Rig Generic + Create From This Model, 반복 클립 설정 → Player.controller(5.Animation/Player_Animation) → 프리팹 Player_Character.prefab
     /// → 열린 씬의 P1_Character(정적 Player.fbx)를 새 프리팹으로 교체(위치·배율 유지, 씬 저장은 직접).
     /// 컨트롤러는 현재 FBX 클립을 쓰고 있으면 그대로 두고(수동 수정 보존), FBX 가 바뀌어 클립이 빠졌으면 다시 만듭니다. 프리팹은 GUID를 유지한 채 다시 만듭니다.
+    /// 장비 추가본(GRAFTWAKE_Player_Equipment/Player_Equipment.fbx)이 있으면 칼집·칼·라이플·샷건을 같은 이름 뼈에 붙이고 Equip_*.mat(URP Lit)을 만듭니다.
     /// 게임 코드는 Speed(float, 유닛/초)만 바꾸면 05_Idle ↔ 01_Run 이 바뀌고, 나머지는 Animator.CrossFade("클립 이름") 으로 재생합니다.
     /// </summary>
     [InitializeOnLoad]
@@ -22,7 +25,11 @@ namespace N3.EditorTools
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer) return;
             if (AssetImporter.GetAtPath(Fbx) == null) return;
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null && AssetDatabase.GetDependencies(PrefabPath, true).Contains(Fbx) && ControllerUpToDate()) return;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null && ControllerUpToDate())
+            {
+                var dependencies = AssetDatabase.GetDependencies(PrefabPath, true);
+                if (dependencies.Contains(Fbx) && (AssetImporter.GetAtPath(EquipFbx) == null || dependencies.Contains(EquipFbx))) return;
+            }
             Connect();
         };
 
@@ -41,6 +48,18 @@ namespace N3.EditorTools
         // shortcut: _Fixed.fbx 에서도 06_Rifle·06_Shotgun 만 몸 뼈가 예전 Z-up 값(Hips X 90°, T-pose)이라 그대로 재생하면 캐릭터가 눕는다.
         // 반동 노드 FX_Recoil 만 남기고 몸 커브는 마스크로 뺌. GH 가 06_* 를 Y-up 으로 다시 bake 하면 이 마스크 제거
         static readonly string[] RecoilOnly = { "06_Rifle", "06_Shotgun" };
+
+        // GH 장비 추가본: 같은 mixamorig 뼈대(바인드 포즈 동일)에 칼집+칼(RightUpLeg), 라이플(Hips), 샷건(끈까지 스킨) 을 얹은 FBX
+        const string EquipFolder = Folder + "/GRAFTWAKE_Player_Equipment";
+        const string EquipFbx = EquipFolder + "/Player_Equipment.fbx";
+        // FBX 안 재질 연결 기준 (텍스처 파일 이름과 무기가 엇갈림: 라이플 = fac96625…, 샷건 = tactical_rifle…)
+        static readonly (string mesh, string material, string texture)[] EquipMaterials =
+        {
+            ("Knife_Visual", "Equip_Knife", "tactical_knife_3d_model"),
+            ("Sheath_Visual", "Equip_Knife", "tactical_knife_3d_model"),
+            ("Rifle_Visual", "Equip_Rifle", "fac96625-047c-45a3-bbb0-2ee27e0961c1"),
+            ("Shotgun_Visual", "Equip_Shotgun", "tactical_rifle_3d_model"),
+        };
 
         [MenuItem("N3/플레이어/통합 FBX 연결 (GRAFTWAKE_Player_WithSkin_Animations_Fixed)", false, 210)]
         static void Connect()
@@ -89,6 +108,8 @@ namespace N3.EditorTools
                 if (material != null)
                     foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
                         renderer.sharedMaterials = Enumerable.Repeat(material, renderer.sharedMaterials.Length).ToArray();
+                AttachEquipment(instance);
+                ConfigureWeapons(instance);
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally
@@ -100,6 +121,342 @@ namespace N3.EditorTools
             var replaced = ReplaceInOpenScene(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
             Debug.Log("플레이어 연결 완료: " + PrefabPath + ", 컨트롤러 " + ControllerPath
                 + (replaced ? ". 씬의 P1_Character 를 교체했습니다. 씬을 저장해야 남습니다." : ". 열린 씬에 P1_Character 가 없어 교체하지 않았습니다."));
+        }
+
+        // 장비 메시를 플레이어 뼈에 옮김. 뼈 이름·바인드 포즈가 같아 뼈 기준 위치를 그대로 쓰고, 샷건 스킨은 같은 이름 뼈로 다시 연결
+        static void AttachEquipment(GameObject player)
+        {
+            var model = (ModelImporter)AssetImporter.GetAtPath(EquipFbx);
+            if (model == null) return;
+            if (model.importAnimation || model.avatarSetup != ModelImporterAvatarSetup.NoAvatar || model.materialImportMode != ModelImporterMaterialImportMode.None || !model.isReadable)
+            {
+                model.importAnimation = false;
+                model.isReadable = true; // PlayerWeapons 가 실행 중 샷건 메시를 총·끈으로 나눔
+                model.animationType = ModelImporterAnimationType.Generic;
+                model.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+                model.materialImportMode = ModelImporterMaterialImportMode.None; // 재질은 아래에서 URP Lit 로 만듦
+                model.SaveAndReimport();
+            }
+
+            var bones = player.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+            var equipment = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(EquipFbx));
+            try
+            {
+                foreach (var renderer in equipment.GetComponentsInChildren<Renderer>(true))
+                {
+                    var entry = EquipMaterials.FirstOrDefault(e => e.mesh == renderer.name);
+                    if (entry.mesh != null) renderer.sharedMaterials = Enumerable.Repeat(EquipMaterial(entry.material, entry.texture), renderer.sharedMaterials.Length).ToArray();
+                }
+                foreach (var skin in equipment.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    var missing = skin.bones.Where(b => b != null && !bones.ContainsKey(b.name)).Select(b => b.name).ToArray();
+                    if (missing.Length > 0)
+                    {
+                        Debug.LogError("장비 연결: " + skin.name + " 의 뼈가 플레이어에 없습니다: " + string.Join(", ", missing));
+                        continue;
+                    }
+                    skin.bones = skin.bones.Select(b => b == null ? null : bones[b.name]).ToArray();
+                    if (skin.rootBone != null) skin.rootBone = bones[skin.rootBone.name];
+                    skin.transform.SetParent(player.transform, false);
+                }
+                // 뼈에 바로 붙은 고정 장비(칼집·라이플). 칼은 칼집 자식이라 같이 옮겨짐
+                foreach (var filter in equipment.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var parent = filter.transform.parent;
+                    if (parent == null || parent.GetComponent<MeshFilter>() != null || !bones.TryGetValue(parent.name, out var bone)) continue;
+                    filter.transform.SetParent(bone, false);
+                    if (filter.name == "Sheath_Visual") filter.transform.localScale *= KnifeScale; // 칼은 칼집 자식이라 같이 커짐
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(equipment);
+            }
+        }
+
+        // 무기 기준점: FBX 메시 좌표(Player_Equipment.fbx). 메시 단면을 잘라 잡은 값 — 총구/칼끝 방향(forward), 위(up, 칼은 날 방향),
+        // 오른손 손잡이 중심(grip), 왼손 핸드가드 중심(fore)·개머리판 끝(butt)(총만), 손잡이 기울기(rake, 아래쪽이 뒤로).
+        // bboxMin/Max 는 Unity 메시와 축·배율을 맞추는 데 씀
+        sealed class WeaponSpec
+        {
+            public string kind, mesh, hold;
+            public Vector3 grip, forward, up, bboxMin, bboxMax;
+            public Vector3? fore, butt;
+            public float rake;
+        }
+
+        static readonly WeaponSpec[] Weapons =
+        {
+            new WeaponSpec { kind = "Blade", mesh = "Knife_Visual", hold = "05_Blade", grip = new Vector3(0.005f, 0f, 0f), forward = Vector3.left, up = Vector3.down,
+                bboxMin = new Vector3(-0.894f, -0.065f, -0.025f), bboxMax = new Vector3(0.106f, 0.066f, 0.025f) },
+            new WeaponSpec { kind = "Rifle", mesh = "Rifle_Visual", hold = "05_Rifle", grip = new Vector3(0.19f, 0f, 0.10f), fore = new Vector3(-0.15f, 0f, 0.28f),
+                butt = new Vector3(0.5f, 0f, 0.21f), rake = 15f, forward = Vector3.left, up = Vector3.forward, bboxMin = new Vector3(-0.5f, -0.049f, 0f), bboxMax = new Vector3(0.5f, 0.049f, 0.32f) },
+            // 05_Shotgun 은 팔이 뒤틀려 있어 라이플 대기 자세로 듦
+            new WeaponSpec { kind = "Shotgun", mesh = "Shotgun_Visual", hold = "05_Rifle", grip = new Vector3(-0.02f, -0.17f, 0.06f), fore = new Vector3(0f, 0.2f, 0.055f),
+                butt = new Vector3(0.005f, -0.5f, 0.055f), rake = 20f, forward = Vector3.up, up = Vector3.right, bboxMin = new Vector3(-0.152f, -0.5f, -0.519f), bboxMax = new Vector3(0.147f, 0.5f, 0.113f) },
+        };
+        const string ShotgunBone = "mixamorig:Spine2", HandBone = "mixamorig:RightHand", ChestBone = "mixamorig:Spine2";
+        // GH 원본 칼은 키의 약 13% 라 손에 들면 작아 보임. 칼집째 키움(칼집이 넓적다리 길이의 약 80%)
+        const float KnifeScale = 1.4f;
+        // 손에 든 칼만 더 키움(꺼낼 때 0.15초 동안 커짐). 칼집까지 더 키우면 넓적다리보다 길어짐. shortcut: GH 가 큰 칼·칼집을 주면 1 로
+        const float KnifeInHand = 1.25f;
+        // 개머리판 자리(오른쪽 어깨 앞): 쇄골 시작(RightShoulder)→어깨 관절(RightArm) 50% 지점에서 앞으로 손 폭의 90%
+        const float ShoulderPocket = 0.5f, ShoulderForward = 0.9f;
+        // 무기를 든 동안 상체(Spine1 부터 위, 팔·손가락 포함)만 대기 자세로 덮어쓰는 레이어. 다리는 Run·뒤로 걷기 그대로
+        const string ArmsLayer = "Arms";
+        const string ArmsMaskPath = "Assets/5.Animation/Player_Animation/Player_Arms.mask";
+
+        // PlayerWeapons(N3.Client) 를 붙이고 무기별 손 위치·꺼내기/넣기 교체 시점을 채움.
+        // 칼: 05_Blade 첫 프레임에서 HandGrip 으로 주먹 쥔 오른손에. 총: 가슴(Spine2)에 붙여 개머리판을 오른쪽 어깨에 대고, 양손은 실행 중 IK.
+        // 교체 시점: 08 클립에서 손이 장비 자리에 가장 가까운 순간
+        static void ConfigureWeapons(GameObject player)
+        {
+            // 에디터 어셈블리는 N3.Client 를 참조하지 않음(서버 빌드 대상일 때 N3.Client 가 빠짐) → 이름으로 찾음
+            var type = System.Type.GetType("N3.Client.Testing.PlayerWeapons, N3.Client");
+            if (type == null)
+            {
+                Debug.LogWarning("무기 설정: PlayerWeapons 를 찾지 못했습니다 (서버 빌드 대상이면 클라이언트 코드가 빠짐). 무기 꺼내기 없이 진행합니다.");
+                return;
+            }
+            var clips = AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>().GroupBy(c => c.name).ToDictionary(g => g.Key, g => g.First());
+            var bones = Bones(player);
+            if (!bones.ContainsKey(HandBone) || !bones.ContainsKey(ChestBone)) return;
+            var component = player.GetComponent(type) ?? player.AddComponent(type);
+            var serialized = new SerializedObject(component);
+            serialized.FindProperty("animator").objectReferenceValue = player.GetComponent<Animator>();
+            serialized.FindProperty("shotgunSkin").objectReferenceValue = bones.TryGetValue("Shotgun_Visual", out var shotgun) ? shotgun.GetComponent<SkinnedMeshRenderer>() : null;
+            serialized.FindProperty("shotgunBone").stringValue = ShotgunBone;
+            var slots = serialized.FindProperty("slots");
+            slots.arraySize = Weapons.Length;
+
+            var probe = Object.Instantiate(player); // 포즈를 샘플링할 복사본. 프리팹에 들어갈 원본은 기본 자세 유지
+            float flip = -1f; // Unity 는 FBX 를 X 반전해 가져옴. 칼 상자로 확인
+            try
+            {
+                var probeBones = Bones(probe);
+                for (int i = 0; i < Weapons.Length; i++)
+                {
+                    var spec = Weapons[i];
+                    var slot = slots.GetArrayElementAtIndex(i);
+                    slot.FindPropertyRelative("kind").enumValueIndex = i + 1;
+                    slot.FindPropertyRelative("item").objectReferenceValue = spec.kind != "Shotgun" && bones.TryGetValue(spec.mesh, out var item) ? item : null;
+                    var grip = Grip(spec, probe, probeBones, clips, ref flip);
+                    if (!grip.ok)
+                    {
+                        Debug.LogWarning("무기 설정: " + spec.kind + " 손 위치를 계산하지 못했습니다 — " + grip.report);
+                        continue;
+                    }
+                    // 칼은 오른손에, 총은 가슴(Spine2)에 붙고 양손이 IK 로 총을 쥠
+                    slot.FindPropertyRelative("hand").objectReferenceValue = bones[grip.parent];
+                    slot.FindPropertyRelative("gripPosition").vector3Value = grip.position;
+                    slot.FindPropertyRelative("gripRotation").quaternionValue = grip.rotation;
+                    slot.FindPropertyRelative("gripScale").vector3Value = grip.scale;
+                    slot.FindPropertyRelative("drawSwap").floatValue = grip.draw;
+                    slot.FindPropertyRelative("stowSwap").floatValue = grip.stow;
+                    slot.FindPropertyRelative("twoHanded").boolValue = grip.twoHanded;
+                    slot.FindPropertyRelative("rightPoint").vector3Value = grip.rightPoint;
+                    slot.FindPropertyRelative("rightAcross").vector3Value = grip.rightAcross;
+                    slot.FindPropertyRelative("rightStraight").vector3Value = grip.rightStraight;
+                    slot.FindPropertyRelative("leftPoint").vector3Value = grip.leftPoint;
+                    slot.FindPropertyRelative("leftAcross").vector3Value = grip.leftAcross;
+                    slot.FindPropertyRelative("leftStraight").vector3Value = grip.leftStraight;
+                    Debug.Log("무기 설정: " + spec.kind + " — " + grip.report);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe);
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static Dictionary<string, Transform> Bones(GameObject root) =>
+            root.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+
+        sealed class GripResult
+        {
+            public bool ok, twoHanded;
+            public string report = "", parent;
+            public Vector3 position, scale = Vector3.one;
+            public Quaternion rotation = Quaternion.identity;
+            public float draw = 0.5f, stow = 0.5f;
+            public Vector3 rightPoint, rightAcross, rightStraight, leftPoint, leftAcross, leftStraight;
+        }
+
+        static GripResult Grip(WeaponSpec spec, GameObject probe, Dictionary<string, Transform> bones, Dictionary<string, AnimationClip> clips, ref float preferFlip)
+        {
+            var result = new GripResult();
+            if (!bones.TryGetValue(spec.mesh, out var visual) || !bones.TryGetValue(HandBone, out var hand) || !bones.TryGetValue(ChestBone, out var chest)
+                || !bones.TryGetValue("mixamorig:RightShoulder", out var clavicle) || !bones.TryGetValue("mixamorig:RightArm", out var shoulder))
+            {
+                result.report = spec.mesh + " 또는 손·가슴·어깨 뼈 없음";
+                return result;
+            }
+            // item: 실행 중 옮겨질 물체의 좌표계. 샷건은 Spine2 에 붙는 총 메시(= Spine2 좌표, 정점은 바인드 포즈로 구움)
+            Transform item;
+            Mesh mesh;
+            Matrix4x4 toItem = Matrix4x4.identity;
+            if (spec.kind == "Shotgun")
+            {
+                var skin = visual.GetComponent<SkinnedMeshRenderer>();
+                int bone = skin == null ? -1 : System.Array.FindIndex(skin.bones, b => b != null && b.name == ShotgunBone);
+                if (bone < 0)
+                {
+                    result.report = "샷건 스킨 또는 " + ShotgunBone + " 없음";
+                    return result;
+                }
+                item = skin.bones[bone];
+                mesh = skin.sharedMesh;
+                toItem = mesh.bindposes[bone];
+            }
+            else
+            {
+                item = visual;
+                mesh = visual.GetComponent<MeshFilter>()?.sharedMesh;
+            }
+            if (mesh == null || !MeshFrame(spec, mesh.bounds, preferFlip, out var meshScale, out var flipX))
+            {
+                result.report = "Unity 메시와 FBX 기준 상자가 맞지 않음 (축이 바뀌었을 수 있음)";
+                return result;
+            }
+            preferFlip = flipX; // 칼(앞뒤가 다른 상자)로 정한 X 반전을 대칭 상자인 총에도 씀
+            Vector3 Point(Vector3 p) => toItem.MultiplyPoint3x4(new Vector3(p.x * flipX, p.y, p.z) * meshScale);
+            Vector3 Direction(Vector3 d) => toItem.MultiplyVector(new Vector3(d.x * flipX, d.y, d.z)).normalized;
+
+            if (!clips.TryGetValue(spec.hold, out var holdClip))
+            {
+                result.report = spec.hold + " 클립 없음";
+                return result;
+            }
+            holdClip.SampleAnimation(probe, 0f);
+            // 클립 손가락 자세와 상관없이 PlayerWeapons 와 같은 주먹으로 쥐고 계산
+            var rightHand = new HandGrip(hand, true);
+            rightHand.CurlFist(1f);
+            if (!rightHand.Fist(out var right, out var across, out var fingers))
+            {
+                result.report = "오른손 손가락 뼈 없음";
+                return result;
+            }
+            float itemScale = item.lossyScale.x * (spec.kind == "Blade" ? KnifeInHand : 1f);
+            Transform parent;
+            Quaternion world;
+            Vector3 origin;
+            if (spec.butt.HasValue && spec.fore.HasValue)
+            {
+                // 총: 개머리판 끝을 오른쪽 어깨 앞에 대고 총구는 캐릭터 정면, 위는 하늘. 양손은 실행 중 IK 로 손잡이·핸드가드를 쥠
+                var front = probe.transform.forward;
+                var pocket = Vector3.Lerp(clavicle.position, shoulder.position, ShoulderPocket) + front * (ShoulderForward * across.magnitude);
+                world = Quaternion.LookRotation(front, probe.transform.up) * Quaternion.Inverse(Quaternion.LookRotation(Direction(spec.forward), Direction(spec.up)));
+                origin = pocket - world * (Point(spec.butt.Value) * itemScale);
+                parent = chest;
+                var gunForward = Direction(spec.forward);
+                var gunUp = Direction(spec.up);
+                var gunRight = Vector3.Cross(gunUp, gunForward);
+                // 오른손: 주먹 축(검지 쪽)이 손잡이 위쪽(아래가 뒤로 rake° 기울어 위가 앞), 손가락은 총구 방향으로 감쌈
+                result.rightPoint = Point(spec.grip);
+                result.rightAcross = Quaternion.AngleAxis(spec.rake, gunRight) * gunUp;
+                result.rightStraight = gunForward;
+                // 왼손: 핸드가드 아래에서 받침 — 주먹 축(검지 쪽)이 총구 방향, 손가락은 총 오른쪽으로 감쌈(손바닥이 위)
+                result.leftPoint = Point(spec.fore.Value);
+                result.leftAcross = gunForward;
+                result.leftStraight = gunRight;
+                result.twoHanded = true;
+                var leftArm = bones.TryGetValue("mixamorig:LeftArm", out var la) ? la : null;
+                var rightGripWorld = origin + world * (result.rightPoint * itemScale);
+                var leftGripWorld = origin + world * (result.leftPoint * itemScale);
+                result.report = "어깨-오른손잡이 " + (rightGripWorld - shoulder.position).magnitude.ToString("0.000")
+                    + ", 왼어깨-핸드가드 " + (leftArm != null ? (leftGripWorld - leftArm.position).magnitude.ToString("0.000") : "?")
+                    + ", 팔 길이 " + ArmLength(hand).ToString("0.000");
+            }
+            else
+            {
+                // 칼: 바로 쥐기 — 칼끝은 주먹의 검지 쪽, 날은 손가락 방향
+                world = Quaternion.LookRotation(across, fingers) * Quaternion.Inverse(Quaternion.LookRotation(Direction(spec.forward), Direction(spec.up)));
+                origin = right - world * (Point(spec.grip) * itemScale);
+                parent = hand;
+            }
+            // 총구(칼끝)가 캐릭터 앞(+Z)을 향하는지: 1 에 가까울수록 정면
+            result.report += (result.report.Length > 0 ? ", " : "") + "X반전 " + flipX + ", 정면 " + Vector3.Dot(world * Direction(spec.forward), probe.transform.forward).ToString("0.00");
+            result.parent = parent.name;
+            result.position = parent.InverseTransformPoint(origin);
+            result.rotation = Quaternion.Inverse(parent.rotation) * world;
+            result.scale = Vector3.one * (itemScale / parent.lossyScale.x);
+
+            // 꺼내기·넣기: 오른손 주먹이 장비 손잡이에 가장 가까운 순간에 옮김
+            result.draw = Closest(clips, "08_" + spec.kind + "_Draw", probe, bones, item, Point(spec.grip), out var drawGap);
+            result.stow = Closest(clips, "08_" + spec.kind + "_Stow", probe, bones, item, Point(spec.grip), out var stowGap);
+            result.report += ", 교체 시점 꺼내기 " + result.draw.ToString("0.00") + "(손-손잡이 " + drawGap.ToString("0.000")
+                + ") 넣기 " + result.stow.ToString("0.00") + "(" + stowGap.ToString("0.000") + "), 손 폭 " + across.magnitude.ToString("0.000");
+            result.ok = true;
+            return result;
+        }
+
+        static float ArmLength(Transform hand) =>
+            (hand.parent.position - hand.parent.parent.position).magnitude + (hand.position - hand.parent.position).magnitude;
+
+        // FBX 메시 좌표 → Unity 메시 좌표: 같은 배율 + X 반전(오른손→왼손 좌표계). 중심이 맞는 쪽을 고름
+        static bool MeshFrame(WeaponSpec spec, Bounds bounds, float preferFlip, out float meshScale, out float flipX)
+        {
+            var size = spec.bboxMax - spec.bboxMin;
+            var center = (spec.bboxMax + spec.bboxMin) * 0.5f;
+            meshScale = bounds.size.magnitude / size.magnitude;
+            flipX = -1f;
+            for (int axis = 0; axis < 3; axis++)
+                if (Mathf.Abs(bounds.size[axis] - size[axis] * meshScale) > 0.05f * bounds.size.magnitude) return false;
+            foreach (var flip in new[] { preferFlip, -preferFlip })
+            {
+                var expected = new Vector3(center.x * flip, center.y, center.z) * meshScale;
+                if ((expected - bounds.center).magnitude <= 0.05f * bounds.size.magnitude)
+                {
+                    flipX = flip;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static float Closest(Dictionary<string, AnimationClip> clips, string name, GameObject probe, Dictionary<string, Transform> bones,
+            Transform item, Vector3 itemGrip, out float gap)
+        {
+            gap = -1f;
+            if (!clips.TryGetValue(name, out var clip) || clip.length <= 0f) return 0.5f;
+            float best = 0.5f;
+            const int Steps = 60;
+            for (int s = 0; s <= Steps; s++)
+            {
+                float t = s / (float)Steps;
+                clip.SampleAnimation(probe, t * clip.length);
+                var grip = new HandGrip(bones[HandBone], true);
+                grip.CurlFist(1f);
+                if (!grip.Fist(out var palm, out _, out _)) break;
+                float distance = (palm - item.TransformPoint(itemGrip)).magnitude;
+                if (gap < 0f || distance < gap)
+                {
+                    gap = distance;
+                    best = t;
+                }
+            }
+            return best;
+        }
+
+        static Material EquipMaterial(string name, string texture)
+        {
+            var path = EquipFolder + "/" + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            var textures = EquipFolder + "/Textures/" + texture;
+            MonsterSetup.SetTexture(textures + "_normal.jpg", t => t.textureType = TextureImporterType.NormalMap);
+            MonsterSetup.SetTexture(textures + "_metallic.jpg", t => t.sRGBTexture = false);
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(textures + "_basecolor.jpg"));
+            material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(textures + "_normal.jpg"));
+            material.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(textures + "_metallic.jpg"));
+            material.EnableKeyword("_NORMALMAP");
+            material.EnableKeyword("_METALLICSPECGLOSSMAP");
+            // shortcut: roughness 맵 미사용 (URP Lit 는 Metallic 맵 알파를 smoothness 로 씀, jpg 라 알파 없음). 필요하면 metallic+smoothness 합친 png 로 교체
+            material.SetFloat("_Smoothness", 0.4f);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
 
         static AvatarMask RecoilMask(GameObject source)
@@ -140,6 +497,38 @@ namespace N3.EditorTools
             When(back, run, AnimatorConditionMode.Greater, AnimatorConditionMode.IfNot);
             When(run, idle, AnimatorConditionMode.Less, null);
             When(back, idle, AnimatorConditionMode.Less, null);
+            // 무기를 든 대기 자세: Weapon(int) = PlayerWeapons.Kind (1 칼, 2 라이플, 3 샷건). 꺼내기 클립이 05_Idle 로 끝나면 Weapon 으로 넘어감
+            controller.AddParameter("Weapon", AnimatorControllerParameterType.Int);
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(Fbx);
+            controller.AddLayer(ArmsLayer);
+            var layers = controller.layers;
+            layers[1].avatarMask = ArmsMask(source);
+            layers[1].defaultWeight = 0f; // PlayerWeapons 가 무기를 든 동안 1 로 올림
+            controller.layers = layers;
+            var arms = controller.layers[1].stateMachine;
+            for (int i = 0; i < Weapons.Length; i++)
+            {
+                var clip = (AnimationClip)states[Weapons[i].hold].motion;
+                var hold = machine.AddState("Hold_" + Weapons[i].kind);
+                hold.motion = clip;
+                var armsHold = arms.AddState("Hold_" + Weapons[i].kind);
+                armsHold.motion = clip;
+                var pick = arms.AddAnyStateTransition(armsHold);
+                pick.hasExitTime = false;
+                pick.duration = 0f;
+                pick.canTransitionToSelf = false;
+                pick.AddCondition(AnimatorConditionMode.Equals, i + 1, "Weapon");
+                var enter = idle.AddTransition(hold);
+                enter.hasExitTime = false;
+                enter.duration = 0.2f;
+                enter.AddCondition(AnimatorConditionMode.Equals, i + 1, "Weapon");
+                var leave = hold.AddTransition(idle);
+                leave.hasExitTime = false;
+                leave.duration = 0.2f;
+                leave.AddCondition(AnimatorConditionMode.NotEqual, i + 1, "Weapon");
+                When(hold, run, AnimatorConditionMode.Greater, AnimatorConditionMode.IfNot);
+                When(hold, back, AnimatorConditionMode.Greater, AnimatorConditionMode.If);
+            }
             foreach (var pair in states)
             {
                 if (Loops.Contains(pair.Key) || Holds.Contains(pair.Key)) continue;
@@ -151,6 +540,22 @@ namespace N3.EditorTools
             return controller;
         }
 
+        static AvatarMask ArmsMask(GameObject source)
+        {
+            AssetDatabase.DeleteAsset(ArmsMaskPath);
+            var mask = new AvatarMask();
+            var nodes = source.GetComponentsInChildren<Transform>(true);
+            mask.transformCount = nodes.Length;
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                var path = AnimationUtility.CalculateTransformPath(nodes[i], source.transform);
+                mask.SetTransformPath(i, path);
+                mask.SetTransformActive(i, path.Split('/').Contains("mixamorig:Spine1"));
+            }
+            AssetDatabase.CreateAsset(mask, ArmsMaskPath);
+            return mask;
+        }
+
         static void When(AnimatorState from, AnimatorState to, AnimatorConditionMode speed, AnimatorConditionMode? backward)
         {
             var t = from.AddTransition(to);
@@ -160,12 +565,14 @@ namespace N3.EditorTools
             if (backward.HasValue) t.AddCondition(backward.Value, 0f, "Backward");
         }
 
-        // 현재 FBX 클립을 다 쓰고, 뒤로 걷기 파라미터까지 있는 컨트롤러인지
+        // 현재 FBX 클립을 다 쓰고, 뒤로 걷기·무기 파라미터와 상체 레이어까지 있는 컨트롤러인지
         static bool ControllerUpToDate()
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             return controller != null
                 && controller.parameters.Any(p => p.name == "Backward")
+                && controller.parameters.Any(p => p.name == "Weapon")
+                && controller.layers.Any(l => l.name == ArmsLayer)
                 && controller.layers[0].stateMachine.states.All(s => s.state.motion != null && AssetDatabase.GetAssetPath(s.state.motion) == Fbx);
         }
 
