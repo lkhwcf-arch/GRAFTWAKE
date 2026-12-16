@@ -240,6 +240,14 @@ namespace N3.Client.Testing
 
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
+        // 몬스터 이동(Update)이 끝난 뒤 겹친 몸통을 떼어 놓음
+        void LateUpdate()
+        {
+            for (int i = 0; i < _monsters.Count; i++)
+                for (int j = i + 1; j < _monsters.Count; j++)
+                    if (_monsters[i] && _monsters[j]) SoloMonster.Separate(_monsters[i], _monsters[j], _player.position);
+        }
+
         void OnGUI()
         {
             if (_map == null || _player == null) return;
@@ -278,6 +286,8 @@ namespace N3.Client.Testing
     {
         // 몬스터 프리팹 4.5배 기준: Run 클립 보폭(원본 0.66 유닛/초 × 4.5 ≈ 3m/s)에 맞춘 속도, 멈춤 거리는 몸 길이 절반 + 여유
         const float BodyRadius = 1f, BodyHeight = 2f; // 미터
+        // 서로 겹치지 않게 떼어 놓을 때 쓰는 몸통: 길이 4.6m, 폭 3m 모델을 앞뒤로 긴 캡슐로 봄 (다리 끝은 조금 겹칠 수 있음)
+        const float SpaceRadius = 1.3f, SpaceHalfLength = 1f, SeparateSpeed = 6f;
         const float ChaseSpeed = 3f, MeleeStop = 2.8f, RangedStop = 8f, EmergeSeconds = 1f, AttackEvery = 1.5f;
         static readonly int SpeedId = Animator.StringToHash("Speed");
 
@@ -297,7 +307,7 @@ namespace N3.Client.Testing
             Pressure = pressure;
             _animator = GetComponentInChildren<Animator>();
             _born = Time.time;
-            // 맵 콜라이더에만 막힘. Character 레이어끼리는 충돌을 꺼서 플레이어·몬스터가 서로 막지 않음
+            // 맵 콜라이더에만 막힘. Character 레이어끼리는 충돌이 꺼져 있고, 몬스터끼리는 Separate 로 떼어 놓음
             gameObject.layer = LayerMask.NameToLayer("Character");
             var scale = transform.lossyScale.y;
             _body = gameObject.AddComponent<CharacterController>();
@@ -338,6 +348,45 @@ namespace N3.Client.Testing
             _fallSpeed = _body.isGrounded ? -2f : _fallSpeed + Physics.gravity.y * Time.deltaTime;
             step.y = _fallSpeed * Time.deltaTime;
             _body.Move(step);
+        }
+
+        /// <summary>두 몸통이 겹치면 player에게서 먼 쪽이 비켜섭니다. 가까운 쪽까지 밀면 뒤에서 오는 몬스터가 앞줄을 플레이어 쪽으로 밀어 넣습니다.</summary>
+        internal static void Separate(SoloMonster a, SoloMonster b, Vector3 player)
+        {
+            if (a.Dead || b.Dead) return;
+            var push = Overlap(a.transform.position, a.transform.forward, b.transform.position, b.transform.forward);
+            if (push == Vector3.zero) return;
+            var bYields = (b.transform.position - player).sqrMagnitude >= (a.transform.position - player).sqrMagnitude;
+            var (far, near) = bYields ? (b, a) : (a, b);
+            push = Vector3.ClampMagnitude(bYields ? push : -push, SeparateSpeed * Time.deltaTime);
+            var before = far.transform.position;
+            far._body.Move(push);
+            // 벽에 막혀 못 비킨 만큼은 가까운 쪽이 비켜섬
+            var left = push - (far.transform.position - before);
+            left.y = 0f;
+            if (left.sqrMagnitude > 0.000001f) near._body.Move(-left);
+        }
+
+        /// <summary>b가 a에서 떨어지려면 움직여야 하는 수평 거리와 방향. 겹치지 않으면 0.</summary>
+        internal static Vector3 Overlap(Vector3 a, Vector3 aForward, Vector3 b, Vector3 bForward)
+        {
+            a.y = b.y = 0f;
+            if ((b - a).sqrMagnitude > 4f * (SpaceRadius + SpaceHalfLength) * (SpaceRadius + SpaceHalfLength)) return Vector3.zero;
+            // 몸통 가운데 선분 둘의 가장 가까운 점. 교대로 투영하면 몇 번 만에 모임
+            var onB = b;
+            var onA = a;
+            for (int i = 0; i < 4; i++)
+            {
+                onA = a + aForward * Mathf.Clamp(Vector3.Dot(onB - a, aForward), -SpaceHalfLength, SpaceHalfLength);
+                onB = b + bForward * Mathf.Clamp(Vector3.Dot(onA - b, bForward), -SpaceHalfLength, SpaceHalfLength);
+            }
+            var gap = onB - onA;
+            var distance = gap.magnitude;
+            if (distance >= SpaceRadius * 2f) return Vector3.zero;
+            // 가운데 선이 서로 지나가면 중심끼리의 방향, 그것도 같으면(같은 곳에 스폰) 옆으로
+            if (distance < 0.01f) gap = b - a;
+            if (gap.sqrMagnitude < 0.0001f) gap = new Vector3(aForward.z, 0f, -aForward.x);
+            return gap.normalized * (SpaceRadius * 2f - distance);
         }
 
         void OnTriggerEnter(Collider other)

@@ -26,6 +26,31 @@ public sealed class CastingCathedralModuleImporter : AssetPostprocessor
         model.importTangents=ModelImporterTangents.CalculateMikk;
     }
 
+    // The deck's south rim is 0.32 m above the floor and crosses the gate opening.
+    // Press it to floor height in the opening only; the FBX itself stays as delivered.
+    // If this changes, reimport 01_Arena_Deck.fbx (bump userData in its .meta so every teammate reimports it).
+    void OnPostprocessModel(GameObject root)
+    {
+        if (!assetPath.EndsWith(Package+"Modules/01_Arena_Deck.fbx",StringComparison.Ordinal)) return;
+        // Mesh space: 36 m wide in x, 31.69 m deep in y (+y = south), height in z.
+        const float halfOpening=4.3f/36f, rimStart=14.7f/31.691f, floor=.1231f;
+        foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+        {
+            var mesh=filter.sharedMesh;
+            var vertices=mesh.vertices;
+            var normals=mesh.normals;
+            for (int i=0;i<vertices.Length;i++)
+            {
+                var v=vertices[i];
+                if (Mathf.Abs(v.x)>halfOpening || v.y<rimStart || v.z<=floor) continue;
+                vertices[i].z=floor;
+                normals[i]=Vector3.forward;
+            }
+            mesh.vertices=vertices;
+            mesh.normals=normals;
+        }
+    }
+
     void OnPreprocessTexture()
     {
         if (!assetPath.Contains(Package)) return;
