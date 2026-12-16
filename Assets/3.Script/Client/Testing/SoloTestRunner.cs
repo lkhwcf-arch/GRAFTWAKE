@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using N3.Shared.Content;
 using N3.Shared.Gimmicks;
+using N3.Shared.Maps;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -101,7 +102,7 @@ namespace N3.Client.Testing
                 case Phase.WaitingForPlayer:
                     if (InsideArena(_player.position))
                     {
-                        // 바닥에 따로 콜라이더가 없어 플레이어 발 높이를 스폰 높이로 씀
+                        // 플레이어 발 높이를 스폰 높이로 씀. 바닥보다 조금 높으면 몬스터가 내려앉음
                         var body = _player.GetComponent<Collider>();
                         _floorY = body ? body.bounds.min.y : _player.position.y;
                         _phase = Phase.StartDelay;
@@ -178,7 +179,7 @@ namespace N3.Client.Testing
             var pressure = _map.objectivePressure;
             if (!pressure.enabled || (_pressureClock -= dt) > 0f) return;
             _pressureClock += Mathf.Max(0.1f, pressure.spawnIntervalSecondsPerPoint);
-            var e = _arena.extents * 0.8f;
+            var e = _arena.extents * 0.6f; // 모서리가 깎인 바닥이라 더 크면 투명 벽 밖에 스폰됨
             for (int point = 0; point < pressure.spawnPointCount; point++)
             {
                 // PressureSpawn_01~ 위치가 JSON 에 없어 아레나 네 모서리 쪽을 차례로 씀
@@ -276,6 +277,7 @@ namespace N3.Client.Testing
     sealed class SoloMonster : MonoBehaviour
     {
         // 몬스터 프리팹 4.5배 기준: Run 클립 보폭(원본 0.66 유닛/초 × 4.5 ≈ 3m/s)에 맞춘 속도, 멈춤 거리는 몸 길이 절반 + 여유
+        const float BodyRadius = 1f, BodyHeight = 2f; // 미터
         const float ChaseSpeed = 3f, MeleeStop = 2.8f, RangedStop = 8f, EmergeSeconds = 1f, AttackEvery = 1.5f;
         static readonly int SpeedId = Animator.StringToHash("Speed");
 
@@ -285,7 +287,8 @@ namespace N3.Client.Testing
 
         Transform _target;
         Animator _animator;
-        float _born, _nextAttack;
+        CharacterController _body;
+        float _born, _nextAttack, _fallSpeed;
 
         internal void Init(Transform target, bool ranged, bool pressure)
         {
@@ -294,6 +297,14 @@ namespace N3.Client.Testing
             Pressure = pressure;
             _animator = GetComponentInChildren<Animator>();
             _born = Time.time;
+            // 맵 콜라이더에만 막힘. Character 레이어끼리는 충돌을 꺼서 플레이어·몬스터가 서로 막지 않음
+            gameObject.layer = LayerMask.NameToLayer("Character");
+            var scale = transform.lossyScale.y;
+            _body = gameObject.AddComponent<CharacterController>();
+            _body.radius = BodyRadius / scale;
+            _body.height = BodyHeight / scale;
+            _body.center = Vector3.up * (BodyHeight * 0.5f / scale);
+            _body.skinWidth = 0.05f / scale;
             if (!ranged) return;
             var block = new MaterialPropertyBlock();
             block.SetColor("_BaseColor", new Color(0.55f, 0.75f, 1.4f));
@@ -304,6 +315,7 @@ namespace N3.Client.Testing
         {
             if (Dead || _target == null) return;
             var speed = 0f;
+            var step = Vector3.zero;
             if (Time.time - _born >= EmergeSeconds)
             {
                 var to = _target.position - transform.position;
@@ -314,7 +326,7 @@ namespace N3.Client.Testing
                 if (distance > stop)
                 {
                     speed = ChaseSpeed;
-                    transform.position += to / distance * Mathf.Min(ChaseSpeed * Time.deltaTime, distance - stop);
+                    step = to / distance * Mathf.Min(ChaseSpeed * Time.deltaTime, distance - stop);
                 }
                 else if (Time.time >= _nextAttack)
                 {
@@ -323,6 +335,16 @@ namespace N3.Client.Testing
                 }
             }
             _animator.SetFloat(SpeedId, speed);
+            _fallSpeed = _body.isGrounded ? -2f : _fallSpeed + Physics.gravity.y * Time.deltaTime;
+            step.y = _fallSpeed * Time.deltaTime;
+            _body.Move(step);
+        }
+
+        void OnTriggerEnter(Collider other)
+        {
+            if (!other.TryGetComponent(out DeadZone _)) return;
+            Debug.LogWarning($"[1인 테스트] {name} 이 맵 밖으로 떨어져 제거합니다: {transform.position}");
+            Destroy(gameObject);
         }
 
         internal void Kill()
