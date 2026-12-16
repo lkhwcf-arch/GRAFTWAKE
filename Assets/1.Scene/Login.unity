@@ -263,6 +263,22 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -255
       objectReference: {fileID: 0}
+    - target: {fileID: 5722283966198817600, guid: 5bc480ddb1ac1d14ebaac62353be77ee, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5722283966198817600, guid: 5bc480ddb1ac1d14ebaac62353be77ee, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5722283966198817600, guid: 5bc480ddb1ac1d14ebaac62353be77ee, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6123269306874428300, guid: 5bc480ddb1ac1d14ebaac62353be77ee, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6219193310051110719, guid: 5bc480ddb1ac1d14ebaac62353be77ee, type: 3}
       propertyPath: m_AnchorMax.y
       value: 1
@@ -435,6 +451,26 @@ PrefabInstance:
     - target: {fileID: 5005005445878057020, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
       propertyPath: m_Name
       value: TitlePanel
+      objectReference: {fileID: 0}
+    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -450
+      objectReference: {fileID: 0}
+    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 240
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
