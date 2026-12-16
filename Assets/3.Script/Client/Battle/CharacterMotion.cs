@@ -15,7 +15,10 @@ namespace N3.Client.Battle
         const float BackwardFrom = -0.35f, ForwardFrom = -0.1f;
         const float MaxLegTurn = 70f; // 상체는 조준 방향 그대로라 허리가 이보다 더 비틀리면 어색함
 
+        const float StrideScale = 1.509f; // 컨트롤러의 보폭 값(PlayerSetup)을 잰 모델 배율 (키 1.5)
+
         readonly Animator _animator;
+        readonly float _size = 1f;
         readonly PlayerWeapons _body;
         bool _backward;
 
@@ -24,7 +27,12 @@ namespace N3.Client.Battle
             _body = root.GetComponentInChildren<PlayerWeapons>();
             foreach (var animator in root.GetComponentsInChildren<Animator>())
                 foreach (var parameter in animator.parameters)
-                    if (parameter.nameHash == Speed) { _animator = animator; return; }
+                    if (parameter.nameHash == Speed)
+                    {
+                        _animator = animator;
+                        _size = animator.transform.lossyScale.y / StrideScale;
+                        return;
+                    }
         }
 
         /// <param name="velocity">초당 이동 (유닛/초)</param>
@@ -34,7 +42,7 @@ namespace N3.Client.Battle
             if (_animator == null) return;
             var moving = velocity.sqrMagnitude > 0f;
             var turn = moving ? LegTurn(velocity, facing, ref _backward) : 0f;
-            _animator.SetFloat(Speed, velocity.magnitude);
+            _animator.SetFloat(Speed, velocity.magnitude / _size); // 몸이 크면 보폭도 커서 그만큼 느리게 재생
             _animator.SetBool(Backward, moving && _backward);
             if (_body != null) _body.LegTurn = turn;
         }

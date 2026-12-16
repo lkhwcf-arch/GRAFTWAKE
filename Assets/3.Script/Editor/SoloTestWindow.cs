@@ -10,6 +10,7 @@ namespace N3.EditorTools
 {
     /// <summary>
     /// N3 > 로컬 1인 테스트. 기획 맵 설계 JSON 을 내 PC 에 등록(UserSettings/N3SoloTest/map.json, git 제외)하고
+    /// 플레이어·몬스터 수치 JSON 도 같은 폴더에 player.json, monster.json 으로 등록할 수 있으며, 둘 다 있으면 그 값으로 전투합니다.
     /// Stage1 Play 때 서버 없이 클라이언트 혼자 그 JSON 대로 웨이브 → 목표 타이머 → 문 기믹 흐름을 돌립니다 (실행: N3.Client.Testing.SoloTestRunner).
     /// </summary>
     sealed class SoloTestWindow : EditorWindow
@@ -18,7 +19,9 @@ namespace N3.EditorTools
         const string ScenePath = "Assets/1.Scene/Stage1_Casting_Cathedral.unity";
 
         MapDesignJson _map;
-        string _error;
+        PlayerBalance _player;
+        MonsterBalance _monsters;
+        string _error, _playerError, _monsterError;
         Vector2 _scroll;
 
         [MenuItem("N3/로컬 1인 테스트", false, 110)]
@@ -32,6 +35,11 @@ namespace N3.EditorTools
             _error = null;
             var path = MapDesignJson.RegisteredPath;
             if (File.Exists(path)) _map = MapDesignJson.Parse(File.ReadAllText(path), out _error);
+            _player = null;
+            _monsters = null;
+            _playerError = _monsterError = null;
+            if (File.Exists(BalanceJson.PlayerPath)) _player = BalanceJson.ParsePlayer(File.ReadAllText(BalanceJson.PlayerPath), out _playerError);
+            if (File.Exists(BalanceJson.MonsterPath)) _monsters = BalanceJson.ParseMonsters(File.ReadAllText(BalanceJson.MonsterPath), out _monsterError);
         }
 
         void OnGUI()
@@ -56,6 +64,9 @@ namespace N3.EditorTools
             else DrawSummary();
 
             EditorGUILayout.Space();
+            DrawBalance();
+
+            EditorGUILayout.Space();
             var enabled = EditorPrefs.GetBool(MapDesignJson.EnabledPrefKey, false);
             var next = EditorGUILayout.ToggleLeft("Stage1 Play 때 1인 테스트 켜기", enabled);
             if (next != enabled) EditorPrefs.SetBool(MapDesignJson.EnabledPrefKey, next);
@@ -63,9 +74,60 @@ namespace N3.EditorTools
                 if (GUILayout.Button("1인 테스트 시작 (Stage1 열고 Play)", GUILayout.Height(28f))) StartTest();
 
             EditorGUILayout.HelpBox("조작: WASD 이동, Space 6m 안 가장 가까운 몬스터 처치, E 문 기믹(목표 단계).\n"
+                + "수치 JSON 이 있으면: 왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기(JSON slot 번호).\n"
                 + "화면 오른쪽 위 패널: 진행 상태, 웨이브 건너뛰기, 전부 처치, 처음부터 다시.\n"
-                + "임시: 전투·피해 없음, 스폰 위치는 아레나 바닥 위 임의 위치(JSON 에 좌표 없음), 원거리는 근거리 모델을 파랗게 표시.", MessageType.None);
+                + "임시: 소생·팀 거리·분노는 팀원이 있어야 해서 빠짐, 스폰 위치는 아레나 바닥 위 임의 위치(JSON 에 좌표 없음), 레이저 몬스터는 원거리 모델을 붉게 표시.", MessageType.None);
             EditorGUILayout.EndScrollView();
+        }
+
+        void DrawBalance()
+        {
+            EditorGUILayout.LabelField("전투 수치 (플레이어·몬스터 둘 다 있어야 적용)", EditorStyles.boldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("플레이어 JSON 등록…")) RegisterBalance(BalanceJson.PlayerPath);
+                if (GUILayout.Button("몬스터 JSON 등록…")) RegisterBalance(BalanceJson.MonsterPath);
+                using (new EditorGUI.DisabledScope(!File.Exists(BalanceJson.PlayerPath) && !File.Exists(BalanceJson.MonsterPath)))
+                    if (GUILayout.Button("빼기"))
+                    {
+                        File.Delete(BalanceJson.PlayerPath);
+                        File.Delete(BalanceJson.MonsterPath);
+                        Reload();
+                    }
+            }
+            if (_playerError != null) EditorGUILayout.HelpBox("플레이어: " + _playerError, MessageType.Error);
+            if (_monsterError != null) EditorGUILayout.HelpBox("몬스터: " + _monsterError, MessageType.Error);
+            if (_player != null)
+            {
+                EditorGUILayout.LabelField("플레이어", $"{_player.sourceRevision} · HP {_player.health.maxHp} · 이동 {_player.movement.baseSpeedUnitsPerSecond}/초 · 대시 {_player.dash.distanceUnits}");
+                foreach (var w in _player.weapons)
+                    EditorGUILayout.LabelField($"  {w.slot}. {w.id}", w.IsBlade
+                        ? $"피해 {w.damagePerSwing} · 간격 {w.attackIntervalSeconds}초 · 반경 {w.radiusUnits} · {w.arcDegrees}도"
+                        : $"피해 {w.ProjectileDamage} × {w.Pellets} · 간격 {w.attackIntervalSeconds}초 · 탄창 {w.magazineSize} · 재장전 {w.reloadSeconds}초 · 사거리 {w.rangeUnits}");
+            }
+            if (_monsters == null) return;
+            EditorGUILayout.LabelField("몬스터", _monsters.sourceRevision);
+            foreach (var m in _monsters.monsters)
+                EditorGUILayout.LabelField("  " + m.id, $"HP {m.maxHp} · 이동 {m.moveSpeedUnitsPerSecond}/초 · 시작 거리 {m.attackStartRangeUnits} · 준비 {m.attack.WindupSeconds:0.##}초 · 주기 {m.attack.CycleSeconds:0.##}초");
+        }
+
+        void RegisterBalance(string target)
+        {
+            var path = EditorUtility.OpenFilePanel(target == BalanceJson.PlayerPath ? "플레이어 수치 JSON 선택" : "몬스터 수치 JSON 선택", "", "json");
+            if (string.IsNullOrEmpty(path)) return;
+            var text = File.ReadAllText(path);
+            string error;
+            if (target == BalanceJson.PlayerPath) BalanceJson.ParsePlayer(text, out error);
+            else BalanceJson.ParseMonsters(text, out error);
+            if (error != null)
+            {
+                EditorUtility.DisplayDialog("로컬 1인 테스트", "등록하지 않았습니다.\n" + error, "확인");
+                return;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.WriteAllText(target, text);
+            Reload();
+            Debug.Log("[1인 테스트] 등록: " + path);
         }
 
         void DrawSummary()

@@ -2347,6 +2347,7 @@ GameObject:
   - component: {fileID: 1707798262}
   - component: {fileID: 1707798265}
   - component: {fileID: 1707798266}
+  - component: {fileID: 1707798267}
   m_Layer: 6
   m_Name: GW_PlayerSize_S_0.6x1.5x0.6
   m_TagString: Untagged
@@ -2363,8 +2364,8 @@ Transform:
   m_GameObject: {fileID: 1707798260}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.35, y: 0.4164263, z: 1.96}
-  m_LocalScale: {x: 0.6, y: 1.5, z: 0.6}
+  m_LocalPosition: {x: 0.35, y: 0.64142627, z: 1.96}
+  m_LocalScale: {x: 0.78000003, y: 1.9499999, z: 0.78000003}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 9182736450032}
@@ -2467,6 +2468,66 @@ CharacterController:
   m_SkinWidth: 0.03
   m_MinMoveDistance: 0
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1707798267
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1707798260}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ede67ffea1963548b0edf23cba73d7f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: N3.Client::N3.Client.View.WeaponCursor
+  weapons: {fileID: 9182736450033}
+  styles:
+  - kind: 1
+    center: {x: 23.5, y: 23.5}
+    scale: 2
+    parts:
+    - image: {fileID: 2800000, guid: c433b383d0a943349978c0adbc44bf5b, type: 3}
+      push: {x: 0, y: 0}
+    - image: {fileID: 2800000, guid: f45d9896e27dee54188850307798f658, type: 3}
+      push: {x: -0.7, y: -0.7}
+    - image: {fileID: 2800000, guid: 9c4edf08ad6c773448b613eae672d3c9, type: 3}
+      push: {x: 0.7, y: -0.7}
+  - kind: 2
+    center: {x: 25, y: 26.5}
+    scale: 3.5
+    parts:
+    - image: {fileID: 2800000, guid: 9d8c5c2722729a845a9b1fe3f6e5a028, type: 3}
+      push: {x: 0, y: 0}
+    - image: {fileID: 2800000, guid: b1db363f7622f8e41b34f146337f026f, type: 3}
+      push: {x: 0, y: -1}
+    - image: {fileID: 2800000, guid: 75c6db01d5c75754aa5f8e5d2930d906, type: 3}
+      push: {x: 0, y: 1}
+    - image: {fileID: 2800000, guid: c054f6dfaeaae13419c1da622900d08f, type: 3}
+      push: {x: -1, y: 0}
+    - image: {fileID: 2800000, guid: 86e44d065d2ffd4458d5479c72df43de, type: 3}
+      push: {x: 1, y: 0}
+  - kind: 3
+    center: {x: 23.5, y: 23.5}
+    scale: 2
+    parts:
+    - image: {fileID: 2800000, guid: c433b383d0a943349978c0adbc44bf5b, type: 3}
+      push: {x: 0, y: 0}
+    - image: {fileID: 2800000, guid: f45d9896e27dee54188850307798f658, type: 3}
+      push: {x: -0.7, y: -0.7}
+    - image: {fileID: 2800000, guid: 9c4edf08ad6c773448b613eae672d3c9, type: 3}
+      push: {x: 0.7, y: -0.7}
+    - image: {fileID: 2800000, guid: 96b021ef98fc3864b822464dc263576a, type: 3}
+      push: {x: -0.7, y: 0.7}
+    - image: {fileID: 2800000, guid: f064510657f897249900f7fcd6e3d815, type: 3}
+      push: {x: 0.7, y: 0.7}
+    - image: {fileID: 2800000, guid: 37cd6bd33743eae4aa771853a8b47240, type: 3}
+      push: {x: 0, y: -1}
+    - image: {fileID: 2800000, guid: b74b1e3251fd5a54c915b21eaaea7f85, type: 3}
+      push: {x: 0, y: 1}
+    - image: {fileID: 2800000, guid: b998ba715a97ca34398ae5d2adbddc4a, type: 3}
+      push: {x: -1, y: 0}
+    - image: {fileID: 2800000, guid: 98fc38dbb1eedf443af2450a6e0ca8a7, type: 3}
+      push: {x: 1, y: 0}
 --- !u!1 &1720761242
 GameObject:
   m_ObjectHideFlags: 0
@@ -3147,6 +3208,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1995882422233861419, guid: 671ed1ed6e599f846ac3379728983c33, type: 3}
   m_PrefabInstance: {fileID: 9182736450031}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &9182736450033 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6431503722411430984, guid: 671ed1ed6e599f846ac3379728983c33, type: 3}
+  m_PrefabInstance: {fileID: 9182736450031}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f35dd272febee0db05050c94fb722265, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: N3.Client::N3.Client.Testing.PlayerWeapons
 --- !u!1 &9182736450041
 GameObject:
   m_ObjectHideFlags: 0
