@@ -29,7 +29,8 @@ namespace N3.Client.Auth
         protected override void OnSuccess(AuthResult result)
         {
             onLoggedIn.Invoke(PlayerSession.PlayerId);
-            SceneFlow.ToLobby();
+            Show<Title.TitleMenu>(this);
+            gameObject.SetActive(false);
         }
 
         protected override void OnSwitch() => Open<RegisterPanel>();

@@ -8,23 +8,23 @@ namespace N3.Client.Title
     public class TitleMenu : MonoBehaviour
     {
         [Header("버튼")]
-        Button startButton, tutorialButton, settingsButton, quitButton;
+        Button startButton, tutorialButton, settingsButton, logOutButton;
 
         private void Awake()
         {
             startButton = Child<Button>(this, "StartButton");
             tutorialButton = Child<Button>(this, "TutorialButton");
             settingsButton = Child<Button>(this, "SettingButton");
-            quitButton = Child<Button>(this, "CloseButton");
+            logOutButton = Child<Button>(this, "LogoutButton");
 
             startButton.onClick.AddListener(OnStart);
-            quitButton.onClick.AddListener(OnQuit);
+            logOutButton.onClick.AddListener(OnLogout);
         }
 
         private void OnDestroy()
         {
             startButton.onClick.RemoveListener(OnStart);
-            quitButton.onClick.RemoveListener(OnQuit);
+            logOutButton.onClick.RemoveListener(OnLogout);
         }
 
         private void OnStart()
@@ -43,13 +43,10 @@ namespace N3.Client.Title
 
         }
 
-        private void OnQuit()
+        private void OnLogout()
         {
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-        Application.Quit();
-#endif
+            Show<Auth.LoginPanel>(this);
+            gameObject.SetActive(false);
         }
     }
 
