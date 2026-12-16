@@ -15,7 +15,7 @@ namespace N3.EditorTools
     /// → 열린 씬의 P1_Character(정적 Player.fbx)를 새 프리팹으로 교체(위치·배율 유지, 씬 저장은 직접).
     /// 컨트롤러는 현재 FBX 클립을 쓰고 있으면 그대로 두고(수동 수정 보존), FBX 가 바뀌어 클립이 빠졌으면 다시 만듭니다. 프리팹은 GUID를 유지한 채 다시 만듭니다.
     /// 장비 추가본(GRAFTWAKE_Player_Equipment/Player_Equipment.fbx)이 있으면 칼집·칼·라이플·샷건을 같은 이름 뼈에 붙이고 Equip_*.mat(URP Lit)을 만듭니다.
-    /// 게임 코드는 Speed(float, 유닛/초)만 바꾸면 05_Idle ↔ 01_Run 이 바뀌고, 나머지는 Animator.CrossFade("클립 이름") 으로 재생합니다.
+    /// 게임 코드는 Speed(float, 유닛/초)만 바꾸면 대기 ↔ 01_Run 이 바뀌고(재생 속도도 따라감), 나머지는 Animator.CrossFade("클립 이름") 으로 재생합니다. 08_* 는 상체 레이어에만 있습니다.
     /// </summary>
     [InitializeOnLoad]
     static class PlayerSetup
@@ -40,7 +40,9 @@ namespace N3.EditorTools
         const string ControllerPath = "Assets/5.Animation/Player_Animation/Player.controller";
         const string IdleClip = "05_Idle", RunClip = "01_Run";
         const float RunFrom = 0.1f;
-        // 3초짜리 무기별 대기(05_*)와 이동(Run·Sprint)만 반복. 장전·사격·꺼내기/넣기·피격은 한 번 재생 후 05_Idle, 사망·다운은 마지막 자세 유지
+        // 키 1.5 일 때 클립을 1배로 재생하면 디딘 발이 뒤로 밀리는 속도(유닛/초). 클립이 바뀌면 다시 재야 함
+        const float RunStride = 2.4f, BackStride = 2.1f;
+        // 3초짜리 무기별 대기(05_*)와 이동(Run·Sprint)만 반복. 장전·사격·피격은 한 번 재생 후 든 무기의 대기 자세, 사망·다운은 마지막 자세 유지
         static readonly string[] Loops = { "01_Run", "03_Sprint", "04_BackReload", "05_Idle", "05_Blade", "05_Rifle", "05_Shotgun" };
         // 뒤로 걷기 전용 클립이 없어 뒤로 걸으며 장전하는 04_BackReload 를 씀 (팔은 장전 동작). shortcut: 순수 뒷걸음 클립이 오면 교체
         const string BackClip = "04_BackReload";
@@ -79,12 +81,7 @@ namespace N3.EditorTools
 
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             // FBX 가 바뀌면 예전 클립 참조가 빈 칸이 되므로 다시 만듦
-            if (controller != null && !ControllerUpToDate())
-            {
-                AssetDatabase.DeleteAsset(ControllerPath);
-                controller = null;
-            }
-            if (controller == null) controller = BuildController();
+            if (controller == null || !ControllerUpToDate()) controller = BuildController();
 
             var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
             var root = new GameObject("Player_Character");
@@ -184,14 +181,20 @@ namespace N3.EditorTools
             new WeaponSpec { kind = "Rifle", mesh = "Rifle_Visual", hold = "05_Rifle", grip = new Vector3(0.19f, 0f, 0.10f), fore = new Vector3(-0.15f, 0f, 0.28f),
                 butt = new Vector3(0.5f, 0f, 0.21f), rake = 15f, forward = Vector3.left, up = Vector3.forward, bboxMin = new Vector3(-0.5f, -0.049f, 0f), bboxMax = new Vector3(0.5f, 0.049f, 0.32f) },
             // 05_Shotgun 은 팔이 뒤틀려 있어 라이플 대기 자세로 듦
-            new WeaponSpec { kind = "Shotgun", mesh = "Shotgun_Visual", hold = "05_Rifle", grip = new Vector3(-0.02f, -0.17f, 0.06f), fore = new Vector3(0f, 0.2f, 0.055f),
-                butt = new Vector3(0.005f, -0.5f, 0.055f), rake = 20f, forward = Vector3.up, up = Vector3.right, bboxMin = new Vector3(-0.152f, -0.5f, -0.519f), bboxMax = new Vector3(0.147f, 0.5f, 0.113f) },
+            new WeaponSpec { kind = "Shotgun", mesh = "Shotgun_Visual", hold = "05_Rifle", grip = new Vector3(0f, -0.25f, 0.06f), fore = new Vector3(0.086f, 0.09f, 0.068f),
+                butt = new Vector3(0.035f, -0.5f, 0.055f), rake = 15f, forward = Vector3.up, up = Vector3.right, bboxMin = new Vector3(-0.152f, -0.5f, -0.519f), bboxMax = new Vector3(0.147f, 0.5f, 0.113f) },
         };
         const string ShotgunBone = "mixamorig:Spine2", HandBone = "mixamorig:RightHand", ChestBone = "mixamorig:Spine2";
         // GH 원본 칼은 키의 약 13% 라 손에 들면 작아 보임. 칼집째 키움(칼집이 넓적다리 길이의 약 80%)
         const float KnifeScale = 1.4f;
         // 손에 든 칼만 더 키움(꺼낼 때 0.15초 동안 커짐). 칼집까지 더 키우면 넓적다리보다 길어짐. shortcut: GH 가 큰 칼·칼집을 주면 1 로
         const float KnifeInHand = 1.25f;
+        // 손목을 편 채 칼끝이 앞을 향하도록 칼을 주먹 안에서 앞으로(손가락 방향) 기울이는 각도
+        const float KnifeTilt = 60f;
+        // GH 원본 샷건은 길이가 키의 39%(사람 기준 약 70cm)라 작음. 등에 멨을 때와 들었을 때 모두 키움(약 83cm, 핸드가드 굵기가 라이플과 비슷해 왼손이 감김). 등에서는 ShotgunPivot 쪽이 제자리.
+        // shortcut: 어깨끈은 몸 메시에 남아 그대로라 총만 커짐, GH 가 큰 샷건을 주면 1 로
+        const float ShotgunScale = 1.2f;
+        static readonly Vector3 ShotgunPivot = new Vector3(0.03f, -0.2f, 0.06f);
         // 개머리판 자리(오른쪽 어깨 앞): 쇄골 시작(RightShoulder)→어깨 관절(RightArm) 50% 지점에서 앞으로 손 폭의 90%
         const float ShoulderPocket = 0.5f, ShoulderForward = 0.9f;
         // 무기를 든 동안 상체(Spine1 부터 위, 팔·손가락 포함)만 대기 자세로 덮어쓰는 레이어. 다리는 Run·뒤로 걷기 그대로
@@ -245,6 +248,13 @@ namespace N3.EditorTools
                     slot.FindPropertyRelative("gripScale").vector3Value = grip.scale;
                     slot.FindPropertyRelative("drawSwap").floatValue = grip.draw;
                     slot.FindPropertyRelative("stowSwap").floatValue = grip.stow;
+                    slot.FindPropertyRelative("chest").quaternionValue = grip.chest;
+                    slot.FindPropertyRelative("head").quaternionValue = grip.head;
+                    if (spec.kind == "Shotgun")
+                    {
+                        serialized.FindProperty("shotgunScale").floatValue = ShotgunScale;
+                        serialized.FindProperty("shotgunPivot").vector3Value = grip.pivot;
+                    }
                     slot.FindPropertyRelative("twoHanded").boolValue = grip.twoHanded;
                     slot.FindPropertyRelative("rightPoint").vector3Value = grip.rightPoint;
                     slot.FindPropertyRelative("rightAcross").vector3Value = grip.rightAcross;
@@ -270,15 +280,16 @@ namespace N3.EditorTools
             public bool ok, twoHanded;
             public string report = "", parent;
             public Vector3 position, scale = Vector3.one;
-            public Quaternion rotation = Quaternion.identity;
+            public Quaternion rotation = Quaternion.identity, chest = Quaternion.identity, head = Quaternion.identity;
             public float draw = 0.5f, stow = 0.5f;
-            public Vector3 rightPoint, rightAcross, rightStraight, leftPoint, leftAcross, leftStraight;
+            public Vector3 rightPoint, rightAcross, rightStraight, leftPoint, leftAcross, leftStraight, pivot;
         }
 
         static GripResult Grip(WeaponSpec spec, GameObject probe, Dictionary<string, Transform> bones, Dictionary<string, AnimationClip> clips, ref float preferFlip)
         {
             var result = new GripResult();
             if (!bones.TryGetValue(spec.mesh, out var visual) || !bones.TryGetValue(HandBone, out var hand) || !bones.TryGetValue(ChestBone, out var chest)
+                || !bones.TryGetValue("mixamorig:Head", out var head)
                 || !bones.TryGetValue("mixamorig:RightShoulder", out var clavicle) || !bones.TryGetValue("mixamorig:RightArm", out var shoulder))
             {
                 result.report = spec.mesh + " 또는 손·가슴·어깨 뼈 없음";
@@ -321,6 +332,9 @@ namespace N3.EditorTools
                 return result;
             }
             holdClip.SampleAnimation(probe, 0f);
+            // 조준 자세의 가슴·머리 방향. 실행 중 다리가 무엇을 하든 이 방향을 지킴
+            result.chest = Quaternion.Inverse(probe.transform.rotation) * chest.rotation;
+            result.head = Quaternion.Inverse(probe.transform.rotation) * head.rotation;
             // 클립 손가락 자세와 상관없이 PlayerWeapons 와 같은 주먹으로 쥐고 계산
             var rightHand = new HandGrip(hand, true);
             rightHand.CurlFist(1f);
@@ -329,7 +343,7 @@ namespace N3.EditorTools
                 result.report = "오른손 손가락 뼈 없음";
                 return result;
             }
-            float itemScale = item.lossyScale.x * (spec.kind == "Blade" ? KnifeInHand : 1f);
+            float itemScale = item.lossyScale.x * (spec.kind == "Blade" ? KnifeInHand : spec.kind == "Shotgun" ? ShotgunScale : 1f);
             Transform parent;
             Quaternion world;
             Vector3 origin;
@@ -362,8 +376,12 @@ namespace N3.EditorTools
             }
             else
             {
-                // 칼: 바로 쥐기 — 칼끝은 주먹의 검지 쪽, 날은 손가락 방향
-                world = Quaternion.LookRotation(across, fingers) * Quaternion.Inverse(Quaternion.LookRotation(Direction(spec.forward), Direction(spec.up)));
+                // 칼: 바로 쥐기 — 칼끝은 주먹의 검지 쪽, 날은 손가락 방향. 칼집에서 잡을 때도 같은 방향
+                result.rightPoint = Point(spec.grip);
+                result.rightAcross = Direction(spec.forward);
+                result.rightStraight = Direction(spec.up);
+                var tilt = Quaternion.AngleAxis(KnifeTilt, Vector3.Cross(across, fingers));
+                world = Quaternion.LookRotation(tilt * across, tilt * fingers) * Quaternion.Inverse(Quaternion.LookRotation(Direction(spec.forward), Direction(spec.up)));
                 origin = right - world * (Point(spec.grip) * itemScale);
                 parent = hand;
             }
@@ -374,9 +392,15 @@ namespace N3.EditorTools
             result.rotation = Quaternion.Inverse(parent.rotation) * world;
             result.scale = Vector3.one * (itemScale / parent.lossyScale.x);
 
+            var stowedGrip = Point(spec.grip);
+            if (spec.kind == "Shotgun")
+            {
+                result.pivot = Point(ShotgunPivot);
+                stowedGrip = Vector3.LerpUnclamped(result.pivot, stowedGrip, ShotgunScale);
+            }
             // 꺼내기·넣기: 오른손 주먹이 장비 손잡이에 가장 가까운 순간에 옮김
-            result.draw = Closest(clips, "08_" + spec.kind + "_Draw", probe, bones, item, Point(spec.grip), out var drawGap);
-            result.stow = Closest(clips, "08_" + spec.kind + "_Stow", probe, bones, item, Point(spec.grip), out var stowGap);
+            result.draw = Closest(clips, "08_" + spec.kind + "_Draw", probe, bones, item, stowedGrip, out var drawGap);
+            result.stow = Closest(clips, "08_" + spec.kind + "_Stow", probe, bones, item, stowedGrip, out var stowGap);
             result.report += ", 교체 시점 꺼내기 " + result.draw.ToString("0.00") + "(손-손잡이 " + drawGap.ToString("0.000")
                 + ") 넣기 " + result.stow.ToString("0.00") + "(" + stowGap.ToString("0.000") + "), 손 폭 " + across.magnitude.ToString("0.000");
             result.ok = true;
@@ -451,77 +475,76 @@ namespace N3.EditorTools
             return material;
         }
 
+        // 다시 만들 때도 같은 파일을 비우고 채워 GUID 와 프리팹 연결을 지킴
         static AnimatorController BuildController()
         {
             var clips = AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>()
-                .Where(c => !c.name.StartsWith("__preview__")).OrderBy(c => c.name).ToArray();
-            var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+                .Where(c => !c.name.StartsWith("__preview__")).OrderBy(c => c.name).ToDictionary(c => c.name);
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            foreach (var part in AssetDatabase.LoadAllAssetsAtPath(ControllerPath))
+                if (part != null && part != controller) Object.DestroyImmediate(part, true);
+            controller.parameters = new AnimatorControllerParameter[0];
+            controller.layers = new AnimatorControllerLayer[0];
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
-            controller.AddParameter("Backward", AnimatorControllerParameterType.Bool); // 마우스를 보며 반대로 이동 (TestCubeWasdMover)
-            var machine = controller.layers[0].stateMachine;
-            var states = clips.ToDictionary(c => c.name, c =>
-            {
-                var state = machine.AddState(c.name);
-                state.motion = c;
-                return state;
-            });
-            var idle = states[IdleClip];
-            var run = states[RunClip];
-            machine.defaultState = idle;
-            var back = states[BackClip];
-            When(idle, run, AnimatorConditionMode.Greater, AnimatorConditionMode.IfNot);
-            When(idle, back, AnimatorConditionMode.Greater, AnimatorConditionMode.If);
-            When(run, back, AnimatorConditionMode.Greater, AnimatorConditionMode.If);
-            When(back, run, AnimatorConditionMode.Greater, AnimatorConditionMode.IfNot);
-            When(run, idle, AnimatorConditionMode.Less, null);
-            When(back, idle, AnimatorConditionMode.Less, null);
-            // 무기를 든 대기 자세: Weapon(int) = PlayerWeapons.Kind (1 칼, 2 라이플, 3 샷건). 꺼내기 클립이 05_Idle 로 끝나면 Weapon 으로 넘어감
-            controller.AddParameter("Weapon", AnimatorControllerParameterType.Int);
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>(Fbx);
+            controller.AddParameter("Backward", AnimatorControllerParameterType.Bool); // 마우스를 보며 반대로 이동 (CharacterMotion)
+            controller.AddParameter("Weapon", AnimatorControllerParameterType.Int); // PlayerWeapons.Kind (0 맨손, 1 칼, 2 라이플, 3 샷건)
+            controller.AddLayer("Base Layer");
             controller.AddLayer(ArmsLayer);
             var layers = controller.layers;
-            layers[1].avatarMask = ArmsMask(source);
-            layers[1].defaultWeight = 0f; // PlayerWeapons 가 무기를 든 동안 1 로 올림
+            layers[0].defaultWeight = 1f;
+            layers[1].avatarMask = ArmsMask(AssetDatabase.LoadAssetAtPath<GameObject>(Fbx));
+            layers[1].defaultWeight = 0f; // PlayerWeapons 가 무기를 들거나 바꾸는 동안 1 로 올림
             controller.layers = layers;
+
+            // 전신 레이어: 이동과 대기. 멈추면 서 있는 자세(05_Idle)를 거치지 않고 든 무기의 대기 자세로 바로 감
+            var body = controller.layers[0].stateMachine;
+            var states = clips.Where(c => !c.Key.StartsWith("08_")).ToDictionary(c => c.Key, c => AddState(body, c.Key, c.Value));
+            var rests = new[] { states[IdleClip] }.Concat(Weapons.Select(w => AddState(body, "Hold_" + w.kind, clips[w.hold]))).ToArray();
+            body.defaultState = rests[0];
+            var run = states[RunClip];
+            var back = states[BackClip];
+            foreach (var (move, stride) in new[] { (run, RunStride), (back, BackStride) })
+            {
+                // 재생 속도 = 실제 이동 속도 ÷ 클립의 보폭 속도: 발이 미끄러지지 않음
+                move.speed = 1f / stride;
+                move.speedParameter = "Speed";
+                move.speedParameterActive = true;
+            }
+            When(run, back, 0.15f, (AnimatorConditionMode.Greater, RunFrom, "Speed"), (AnimatorConditionMode.If, 0f, "Backward"));
+            When(back, run, 0.15f, (AnimatorConditionMode.Greater, RunFrom, "Speed"), (AnimatorConditionMode.IfNot, 0f, "Backward"));
+            for (int i = 0; i < rests.Length; i++)
+            {
+                When(rests[i], run, 0.1f, (AnimatorConditionMode.Greater, RunFrom, "Speed"), (AnimatorConditionMode.IfNot, 0f, "Backward"));
+                When(rests[i], back, 0.1f, (AnimatorConditionMode.Greater, RunFrom, "Speed"), (AnimatorConditionMode.If, 0f, "Backward"));
+                When(run, rests[i], 0.15f, (AnimatorConditionMode.Less, RunFrom, "Speed"), (AnimatorConditionMode.Equals, i, "Weapon"));
+                When(back, rests[i], 0.15f, (AnimatorConditionMode.Less, RunFrom, "Speed"), (AnimatorConditionMode.Equals, i, "Weapon"));
+                for (int j = 0; j < rests.Length; j++)
+                    if (i != j) When(rests[i], rests[j], 0.2f, (AnimatorConditionMode.Equals, j, "Weapon"));
+                // 한 번 재생하고 끝나는 동작(장전·피격 등)도 든 무기의 대기 자세로 돌아감
+                foreach (var pair in states)
+                    if (!Loops.Contains(pair.Key) && !Holds.Contains(pair.Key)) AtEnd(pair.Value, rests[i], 0.1f).AddCondition(AnimatorConditionMode.Equals, i, "Weapon");
+            }
+
+            // 상체 레이어: 무기 대기와 꺼내기·넣기. PlayerWeapons 가 클립 이름으로 재생하고, 꺼내기가 끝나면 그 무기의 대기로 넘어감
             var arms = controller.layers[1].stateMachine;
-            for (int i = 0; i < Weapons.Length; i++)
+            var empty = AddState(arms, IdleClip, clips[IdleClip]);
+            arms.defaultState = empty;
+            foreach (var weapon in Weapons)
             {
-                var clip = (AnimationClip)states[Weapons[i].hold].motion;
-                var hold = machine.AddState("Hold_" + Weapons[i].kind);
-                hold.motion = clip;
-                var armsHold = arms.AddState("Hold_" + Weapons[i].kind);
-                armsHold.motion = clip;
-                var pick = arms.AddAnyStateTransition(armsHold);
-                pick.hasExitTime = false;
-                pick.duration = 0f;
-                pick.canTransitionToSelf = false;
-                pick.AddCondition(AnimatorConditionMode.Equals, i + 1, "Weapon");
-                var enter = idle.AddTransition(hold);
-                enter.hasExitTime = false;
-                enter.duration = 0.2f;
-                enter.AddCondition(AnimatorConditionMode.Equals, i + 1, "Weapon");
-                var leave = hold.AddTransition(idle);
-                leave.hasExitTime = false;
-                leave.duration = 0.2f;
-                leave.AddCondition(AnimatorConditionMode.NotEqual, i + 1, "Weapon");
-                When(hold, run, AnimatorConditionMode.Greater, AnimatorConditionMode.IfNot);
-                When(hold, back, AnimatorConditionMode.Greater, AnimatorConditionMode.If);
+                var hold = AddState(arms, "Hold_" + weapon.kind, clips[weapon.hold]);
+                AtEnd(AddState(arms, "08_" + weapon.kind + "_Draw", clips["08_" + weapon.kind + "_Draw"]), hold, 0.15f);
+                AtEnd(AddState(arms, "08_" + weapon.kind + "_Stow", clips["08_" + weapon.kind + "_Stow"]), empty, 0.15f);
             }
-            foreach (var pair in states)
-            {
-                if (Loops.Contains(pair.Key) || Holds.Contains(pair.Key)) continue;
-                var toIdle = pair.Value.AddTransition(idle);
-                toIdle.hasExitTime = true;
-                toIdle.exitTime = 1f;
-                toIdle.duration = 0.1f;
-            }
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
             return controller;
         }
 
         static AvatarMask ArmsMask(GameObject source)
         {
-            AssetDatabase.DeleteAsset(ArmsMaskPath);
-            var mask = new AvatarMask();
+            var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(ArmsMaskPath);
+            if (mask == null) AssetDatabase.CreateAsset(mask = new AvatarMask(), ArmsMaskPath);
             var nodes = source.GetComponentsInChildren<Transform>(true);
             mask.transformCount = nodes.Length;
             for (int i = 0; i < nodes.Length; i++)
@@ -530,17 +553,32 @@ namespace N3.EditorTools
                 mask.SetTransformPath(i, path);
                 mask.SetTransformActive(i, path.Split('/').Contains("mixamorig:Spine1"));
             }
-            AssetDatabase.CreateAsset(mask, ArmsMaskPath);
+            EditorUtility.SetDirty(mask);
             return mask;
         }
 
-        static void When(AnimatorState from, AnimatorState to, AnimatorConditionMode speed, AnimatorConditionMode? backward)
+        static AnimatorState AddState(AnimatorStateMachine machine, string name, AnimationClip clip)
+        {
+            var state = machine.AddState(name);
+            state.motion = clip;
+            return state;
+        }
+
+        static void When(AnimatorState from, AnimatorState to, float seconds, params (AnimatorConditionMode mode, float threshold, string parameter)[] conditions)
         {
             var t = from.AddTransition(to);
             t.hasExitTime = false;
-            t.duration = 0.15f;
-            t.AddCondition(speed, RunFrom, "Speed");
-            if (backward.HasValue) t.AddCondition(backward.Value, 0f, "Backward");
+            t.duration = seconds;
+            foreach (var c in conditions) t.AddCondition(c.mode, c.threshold, c.parameter);
+        }
+
+        static AnimatorStateTransition AtEnd(AnimatorState from, AnimatorState to, float seconds)
+        {
+            var t = from.AddTransition(to);
+            t.hasExitTime = true;
+            t.exitTime = 1f;
+            t.duration = seconds;
+            return t;
         }
 
         // 현재 FBX 클립을 다 쓰고, 뒤로 걷기·무기 파라미터와 상체 레이어까지 있는 컨트롤러인지
