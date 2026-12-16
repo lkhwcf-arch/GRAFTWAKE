@@ -1,6 +1,12 @@
 fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/2.Model/Prefabs/UI/ResultPanel.prefab.meta
 guid: afee5bb2750815b45a9e11c5a5d92db0
 PrefabImporter:
+========
+guid: bff74c5c5a201c8449936fb6ea14f334
+folderAsset: yes
+DefaultImporter:
+>>>>>>>> 66a3107 (Stage1 콜라이더·투명 벽·데드존 추가, 중복 모듈 정리):Assets/2.Model/Prefabs/Maps/Stage1/Collision.meta
   externalObjects: {}
   userData: 
   assetBundleName: 
