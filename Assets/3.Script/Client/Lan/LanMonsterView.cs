@@ -1,0 +1,125 @@
+using System;
+using N3.Client.Battle;
+using N3.Shared.Content;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace N3.Client.Lan
+{
+    /// <summary>받은 상태대로 몬스터 한 마리를 보여 줍니다. 판정은 하지 않습니다.</summary>
+    sealed class LanMonsterView
+    {
+        // 재생 속도 1일 때 Run 클립의 이동 속도(Unity_KR.txt 값 × 프리팹 배율). 실제 속도에 맞춰 재생 속도를 바꿈
+        const float MeleeStride = 0.66f * 4.5f, RangedStride = 1.05f * 3f;
+        const float BiteSeconds = 0.45f; // Attack 클립에서 입이 가장 앞에 나오는 시점. 판정(발사) 순간에 맞춤
+        static readonly int SpeedId = Animator.StringToHash("Speed");
+
+        internal readonly uint Id;
+
+        readonly Transform _root, _mouth;
+        readonly Animator _animator;
+        readonly Renderer[] _renderers;
+        readonly BattleLine _line;
+        readonly MonsterBalance.Attack _attack;
+        readonly bool _ranged;
+        bool _visible, _bit = true;
+        float _hp, _attackTime = float.PositiveInfinity, _hitShownAt = -1f;
+        uint _attacks;
+
+        internal LanMonsterView(in LanMonsterState state, MonsterBalance balance, Transform parent)
+        {
+            Id = state.Id;
+            _ranged = state.Kind == MonsterKind.Ranged;
+            _attack = balance.Find(_ranged ? "ranged" : "melee").attack;
+            _root = Object.Instantiate(_ranged ? BattleAssets.Get.rangedMonster : BattleAssets.Get.meleeMonster, state.Position, Quaternion.Euler(0f, state.Yaw, 0f), parent).transform;
+            _root.name = $"{state.Kind} {Id}";
+            _animator = _root.GetComponentInChildren<Animator>();
+            _renderers = _root.GetComponentsInChildren<Renderer>();
+            var mouth = _ranged ? "Neck4" : "Maw";
+            _mouth = Array.Find(_root.GetComponentsInChildren<Transform>(), t => t.name == mouth);
+            _hp = state.Hp;
+            _attacks = state.AttackCount;
+            _line = new BattleLine(_root);
+            SetVisible(false);
+            _line.Sector(_root.position + Vector3.up * 0.05f, Vector3.forward, Radius, 360f, new Color(1f, 0.3f, 0.2f));
+        }
+
+        float Radius => _ranged ? LanMonster.RangedRadius : LanMonster.MeleeRadius;
+        Vector3 Chest => _root.position + Vector3.up * LanPlayer.ShotHeight;
+
+        void SetVisible(bool visible)
+        {
+            _visible = visible;
+            _animator.enabled = visible; // 켜지는 순간 Spawn 동작이 처음부터 나옴
+            foreach (var r in _renderers) r.enabled = visible;
+        }
+
+        /// <param name="seconds">두 상태 사이의 시간. 0 이면 멈춰 있음</param>
+        /// <param name="timeScale">궁극기 동안의 몬스터 시간 배율</param>
+        /// <param name="threat">맞은 쪽을 정할 때 쓰는 가장 가까운 플레이어 위치</param>
+        internal void Show(in LanMonsterState from, in LanMonsterState to, float t, float seconds, float timeScale, Vector3 threat)
+        {
+            _root.SetPositionAndRotation(Vector3.Lerp(from.Position, to.Position, t), Quaternion.Euler(0f, Mathf.LerpAngle(from.Yaw, to.Yaw, t), 0f));
+            if (!_visible)
+            {
+                if (!to.Emerged) return;
+                SetVisible(true);
+                _line.Hide();
+            }
+            if (to.AttackCount != _attacks)
+            {
+                _attacks = to.AttackCount;
+                _attackTime = 0f;
+                _bit = false;
+            }
+            else _attackTime += Time.deltaTime * timeScale;
+            ShowAttack();
+
+            var speed = seconds > 0f ? BattleMath.Flat(to.Position - from.Position).magnitude / seconds : 0f;
+            if (speed < 0.3f) speed = 0f; // 겹침을 피해 조금 밀리는 것은 걷기로 보지 않음
+            _animator.SetFloat(SpeedId, speed);
+            _animator.speed = speed > 0f ? speed / (_ranged ? RangedStride : MeleeStride) : timeScale;
+
+            if (to.Hp < _hp)
+            {
+                _animator.SetTrigger("Hit");
+                if (Time.time - _hitShownAt >= 0.05f)
+                {
+                    _hitShownAt = Time.time;
+                    var side = BattleMath.Flat(threat - _root.position).normalized;
+                    BattleFx.Spark(Chest + side * Radius, side, 0.7f, 1f);
+                }
+            }
+            _hp = to.Hp;
+        }
+
+        void ShowAttack()
+        {
+            if (!_bit && _attackTime >= _attack.WindupSeconds - BiteSeconds)
+            {
+                _bit = true;
+                _animator.SetTrigger("Attack");
+            }
+            if (_ranged) return;
+            if (_attackTime > _attack.WindupSeconds + _attack.activeSeconds) _line.Hide();
+            else // 노랑: 조준 중, 빨강: 방향 고정
+                _line.Sector(Chest, _root.forward, _attack.radiusUnits + LanMonster.BodyFront, _attack.arcDegrees,
+                    _attackTime < _attack.TurnSeconds ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 0.2f, 0.1f));
+        }
+
+        internal void ShowShot() => BattleFx.Spark(_mouth ? _mouth.position + _root.forward * 0.3f : Chest, _root.forward, 0.9f);
+
+        internal void Die()
+        {
+            _line.Hide();
+            BattleFx.Burst(Chest, _root.forward, 0.9f, 3f);
+            if (!_visible) SetVisible(true);
+            _animator.speed = 1f;
+            _animator.SetFloat(SpeedId, 0f);
+            _animator.SetInteger("DeathIndex", Random.Range(0, 2));
+            _animator.SetTrigger("Die");
+            Object.Destroy(_root.gameObject, 2.5f);
+        }
+    }
+}

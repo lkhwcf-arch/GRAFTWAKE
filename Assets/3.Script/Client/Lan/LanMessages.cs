@@ -1,0 +1,116 @@
+using System.Collections.Generic;
+using Mirror;
+using UnityEngine;
+
+namespace N3.Client.Lan
+{
+    // 같은 공유기(LAN)에서 두 PC 가 직접 주고받는 메시지. battle.proto 와 관계없는 클라이언트끼리의 형식이라, 두 PC 의 빌드가 같아야 합니다.
+    // 플레이어 번호: 1 = 방을 만든 사람, 2 = 들어온 사람.
+
+    public enum MonsterKind : byte { Melee, Ranged }
+
+    public enum LanPhase : byte
+    {
+        Waiting,    // 아레나에 들어오기를 기다림
+        StartDelay,
+        Waves,
+        Objective,  // 문 기믹 제한 시간
+        Cleared,    // 문 열림. 다음 방에 들어가면 Complete
+        Complete,
+        Failed,
+    }
+
+    /// <summary>방 → 각 PC. 전투 씬을 (다시) 불러오라는 뜻. 접속 직후와 다시 시작할 때 보냅니다.</summary>
+    public struct LanLoad : NetworkMessage { public byte PlayerId; }
+
+    /// <summary>각 PC → 방. 전투 씬 준비가 끝남. 이때부터 전투에 들어가고 스냅샷을 받습니다.</summary>
+    public struct LanReady : NetworkMessage { }
+
+    /// <summary>각 PC → 방, 비신뢰. 누름은 횟수로 보내 패킷이 빠져도 잃지 않습니다.</summary>
+    public struct LanInput : NetworkMessage
+    {
+        public uint Sequence;
+        public float MoveX, MoveZ, AimYaw;
+        public bool Fire, Interact;
+        public byte WeaponSlot;
+        public uint FireCount, ReloadCount, DashCount, UltimateCount;
+    }
+
+    /// <summary>방 → 각 PC, 초당 20회. 그 스텝의 전체 상태입니다.</summary>
+    public struct LanSnapshot : NetworkMessage
+    {
+        public uint Tick;
+        public LanPlayerState[] Players;
+        public LanMonsterState[] Monsters; // 목록에서 빠진 몬스터는 죽은 것
+        public LanPhase Phase;
+        public float PhaseSecondsLeft;
+        public uint TeamKills;
+        public float UltimatePoints, UltimateSecondsLeft;
+        public string FailReason;
+    }
+
+    public struct LanPlayerState
+    {
+        public byte Id;
+        public Vector3 Position; // 몸통 가운데
+        public float Yaw, Hp, Stamina;
+        public byte WeaponSlot;
+        public ushort Ammo;
+        public bool Reloading;
+        public uint AttackCount, Kills;
+        public float ReviveSecondsLeft, ReviveSecondsDone;
+
+        public bool Downed => Hp <= 0f;
+    }
+
+    public struct LanMonsterState
+    {
+        public uint Id;
+        public MonsterKind Kind;
+        public short X, Y, Z; // 발밑, 1cm 단위
+        public ushort Yaw;
+        public ushort Hp;
+        public bool Emerged; // false 면 스폰 경고 중
+        public uint AttackCount;
+
+        internal static short Pack(float meters) => (short)Mathf.Clamp(Mathf.RoundToInt(meters * 100f), short.MinValue, short.MaxValue);
+        public Vector3 Position => new Vector3(X, Y, Z) * 0.01f;
+    }
+
+    /// <summary>방 → 각 PC, 신뢰. 한 스텝에 생긴 일. 화면에는 그 스텝을 재생할 때 보여 줍니다.</summary>
+    public struct LanEvents : NetworkMessage
+    {
+        public uint Tick;
+        public List<LanShot> Shots;
+        public List<LanShotEnd> ShotEnds;
+        public List<LanFlesh> Flesh;
+
+        internal static LanEvents Empty() => new LanEvents { Shots = new List<LanShot>(), ShotEnds = new List<LanShotEnd>(), Flesh = new List<LanFlesh>() };
+    }
+
+    /// <summary>한 번의 발사. 탄 번호는 FirstId 부터 Yaws 순서대로입니다.</summary>
+    public struct LanShot
+    {
+        public uint FirstId;
+        public byte PlayerId;  // 0 이면 몬스터가 쏨
+        public uint MonsterId;
+        public Vector3 Origin;
+        public float[] Yaws;
+        public float Speed, Range;
+    }
+
+    /// <summary>탄이 사거리 전에 끝남 (맞음·벽·가드).</summary>
+    public struct LanShotEnd
+    {
+        public uint ShotId;
+        public Vector3 Position;
+        public bool Guarded;
+    }
+
+    public struct LanFlesh
+    {
+        public byte PlayerId; // 받는 사람
+        public Vector3 Position;
+        public byte Count;
+    }
+}

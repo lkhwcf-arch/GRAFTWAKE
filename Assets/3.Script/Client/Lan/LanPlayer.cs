@@ -1,0 +1,258 @@
+using System;
+using System.Collections.Generic;
+using N3.Client.Battle;
+using N3.Shared.Content;
+using UnityEngine;
+
+namespace N3.Client.Lan
+{
+    /// <summary>
+    /// 전투 중인 플레이어 한 명. 각 PC 가 보낸 의도(LanInput)를 수치 데이터대로 판정합니다: 이동·대시, 무기 3종, 재장전, 가드, 피해, 쓰러짐.
+    /// 광폭화(rage)는 아직 적용하지 않습니다.
+    /// </summary>
+    public sealed class LanPlayer
+    {
+        // 미터. 수치 JSON 에 없는 값. 충돌 몸통은 Stage1 씬의 플레이어 큐브와 같음
+        internal const float BodyRadius = 0.39f, Height = 1.95f, ShotHeight = 1.3f;
+        const float SkinWidth = 0.03f;
+
+        public readonly int Id;
+
+        readonly LanBattle _battle;
+        readonly PlayerBalance _data;
+        readonly CharacterController _body;
+        readonly int[] _ammo;
+        readonly HashSet<LanMonster> _swingHits = new HashSet<LanMonster>();
+        // 마지막 입력
+        Vector2 _move;
+        bool _fireHeld, _counted;
+        uint _fireCount, _reloadCount, _dashCount, _ultimateCount, _slot;
+        bool _firePressed, _reloadPressed, _dashPressed, _ultimatePressed;
+        // 상태. 시각은 모두 LanBattle.Now 기준
+        int _weapon;
+        float _readyAt, _reloadUntil, _stunUntil, _invulnerableUntil, _staminaSpentAt = -100f, _dashUntil, _dashReadyAt;
+        float _swingAt = -100f, _swingSeen, _fallSpeed;
+        Vector3 _dash;
+
+        internal LanPlayer(int id, LanBattle battle, PlayerBalance data, Vector3 floor)
+        {
+            Id = id;
+            _battle = battle;
+            _data = data;
+            Hp = data.health.initialHp;
+            Stamina = data.stamina.maximum;
+            _ammo = Array.ConvertAll(data.weapons, w => w.magazineSize);
+            _weapon = Mathf.Max(0, Array.FindIndex(data.weapons, w => w.slot == 1));
+            _body = battle.CreateBody("Player " + id, BodyRadius, Height, Vector3.zero, SkinWidth);
+            Place(floor);
+        }
+
+        public float Hp { get; private set; }
+        public float Stamina { get; private set; }
+        public float Yaw { get; private set; }
+        public uint Kills { get; internal set; }
+        public uint AttackCount { get; private set; }
+        public bool Downed => Hp <= 0f;
+        public bool Interacting { get; private set; }
+        public bool Reloading => _reloadUntil > 0f;
+        public PlayerBalance.Weapon Weapon => _data.weapons[_weapon];
+        public int Ammo => _ammo[_weapon];
+        /// <summary>몸통 가운데.</summary>
+        public Vector3 Position => _body.transform.position;
+        internal Vector3 Chest => Position + Vector3.up * (ShotHeight - Height * 0.5f);
+        internal Vector3 Forward => BattleMath.Forward(Yaw);
+        /// <summary>쓰러진 동안: 이 시각까지 소생이 끝나야 합니다.</summary>
+        internal float ReviveDeadline { get; private set; }
+        internal float ReviveDone { get; set; }
+
+        /// <summary>입력을 받습니다. 누름 횟수가 바뀐 것은 다음 스텝에서 한 번 실행합니다.</summary>
+        public void Receive(LanInput input)
+        {
+            if (!float.IsFinite(input.MoveX) || !float.IsFinite(input.MoveZ) || !float.IsFinite(input.AimYaw)) return;
+            _move = Vector2.ClampMagnitude(new Vector2(input.MoveX, input.MoveZ), 1f);
+            if (!Downed) Yaw = Mathf.Repeat(input.AimYaw, 360f);
+            _fireHeld = input.Fire;
+            Interacting = input.Interact;
+            _slot = input.WeaponSlot;
+            if (_counted)
+            {
+                _firePressed |= input.FireCount != _fireCount;
+                _reloadPressed |= input.ReloadCount != _reloadCount;
+                _dashPressed |= input.DashCount != _dashCount;
+                _ultimatePressed |= input.UltimateCount != _ultimateCount;
+            }
+            _counted = true;
+            _fireCount = input.FireCount;
+            _reloadCount = input.ReloadCount;
+            _dashCount = input.DashCount;
+            _ultimateCount = input.UltimateCount;
+        }
+
+        internal void Place(Vector3 floor)
+        {
+            _body.enabled = false; // 켜진 채로 옮기면 다음 Move 가 예전 자리에서 시작함
+            _body.transform.position = floor + Vector3.up * (Height * 0.5f + SkinWidth);
+            _body.enabled = true;
+            _fallSpeed = 0f;
+        }
+
+        internal void Remove() => LanBattle.DestroyBody(_body);
+
+        internal void Step(float dt)
+        {
+            var now = _battle.Now;
+            if (now - _staminaSpentAt >= _data.stamina.regenDelaySeconds)
+                Stamina = Mathf.Min(_data.stamina.maximum, Stamina + _data.stamina.regenPerRealSecond * dt);
+            if (Reloading && now >= _reloadUntil)
+            {
+                _ammo[_weapon] = Weapon.magazineSize;
+                _reloadUntil = 0f;
+            }
+            var velocity = Vector3.zero;
+            if (!Downed)
+            {
+                Select(Array.FindIndex(_data.weapons, w => w.slot == _slot));
+                if (_reloadPressed) Reload();
+                if (_ultimatePressed) _battle.UseUltimate();
+                if (now >= _stunUntil && (_firePressed || (_fireHeld && Weapon.Automatic))) Attack();
+                velocity = Velocity(dt);
+            }
+            _firePressed = _reloadPressed = _dashPressed = _ultimatePressed = false;
+            _fallSpeed = _body.isGrounded ? -2f : _fallSpeed + Physics.gravity.y * dt;
+            _body.Move(new Vector3(velocity.x, _fallSpeed, velocity.z) * dt);
+            Swing();
+        }
+
+        Vector3 Velocity(float dt)
+        {
+            var now = _battle.Now;
+            var direction = new Vector3(_move.x, 0f, _move.y);
+            var dash = _data.dash;
+            if (_dashPressed && now >= _dashReadyAt && now >= _stunUntil && Stamina >= dash.cost)
+            {
+                Stamina -= dash.cost;
+                _staminaSpentAt = now;
+                _dash = (direction.sqrMagnitude > 0f ? direction : Forward).normalized * (dash.distanceUnits / dash.durationSeconds);
+                _dashUntil = now + dash.durationSeconds;
+                _dashReadyAt = _dashUntil + dash.cooldownAfterEndSeconds;
+                _invulnerableUntil = Mathf.Max(_invulnerableUntil, now + dash.invulnerabilitySeconds);
+            }
+            // 마지막 스텝은 남은 시간만큼만 움직여 대시 거리가 데이터와 같음
+            if (now < _dashUntil) return _dash * Mathf.Min(1f, (_dashUntil - now) / dt);
+            if (now < _stunUntil) return Vector3.zero;
+            var speed = _data.movement.baseSpeedUnitsPerSecond * (Reloading ? _data.movement.reloadMovementMultiplier : 1f);
+            if (now < _readyAt) speed *= _data.movement.attackingMovementMultiplier;
+            return direction * speed;
+        }
+
+        void Select(int index)
+        {
+            if (index < 0 || index == _weapon) return;
+            _weapon = index;
+            _reloadUntil = 0f; // 바꾸면 재장전 취소 (JSON 에 규칙 없음)
+            _swingAt = -100f;
+            _readyAt = _battle.Now + _data.weaponSwitchSeconds;
+        }
+
+        void Reload()
+        {
+            if (Weapon.IsBlade || Reloading || Ammo >= Weapon.magazineSize) return;
+            _reloadUntil = _battle.Now + Weapon.reloadSeconds;
+        }
+
+        void Attack()
+        {
+            var now = _battle.Now;
+            if (now < _readyAt || Reloading) return;
+            if (!Weapon.IsBlade && Ammo <= 0)
+            {
+                Reload(); // 빈 탄창에서 쏘면 재장전 (JSON 에 규칙 없음)
+                return;
+            }
+            // 스텝 간격 때문에 연사가 느려지지 않게 직전 예정 시각에서 이어 셈
+            _readyAt = Mathf.Max(_readyAt, now - LanBattle.StepSeconds) + Weapon.attackIntervalSeconds;
+            AttackCount++;
+            if (Weapon.IsBlade)
+            {
+                _swingAt = now;
+                _swingSeen = 0f;
+                _swingHits.Clear();
+                return;
+            }
+            _ammo[_weapon]--;
+            var yaws = new float[Weapon.Pellets];
+            for (int i = 0; i < yaws.Length; i++)
+                yaws[i] = Yaw + (yaws.Length > 1 ? Mathf.Lerp(-0.5f, 0.5f, i / (yaws.Length - 1f)) * Weapon.spreadFullAngleDegrees : 0f);
+            _battle.Fire(this, yaws);
+        }
+
+        // 판정 구간 동안 몬스터마다 한 번. 스텝이 구간을 건너뛰지 않게 지난 스텝부터의 구간으로 봄
+        void Swing()
+        {
+            var blade = Weapon;
+            var elapsed = _battle.Now - _swingAt;
+            if (!blade.IsBlade || _swingSeen > blade.damageEndSeconds || elapsed > blade.attackIntervalSeconds) return;
+            if (elapsed >= blade.damageStartSeconds)
+                foreach (var monster in _battle.Monsters)
+                {
+                    if (monster.Dead || _swingHits.Contains(monster)) continue;
+                    if (!BattleMath.InSector(Position, Forward, blade.radiusUnits, blade.arcDegrees, monster.Back, monster.Front, monster.Radius)) continue;
+                    _swingHits.Add(monster);
+                    _battle.DamageMonster(this, monster, blade.damagePerSwing, true);
+                }
+            _swingSeen = elapsed;
+        }
+
+        internal bool Guards(Vector3 point)
+        {
+            var blade = Weapon;
+            var elapsed = _battle.Now - _swingAt;
+            if (Downed || !blade.IsBlade || elapsed < blade.guardStartSeconds || elapsed > blade.guardEndSeconds) return false;
+            return BattleMath.InSector(Position, Forward, blade.guardRadiusUnits, blade.guardArcDegrees, point, point, 0.2f);
+        }
+
+        internal void Hit(float amount)
+        {
+            var now = _battle.Now;
+            if (Downed || now < _invulnerableUntil) return;
+            var health = _data.health;
+            Hp = Mathf.Max(0f, Hp - Mathf.Max(0f, amount * health.incomingDamageMultiplier - health.defense));
+            _invulnerableUntil = now + health.hitInvulnerabilitySeconds;
+            _stunUntil = now + health.hitStunSeconds;
+            if (!Downed) return;
+            _reloadUntil = 0f;
+            _swingAt = -100f;
+            ReviveDone = 0f;
+            ReviveDeadline = now + _battle.ReviveWindowSeconds;
+        }
+
+        internal void Heal(float amount)
+        {
+            if (!Downed) Hp = Mathf.Min(_data.health.maxHp, Hp + amount);
+        }
+
+        internal void Revive()
+        {
+            var revive = _data.revive;
+            Hp = Mathf.Min(_data.health.maxHp, revive.restoredHp);
+            Stamina = Mathf.Max(Stamina, revive.minimumDashChargesWorthOfStamina * _data.dash.cost);
+            _invulnerableUntil = _battle.Now + revive.invulnerabilitySeconds;
+        }
+
+        internal LanPlayerState ToState() => new LanPlayerState
+        {
+            Id = (byte)Id,
+            Position = Position,
+            Yaw = Yaw,
+            Hp = Hp,
+            Stamina = Stamina,
+            WeaponSlot = (byte)Weapon.slot,
+            Ammo = (ushort)Ammo,
+            Reloading = Reloading,
+            AttackCount = AttackCount,
+            Kills = Kills,
+            ReviveSecondsLeft = Downed ? Mathf.Max(0f, ReviveDeadline - _battle.Now) : 0f,
+            ReviveSecondsDone = Downed ? ReviveDone : 0f,
+        };
+    }
+}

@@ -3,6 +3,8 @@
     "rootNamespace": "N3.Client",
     "references": [
         "Mirror",
+        "Mirror.Components",
+        "Mirror.Transports",
         "N3.Shared",
         "N3.Protocol",
         "Unity.InputSystem",

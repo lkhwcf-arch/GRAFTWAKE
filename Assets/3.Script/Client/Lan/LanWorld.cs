@@ -1,0 +1,342 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Mirror;
+using N3.Client.Battle;
+using N3.Client.Testing;
+using N3.Client.View;
+using N3.Shared.Content;
+using N3.Shared.Gimmicks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace N3.Client.Lan
+{
+    /// <summary>
+    /// LAN 전투 화면. 두 PC 가 똑같이 씁니다: 내 입력을 방(LanHost)에 보내고, 받은 스냅샷을 0.1초 늦게 이어서 그립니다.
+    /// 씬의 테스트 큐브는 카메라가 따라가는 기준점으로만 남기고(움직임·충돌 끔) 내 캐릭터 위치로 옮깁니다.
+    /// 조작: WASD 이동, 마우스 조준, 왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기, E 문·소생(누르고 있기).
+    /// </summary>
+    sealed class LanWorld : MonoBehaviour
+    {
+        const float InputInterval = 1f / 30f;
+        const string TrialGroup = "GW_Stage1_1_1_Monsters_Trial"; // 씬에 세워 둔 시범 몬스터
+
+        sealed class Tracer
+        {
+            public uint Id;
+            public Vector3 Position, Direction;
+            public float Speed, Left;
+            public bool FromMonster;
+        }
+
+        readonly SnapshotPlayback<LanSnapshot> _playback = new SnapshotPlayback<LanSnapshot>();
+        readonly Queue<LanEvents> _events = new Queue<LanEvents>();
+        readonly Dictionary<int, LanPlayerView> _players = new Dictionary<int, LanPlayerView>();
+        readonly Dictionary<uint, LanMonsterView> _monsters = new Dictionary<uint, LanMonsterView>();
+        readonly List<Tracer> _tracers = new List<Tracer>();
+        readonly List<(int player, Vector3 from, float born)> _flesh = new List<(int, Vector3, float)>();
+        PlayerBalance _playerData;
+        MonsterBalance _monsterData;
+        Transform _cube, _character;
+        WeaponCursor _cursor;
+        Camera _view;
+        Stage1ArenaPreview _preview;
+        Gimmick _door;
+        Mesh _ball;
+        Material _playerShot, _monsterShot, _fleshBall;
+        LanSnapshot _now;      // 지금 보여 주는 상태
+        uint _latestTick;
+        bool _received;
+        LanInput _input;
+        float _inputTimer;
+        string _addresses = "";
+
+        void Awake()
+        {
+            _playerData = BalanceJson.LoadPlayer();
+            _monsterData = BalanceJson.LoadMonsters();
+            var mover = FindAnyObjectByType<TestCubeWasdMover>();
+            if (mover == null) throw new InvalidOperationException("전투 씬에 플레이어(TestCubeWasdMover)가 없습니다.");
+            _cube = mover.transform;
+            _view = mover.ViewCamera;
+            mover.enabled = false;
+            Stage1ArenaPreview.PlaceAtStartDeck(_cube);
+            _cube.GetComponent<CharacterController>().enabled = false;
+            _cursor = _cube.GetComponent<WeaponCursor>();
+            _character = _cube.GetComponentInChildren<PlayerWeapons>().transform;
+            while (_character.parent != _cube) _character = _character.parent;
+            _character.gameObject.SetActive(false);
+            _preview = Stage1ArenaPreview.Create(_cube.gameObject); // 시작방 문을 엶
+
+            var trial = gameObject.scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>()).FirstOrDefault(t => t.name == TrialGroup);
+            if (trial) trial.gameObject.SetActive(false);
+            var kind = MapDesignJson.Load().GimmickKind;
+            _door = Gimmick.All.FirstOrDefault(g => g.Kind == kind);
+
+            var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            _ball = sphere.GetComponent<MeshFilter>().sharedMesh;
+            Destroy(sphere);
+            _playerShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.85f, 0.3f) };
+            _monsterShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.2f, 0.15f) };
+            _fleshBall = new Material(BattleAssets.Get.ball) { color = new Color(0.8f, 0.1f, 0.35f) };
+            _input.WeaponSlot = 1;
+            if (LanSession.IsHost) _addresses = LanSession.LocalAddresses();
+        }
+
+        void OnDestroy()
+        {
+            Destroy(_playerShot);
+            Destroy(_monsterShot);
+            Destroy(_fleshBall);
+        }
+
+        // ── 받기 ──
+
+        internal void Receive(LanSnapshot snapshot)
+        {
+            if (_received && unchecked((int)(snapshot.Tick - _latestTick)) <= 0) return; // 순서가 뒤바뀌어 늦게 온 것
+            _received = true;
+            _latestTick = snapshot.Tick;
+            _playback.Add(snapshot, snapshot.Tick, Time.unscaledTimeAsDouble);
+        }
+
+        internal void Receive(LanEvents events) => _events.Enqueue(events);
+
+        // ── 화면 ──
+
+        void Update()
+        {
+            _preview?.Advance(Time.deltaTime);
+            ReadInput();
+            if (!_playback.Step(Time.unscaledDeltaTime, out var from, out var to, out var t, out var seconds)) return;
+            _now = to;
+            var timeScale = to.UltimateSecondsLeft > 0f ? _playerData.ultimate.monsterTimeScale : 1f;
+            ShowPlayers(from, to, t, seconds);
+            ShowMonsters(from, to, t, seconds, timeScale);
+            if (_door && to.Phase != LanPhase.Failed)
+                _door.Apply(to.Phase < LanPhase.Objective ? GimmickState.Locked : to.Phase == LanPhase.Objective ? GimmickState.Active : GimmickState.Solved);
+            MoveTracers(timeScale);
+            while (_events.Count > 0 && _playback.Reached(_events.Peek().Tick)) Show(_events.Dequeue());
+            DrawFlesh();
+        }
+
+        void ShowPlayers(in LanSnapshot from, in LanSnapshot to, float t, float seconds)
+        {
+            foreach (var state in to.Players)
+            {
+                if (!_players.TryGetValue(state.Id, out var view))
+                {
+                    _players[state.Id] = view = new LanPlayerView(state, _cube, _character, _playerData, transform);
+                    if (state.Id == LanSession.LocalPlayerId && _cursor) _cursor.Follow(view.Weapons);
+                }
+                var mine = state.Id == LanSession.LocalPlayerId;
+                var index = Array.FindIndex(from.Players, p => p.Id == state.Id);
+                if (view.Show(index < 0 ? state : from.Players[index], state, t, seconds, mine ? _input.AimYaw : (float?)null) && mine && _cursor) _cursor.Kick();
+                if (mine) _cube.position = view.Root.position; // 카메라와 가림 처리가 큐브를 따라감
+            }
+            var players = to.Players;
+            foreach (var id in _players.Keys.Where(id => !Array.Exists(players, p => p.Id == id)).ToList())
+            {
+                _players[id].Remove();
+                _players.Remove(id);
+            }
+        }
+
+        void ShowMonsters(in LanSnapshot from, in LanSnapshot to, float t, float seconds, float timeScale)
+        {
+            var before = new Dictionary<uint, LanMonsterState>();
+            foreach (var state in from.Monsters) before[state.Id] = state;
+            var alive = new HashSet<uint>();
+            foreach (var state in to.Monsters)
+            {
+                alive.Add(state.Id);
+                if (!_monsters.TryGetValue(state.Id, out var view)) _monsters[state.Id] = view = new LanMonsterView(state, _monsterData, transform);
+                var threat = state.Position;
+                var nearest = float.PositiveInfinity;
+                foreach (var player in to.Players)
+                {
+                    var distance = (player.Position - state.Position).sqrMagnitude;
+                    if (distance >= nearest) continue;
+                    nearest = distance;
+                    threat = player.Position;
+                }
+                view.Show(before.TryGetValue(state.Id, out var previous) ? previous : state, state, t, seconds, timeScale, threat);
+            }
+            foreach (var id in _monsters.Keys.Where(id => !alive.Contains(id)).ToList())
+            {
+                _monsters[id].Die();
+                _monsters.Remove(id);
+            }
+        }
+
+        void Show(LanEvents events)
+        {
+            foreach (var shot in events.Shots)
+            {
+                if (shot.PlayerId > 0 && _players.TryGetValue(shot.PlayerId, out var player)) player.ShowShot();
+                if (shot.PlayerId == 0 && _monsters.TryGetValue(shot.MonsterId, out var monster)) monster.ShowShot();
+                for (int i = 0; i < shot.Yaws.Length; i++)
+                    _tracers.Add(new Tracer
+                    {
+                        Id = shot.FirstId + (uint)i, Position = shot.Origin, Direction = BattleMath.Forward(shot.Yaws[i]),
+                        Speed = shot.Speed, Left = shot.Range, FromMonster = shot.PlayerId == 0,
+                    });
+            }
+            foreach (var end in events.ShotEnds)
+            {
+                var index = _tracers.FindIndex(s => s.Id == end.ShotId);
+                if (index < 0) continue;
+                if (end.Guarded) BattleFx.Spark(end.Position, -_tracers[index].Direction);
+                _tracers.RemoveAt(index);
+            }
+            foreach (var flesh in events.Flesh)
+                for (int i = 0; i < flesh.Count; i++) _flesh.Add((flesh.PlayerId, flesh.Position, Time.time));
+        }
+
+        void MoveTracers(float timeScale)
+        {
+            for (int i = _tracers.Count - 1; i >= 0; i--)
+            {
+                var tracer = _tracers[i];
+                var step = tracer.Speed * Time.deltaTime * (tracer.FromMonster ? timeScale : 1f);
+                tracer.Position += tracer.Direction * step;
+                tracer.Left -= step;
+                if (tracer.Left <= 0f) _tracers.RemoveAt(i);
+                else Ball(tracer.Position, tracer.FromMonster ? 0.3f : 0.12f, tracer.FromMonster ? _monsterShot : _playerShot);
+            }
+        }
+
+        // 살점이 떠올랐다가 받는 사람에게 날아감. 회복은 판정 쪽에서 같은 시간 뒤에 함
+        void DrawFlesh()
+        {
+            var pickup = _playerData.fleshPickup;
+            for (int i = _flesh.Count - 1; i >= 0; i--)
+            {
+                var (id, from, born) = _flesh[i];
+                var age = Time.time - born;
+                if (age >= pickup.riseSeconds + pickup.travelSeconds || !_players.TryGetValue(id, out var player) || player.State.Downed)
+                {
+                    _flesh.RemoveAt(i);
+                    continue;
+                }
+                var top = from + Vector3.up;
+                Ball(age < pickup.riseSeconds ? Vector3.Lerp(from, top, age / pickup.riseSeconds)
+                    : Vector3.Lerp(top, player.Chest, (age - pickup.riseSeconds) / pickup.travelSeconds), 0.25f, _fleshBall);
+            }
+        }
+
+        void Ball(Vector3 at, float size, Material material) => Graphics.DrawMesh(_ball, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * size), material, 0);
+
+        // ── 입력 ──
+
+        void ReadInput()
+        {
+            var keys = Keyboard.current;
+            var mouse = Mouse.current;
+            var pressed = false;
+            var move = Vector2.zero;
+            _input.Fire = _input.Interact = false;
+            if (keys != null && Application.isFocused)
+            {
+                static float Axis(bool plus, bool minus) => (plus ? 1f : 0f) - (minus ? 1f : 0f);
+                move = new Vector2(Axis(keys.dKey.isPressed || keys.rightArrowKey.isPressed, keys.aKey.isPressed || keys.leftArrowKey.isPressed),
+                    Axis(keys.wKey.isPressed || keys.upArrowKey.isPressed, keys.sKey.isPressed || keys.downArrowKey.isPressed));
+                _input.Interact = keys.eKey.isPressed;
+                if (keys.rKey.wasPressedThisFrame) { _input.ReloadCount++; pressed = true; }
+                if (keys.leftShiftKey.wasPressedThisFrame) { _input.DashCount++; pressed = true; }
+                if (keys.qKey.wasPressedThisFrame) { _input.UltimateCount++; pressed = true; }
+                foreach (var weapon in _playerData.weapons)
+                    if (weapon.slot >= 1 && weapon.slot <= 9 && keys[Key.Digit1 + (weapon.slot - 1)].wasPressedThisFrame) { _input.WeaponSlot = (byte)weapon.slot; pressed = true; }
+            }
+            if (mouse != null && Application.isFocused)
+            {
+                _input.Fire = mouse.leftButton.isPressed;
+                if (mouse.leftButton.wasPressedThisFrame) { _input.FireCount++; pressed = true; }
+                Aim(mouse.position.ReadValue());
+            }
+            var camera = _view.transform;
+            var forward = BattleMath.Flat(camera.forward).normalized;
+            var right = BattleMath.Flat(camera.right).normalized;
+            var direction = Vector3.ClampMagnitude(right * move.x + forward * move.y, 1f);
+            _input.MoveX = direction.x;
+            _input.MoveZ = direction.z;
+
+            _inputTimer += Time.unscaledDeltaTime;
+            if (!NetworkClient.isConnected || (!pressed && _inputTimer < InputInterval)) return;
+            _inputTimer = 0f;
+            _input.Sequence++;
+            NetworkClient.Send(_input, Channels.Unreliable);
+        }
+
+        // 발 높이의 바닥에서 마우스가 가리키는 곳을 봄
+        void Aim(Vector2 pointer)
+        {
+            var ray = _view.ScreenPointToRay(pointer);
+            if (!new Plane(Vector3.up, _cube.position + Vector3.down * (LanPlayer.Height * 0.5f)).Raycast(ray, out var distance)) return;
+            var look = BattleMath.Flat(ray.GetPoint(distance) - _cube.position);
+            if (look.sqrMagnitude > 0.01f) _input.AimYaw = Quaternion.LookRotation(look).eulerAngles.y;
+        }
+
+        // ── 임시 화면 표시 ──
+
+        void OnGUI()
+        {
+            var scale = Mathf.Max(1f, Screen.height / 720f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            float width = Screen.width / scale, height = Screen.height / scale;
+
+            GUILayout.BeginArea(new Rect(width * 0.5f - 240f, 10f, 480f, 90f));
+            var message = Message();
+            if (message.Length > 0) GUILayout.Box(message);
+            GUILayout.EndArea();
+
+            GUILayout.BeginArea(new Rect(width - 250f, 10f, 240f, 90f), GUI.skin.box);
+            GUILayout.Label($"P{LanSession.LocalPlayerId}  " + (_players.Count < LanSession.MaxPlayers ? "상대를 기다리는 중" : "둘 다 접속"));
+            if (LanSession.IsHost) GUILayout.Label("이 PC 의 IP: " + _addresses);
+            GUILayout.Label((LanSession.IsHost ? "F5 다시 시작   " : "") + "F10 나가기");
+            GUILayout.EndArea();
+
+            if (!_players.TryGetValue(LanSession.LocalPlayerId, out var me)) return;
+            var state = me.State;
+            var weapon = me.Weapon;
+            GUILayout.BeginArea(new Rect(10f, height - 130f, 290f, 120f), GUI.skin.box);
+            GUILayout.Label(state.Downed ? "쓰러짐" : $"HP {Mathf.CeilToInt(state.Hp)} / {_playerData.health.maxHp}   스태미나 {state.Stamina:0} / {_playerData.stamina.maximum:0}");
+            GUILayout.Label($"{weapon.slot}. {weapon.id}   " + (weapon.IsBlade ? "" : state.Reloading ? "재장전 중" : $"탄 {state.Ammo} / {weapon.magazineSize}"));
+            GUILayout.Label(_now.UltimateSecondsLeft > 0f ? $"궁극기 {_now.UltimateSecondsLeft:0.0}초" : $"궁극기 {Mathf.FloorToInt(_now.UltimatePoints)} / {_playerData.ultimate.cost:0}");
+            GUILayout.Label($"처치 {state.Kills}   팀 {_now.TeamKills}");
+            GUILayout.EndArea();
+
+            foreach (var player in _players.Values)
+            {
+                if (player == me) continue;
+                var at = _view.WorldToScreenPoint(player.Root.position + Vector3.up * 1.6f) / scale;
+                if (at.z > 0f) GUI.Label(new Rect(at.x - 30f, height - at.y - 10f, 120f, 22f), $"P{player.Id}  {Mathf.CeilToInt(player.State.Hp)}");
+            }
+        }
+
+        string Message()
+        {
+            if (!_received) return "전투를 준비하는 중...";
+            foreach (var player in _players.Values)
+            {
+                var state = player.State;
+                if (!state.Downed || _now.Phase == LanPhase.Failed) continue;
+                var progress = state.ReviveSecondsDone > 0f ? $"소생 중 {state.ReviveSecondsDone:0.0} / {_playerData.revive.holdSeconds:0.0}초" : $"남은 시간 {state.ReviveSecondsLeft:0.0}초";
+                return player.Id == LanSession.LocalPlayerId ? "쓰러졌습니다. " + progress : $"P{player.Id} 가 쓰러졌습니다. 옆에서 E 를 누르고 있으세요. {progress}";
+            }
+            switch (_now.Phase)
+            {
+                case LanPhase.Waiting: return "아레나로 들어가면 시작합니다.";
+                case LanPhase.StartDelay: return $"{_now.PhaseSecondsLeft:0.0}초 뒤 시작";
+                case LanPhase.Objective: return $"문 앞에서 E: 문 열기. 남은 시간 {_now.PhaseSecondsLeft:0.0}초";
+                case LanPhase.Cleared: return "문이 열렸습니다. 다음 방으로 가세요.";
+                case LanPhase.Complete: return "성공" + Again();
+                case LanPhase.Failed: return "실패: " + _now.FailReason + Again();
+                default: return "";
+            }
+        }
+
+        static string Again() => LanSession.IsHost ? "\nF5 다시 시작" : "\n방을 만든 사람이 다시 시작할 수 있습니다.";
+    }
+}

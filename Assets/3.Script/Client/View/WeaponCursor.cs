@@ -39,6 +39,9 @@ namespace N3.Client.View
 
         float _kick;
 
+        /// <summary>LAN 전투: 씬의 캐릭터 대신 내 캐릭터의 무기를 봅니다.</summary>
+        internal void Follow(PlayerWeapons target) => weapons = target;
+
         /// <summary>발사·휘두르기 순간에 부릅니다.</summary>
         public void Kick() => _kick = 1f;
 

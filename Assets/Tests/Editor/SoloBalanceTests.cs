@@ -1,3 +1,4 @@
+using N3.Client.Battle;
 using N3.Client.Testing;
 using N3.Shared.Content;
 using NUnit.Framework;
@@ -56,13 +57,13 @@ namespace N3.Client.Tests
         [Test]
         public void Hits_SectorAndSegment()
         {
-            bool In(Vector3 p) => SoloMath.InSector(Vector3.zero, Vector3.forward, 2f, 100f, p, p, 0.1f);
+            bool In(Vector3 p) => BattleMath.InSector(Vector3.zero, Vector3.forward, 2f, 100f, p, p, 0.1f);
             Assert.IsTrue(In(new Vector3(0f, 5f, 1.9f)), "정면, 높이는 무시");
             Assert.IsTrue(In(Quaternion.AngleAxis(45f, Vector3.up) * Vector3.forward * 1.5f), "각도 안");
             Assert.IsFalse(In(Quaternion.AngleAxis(70f, Vector3.up) * Vector3.forward * 1.5f), "각도 밖");
             Assert.IsFalse(In(Vector3.forward * 2.3f), "거리 밖");
-            Assert.That(SoloMath.SegmentDistance(Vector3.zero, Vector3.forward * 4f, new Vector3(-1f, 0f, 2f), new Vector3(1f, 0f, 2f)), Is.EqualTo(0f), "교차");
-            Assert.That(SoloMath.SegmentDistance(Vector3.zero, Vector3.forward * 4f, new Vector3(1f, 0f, 2f), new Vector3(3f, 0f, 2f)), Is.EqualTo(1f).Within(0.001f), "옆으로 1m");
+            Assert.That(BattleMath.SegmentDistance(Vector3.zero, Vector3.forward * 4f, new Vector3(-1f, 0f, 2f), new Vector3(1f, 0f, 2f)), Is.EqualTo(0f), "교차");
+            Assert.That(BattleMath.SegmentDistance(Vector3.zero, Vector3.forward * 4f, new Vector3(1f, 0f, 2f), new Vector3(3f, 0f, 2f)), Is.EqualTo(1f).Within(0.001f), "옆으로 1m");
         }
     }
 }
