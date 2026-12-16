@@ -1000,6 +1000,7 @@ GameObject:
   - component: {fileID: 6796969308168805477}
   - component: {fileID: 5909117871790222325}
   - component: {fileID: 3793310224925271708}
+  - component: {fileID: 880221341917731002}
   m_Layer: 5
   m_Name: TitlePanel
   m_TagString: Untagged
@@ -1486,3 +1487,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a69ab7bc81a9c84c86bfc04cdfa288a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuButtonHighlight
+--- !u!114 &880221341917731002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5005005445878057020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bc85dd10294464686838db399898c31, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  login: 0
+  engraving:
+  - {fileID: 2800000, guid: 373bb07d778d4aaf88885836cbaac3cd, type: 3}
+  - {fileID: 2800000, guid: 04153fe7c44844b98dc2515a43714f0d, type: 3}
+  - {fileID: 2800000, guid: abbe1d1acc8b493093152ed9ff56f56b, type: 3}
+  - {fileID: 2800000, guid: 7027f3f64dbf4bfb9858f98c96e50b3e, type: 3}
