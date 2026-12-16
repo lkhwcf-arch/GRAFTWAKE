@@ -56,6 +56,11 @@
     "room.start_error.409": "다른 플레이어가 아직 준비되지 않았습니다.",
     "room.start_error.503": "전투 서버에 연결하지 못해 시작하지 못했습니다. 잠시 후 다시 시작해 주세요.",
     "room.mine_error.404": "방이 사라졌습니다.",
-    "battle.closed": "전투 연결이 종료되었습니다: {0}"
+    "battle.closed": "전투 연결이 종료되었습니다: {0}",
+    "battle.sync_title": "동기화 실패",
+    "battle.sync_failed": "전투 서버와 동기화하지 못해 로비로 돌아왔습니다.\n{0}",
+    "battle.sync_retrying": "전투 서버와 동기화하지 못해 다시 시도하고 있습니다.\n{0}초 안에 복구되지 않으면 전투를 종료합니다.",
+    "battle.sync_leave": "나가기",
+    "battle.sync_confirm": "확인"
   }
 }

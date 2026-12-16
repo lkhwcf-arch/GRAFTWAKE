@@ -45,9 +45,8 @@ namespace N3.EditorTools
         // 뒤로 걷기 전용 클립이 없어 뒤로 걸으며 장전하는 04_BackReload 를 씀 (팔은 장전 동작). shortcut: 순수 뒷걸음 클립이 오면 교체
         const string BackClip = "04_BackReload";
         static readonly string[] Holds = { "10_Death", "10_Down" };
-        // shortcut: _Fixed.fbx 에서도 06_Rifle·06_Shotgun 만 몸 뼈가 예전 Z-up 값(Hips X 90°, T-pose)이라 그대로 재생하면 캐릭터가 눕는다.
-        // 반동 노드 FX_Recoil 만 남기고 몸 커브는 마스크로 뺌. GH 가 06_* 를 Y-up 으로 다시 bake 하면 이 마스크 제거
-        static readonly string[] RecoilOnly = { "06_Rifle", "06_Shotgun" };
+        // 06_Rifle·06_Shotgun 은 아직 재생 금지: 이 두 클립만 Armature 가 회전 -90·배율 100 이라 캐릭터가 T-pose 로 약 100배 커진다.
+        // GH 가 다른 클립처럼 Armature 회전 0·배율 1 로 다시 bake 하면 사격에 연결
 
         // GH 장비 추가본: 같은 mixamorig 뼈대(바인드 포즈 동일)에 칼집+칼(RightUpLeg), 라이플(Hips), 샷건(끈까지 스킨) 을 얹은 FBX
         const string EquipFolder = Folder + "/GRAFTWAKE_Player_Equipment";
@@ -72,18 +71,11 @@ namespace N3.EditorTools
             }
             model.animationType = ModelImporterAnimationType.Generic;
             model.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>(Fbx);
-            var recoilMask = RecoilMask(source);
             var clips = model.clipAnimations.Length > 0 ? model.clipAnimations : model.defaultClipAnimations;
-            foreach (var clip in clips)
-            {
-                clip.loopTime = Loops.Contains(clip.name);
-                if (RecoilOnly.Contains(clip.name)) clip.ConfigureClipFromMask(recoilMask);
-            }
+            foreach (var clip in clips) clip.loopTime = Loops.Contains(clip.name);
             model.clipAnimations = clips;
             model.SaveAndReimport();
-            Object.DestroyImmediate(recoilMask);
-            source = AssetDatabase.LoadAssetAtPath<GameObject>(Fbx);
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(Fbx);
 
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             // FBX 가 바뀌면 예전 클립 참조가 빈 칸이 되므로 다시 만듦
@@ -457,20 +449,6 @@ namespace N3.EditorTools
             material.SetFloat("_Smoothness", 0.4f);
             AssetDatabase.CreateAsset(material, path);
             return material;
-        }
-
-        static AvatarMask RecoilMask(GameObject source)
-        {
-            var mask = new AvatarMask();
-            var nodes = source.GetComponentsInChildren<Transform>(true);
-            mask.transformCount = nodes.Length;
-            for (int i = 0; i < nodes.Length; i++)
-            {
-                var path = AnimationUtility.CalculateTransformPath(nodes[i], source.transform);
-                mask.SetTransformPath(i, path);
-                mask.SetTransformActive(i, path == "FX_Recoil");
-            }
-            return mask;
         }
 
         static AnimatorController BuildController()
