@@ -28,6 +28,7 @@ namespace N3.Server
         public BattleTicketVerifier Tickets { get; private set; }
         readonly Dictionary<string, BattleRoom> _rooms = new();
         readonly Dictionary<string, BattlePresenceSchedule> _presence = new();
+        bool _presenceApiWarningLogged;
         // 같은 방에 동시에 들어온 플레이어가 전투 준비 정보를 한 번만 조회하도록 진행 중인 조회를 공유합니다.
         readonly Dictionary<string, Task<(SetupStatus Status, BattleSetup Setup)>> _pendingSetups = new();
         readonly Dictionary<int, (BattleRoom Room, string PlayerId)> _byConnection = new();
@@ -274,6 +275,20 @@ namespace N3.Server
             if (this != null && _rooms.TryGetValue(room.RoomId, out var current) && ReferenceEquals(current, room)) CloseRoom(room);
         }
 
+        /// <summary>메인 서버가 정리한 방은 무산 보고 없이 클라이언트에 종료만 알립니다.</summary>
+        async void CloseExpiredRoom(BattleRoom room, string reason)
+        {
+            if (room.State == BattleRoomState.Finished) return;
+            var stage = room.State == BattleRoomState.InBattle ? "전투 중" : "전투 시작 전";
+            room.State = BattleRoomState.Finished;
+            if (_presence.TryGetValue(room.RoomId, out var schedule)) schedule.Stop();
+            Debug.LogWarning($"[BattleServer] 메인 서버에서 방이 정리되어 전투를 닫습니다: 방 {room.RoomId} #{room.RoomNo}, 단계 {stage}, 사유 {reason}");
+            var packet = new BattleEndPacket { Data = BattleNetwork.Pack(new BattleEnd { Reason = "서버 연결이 끊겨 전투가 종료되었습니다" }) };
+            foreach (var each in room.Connections) each.Send(packet);
+            await Task.Delay(FailCloseDelayMs);
+            if (this != null && _rooms.TryGetValue(room.RoomId, out var current) && ReferenceEquals(current, room)) CloseRoom(room);
+        }
+
         public void OnDisconnected(NetworkConnectionToClient connection)
         {
             _inputRate.Remove(connection.connectionId);
@@ -364,9 +379,10 @@ namespace N3.Server
             var phase = room.State == BattleRoomState.InBattle ? BattlePresencePhase.Running : BattlePresencePhase.Prepared;
             if (!schedule.TryBegin(now, phase)) return;
             HttpStatusCode code = 0;
+            var error = ErrorCode.Unspecified;
             try
             {
-                code = await _api.ReportPresenceAsync(room.RoomId, phase);
+                (code, error) = await _api.ReportPresenceAsync(room.RoomId, phase);
             }
             catch (Exception e)
             {
@@ -380,7 +396,17 @@ namespace N3.Server
                 || room.State == BattleRoomState.Finished) return;
             if (code == HttpStatusCode.NotFound)
             {
-                FailLoading(room, "메인 서버에서 방이 만료되거나 종료됨");
+                if (error == ErrorCode.BattleNotFound)
+                    CloseExpiredRoom(room, "메인 서버에서 방이 만료되거나 종료됨");
+                else
+                {
+                    schedule.Stop();
+                    if (!_presenceApiWarningLogged)
+                    {
+                        _presenceApiWarningLogged = true;
+                        Debug.LogWarning("[BattleServer] 메인 서버에 생존 신호 API가 없습니다 (버전 불일치). 생존 신호를 보내지 않고 전투는 계속합니다.");
+                    }
+                }
                 return;
             }
             if (code != HttpStatusCode.NoContent)

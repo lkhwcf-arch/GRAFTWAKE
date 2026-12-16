@@ -60,19 +60,25 @@ namespace N3.Server
         }
 
         /// <summary>방 준비·실제 게임 진행 상태를 보고합니다. 1초 제한, 다음 Tick 주기에 재시도합니다.</summary>
-        public async Task<HttpStatusCode> ReportPresenceAsync(string roomId, BattlePresencePhase phase)
+        public async Task<(HttpStatusCode Code, ErrorCode Error)> ReportPresenceAsync(string roomId, BattlePresencePhase phase)
         {
             try
             {
-                var (code, _) = await PostAsync("internal/battles/presence",
+                var (code, body) = await PostAsync("internal/battles/presence",
                     new BattlePresence { RoomId = roomId, Phase = phase }, TimeSpan.FromSeconds(1));
-                return code;
+                var error = ErrorCode.Unspecified;
+                if (body != null && body.Length > 0)
+                {
+                    try { error = ErrorResponse.Parser.ParseFrom(body).Code; }
+                    catch (InvalidProtocolBufferException) { /* 읽을 수 없는 404는 구버전 호환으로 처리합니다. */ }
+                }
+                return (code, error);
             }
             catch (Exception e)
             {
                 // 본문 읽기·종료 중 Dispose 등도 생존 신호 루프를 영구 중단시키지 않습니다.
                 Debug.LogWarning($"[MainServerApi] 전투 생존 신호 실패: 방 {roomId}, {e.Message}");
-                return 0;
+                return (0, ErrorCode.Unspecified);
             }
         }
 
