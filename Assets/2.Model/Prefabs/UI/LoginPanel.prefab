@@ -634,6 +634,7 @@ GameObject:
   - component: {fileID: 7321013123662807908}
   - component: {fileID: 21219615289658052}
   - component: {fileID: 116580996409712824}
+  - component: {fileID: 880221341917731002}
   m_Layer: 0
   m_Name: LoginPanel
   m_TagString: Untagged
@@ -1713,3 +1714,21 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: 
+--- !u!114 &880221341917731002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2066986314064026339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bc85dd10294464686838db399898c31, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  login: 1
+  engraving:
+  - {fileID: 2800000, guid: 373bb07d778d4aaf88885836cbaac3cd, type: 3}
+  - {fileID: 2800000, guid: 04153fe7c44844b98dc2515a43714f0d, type: 3}
+  - {fileID: 2800000, guid: abbe1d1acc8b493093152ed9ff56f56b, type: 3}
+  - {fileID: 2800000, guid: 7027f3f64dbf4bfb9858f98c96e50b3e, type: 3}
