@@ -1,0 +1,26 @@
+GRAFTWAKE   /   MONSTER 02
+세 다리로 움직이는 원거리 몬스터용 애니메이션
+
+Monster02 폴더 전체를 Assets에 복사합니다. 편집용 Monster02.blend는 Assets 밖에 둡니다.
+FBX를 선택하고 Rig에서 Generic, Create From This Model을 선택합니다. Apply 후 Animation 탭에서 Import Animation을 켭니다. 클립명은 Rig|Idle처럼 보일 수 있습니다.
+Idle, Walk, Run에만 Loop Time을 켭니다. 나머지 다섯 개는 한 번 재생합니다. Animator의 Apply Root Motion은 끕니다.
+
+클립          길이     60fps 기준 구간   권장 사용
+Idle          1.50초   0–90    호흡과 목의 흔들림
+Walk          1.00초   0–60    세 발 교차 이동, 기본 속도 약 0.31 유닛/초
+Run           0.60초   0–36    추격, 기본 속도 약 1.05 유닛/초
+Attack        0.80초   0–48    목을 당긴 후 전방으로 분사하는 자세
+Hit           0.15초   0–9     짧은 전신 반동
+Death01       0.70초   0–42    다리가 벌어지고 목부터 바닥에 닿음
+Death02       0.70초   0–42    옆으로 굴러 뒤집힘
+Spawn         0.60초   0–36    웅크린 상태에서 몸을 일으킴
+
+상태 연결 예시
+Spawn → Idle → Walk 또는 Run → Attack → Idle
+이동은 AI에서 제어합니다. 실제 속도에 맞춰 해당 상태의 재생 배율을 조절하세요. 기본 크기를 두 배로 키우면 같은 재생 배율에서 기준 이동 속도도 두 배가 됩니다.
+공격 시작 후 약 0.45초(27/60초)에 발사 이벤트를 넣는 것을 권장합니다. Neck4 아래에 발사 위치용 자식을 두고 입 끝에 맞추세요. 투사체, 피해 판정, 발사 이벤트, 이펙트, AI 및 Animator Controller는 포함하지 않았습니다.
+피격 중 이동을 유지하려면 별도 레이어에서 Neck0~Neck4를 마스크로 지정하세요. 사망 시에는 두 클립 중 하나를 재생하고 마지막 자세를 유지한 뒤 풀로 반환합니다.
+
+URP 재질을 직접 연결할 때
+Base Map에 M02_basecolor, Normal Map에 M02_normal을 연결합니다. 노멀 텍스처의 Texture Type은 Normal map으로 설정합니다. M02_metallic은 sRGB를 끄고 Metallic에 연결합니다. Roughness는 Smoothness와 반대입니다. M02_rm은 원본 보조 맵입니다.
+Blender 편집 시 Action Editor에서 액션을 선택하고 타임라인을 1부터 각 종료 프레임 + 1까지 지정합니다. 마지막 키는 루프의 연결점입니다.
