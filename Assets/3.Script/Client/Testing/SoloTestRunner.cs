@@ -14,12 +14,14 @@ namespace N3.Client.Testing
     /// <summary>
     /// Temporary local test only (에디터 전용, 서버 없음). N3 > 로컬 1인 테스트 창에서 등록한 맵 설계 JSON 대로 Stage1 1-1 흐름을 클라이언트 혼자 돌립니다:
     /// 플레이어가 아레나에 들어옴 → startDelaySeconds → 일반 웨이브(총수·간격·동시 수·원거리 상한) → 목표 타이머 + 압박 스폰 → 문 기믹 해결 시 성공, 시간 초과 시 실패.
-    /// shortcut: 전투·피해·원거리 투사체 없음(Space 로 가까운 몬스터 처치), 스폰 앵커가 JSON 에 없어 아레나 바닥 위 임의 위치, 원거리는 근거리 모델을 파랗게 칠해 대신함.
+    /// 플레이어·몬스터 수치 JSON 도 등록돼 있으면 그 값으로 전투합니다(SoloPlayer, SoloMonster). 없으면 전투 없이 Space 로 처치합니다.
+    /// shortcut: 스폰 앵커가 JSON 에 없어 아레나 바닥 위 임의 위치, 레이저 몬스터는 원거리 모델을 붉게 칠해 대신함.
     /// 서버 판정이 생기면 이 실행기는 지웁니다.
     /// </summary>
     public sealed class SoloTestRunner : MonoBehaviour
     {
-        const string MonsterPrefabPath = "Assets/2.Model/Prefabs/Monster_3/Monster_Melee.prefab";
+        const string MeleePrefabPath = "Assets/2.Model/Prefabs/Monster_3/Monster_Melee.prefab";
+        const string RangedPrefabPath = "Assets/2.Model/Prefabs/Monster_2/Monster_Ranged.prefab"; // 레이저 몬스터도 전용 모델이 올 때까지 같이 씀
         const string TrialGroup = "GW_Stage1_1_1_Monsters_Trial";
         const string ArenaDeck = "GW_S1_01_Arena_Deck";
         const float KillRange = 6f, InteractRange = 4f; // 몬스터 길이 4.5m 라 붙어 있어도 중심까지 3m 가까이 됨
@@ -27,8 +29,11 @@ namespace N3.Client.Testing
         enum Phase { WaitingForPlayer, StartDelay, Waves, Objective, Success, Failure }
 
         MapDesignJson _map;
+        PlayerBalance _playerData;
+        MonsterBalance _monsterData;
+        SoloPlayer _combat;
         Transform _player;
-        GameObject _prefab;
+        GameObject _meleePrefab, _rangedPrefab;
         Gimmick _gimmick;
         Bounds _arena;
         float _floorY;
@@ -61,19 +66,39 @@ namespace N3.Client.Testing
             }
             var runner = new GameObject("N3 Solo Test").AddComponent<SoloTestRunner>();
             runner._map = map;
+            runner._playerData = Load(BalanceJson.PlayerPath, BalanceJson.ParsePlayer);
+            runner._monsterData = Load(BalanceJson.MonsterPath, BalanceJson.ParseMonsters);
+        }
+
+        delegate T Parser<T>(string json, out string error);
+
+        static T Load<T>(string path, Parser<T> parse) where T : class
+        {
+            if (!File.Exists(path)) return null;
+            var data = parse(File.ReadAllText(path), out var error);
+            if (data == null) Debug.LogError("[1인 테스트] " + Path.GetFileName(path) + ": " + error);
+            return data;
         }
 
         void Start()
         {
             var mover = FindAnyObjectByType<TestCubeWasdMover>();
-            _prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(MonsterPrefabPath);
-            if (mover == null || _prefab == null)
+            _meleePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(MeleePrefabPath);
+            _rangedPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(RangedPrefabPath);
+            if (mover == null || _meleePrefab == null || _rangedPrefab == null)
             {
-                Debug.LogError("[1인 테스트] 플레이어(TestCubeWasdMover) 또는 " + MonsterPrefabPath + " 가 없어 시작하지 않습니다.");
+                Debug.LogError("[1인 테스트] 플레이어(TestCubeWasdMover) 또는 몬스터 프리팹(" + MeleePrefabPath + ", " + RangedPrefabPath + ")이 없어 시작하지 않습니다.");
                 enabled = false;
                 return;
             }
             _player = mover.transform;
+            if (_playerData != null && _monsterData != null)
+            {
+                _combat = mover.gameObject.AddComponent<SoloPlayer>();
+                _combat.Init(_playerData, _monsters);
+                mover.Drive = _combat.Velocity;
+                Debug.Log($"[1인 테스트] 수치 적용: {_playerData.sourceRevision}, {_monsterData.sourceRevision}");
+            }
 
             var all = gameObject.scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToArray();
             var trial = all.FirstOrDefault(t => t.name == TrialGroup);
@@ -95,6 +120,13 @@ namespace N3.Client.Testing
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) KillNearest();
             if (keyboard != null && keyboard.eKey.wasPressedThisFrame) TrySolve();
+
+            if (_combat && _combat.Downed && _phase != Phase.Failure)
+            {
+                _phase = Phase.Failure;
+                _note = "플레이어 쓰러짐";
+                Debug.Log("[1인 테스트] 실패: 플레이어 쓰러짐. " + Record());
+            }
 
             var dt = Time.deltaTime;
             switch (_phase)
@@ -121,8 +153,11 @@ namespace N3.Client.Testing
             }
         }
 
+        string Record() => _combat == null ? "" : $"웨이브 {_wave + 1}, 처치 {_combat.Kills}, 준 피해 {_combat.DamageDealt:0}, 받은 피해 {_combat.DamageTaken:0}({_combat.HitsTaken}회), 가드 {_combat.Guarded}, 회복 {_combat.Healed:0}";
+
         void BeginWave(int index)
         {
+            Debug.Log($"[1인 테스트] 웨이브 {index + 1} 시작 ({Time.timeSinceLevelLoad:0.0}초). " + Record());
             var wave = _map.spawnPolicy.waves[index];
             _wave = index;
             _rangedLeft = Mathf.RoundToInt(wave.totalCount * _map.RangedShare);
@@ -146,7 +181,7 @@ namespace N3.Client.Testing
                 // 남은 수에 비례해 고르되 상한에 걸린 종류는 뺌 (selectEntry: weighted_remaining_count_excluding_capped_types)
                 var ranged = rangedOpen && Random.Range(0, _meleeLeft + _rangedLeft) < _rangedLeft;
                 if (ranged) _rangedLeft--; else _meleeLeft--;
-                Spawn(NormalSpawnPoint(), ranged, false);
+                Spawn(NormalSpawnPoint(), ranged ? "ranged" : "melee", false);
                 _spawnClock = wave.globalSpawnIntervalSeconds;
                 return;
             }
@@ -185,7 +220,7 @@ namespace N3.Client.Testing
                 // PressureSpawn_01~ 위치가 JSON 에 없어 아레나 네 모서리 쪽을 차례로 씀
                 var corner = _arena.center + new Vector3((point & 1) == 0 ? -e.x : e.x, 0f, (point & 2) == 0 ? -e.z : e.z);
                 for (int i = 0; i < Mathf.Max(1, pressure.spawnCountPerPointPerTick); i++)
-                    Spawn(corner + Flat(Random.insideUnitSphere) * 3f, Random.value < 0.5f, true);
+                    Spawn(corner + Flat(Random.insideUnitSphere) * 3f, Random.value < 0.5f ? "ranged" : "melee", true);
             }
         }
 
@@ -200,16 +235,17 @@ namespace N3.Client.Testing
             _gimmick.Apply(GimmickState.Solved);
             _phase = Phase.Success;
             _note = "문 열림. 남은 압박 몬스터는 계속 쫓아옵니다";
-            Debug.Log("[1인 테스트] 성공: " + _map.GimmickKind + " 해결");
+            Debug.Log("[1인 테스트] 성공: " + _map.GimmickKind + " 해결. " + Record());
         }
 
-        void Spawn(Vector3 position, bool ranged, bool pressure)
+        void Spawn(Vector3 position, string kind, bool pressure)
         {
             position.y = _floorY;
-            var go = Instantiate(_prefab, position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f));
-            go.name = (ranged ? "Solo_Ranged" : "Solo_Melee") + (pressure ? "_Pressure" : "");
+            var go = Instantiate(kind == "melee" ? _meleePrefab : _rangedPrefab, position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f));
+            go.name = "Solo_" + kind + (pressure ? "_Pressure" : "");
             var monster = go.AddComponent<SoloMonster>();
-            monster.Init(_player, ranged, pressure);
+            monster.Init(_player, kind, pressure);
+            if (_combat) monster.Fight(_combat, _monsterData.Find(kind), _monsterData.common);
             _monsters.Add(monster);
         }
 
@@ -251,7 +287,7 @@ namespace N3.Client.Testing
         void OnGUI()
         {
             if (_map == null || _player == null) return;
-            GUILayout.BeginArea(new Rect(Screen.width - 330f, 10f, 320f, 330f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(Screen.width - 330f, 10f, 320f, 380f), GUI.skin.box);
             GUILayout.Label($"로컬 1인 테스트 ({_map.mapId})");
             var waves = _map.spawnPolicy.waves;
             var alive = _monsters.Where(m => !m.Dead).ToList();
@@ -274,6 +310,16 @@ namespace N3.Client.Testing
             if (_note.Length > 0) GUILayout.Label(_note);
             GUILayout.Space(4f);
             GUILayout.Label($"Space: {KillRange}m 안 가장 가까운 몬스터 처치\nE: 문 기믹 (목표 단계)");
+            if (_combat)
+            {
+                GUILayout.Label("왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기");
+                // 1-1 맵에는 레이저 몬스터가 없어 따로 불러 확인
+                if (_monsterData.Find("laser") != null && GUILayout.Button("레이저 몬스터 1마리 부르기"))
+                {
+                    _floorY = _player.GetComponent<Collider>().bounds.min.y;
+                    Spawn(NormalSpawnPoint(), "laser", true);
+                }
+            }
             if (GUILayout.Button("현재 웨이브 건너뛰기")) SkipWave();
             if (GUILayout.Button("생존 몬스터 전부 처치")) foreach (var m in alive) m.Kill();
             if (GUILayout.Button("처음부터 다시")) SceneManager.LoadScene(gameObject.scene.name);
@@ -281,32 +327,60 @@ namespace N3.Client.Testing
         }
     }
 
-    /// <summary>1인 테스트용 몬스터: 등장 연출 뒤 가장 가까운 플레이어를 쫓고 가까우면 공격 동작만 합니다 (피해 없음).</summary>
+    /// <summary>1인 테스트용 몬스터: 등장 연출 뒤 플레이어를 쫓습니다. 수치 JSON 이 있으면(Fight) 그 값으로 싸우고, 없으면 공격 동작만 합니다.</summary>
     sealed class SoloMonster : MonoBehaviour
     {
-        // 몬스터 프리팹 4.5배 기준: Run 클립 보폭(원본 0.66 유닛/초 × 4.5 ≈ 3m/s)에 맞춘 속도, 멈춤 거리는 몸 길이 절반 + 여유
+        // 멈춤 거리는 몸 길이 절반 + 여유
         const float BodyRadius = 1f, BodyHeight = 2f; // 미터
         // 서로 겹치지 않게 떼어 놓을 때 쓰는 몸통: 길이 4.6m, 폭 3m 모델을 앞뒤로 긴 캡슐로 봄 (다리 끝은 조금 겹칠 수 있음)
-        const float SpaceRadius = 1.3f, SpaceHalfLength = 1f, SeparateSpeed = 6f;
+        const float SpaceRadius = 1.3f, SpaceHalfLength = 1f;
+        // 원거리 모델(Monster02 3배)은 길이 약 3m, 폭 약 1.8m
+        const float RangedRadius = 0.9f, RangedHalfLength = 0.6f;
+        // 재생 속도 1일 때 Run 클립의 이동 속도(Unity_KR.txt 값 × 프리팹 배율). 실제 속도에 맞춰 재생 속도를 바꿈
+        const float MeleeStride = 0.66f * 4.5f, RangedStride = 1.05f * 3f;
+        const float SeparateSpeed = 6f;
         const float ChaseSpeed = 3f, MeleeStop = 2.8f, RangedStop = 8f, EmergeSeconds = 1f, AttackEvery = 1.5f;
+        // 모델이 커서(길이 4.6m) JSON 의 근거리 거리를 중심에서 재면 플레이어가 몸 안에 들어감 → 몸 앞쪽에서 잼
+        const float BodyFront = 1.4f;
+        const float BiteSeconds = 0.45f; // Attack 클립에서 입이 가장 앞에 나오는 시점. 판정(발사) 순간에 맞춤
         static readonly int SpeedId = Animator.StringToHash("Speed");
+
+        /// <summary>궁극기 동안 몬스터와 몬스터 탄에만 걸리는 시간 배율.</summary>
+        internal static float TimeScale = 1f;
 
         internal bool Ranged { get; private set; }
         internal bool Pressure { get; private set; }
         internal bool Dead { get; private set; }
+        internal float Hp { get; private set; }
+        internal bool Invulnerable => _data != null && _common.invulnerableDuringEmergence && _clock < _common.spawnWarningSeconds + EmergeSeconds;
+        internal float Radius => Ranged ? RangedRadius : SpaceRadius;
+        float HalfLength => Ranged ? RangedHalfLength : SpaceHalfLength;
+        internal (Vector3, Vector3) Body => (transform.position - transform.forward * HalfLength, transform.position + transform.forward * HalfLength);
 
         Transform _target;
         Animator _animator;
         CharacterController _body;
         float _born, _nextAttack, _fallSpeed;
+        // 전투 (Fight 를 부른 뒤에만). 시계는 TimeScale 을 곱해 쌓음
+        SoloPlayer _player;
+        MonsterBalance.Monster _data;
+        MonsterBalance.Common _common;
+        SoloLine _line;
+        float _clock, _attackAt = -1f, _readyAt, _lineUntil;
+        bool _bit, _struck, _warned;
+        Transform _mouth;
+        float _hitShownAt = -1f;
 
-        internal void Init(Transform target, bool ranged, bool pressure)
+        internal void Init(Transform target, string kind, bool pressure)
         {
             _target = target;
+            var ranged = kind != "melee";
             Ranged = ranged;
             Pressure = pressure;
             _animator = GetComponentInChildren<Animator>();
             _born = Time.time;
+            var mouth = ranged ? "Neck4" : "Maw";
+            _mouth = System.Array.Find(GetComponentsInChildren<Transform>(), t => t.name == mouth);
             // 맵 콜라이더에만 막힘. Character 레이어끼리는 충돌이 꺼져 있고, 몬스터끼리는 Separate 로 떼어 놓음
             gameObject.layer = LayerMask.NameToLayer("Character");
             var scale = transform.lossyScale.y;
@@ -315,15 +389,42 @@ namespace N3.Client.Testing
             _body.height = BodyHeight / scale;
             _body.center = Vector3.up * (BodyHeight * 0.5f / scale);
             _body.skinWidth = 0.05f / scale;
-            if (!ranged) return;
+            if (kind != "laser") return;
             var block = new MaterialPropertyBlock();
-            block.SetColor("_BaseColor", new Color(0.55f, 0.75f, 1.4f));
+            block.SetColor("_BaseColor", new Color(1.5f, 0.5f, 0.45f)); // 임시: 원거리 모델을 붉게
             foreach (var r in GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(block);
+        }
+
+        /// <summary>수치 JSON 으로 싸웁니다. 스폰 경고 동안은 바닥 원만 보이고, 그 뒤 등장합니다.</summary>
+        internal void Fight(SoloPlayer player, MonsterBalance.Monster data, MonsterBalance.Common common)
+        {
+            _player = player;
+            _data = data;
+            _common = common;
+            Hp = data.maxHp;
+            _line = new SoloLine(transform);
+            _readyAt = common.spawnWarningSeconds + EmergeSeconds + common.postEmergenceAttackDelaySeconds
+                + Random.Range(data.attack.initialDelayMinSeconds, data.attack.initialDelayMaxSeconds);
+            SetVisible(false);
+            _line.Sector(transform.position + Vector3.up * 0.05f, Vector3.forward, Radius, 360f, new Color(1f, 0.3f, 0.2f));
+        }
+
+        void SetVisible(bool visible)
+        {
+            _warned = visible;
+            _animator.enabled = visible; // 켜지는 순간 Spawn 동작이 처음부터 나옴
+            foreach (var r in GetComponentsInChildren<Renderer>())
+                if (!(r is LineRenderer)) r.enabled = visible;
         }
 
         void Update()
         {
             if (Dead || _target == null) return;
+            if (_data != null)
+            {
+                UpdateFight();
+                return;
+            }
             var speed = 0f;
             var step = Vector3.zero;
             if (Time.time - _born >= EmergeSeconds)
@@ -350,11 +451,148 @@ namespace N3.Client.Testing
             _body.Move(step);
         }
 
+        void UpdateFight()
+        {
+            var dt = Time.deltaTime * TimeScale;
+            _clock += dt;
+            _animator.speed = TimeScale;
+            if (_clock < _common.spawnWarningSeconds) return;
+            if (!_warned)
+            {
+                SetVisible(true);
+                _line.Hide();
+            }
+            if (_clock >= _lineUntil && _attackAt < 0f) _line.Hide();
+
+            var speed = 0f;
+            var step = Vector3.zero;
+            if (_clock >= _common.spawnWarningSeconds + EmergeSeconds && !_player.Downed)
+            {
+                var to = SoloMath.Flat(_target.position - transform.position);
+                var distance = to.magnitude;
+                var attack = _data.attack;
+                var start = _data.attackStartRangeUnits + (Ranged ? 0f : BodyFront);
+                if (_attackAt >= 0f) UpdateAttack(to);
+                else
+                {
+                    if (distance > 0.01f) transform.rotation = Quaternion.LookRotation(to);
+                    var sees = !_data.requiresLineOfSight || distance < 0.01f
+                        || SoloMath.ClearDistance(SoloPlayer.Chest(transform), to / distance, distance) >= distance;
+                    if (distance <= start + 0.02f && sees) // 아주 짧은 이동은 CharacterController 가 무시해 경계에 걸려 멈출 수 있음
+                    {
+                        if (_clock >= _readyAt) BeginAttack(attack);
+                    }
+                    else if (distance > 0.01f)
+                    {
+                        speed = _data.moveSpeedUnitsPerSecond;
+                        // 사거리 안인데 가려져 있으면 보일 때까지 다가감
+                        step = to / distance * Mathf.Min(speed * dt, sees ? distance - start : distance);
+                    }
+                }
+            }
+            else if (_player.Downed)
+            {
+                _attackAt = -1f;
+                _line.Hide();
+            }
+            _animator.SetFloat(SpeedId, speed);
+            if (speed > 0f) _animator.speed = TimeScale * speed / (Ranged ? RangedStride : MeleeStride);
+            _fallSpeed = _body.isGrounded ? -2f : _fallSpeed + Physics.gravity.y * Time.deltaTime;
+            step.y = _fallSpeed * Time.deltaTime;
+            _body.Move(step);
+        }
+
+        void BeginAttack(MonsterBalance.Attack attack)
+        {
+            _attackAt = _clock;
+            _readyAt = _clock + attack.CycleSeconds;
+            _bit = _struck = false;
+        }
+
+        void UpdateAttack(Vector3 to)
+        {
+            var attack = _data.attack;
+            var elapsed = _clock - _attackAt;
+            if (elapsed < attack.TurnSeconds && to.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(to);
+            if (!_bit && elapsed >= attack.WindupSeconds - BiteSeconds)
+            {
+                _bit = true;
+                _animator.SetTrigger("Attack");
+            }
+            var chest = SoloPlayer.Chest(transform);
+            var mouth = chest + transform.forward * BodyFront;
+            var aiming = elapsed < attack.WindupSeconds;
+            var color = elapsed < attack.TurnSeconds ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 0.2f, 0.1f); // 노랑: 조준 중, 빨강: 방향 고정
+            switch (attack.kind)
+            {
+                case "sector":
+                    var radius = attack.radiusUnits + BodyFront;
+                    if (elapsed <= attack.WindupSeconds + attack.activeSeconds) _line.Sector(chest, transform.forward, radius, attack.arcDegrees, color);
+                    else _line.Hide();
+                    // 판정 구간 동안 플레이어당 한 번. 프레임이 길어 구간을 넘어가도 첫 프레임은 판정함
+                    if (aiming || _struck) break;
+                    if (SoloMath.InSector(transform.position, transform.forward, radius, attack.arcDegrees, _target.position, _target.position, SoloPlayer.BodyRadius))
+                    {
+                        _struck = true;
+                        _player.Hit(attack.damagePerHit);
+                    }
+                    else if (elapsed > attack.WindupSeconds + attack.activeSeconds) _struck = true;
+                    break;
+                case "projectileFan":
+                    if (aiming || _struck) break;
+                    _struck = true;
+                    SoloFx.Spark(Mouth, transform.forward, 0.9f);
+                    foreach (var angle in attack.projectileAnglesDegrees)
+                        _player.AddMonsterShot(mouth, Quaternion.AngleAxis(angle, Vector3.up) * transform.forward, attack);
+                    break;
+                case "instantBeam":
+                    if (_struck) break;
+                    var length = attack.blockedByCover ? SoloMath.ClearDistance(mouth, transform.forward, attack.rangeUnits) : attack.rangeUnits;
+                    var end = mouth + transform.forward * length;
+                    _line.Segment(mouth, end, aiming ? 0.05f : attack.fullWidthUnits, color);
+                    if (aiming) break;
+                    _struck = true;
+                    _lineUntil = _clock + attack.afterimageSeconds;
+                    SoloFx.Burst(Mouth, transform.forward, 0.7f);
+                    SoloFx.Spark(end, -transform.forward, 0.9f);
+                    if (SoloMath.SegmentDistance(mouth, end, _target.position, _target.position) <= attack.fullWidthUnits * 0.5f + SoloPlayer.BodyRadius)
+                        _player.Hit(attack.damagePerHit);
+                    break;
+            }
+            if (_struck && attack.kind == "instantBeam" && _clock >= _lineUntil) _line.Hide();
+            if (elapsed >= attack.WindupSeconds + attack.activeSeconds + attack.recoverySeconds) _attackAt = -1f;
+        }
+
+        Vector3 Mouth => _mouth ? _mouth.position + transform.forward * 0.3f : SoloPlayer.Chest(transform);
+
+        /// <summary>from 쪽 몸통 겉면에 맞은 이펙트. 산탄처럼 한꺼번에 맞으면 한 번만.</summary>
+        internal void ShowHit(Vector3 from)
+        {
+            if (Time.time - _hitShownAt < 0.05f) return;
+            _hitShownAt = Time.time;
+            var side = SoloMath.Flat(from - transform.position).normalized;
+            SoloFx.Spark(SoloPlayer.Chest(transform) + side * Radius, side, 0.7f, 1f);
+        }
+
+        /// <summary>피해를 주고, 이번에 죽었으면 true.</summary>
+        internal bool Hurt(float amount)
+        {
+            if (Dead || Invulnerable) return false;
+            Hp -= amount;
+            if (Hp > 0f)
+            {
+                _animator.SetTrigger("Hit");
+                return false;
+            }
+            Kill();
+            return true;
+        }
+
         /// <summary>두 몸통이 겹치면 player에게서 먼 쪽이 비켜섭니다. 가까운 쪽까지 밀면 뒤에서 오는 몬스터가 앞줄을 플레이어 쪽으로 밀어 넣습니다.</summary>
         internal static void Separate(SoloMonster a, SoloMonster b, Vector3 player)
         {
             if (a.Dead || b.Dead) return;
-            var push = Overlap(a.transform.position, a.transform.forward, b.transform.position, b.transform.forward);
+            var push = Overlap(a.transform.position, a.transform.forward, b.transform.position, b.transform.forward, a.Radius, a.HalfLength, b.Radius, b.HalfLength);
             if (push == Vector3.zero) return;
             var bYields = (b.transform.position - player).sqrMagnitude >= (a.transform.position - player).sqrMagnitude;
             var (far, near) = bYields ? (b, a) : (a, b);
@@ -368,25 +606,27 @@ namespace N3.Client.Testing
         }
 
         /// <summary>b가 a에서 떨어지려면 움직여야 하는 수평 거리와 방향. 겹치지 않으면 0.</summary>
-        internal static Vector3 Overlap(Vector3 a, Vector3 aForward, Vector3 b, Vector3 bForward)
+        internal static Vector3 Overlap(Vector3 a, Vector3 aForward, Vector3 b, Vector3 bForward,
+            float aRadius = SpaceRadius, float aHalf = SpaceHalfLength, float bRadius = SpaceRadius, float bHalf = SpaceHalfLength)
         {
             a.y = b.y = 0f;
-            if ((b - a).sqrMagnitude > 4f * (SpaceRadius + SpaceHalfLength) * (SpaceRadius + SpaceHalfLength)) return Vector3.zero;
+            var gapNeeded = aRadius + bRadius;
+            if ((b - a).magnitude > gapNeeded + aHalf + bHalf) return Vector3.zero;
             // 몸통 가운데 선분 둘의 가장 가까운 점. 교대로 투영하면 몇 번 만에 모임
             var onB = b;
             var onA = a;
             for (int i = 0; i < 4; i++)
             {
-                onA = a + aForward * Mathf.Clamp(Vector3.Dot(onB - a, aForward), -SpaceHalfLength, SpaceHalfLength);
-                onB = b + bForward * Mathf.Clamp(Vector3.Dot(onA - b, bForward), -SpaceHalfLength, SpaceHalfLength);
+                onA = a + aForward * Mathf.Clamp(Vector3.Dot(onB - a, aForward), -aHalf, aHalf);
+                onB = b + bForward * Mathf.Clamp(Vector3.Dot(onA - b, bForward), -bHalf, bHalf);
             }
             var gap = onB - onA;
             var distance = gap.magnitude;
-            if (distance >= SpaceRadius * 2f) return Vector3.zero;
+            if (distance >= gapNeeded) return Vector3.zero;
             // 가운데 선이 서로 지나가면 중심끼리의 방향, 그것도 같으면(같은 곳에 스폰) 옆으로
             if (distance < 0.01f) gap = b - a;
             if (gap.sqrMagnitude < 0.0001f) gap = new Vector3(aForward.z, 0f, -aForward.x);
-            return gap.normalized * (SpaceRadius * 2f - distance);
+            return gap.normalized * (gapNeeded - distance);
         }
 
         void OnTriggerEnter(Collider other)
@@ -400,6 +640,10 @@ namespace N3.Client.Testing
         {
             if (Dead) return;
             Dead = true;
+            _line?.Hide();
+            SoloFx.Burst(SoloPlayer.Chest(transform), transform.forward, 0.9f, 3f);
+            if (!_animator.enabled) SetVisible(true); // 스폰 경고 중에 처치(Space·패널)
+            _animator.speed = 1f;
             _animator.SetFloat(SpeedId, 0f);
             _animator.SetInteger("DeathIndex", Random.Range(0, 2));
             _animator.SetTrigger("Die");

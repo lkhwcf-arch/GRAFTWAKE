@@ -47,8 +47,9 @@ namespace N3.EditorTools
         // 뒤로 걷기 전용 클립이 없어 뒤로 걸으며 장전하는 04_BackReload 를 씀 (팔은 장전 동작). shortcut: 순수 뒷걸음 클립이 오면 교체
         const string BackClip = "04_BackReload";
         static readonly string[] Holds = { "10_Death", "10_Down" };
-        // 06_Rifle·06_Shotgun 은 아직 재생 금지: 이 두 클립만 Armature 가 회전 -90·배율 100 이라 캐릭터가 T-pose 로 약 100배 커진다.
-        // GH 가 다른 클립처럼 Armature 회전 0·배율 1 로 다시 bake 하면 사격에 연결
+        // 06_Rifle·06_Shotgun 은 아직 재생 금지: 이 두 클립만 Armature 가 회전 -90·배율 100 이라 캐릭터가 T-pose 로 약 100배 커지고, 움직임 없이 한 자세다.
+        // 반동은 PlayerWeapons.Recoil 이 총을 직접 움직여 대신한다. GH 가 다시 bake 하면 사격에 연결
+        const string ReloadClip = "02_Reload";
 
         // GH 장비 추가본: 같은 mixamorig 뼈대(바인드 포즈 동일)에 칼집+칼(RightUpLeg), 라이플(Hips), 샷건(끈까지 스킨) 을 얹은 FBX
         const string EquipFolder = Folder + "/GRAFTWAKE_Player_Equipment";
@@ -489,6 +490,7 @@ namespace N3.EditorTools
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Backward", AnimatorControllerParameterType.Bool); // 마우스를 보며 반대로 이동 (CharacterMotion)
             controller.AddParameter("Weapon", AnimatorControllerParameterType.Int); // PlayerWeapons.Kind (0 맨손, 1 칼, 2 라이플, 3 샷건)
+            controller.AddParameter("ReloadSpeed", AnimatorControllerParameterType.Float); // 장전 클립 재생 배율 (PlayerWeapons.Reload)
             controller.AddLayer("Base Layer");
             controller.AddLayer(ArmsLayer);
             var layers = controller.layers;
@@ -530,6 +532,7 @@ namespace N3.EditorTools
             var arms = controller.layers[1].stateMachine;
             var empty = AddState(arms, IdleClip, clips[IdleClip]);
             arms.defaultState = empty;
+            AddReload(arms, clips[ReloadClip]);
             foreach (var weapon in Weapons)
             {
                 var hold = AddState(arms, "Hold_" + weapon.kind, clips[weapon.hold]);
@@ -539,6 +542,14 @@ namespace N3.EditorTools
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        // 끝나면 PlayerWeapons 가 든 무기의 대기로 돌림
+        static void AddReload(AnimatorStateMachine arms, AnimationClip clip)
+        {
+            var reload = AddState(arms, ReloadClip, clip);
+            reload.speedParameter = "ReloadSpeed";
+            reload.speedParameterActive = true;
         }
 
         static AvatarMask ArmsMask(GameObject source)
@@ -588,6 +599,7 @@ namespace N3.EditorTools
             return controller != null
                 && controller.parameters.Any(p => p.name == "Backward")
                 && controller.parameters.Any(p => p.name == "Weapon")
+                && controller.parameters.Any(p => p.name == "ReloadSpeed")
                 && controller.layers.Any(l => l.name == ArmsLayer)
                 && controller.layers[0].stateMachine.states.All(s => s.state.motion != null && AssetDatabase.GetAssetPath(s.state.motion) == Fbx);
         }

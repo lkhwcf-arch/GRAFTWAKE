@@ -29,6 +29,9 @@ namespace N3.Client.Testing
         private float _fallSpeed;
         private bool _started;
 
+        /// <summary>Set by the solo test: turns the input direction into a velocity (balance data). Weapon keys are then its job too.</summary>
+        internal System.Func<Vector3, Vector3> Drive { get; set; }
+
         private void OnEnable()
         {
             if (!TryInitialize())
@@ -92,13 +95,7 @@ namespace N3.Client.Testing
             _arenaPreview?.UpdateThemeExit(Time.deltaTime, transform.position);
             Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
             FaceMouse();
-            SwitchWeapon();
-            if (input.sqrMagnitude <= 0f)
-            {
-                _motion.Show(Vector3.zero, transform.forward);
-                Move(Vector3.zero);
-                return;
-            }
+            if (Drive == null) SwitchWeapon();
 
             Transform cam = viewCamera.transform;
 
@@ -116,8 +113,9 @@ namespace N3.Client.Testing
             right.y = 0f;
             right.Normalize();
 
-            Vector3 velocity = (right * input.x + forward * input.y) * moveSpeed;
-            _motion.Show(velocity, transform.forward);
+            Vector3 direction = right * input.x + forward * input.y;
+            Vector3 velocity = Drive?.Invoke(direction) ?? direction * moveSpeed;
+            _motion.Show(Vector3.ClampMagnitude(velocity, moveSpeed), transform.forward);
             Move(velocity * Time.deltaTime);
         }
 
