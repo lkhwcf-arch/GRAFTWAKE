@@ -3,17 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using N3.Shared.Characters;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
 namespace N3.Client.Testing
 {
     /// <summary>
-    /// Local visual test: 1 = blade, 2 = rifle, 3 = shotgun, same key again stows.
+    /// Weapon visuals: Toggle() draws, stows or swaps. Reads no input, so copies shown for other players stay still.
     /// Plays 08_*_Draw / 08_*_Stow and moves the weapon between its body slot and the right hand
     /// at the moment the hand reaches it. Grip pose and swap times are filled in by
     /// N3 > 플레이어 > 통합 FBX 연결 (PlayerSetup); tweak them in Play mode if a hand looks off.
-    /// Not networked: the Mirror player will drive Toggle() from synced state later.
+    /// Local test keys 1/2/3 are in TestCubeWasdMover. Not networked yet: battle.proto has no weapon state.
     /// </summary>
     public sealed class PlayerWeapons : MonoBehaviour
     {
@@ -102,13 +101,6 @@ namespace N3.Client.Testing
 
         private void Update()
         {
-            Keyboard keys = Keyboard.current;
-            if (keys != null)
-            {
-                if (keys.digit1Key.wasPressedThisFrame) Toggle(Kind.Blade);
-                else if (keys.digit2Key.wasPressedThisFrame) Toggle(Kind.Rifle);
-                else if (keys.digit3Key.wasPressedThisFrame) Toggle(Kind.Shotgun);
-            }
             Advance(Time.deltaTime);
             Glide(Time.deltaTime);
             BlendArms(Time.deltaTime);
