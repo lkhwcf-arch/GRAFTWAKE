@@ -859,15 +859,17 @@ MonoBehaviour:
   - kind: 1
     item: {fileID: 7849780759969606726}
     hand: {fileID: 4683461797993748991}
-    gripPosition: {x: -0.008651939, y: 0.051251523, z: 0.020446194}
-    gripRotation: {x: 0.18913491, y: 0.020029165, z: -0.98125327, w: -0.03112516}
+    gripPosition: {x: -0.008103179, y: 0.052144628, z: 0.020692984}
+    gripRotation: {x: 0.15378109, y: 0.111913286, z: -0.8342276, w: -0.51758194}
     gripScale: {x: 21.546007, y: 21.546007, z: 21.546007}
     drawSwap: 0.38333333
     stowSwap: 0.6666667
+    chest: {x: -0.008360781, y: -0.10060941, z: -0.011430142, w: 0.99482524}
+    head: {x: 0.026636092, y: -0.013882235, z: -0.0056444197, w: 0.99953294}
     twoHanded: 0
-    rightPoint: {x: 0, y: 0, z: 0}
-    rightAcross: {x: 0, y: 0, z: 0}
-    rightStraight: {x: 0, y: 0, z: 0}
+    rightPoint: {x: -0.000049980023, y: 0, z: 0}
+    rightAcross: {x: 1, y: 0, z: 0}
+    rightStraight: {x: 0, y: -1, z: 0}
     leftPoint: {x: 0, y: 0, z: 0}
     leftAcross: {x: 0, y: 0, z: 0}
     leftStraight: {x: 0, y: 0, z: 0}
@@ -879,6 +881,8 @@ MonoBehaviour:
     gripScale: {x: 42.699993, y: 42.699993, z: 42.699993}
     drawSwap: 0.33333334
     stowSwap: 0.7
+    chest: {x: 0.2696778, y: 0.20300041, z: -0.045045048, w: 0.9402318}
+    head: {x: 0.14555994, y: 0.0463434, z: -0.16980898, w: 0.9735654}
     twoHanded: 1
     rightPoint: {x: -0.0018993024, y: 0, z: 0.0009996329}
     rightAcross: {x: 0.25881907, y: 0, z: 0.9659258}
@@ -889,20 +893,24 @@ MonoBehaviour:
   - kind: 3
     item: {fileID: 0}
     hand: {fileID: 4685762070594786590}
-    gripPosition: {x: 0.07140403, y: 0.1787633, z: 0.22664809}
+    gripPosition: {x: 0.074397236, y: 0.18673544, z: 0.26994568}
     gripRotation: {x: -0.57790434, y: 0.07680162, z: -0.79300386, w: 0.17684193}
-    gripScale: {x: 1, y: 1, z: 1}
+    gripScale: {x: 1.2, y: 1.2, z: 1.2}
     drawSwap: 0.45
     stowSwap: 0.5833333
+    chest: {x: 0.2696778, y: 0.20300041, z: -0.045045048, w: 0.9402318}
+    head: {x: 0.14555994, y: 0.0463434, z: -0.16980898, w: 0.9735654}
     twoHanded: 1
-    rightPoint: {x: -0.034579966, y: 0.054170795, z: -0.09483494}
-    rightAcross: {x: -0.52991897, y: -0.8417935, z: -0.102808155}
+    rightPoint: {x: -0.059395876, y: 0.07339102, z: -0.09248757}
+    rightAcross: {x: -0.60181475, y: -0.79274535, z: -0.09681792}
     rightStraight: {x: 0.6156616, y: -0.7821987, z: -0.09552976}
-    leftPoint: {x: 0.046354912, y: -0.061196834, z: -0.10700205}
+    leftPoint: {x: -0.00536309, y: -0.047813673, z: -0.11036662}
     leftAcross: {x: 0.6156616, y: -0.7821987, z: -0.09552976}
     leftStraight: {x: -0.000000086816485, y: -0.12122908, z: 0.9926245}
   shotgunSkin: {fileID: 2161911813457599515}
   shotgunBone: mixamorig:Spine2
+  shotgunScale: 1.2
+  shotgunPivot: {x: -0.056669444, y: 0.05146447, z: -0.09516546}
 --- !u!4 &7897102051155222328 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8349836218738816273, guid: 6deddbc207ae81d49a815cf280da85dc, type: 3}

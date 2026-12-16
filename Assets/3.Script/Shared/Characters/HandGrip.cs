@@ -123,6 +123,9 @@ namespace N3.Shared.Characters
             _wrist.rotation = rotation;
         }
 
+        /// <summary>Direction from elbow to wrist. Call only when Valid.</summary>
+        public Vector3 Forearm => (_wrist.position - _wrist.parent.position).normalized;
+
         // Upper arm and forearm reach target with the wrist, elbow kept on the side it already bends to.
         private static void TwoBone(Transform upper, Transform lower, Transform end, Vector3 target)
         {
