@@ -45,8 +45,6 @@ Transform:
   - {fileID: 553031003910031563}
   - {fileID: 7209852813359420775}
   - {fileID: 133932571587140529}
-  - {fileID: 7051826354790729139}
-  - {fileID: 7873213018616697051}
   - {fileID: 1685314152087330757}
   - {fileID: 4540816741995196122}
   - {fileID: 8306528162253111266}
@@ -619,7 +617,7 @@ Transform:
   m_GameObject: {fileID: 4788757368716780073}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.48000002, z: -27.75}
+  m_LocalPosition: {x: 0, y: -1.02, z: -27.55}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -644,7 +642,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 9.2, y: 1, z: 23.699997}
+  m_Size: {x: 9.2, y: 1, z: 24.099998}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &4938557539017128487
 GameObject:
@@ -1282,59 +1280,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 8.65, y: 7, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &7821238477041881863
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7051826354790729139}
-  - component: {fileID: 2832559211759829149}
-  m_Layer: 0
-  m_Name: Ramp_Entry
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7051826354790729139
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7821238477041881863}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.97773236, z: -0.20985577, w: 0}
-  m_LocalPosition: {x: 0, y: -0.47798026, z: 14.70259}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8302334853501161835}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &2832559211759829149
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7821238477041881863}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 8.4, y: 0.5, z: 1.3159}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &8109060841473770794
 GameObject:
   m_ObjectHideFlags: 0
@@ -1520,7 +1465,7 @@ Transform:
   m_GameObject: {fileID: 8569639788793508948}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.5, z: -41.6}
+  m_LocalPosition: {x: 0, y: -1.02, z: -41.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1652,59 +1597,6 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1, y: 7, z: 5}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &9157243388284478868
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7873213018616697051}
-  - component: {fileID: 7557392738751945002}
-  m_Layer: 0
-  m_Name: Ramp_ExitGate
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7873213018616697051
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9157243388284478868}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.97773236, z: 0.20985577, w: 0}
-  m_LocalPosition: {x: 0, y: -0.47798026, z: -15.402595}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8302334853501161835}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &7557392738751945002
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9157243388284478868}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 8.8, y: 0.5, z: 1.3159}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &9172311709180768925
 GameObject:

@@ -54,7 +54,7 @@ namespace N3.Client.Tests
             {
                 var at = Position(c);
                 Assert.IsTrue(_physics.Raycast(at, Vector3.down, out var hit, 2f, ~0, QueryTriggerInteraction.Ignore), $"바닥 없음 {at}");
-                Assert.That(hit.point.y, Is.InRange(-0.7f, 0.1f), $"바닥 높이 {at}");
+                Assert.That(hit.point.y, Is.EqualTo(-0.52f).Within(0.01f), $"단차 {at}");
             }
         }
 
