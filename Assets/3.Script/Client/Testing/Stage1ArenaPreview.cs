@@ -92,7 +92,7 @@ namespace N3.Client.Testing
                 Array.Find(anchors, t => t.name == "GW_Stage1_1_2"));
         }
 
-        // Puts the player on top of the start room deck mesh (the visual map has no colliders).
+        // Puts the player on top of the start room deck mesh.
         internal static void PlaceAtStartDeck(Transform player)
         {
             if (player.gameObject.scene.name != SceneName) return;
@@ -108,6 +108,7 @@ namespace N3.Client.Testing
             }
             var b = deck.bounds;
             player.position = new Vector3(b.center.x, b.max.y + player.position.y - body.bounds.min.y, b.center.z);
+            Physics.SyncTransforms(); // otherwise the next CharacterController.Move starts from the old place
         }
 
         internal void Advance(float deltaTime)
