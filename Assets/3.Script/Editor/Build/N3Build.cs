@@ -55,6 +55,27 @@ namespace N3.EditorTools
         [MenuItem("N3/빌드/전투 서버 (Linux)", false, 20)]
         static void BuildServer() => BuildFromMenu(AppTarget.Server, "");
 
+        const string EditorLocalMenu = "N3/에디터 접속/local (내 PC)", EditorTeamMenu = "N3/에디터 접속/team (개발자 PC Docker)";
+
+        [MenuItem(EditorLocalMenu, false, 30)]
+        static void UseLocal() => AppBuild.EditorNetworkProfile = NetworkProfiles.Local;
+
+        [MenuItem(EditorTeamMenu, false, 31)]
+        static void UseTeam() => AppBuild.EditorNetworkProfile = NetworkProfiles.Team;
+
+        [MenuItem(EditorLocalMenu, true)]
+        static bool CheckLocal() => ShowEditorNetwork();
+
+        [MenuItem(EditorTeamMenu, true)]
+        static bool CheckTeam() => ShowEditorNetwork();
+
+        static bool ShowEditorNetwork()
+        {
+            Menu.SetChecked(EditorLocalMenu, AppBuild.EditorNetworkProfile == NetworkProfiles.Local);
+            Menu.SetChecked(EditorTeamMenu, AppBuild.EditorNetworkProfile == NetworkProfiles.Team);
+            return !EditorApplication.isPlaying;
+        }
+
         static void BuildFromMenu(AppTarget target, string network)
         {
             try

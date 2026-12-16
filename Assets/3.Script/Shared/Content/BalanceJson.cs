@@ -6,13 +6,26 @@ using UnityEngine;
 namespace N3.Shared.Content
 {
     /// <summary>
-    /// 기획 수치 JSON(GRAFTWAKE_PlayerBalance / GRAFTWAKE_MonsterBalance) 읽기. 로컬 1인 테스트 전용이며 proto 계약이 아닙니다.
-    /// MapDesignJson 처럼 UserSettings/N3SoloTest 에 등록한 사본을 JsonUtility 로 읽습니다. 필드 이름은 JSON 과 같아야 합니다.
+    /// 기획 수치 JSON(GRAFTWAKE_PlayerBalance / GRAFTWAKE_MonsterBalance) 읽기. proto 계약이 아니라 JsonUtility 로 읽으므로 필드 이름은 JSON 과 같아야 합니다.
+    /// - LAN 전투: Assets/Resources/Balance/{player,monster}.json (빌드에 들어감). 판정은 호스트 PC 의 값으로 하고, 참가자는 표시에만 씁니다.
+    /// - 로컬 1인 테스트: UserSettings/N3SoloTest 에 등록한 사본.
     /// </summary>
     public static class BalanceJson
     {
         public static string PlayerPath => Path.Combine(Path.GetDirectoryName(MapDesignJson.RegisteredPath), "player.json");
         public static string MonsterPath => Path.Combine(Path.GetDirectoryName(MapDesignJson.RegisteredPath), "monster.json");
+
+        public static PlayerBalance LoadPlayer() => Load("player", ParsePlayer);
+        public static MonsterBalance LoadMonsters() => Load("monster", ParseMonsters);
+
+        delegate T Parser<T>(string json, out string error);
+
+        static T Load<T>(string name, Parser<T> parse) where T : class
+        {
+            var asset = Resources.Load<TextAsset>("Balance/" + name);
+            if (asset == null) throw new InvalidOperationException($"수치 데이터가 없습니다: Resources/Balance/{name}.json");
+            return parse(asset.text, out var error) ?? throw new InvalidOperationException($"수치 데이터 오류 ({name}.json): {error}");
+        }
 
         public static PlayerBalance ParsePlayer(string json, out string error)
         {
@@ -66,6 +79,8 @@ namespace N3.Shared.Content
         public Weapon[] weapons = new Weapon[0];
         public FleshPickup fleshPickup = new FleshPickup();
         public Ultimate ultimate = new Ultimate();
+        public Revive revive = new Revive();
+        public TeamDistance teamDistance = new TeamDistance();
 
         [Serializable] public sealed class Health { public int maxHp, initialHp; public float defense, incomingDamageMultiplier = 1f, hitInvulnerabilitySeconds, hitStunSeconds; }
         [Serializable] public sealed class Movement { public float baseSpeedUnitsPerSecond, reloadMovementMultiplier = 1f, attackingMovementMultiplier = 1f; }
@@ -73,6 +88,19 @@ namespace N3.Shared.Content
         [Serializable] public sealed class Dash { public float cost, distanceUnits, durationSeconds, invulnerabilitySeconds, cooldownAfterEndSeconds; }
         [Serializable] public sealed class FleshPickup { public int itemsPerKill, hpPerItem; public float riseSeconds, travelSeconds; }
         [Serializable] public sealed class Ultimate { public float maxPoints, cost, durationRealSeconds, monsterTimeScale = 1f, soloSurvivorPointsPerNormalKill; }
+
+        [Serializable] public sealed class Revive { public float interactionRadiusUnits, holdSeconds, restoredHp, invulnerabilitySeconds, minimumDashChargesWorthOfStamina; }
+
+        /// <summary>두 사람 사이 거리 단계. 멀어질 때와 가까워질 때의 경계가 달라 경계에서 오가지 않습니다.</summary>
+        [Serializable]
+        public sealed class TeamDistance
+        {
+            public float[] initialThresholdsUnits = new float[0], outwardThresholdsUnits = new float[0], inwardThresholdsUnits = new float[0];
+            public float transitionHoldSeconds;
+            public Tier[] tiers = new Tier[0];
+
+            [Serializable] public sealed class Tier { public string id = ""; public float ultimatePointsPerNormalKill; }
+        }
 
         /// <summary>총과 칼이 같은 목록에 있어 한 클래스로 읽습니다. 없는 값은 0.</summary>
         [Serializable]
@@ -108,7 +136,7 @@ namespace N3.Shared.Content
 
         public Monster Find(string id) => monsters.FirstOrDefault(m => m.id == id);
 
-        [Serializable] public sealed class Common { public float spawnWarningSeconds, postEmergenceAttackDelaySeconds; public bool invulnerableDuringEmergence; }
+        [Serializable] public sealed class Common { public float spawnWarningSeconds, postEmergenceAttackDelaySeconds, targetCompareIntervalSeconds, targetSwitchAdvantageUnits; public bool invulnerableDuringEmergence; }
 
         [Serializable]
         public sealed class Monster

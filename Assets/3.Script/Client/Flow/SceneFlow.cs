@@ -180,7 +180,7 @@ namespace N3.Client.Flow
         }
 
         // 에디터에서는 Build Profiles 씬 목록(git 제외)에 없어도 열리도록 경로로 불러옵니다.
-        static async Task Load(string path)
+        internal static async Task Load(string path)
         {
 #if UNITY_EDITOR
             if (!System.IO.File.Exists(path))

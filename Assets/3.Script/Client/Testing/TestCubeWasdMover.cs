@@ -32,6 +32,9 @@ namespace N3.Client.Testing
         /// <summary>Set by the solo test: turns the input direction into a velocity (balance data). Weapon keys are then its job too.</summary>
         internal System.Func<Vector3, Vector3> Drive { get; set; }
 
+        /// <summary>The camera the player sees (not Camera.main). The LAN battle reads input through it.</summary>
+        internal Camera ViewCamera => viewCamera;
+
         private void OnEnable()
         {
             if (!TryInitialize())

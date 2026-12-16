@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using N3.Client.Battle;
+using N3.Client.Lan;
 using N3.Shared.Content;
 using N3.Shared.Gimmicks;
 using N3.Shared.Maps;
@@ -55,7 +57,7 @@ namespace N3.Client.Testing
 
         static void TryStart(Scene scene)
         {
-            if (!UnityEditor.EditorPrefs.GetBool(MapDesignJson.EnabledPrefKey, false)) return;
+            if (!UnityEditor.EditorPrefs.GetBool(MapDesignJson.EnabledPrefKey, false) || BattleClient.IsActive || LanSession.IsActive) return; // 실제 전투에서는 안 함
             if (scene.name != Stage1ArenaPreview.SceneName || FindAnyObjectByType<SoloTestRunner>() != null) return;
             var path = MapDesignJson.RegisteredPath;
             var map = File.Exists(path) ? MapDesignJson.Parse(File.ReadAllText(path), out var error) : null;
@@ -365,7 +367,7 @@ namespace N3.Client.Testing
         SoloPlayer _player;
         MonsterBalance.Monster _data;
         MonsterBalance.Common _common;
-        SoloLine _line;
+        BattleLine _line;
         float _clock, _attackAt = -1f, _readyAt, _lineUntil;
         bool _bit, _struck, _warned;
         Transform _mouth;
@@ -402,7 +404,7 @@ namespace N3.Client.Testing
             _data = data;
             _common = common;
             Hp = data.maxHp;
-            _line = new SoloLine(transform);
+            _line = new BattleLine(transform);
             _readyAt = common.spawnWarningSeconds + EmergeSeconds + common.postEmergenceAttackDelaySeconds
                 + Random.Range(data.attack.initialDelayMinSeconds, data.attack.initialDelayMaxSeconds);
             SetVisible(false);
@@ -468,7 +470,7 @@ namespace N3.Client.Testing
             var step = Vector3.zero;
             if (_clock >= _common.spawnWarningSeconds + EmergeSeconds && !_player.Downed)
             {
-                var to = SoloMath.Flat(_target.position - transform.position);
+                var to = BattleMath.Flat(_target.position - transform.position);
                 var distance = to.magnitude;
                 var attack = _data.attack;
                 var start = _data.attackStartRangeUnits + (Ranged ? 0f : BodyFront);
@@ -477,7 +479,7 @@ namespace N3.Client.Testing
                 {
                     if (distance > 0.01f) transform.rotation = Quaternion.LookRotation(to);
                     var sees = !_data.requiresLineOfSight || distance < 0.01f
-                        || SoloMath.ClearDistance(SoloPlayer.Chest(transform), to / distance, distance) >= distance;
+                        || BattleMath.ClearDistance(SoloPlayer.Chest(transform), to / distance, distance) >= distance;
                     if (distance <= start + 0.02f && sees) // 아주 짧은 이동은 CharacterController 가 무시해 경계에 걸려 멈출 수 있음
                     {
                         if (_clock >= _readyAt) BeginAttack(attack);
@@ -531,7 +533,7 @@ namespace N3.Client.Testing
                     else _line.Hide();
                     // 판정 구간 동안 플레이어당 한 번. 프레임이 길어 구간을 넘어가도 첫 프레임은 판정함
                     if (aiming || _struck) break;
-                    if (SoloMath.InSector(transform.position, transform.forward, radius, attack.arcDegrees, _target.position, _target.position, SoloPlayer.BodyRadius))
+                    if (BattleMath.InSector(transform.position, transform.forward, radius, attack.arcDegrees, _target.position, _target.position, SoloPlayer.BodyRadius))
                     {
                         _struck = true;
                         _player.Hit(attack.damagePerHit);
@@ -541,21 +543,21 @@ namespace N3.Client.Testing
                 case "projectileFan":
                     if (aiming || _struck) break;
                     _struck = true;
-                    SoloFx.Spark(Mouth, transform.forward, 0.9f);
+                    BattleFx.Spark(Mouth, transform.forward, 0.9f);
                     foreach (var angle in attack.projectileAnglesDegrees)
                         _player.AddMonsterShot(mouth, Quaternion.AngleAxis(angle, Vector3.up) * transform.forward, attack);
                     break;
                 case "instantBeam":
                     if (_struck) break;
-                    var length = attack.blockedByCover ? SoloMath.ClearDistance(mouth, transform.forward, attack.rangeUnits) : attack.rangeUnits;
+                    var length = attack.blockedByCover ? BattleMath.ClearDistance(mouth, transform.forward, attack.rangeUnits) : attack.rangeUnits;
                     var end = mouth + transform.forward * length;
                     _line.Segment(mouth, end, aiming ? 0.05f : attack.fullWidthUnits, color);
                     if (aiming) break;
                     _struck = true;
                     _lineUntil = _clock + attack.afterimageSeconds;
-                    SoloFx.Burst(Mouth, transform.forward, 0.7f);
-                    SoloFx.Spark(end, -transform.forward, 0.9f);
-                    if (SoloMath.SegmentDistance(mouth, end, _target.position, _target.position) <= attack.fullWidthUnits * 0.5f + SoloPlayer.BodyRadius)
+                    BattleFx.Burst(Mouth, transform.forward, 0.7f);
+                    BattleFx.Spark(end, -transform.forward, 0.9f);
+                    if (BattleMath.SegmentDistance(mouth, end, _target.position, _target.position) <= attack.fullWidthUnits * 0.5f + SoloPlayer.BodyRadius)
                         _player.Hit(attack.damagePerHit);
                     break;
             }
@@ -570,8 +572,8 @@ namespace N3.Client.Testing
         {
             if (Time.time - _hitShownAt < 0.05f) return;
             _hitShownAt = Time.time;
-            var side = SoloMath.Flat(from - transform.position).normalized;
-            SoloFx.Spark(SoloPlayer.Chest(transform) + side * Radius, side, 0.7f, 1f);
+            var side = BattleMath.Flat(from - transform.position).normalized;
+            BattleFx.Spark(SoloPlayer.Chest(transform) + side * Radius, side, 0.7f, 1f);
         }
 
         /// <summary>피해를 주고, 이번에 죽었으면 true.</summary>
@@ -607,27 +609,8 @@ namespace N3.Client.Testing
 
         /// <summary>b가 a에서 떨어지려면 움직여야 하는 수평 거리와 방향. 겹치지 않으면 0.</summary>
         internal static Vector3 Overlap(Vector3 a, Vector3 aForward, Vector3 b, Vector3 bForward,
-            float aRadius = SpaceRadius, float aHalf = SpaceHalfLength, float bRadius = SpaceRadius, float bHalf = SpaceHalfLength)
-        {
-            a.y = b.y = 0f;
-            var gapNeeded = aRadius + bRadius;
-            if ((b - a).magnitude > gapNeeded + aHalf + bHalf) return Vector3.zero;
-            // 몸통 가운데 선분 둘의 가장 가까운 점. 교대로 투영하면 몇 번 만에 모임
-            var onB = b;
-            var onA = a;
-            for (int i = 0; i < 4; i++)
-            {
-                onA = a + aForward * Mathf.Clamp(Vector3.Dot(onB - a, aForward), -aHalf, aHalf);
-                onB = b + bForward * Mathf.Clamp(Vector3.Dot(onA - b, bForward), -bHalf, bHalf);
-            }
-            var gap = onB - onA;
-            var distance = gap.magnitude;
-            if (distance >= gapNeeded) return Vector3.zero;
-            // 가운데 선이 서로 지나가면 중심끼리의 방향, 그것도 같으면(같은 곳에 스폰) 옆으로
-            if (distance < 0.01f) gap = b - a;
-            if (gap.sqrMagnitude < 0.0001f) gap = new Vector3(aForward.z, 0f, -aForward.x);
-            return gap.normalized * (gapNeeded - distance);
-        }
+            float aRadius = SpaceRadius, float aHalf = SpaceHalfLength, float bRadius = SpaceRadius, float bHalf = SpaceHalfLength) =>
+            BattleMath.Overlap(a, aForward, aRadius, aHalf, b, bForward, bRadius, bHalf);
 
         void OnTriggerEnter(Collider other)
         {
@@ -641,7 +624,7 @@ namespace N3.Client.Testing
             if (Dead) return;
             Dead = true;
             _line?.Hide();
-            SoloFx.Burst(SoloPlayer.Chest(transform), transform.forward, 0.9f, 3f);
+            BattleFx.Burst(SoloPlayer.Chest(transform), transform.forward, 0.9f, 3f);
             if (!_animator.enabled) SetVisible(true); // 스폰 경고 중에 처치(Space·패널)
             _animator.speed = 1f;
             _animator.SetFloat(SpeedId, 0f);

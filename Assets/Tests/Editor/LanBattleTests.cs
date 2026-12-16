@@ -1,0 +1,333 @@
+using System;
+using System.Linq;
+using Mirror;
+using N3.Client.Flow;
+using N3.Client.Lan;
+using N3.Client.Testing;
+using N3.Shared.Content;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace N3.Client.Tests
+{
+    /// <summary>LAN 전투 판정(LanBattle)을 실제 Stage1 씬과 수치 데이터로 확인합니다.</summary>
+    public sealed class LanBattleTests
+    {
+        const int Hz = 30;
+
+        Scene _scene;
+        LanStage _stage;
+        PlayerBalance _players;
+        MonsterBalance _monsters;
+        LanBattle _battle;
+        uint _tick;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _scene = EditorSceneManager.OpenPreviewScene(SceneFlow.DefaultBattleScene);
+            _stage = LanStage.Find(_scene, "door_interaction");
+            Open(exit: false);
+            _players = BalanceJson.LoadPlayer();
+            _monsters = BalanceJson.LoadMonsters();
+            _tick = 0;
+        }
+
+        [TearDown]
+        public void TearDown() => EditorSceneManager.ClosePreviewScene(_scene);
+
+        // 편집 모드에서는 문 애니메이션이 돌지 않아 콜라이더를 직접 끔. 시작방 문은 늘 열려 있고, 나가는 문은 기믹을 풀면 열림
+        void Open(bool exit)
+        {
+            foreach (var root in _scene.GetRootGameObjects())
+                foreach (var door in root.GetComponentsInChildren<DoorCollider>())
+                    if (door.name == "Door_ConnectorGate" == exit) door.GetComponent<BoxCollider>().enabled = false;
+        }
+
+        static MapDesignJson Map(float objectiveSeconds = 5f)
+        {
+            var map = new MapDesignJson { mapId = "test", startDelaySeconds = 1f };
+            map.validation.normalMeleeCount = 4;
+            map.validation.normalRangedCount = 1;
+            map.downedPolicy.reviveWindow.durationSeconds = 5f;
+            map.spawnPolicy.waves = Enumerable.Range(1, 2).Select(i => new MapDesignJson.Wave
+                { waveNumber = i, totalCount = 10, globalSpawnIntervalSeconds = 0.3f, maxConcurrentMonsters = 4, maxConcurrentRanged = 1 }).ToArray();
+            map.objectivePressure = new MapDesignJson.ObjectivePressure
+            {
+                enabled = true, durationSeconds = objectiveSeconds, spawnPointCount = 4, spawnIntervalSecondsPerPoint = 1f, spawnCountPerPointPerTick = 1,
+                monsterPool = new[] { "melee", "ranged" }.Select(type => new MapDesignJson.WeightedMonster { monsterType = type, weight = 1f }).ToArray(),
+            };
+            return map;
+        }
+
+        // 웨이브 없는 맵
+        static MapDesignJson Empty() => new MapDesignJson { downedPolicy = Map().downedPolicy };
+
+        void Begin(MapDesignJson map = null)
+        {
+            _battle = new LanBattle(map ?? Map(), _players, _monsters, _stage, new System.Random(7));
+            _battle.AddPlayer(1);
+            _battle.AddPlayer(2);
+        }
+
+        void Run(float seconds, Action each = null)
+        {
+            for (int i = 0; i < Mathf.RoundToInt(seconds * Hz); i++)
+            {
+                each?.Invoke();
+                _battle.Step(++_tick);
+            }
+        }
+
+        LanPlayer P1 => _battle.Find(1);
+        LanPlayer P2 => _battle.Find(2);
+
+        static LanInput Toward(Vector3 from, Vector3 to)
+        {
+            var d = to - from;
+            d.y = 0f;
+            d = Vector3.ClampMagnitude(d, 1f);
+            return new LanInput { MoveX = d.x, MoveZ = d.z };
+        }
+
+        [Test]
+        public void Move_FollowsBalanceSpeedAndStopsAtWalls()
+        {
+            Begin();
+            Run(0.5f);
+            var start = P1.Position;
+            P1.Receive(new LanInput { MoveZ = -1f });
+            Run(1f);
+            Assert.That(start.z - P1.Position.z, Is.EqualTo(_players.movement.baseSpeedUnitsPerSecond).Within(0.2f));
+            Assert.That(P1.Position.y, Is.EqualTo(start.y).Within(0.05f), "바닥 위");
+            P1.Receive(new LanInput { MoveX = 1f });
+            Run(10f);
+            Assert.That(P1.Position.x, Is.LessThan(18f), "벽에 막힘");
+            Assert.That(P1.Position.y, Is.EqualTo(start.y).Within(0.1f));
+        }
+
+        [Test]
+        public void Dash_MovesTheDataDistanceOncePerPress()
+        {
+            Begin();
+            P1.Receive(new LanInput { DashCount = 5 }); // 새 연결의 첫 횟수는 기준값일 뿐
+            Run(0.5f);
+            Assert.AreEqual(_players.stamina.maximum, P1.Stamina);
+            var from = P1.Position;
+            P1.Receive(new LanInput { DashCount = 6, AimYaw = 180f });
+            Run(0.5f);
+            Assert.That(Vector3.Distance(from, P1.Position), Is.EqualTo(_players.dash.distanceUnits).Within(0.05f));
+        }
+
+        [Test]
+        public void Rifle_FiresAtDataRateAndReloads()
+        {
+            Begin();
+            var rifle = P1.Weapon;
+            P1.Receive(new LanInput { Fire = true });
+            Run(2f);
+            Assert.That(rifle.magazineSize - P1.Ammo, Is.EqualTo(2f / rifle.attackIntervalSeconds).Within(1f));
+            Run(rifle.magazineSize * rifle.attackIntervalSeconds - 2f + 0.2f);
+            Assert.IsTrue(P1.Reloading, "빈 탄창");
+            P1.Receive(new LanInput());
+            Run(rifle.reloadSeconds);
+            Assert.AreEqual(rifle.magazineSize, P1.Ammo);
+            Assert.That(P1.AttackCount, Is.EqualTo((uint)rifle.magazineSize));
+        }
+
+        [Test]
+        public void SinglePress_IsKeptUntilTheNextStepAndNotRepeated()
+        {
+            Begin();
+            P1.Receive(new LanInput { WeaponSlot = 2 });
+            Run(0.5f);
+            P1.Receive(new LanInput { WeaponSlot = 2, Fire = true, FireCount = 1 });
+            P1.Receive(new LanInput { WeaponSlot = 2, FireCount = 1 }); // 같은 스텝에 떼었어도 한 번은 나감
+            Run(2f);
+            Assert.AreEqual(1u, P1.AttackCount);
+            Assert.IsTrue(_battle.TryTakeEvents(out var events));
+            Assert.AreEqual(8, events.Shots.Single().Yaws.Length);
+        }
+
+        [Test]
+        public void Shots_KillAndGiveCredit_WhileWallsBlock()
+        {
+            _monsters.common.invulnerableDuringEmergence = false;
+            Begin(Empty());
+            var monster = _battle.Spawn(P1.Position + Vector3.back * 6f, MonsterKind.Melee, false);
+            P1.Receive(new LanInput { Fire = true, AimYaw = 180f });
+            Run(0.75f);
+            Assert.IsTrue(monster.Dead);
+            Assert.AreEqual(0, _battle.Monsters.Count);
+            Assert.AreEqual(1u, P1.Kills);
+            Assert.AreEqual(1u, _battle.TeamKills);
+            P1.Receive(new LanInput { Fire = true, AimYaw = 90f }); // 시작방 옆벽
+            while (_battle.TryTakeEvents(out _)) { }
+            Run(1.5f);
+            var ended = 0;
+            while (_battle.TryTakeEvents(out var events)) ended += events.ShotEnds.Count;
+            Assert.That(ended, Is.GreaterThan(0), "벽에서 끝남");
+        }
+
+        [Test]
+        public void Blade_KillHealsTheKillerOnly()
+        {
+            _monsters.common.invulnerableDuringEmergence = false;
+            _players.health.initialHp = 50;
+            Begin(Empty());
+            _battle.Spawn(P1.Position + Vector3.back * 2.5f, MonsterKind.Melee, false);
+            P1.Receive(new LanInput { WeaponSlot = 3, AimYaw = 180f });
+            Run(0.3f);
+            P1.Receive(new LanInput { WeaponSlot = 3, AimYaw = 180f, FireCount = 1 });
+            Run(1f);
+            Assert.AreEqual(1u, P1.Kills);
+            Assert.AreEqual(50 + _players.fleshPickup.hpPerItem, P1.Hp);
+            Assert.AreEqual(50, P2.Hp);
+        }
+
+        [Test]
+        public void Monsters_ChaseAndDownPlayers_ThenReviveOrFail()
+        {
+            _players.health.initialHp = 10;
+            Begin(Empty());
+            _battle.Spawn(P1.Position + Vector3.back * 5f, MonsterKind.Melee, false);
+            Run(6f, () => { if (!P1.Downed) P2.Receive(Toward(P2.Position, P1.Position + Vector3.forward * 1f)); });
+            Assert.IsTrue(P1.Downed, "근거리 공격 피해");
+
+            // 다른 몬스터가 방해하지 않게 새 판에서 소생만
+            SetUpAgain();
+            P1.Hit(1000f);
+            Run(2.1f, () => P2.Receive(new LanInput { Interact = true }));
+            Assert.IsTrue(P1.Downed, "떨어져 있으면 소생 안 됨");
+            Run(0.5f, () => P2.Receive(Toward(P2.Position, P1.Position)));
+            Run(_players.revive.holdSeconds + 0.1f, () => P2.Receive(new LanInput { Interact = true }));
+            Assert.IsFalse(P1.Downed);
+            Assert.AreEqual(_players.revive.restoredHp, P1.Hp);
+
+            Run(_players.revive.invulnerabilitySeconds + 0.1f, () => P2.Receive(new LanInput()));
+            P1.Hit(1000f);
+            Run(5.2f);
+            Assert.AreEqual(LanPhase.Failed, _battle.Phase, "소생 제한 시간");
+            Assert.IsTrue(_battle.Finished);
+        }
+
+        void SetUpAgain()
+        {
+            TearDown();
+            SetUp();
+            Begin(Empty());
+            Run(0.2f);
+        }
+
+        [Test]
+        public void RangedMonster_ShotHitsAndBladeGuards()
+        {
+            _players.health.initialHp = 100;
+            Begin(Empty());
+            _battle.Spawn(P1.Position + Vector3.back * 6f, MonsterKind.Ranged, false);
+            _battle.RemovePlayer(2);
+            Run(5f);
+            Assert.AreEqual(90, P1.Hp, "부채꼴 세 발 중 가운데 한 발");
+        }
+
+        [Test]
+        public void FullSnapshot_FitsOneUnreliablePacket()
+        {
+            Begin(Empty());
+            for (int i = 0; i < 50; i++) _battle.Spawn(_stage.Arena.center, MonsterKind.Melee, false);
+            var sent = _battle.Snapshot(uint.MaxValue);
+            for (int i = 0; i < sent.Monsters.Length; i++) { sent.Monsters[i].Id += 400; sent.Monsters[i].AttackCount = 200; }
+            using var writer = NetworkWriterPool.Get();
+            writer.Write(sent);
+            Assert.That(writer.Position, Is.LessThan(1150), "LanHost.ManyMonsters 마릿수까지는 패킷 하나");
+            using var reader = NetworkReaderPool.Get(writer.ToArraySegment());
+            var received = reader.Read<LanSnapshot>();
+            Assert.AreEqual(50, received.Monsters.Length);
+            Assert.That(Vector3.Distance(received.Monsters[49].Position, _battle.Monsters[49].Position), Is.LessThan(0.02f));
+            Assert.AreEqual(P2.Position, received.Players[1].Position);
+        }
+
+        [Test]
+        public void Player_CanJoinAndLeaveDuringTheBattle()
+        {
+            Begin();
+            Run(0.5f);
+            _battle.RemovePlayer(2);
+            Run(0.5f);
+            Assert.AreEqual(1, _battle.Snapshot(_tick).Players.Length);
+            _battle.AddPlayer(2);
+            Run(0.5f);
+            Assert.AreEqual(_players.health.initialHp, P2.Hp);
+            P2.Receive(new LanInput { MoveX = float.NaN });
+            Run(0.1f);
+            Assert.IsTrue(float.IsFinite(P2.Position.x), "잘못된 입력은 버림");
+        }
+
+        [Test]
+        public void ObjectiveTimeout_Fails()
+        {
+            _players.health.initialHp = _players.health.maxHp = 1000000;
+            Begin(Map(1f));
+            Play(60f, () => _battle.Phase == LanPhase.Failed, solve: false);
+            Assert.AreEqual(LanPhase.Failed, _battle.Phase);
+        }
+
+        [Test]
+        public void WholeRoom_WavesObjectiveDoorAndNextRoom()
+        {
+            _players.health.initialHp = _players.health.maxHp = 1000000;
+            Begin();
+            int mostAlive = 0, mostRanged = 0;
+            var biggest = 0;
+            Play(180f, () =>
+            {
+                if (_battle.Phase == LanPhase.Waves)
+                {
+                    mostAlive = Mathf.Max(mostAlive, _battle.Monsters.Count);
+                    mostRanged = Mathf.Max(mostRanged, _battle.Monsters.Count(m => m.Ranged));
+                }
+                if (_battle.Phase == LanPhase.Cleared) Open(exit: true);
+                using (var writer = NetworkWriterPool.Get())
+                {
+                    writer.Write(_battle.Snapshot(_tick));
+                    biggest = Mathf.Max(biggest, writer.Position);
+                }
+                foreach (var p in _battle.Players) Assert.That(p.Position.y, Is.InRange(0f, 1f), "바닥을 벗어남 " + p.Position);
+                return _battle.Finished;
+            }, solve: true);
+            Assert.AreEqual(LanPhase.Complete, _battle.Phase, _battle.FailReason);
+            Assert.AreEqual(4, mostAlive, "동시 수 상한");
+            Assert.AreEqual(1, mostRanged, "원거리 상한");
+            Assert.That(_battle.TeamKills, Is.GreaterThanOrEqualTo(20u));
+            Debug.Log($"[LanBattleTests] {_battle.Now:0}초, 처치 {_battle.TeamKills}, 가장 큰 스냅샷 {biggest}바이트");
+        }
+
+        // 두 사람이 아레나로 가서 가장 가까운 몬스터를 쏘고, 목표 단계면 문으로 가 열고 다음 방으로 감
+        void Play(float seconds, Func<bool> done, bool solve)
+        {
+            for (int i = 0; i < seconds * Hz && !done(); i++)
+            {
+                foreach (var player in _battle.Players)
+                {
+                    var goal = new Vector3(player.Id == 1 ? -3f : 3f, 0f, 0f);
+                    if (solve && _battle.Phase == LanPhase.Objective) goal = _stage.Gimmick + Vector3.forward * 2f;
+                    if (_battle.Phase == LanPhase.Cleared) goal = new Vector3(0f, 0f, player.Position.z - 3f);
+                    if (player.Position.z > 16f) goal = new Vector3(0f, 0f, 14f);
+                    var input = Toward(player.Position, goal);
+                    var target = _battle.Monsters.OrderBy(m => (m.Position - player.Position).sqrMagnitude).FirstOrDefault();
+                    if (target != null)
+                    {
+                        var to = target.Position - player.Position;
+                        input.AimYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                        input.Fire = true;
+                    }
+                    input.Interact = true;
+                    player.Receive(input);
+                }
+                _battle.Step(++_tick);
+            }
+        }
+    }
+}
