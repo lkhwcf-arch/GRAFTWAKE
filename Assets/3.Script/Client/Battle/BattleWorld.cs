@@ -10,8 +10,10 @@ namespace N3.Client.Battle
 {
     /// <summary>
     /// 전투 화면의 플레이어 표시 (서버 권한). 이동 입력(WASD·방향키)만 서버로 보내고, 위치는 서버 스냅샷대로 그립니다.
-    /// - 내 플레이어는 초록, 다른 플레이어는 빨강 임시 큐브. 캐릭터 리소스가 오면 큐브 생성 부분만 교체합니다.
-    /// - 서버 좌표는 전투 구역 기준점에서의 상대 좌표입니다. 기준점은 임시로 씬의 테스트 큐브(TestCubeWasdMover) 위치를 쓰고,
+    /// - 씬의 테스트 큐브(TestCubeWasdMover)에 붙은 캐릭터를 복제해 씁니다. 상대는 붉은색을 입힙니다. 캐릭터가 없는 씬은 임시 큐브(초록/빨강)입니다.
+    /// - 위치는 SnapshotPlayback으로 서버보다 0.1초 늦게 재생하고, 이동 속도는 그 위치 변화로 구해 애니메이션에 씁니다.
+    /// - 바라보는 방향·무기는 아직 계약(battle.proto)에 없어, 방향은 이동 방향으로 보여 주고 무기는 표시하지 않습니다.
+    /// - 서버 좌표는 전투 구역 기준점에서의 상대 좌표입니다. 기준점은 임시로 테스트 큐브 위치를 쓰고,
     ///   그 로컬 전용 테스트 큐브는 끕니다. 스테이지 데이터가 확정되면 기준점·스폰을 데이터로 옮깁니다.
     /// - 스냅샷은 전체 상태라서 받아들인 스냅샷에 없는 플레이어 표시는 지웁니다. 새 BattleStart를 받으면 이전 표시를 모두 지웁니다.
     /// - 켜질 때 BattleClient의 현재 전투·마지막 스냅샷으로 표시를 다시 만들고, 꺼진 동안 온 콜백은 무시합니다.
@@ -22,12 +24,19 @@ namespace N3.Client.Battle
     public sealed class BattleWorld : MonoBehaviour
     {
         const float InputInterval = 0.05f; // 초당 20회
-        const float Smoothing = 15f;       // 스냅샷 사이 보간 속도
+        const float TurnDegreesPerSecond = 720f;
 
         static readonly Vector3 CubeScale = new Vector3(0.6f, 1.5f, 0.6f);
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
-        readonly Dictionary<string, Transform> _players = new Dictionary<string, Transform>();
-        readonly Dictionary<string, Vector3> _targets = new Dictionary<string, Vector3>();
+        sealed class PlayerView
+        {
+            public Transform Root;
+            public CharacterMotion Motion;
+        }
+
+        readonly Dictionary<string, PlayerView> _players = new Dictionary<string, PlayerView>();
+        readonly SnapshotPlayback _playback = new SnapshotPlayback();
         readonly HashSet<string> _seen = new HashSet<string>();
         readonly List<string> _absent = new List<string>();
         Vector3 _origin;
@@ -35,8 +44,9 @@ namespace N3.Client.Battle
         float _inputTimer;
         bool _subscribed;
         bool _live; // OnEnable 완료 ~ OnDisable 시작. 발행자가 미리 복사한 콜백도 이 값으로 거릅니다.
-        Material _localMaterial;  // 이 인스턴스가 만든 색 재질 (OnDestroy에서 파괴)
-        Material _remoteMaterial;
+        Transform _character;     // 복제할 씬 캐릭터 (없으면 null). 아래는 큐브 기준 배치
+        Vector3 _characterPosition, _characterScale;
+        Quaternion _characterRotation;
 
         void Awake()
         {
@@ -44,6 +54,7 @@ namespace N3.Client.Battle
             if (testCube != null)
             {
                 _origin = testCube.transform.position;
+                FindCharacter(testCube.transform);
                 testCube.gameObject.SetActive(false);
             }
 
@@ -85,9 +96,6 @@ namespace N3.Client.Battle
             _move?.Dispose();
             _move = null;
             ClearPlayers();
-            DestroyOwned(_localMaterial);
-            DestroyOwned(_remoteMaterial);
-            _localMaterial = _remoteMaterial = null;
         }
 
         void OnApplicationFocus(bool focused)
@@ -100,12 +108,11 @@ namespace N3.Client.Battle
             if (!BattleClient.IsBattleActive)
             {
                 _inputTimer = 0f;
+                foreach (var player in _players.Values) player.Motion.Show(Vector3.zero, player.Root.forward); // 끊긴 동안 제자리 달리기 방지
                 return;
             }
 
-            var t = 1f - Mathf.Exp(-Smoothing * Time.deltaTime);
-            foreach (var pair in _players)
-                if (pair.Value != null) pair.Value.position = Vector3.Lerp(pair.Value.position, _targets[pair.Key], t);
+            ShowPlayers();
 
             if ((_inputTimer += Time.deltaTime) < InputInterval) return;
             _inputTimer = 0f;
@@ -129,7 +136,7 @@ namespace N3.Client.Battle
             ClearPlayers();
             if (!BattleClient.IsBattleActive) return;
             var snapshot = BattleClient.LatestSnapshot;
-            if (snapshot != null) Apply(snapshot, true);
+            if (snapshot != null) Apply(snapshot);
         }
 
         // 메인 서버 → 전투 서버 → 클라이언트로 온 맵 데이터 확인용 로그 (맵 변화·웨이브 연출은 아직 없음)
@@ -148,23 +155,17 @@ namespace N3.Client.Battle
         void OnSnapshot(BattleSnapshot snapshot)
         {
             if (!_live || !BattleClient.IsBattleActive) return;
-            Apply(snapshot, false);
+            Apply(snapshot);
         }
 
-        void Apply(BattleSnapshot snapshot, bool snap)
+        void Apply(BattleSnapshot snapshot)
         {
+            _playback.Add(snapshot, Time.unscaledTimeAsDouble);
             _seen.Clear();
             foreach (var state in snapshot.Players)
             {
-                var id = state.PlayerId;
-                var position = _origin + new Vector3(state.Position.X, state.Position.Y, state.Position.Z);
-                _seen.Add(id);
-                _targets[id] = position;
-                if (_players.TryGetValue(id, out var player) && player != null)
-                {
-                    if (snap) player.position = position;
-                }
-                else _players[id] = CreateCube(id, position);
+                _seen.Add(state.PlayerId);
+                if (!_players.ContainsKey(state.PlayerId)) _players[state.PlayerId] = CreatePlayer(state.PlayerId, World(state.Position));
             }
 
             _absent.Clear();
@@ -172,43 +173,87 @@ namespace N3.Client.Battle
                 if (!_seen.Contains(id)) _absent.Add(id);
             foreach (var id in _absent)
             {
-                if (_players[id] != null) DestroyOwned(_players[id].gameObject);
+                DestroyOwned(_players[id].Root.gameObject);
                 _players.Remove(id);
-                _targets.Remove(id);
             }
         }
+
+        void ShowPlayers()
+        {
+            if (!_playback.Step(Time.unscaledDeltaTime, out var from, out var to, out var t, out var seconds)) return;
+            foreach (var state in to.Players)
+            {
+                if (!_players.TryGetValue(state.PlayerId, out var player)) continue;
+                var end = World(state.Position);
+                var start = end;
+                foreach (var previous in from.Players)
+                    if (previous.PlayerId == state.PlayerId) { start = World(previous.Position); break; }
+                var velocity = seconds > 0f ? (end - start) / seconds : Vector3.zero;
+
+                var root = player.Root;
+                root.position = Vector3.Lerp(start, end, t);
+                var heading = new Vector3(velocity.x, 0f, velocity.z);
+                if (heading.sqrMagnitude > 0.01f)
+                    root.rotation = Quaternion.RotateTowards(root.rotation, Quaternion.LookRotation(heading), TurnDegreesPerSecond * Time.deltaTime);
+                player.Motion.Show(velocity, heading.normalized); // 방향 계약이 없어 항상 앞으로 이동
+            }
+        }
+
+        Vector3 World(Vec3 position) => _origin + new Vector3(position.X, position.Y, position.Z);
 
         void ClearPlayers()
         {
             foreach (var player in _players.Values)
-                if (player != null) DestroyOwned(player.gameObject);
+                if (player.Root != null) DestroyOwned(player.Root.gameObject);
             _players.Clear();
-            _targets.Clear();
+            _playback.Clear();
         }
 
-        Transform CreateCube(string playerId, Vector3 position)
+        // 큐브 바로 아래 자식 중 PlayerWeapons가 있는 캐릭터와, 큐브에서 본 위치·회전·크기를 기억합니다.
+        void FindCharacter(Transform cube)
         {
-            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            cube.name = "Player " + playerId;
-            DestroyOwned(cube.GetComponent<Collider>()); // 표시 전용. 충돌·판정은 서버가 함
-            cube.transform.SetParent(transform, false);
-            cube.transform.position = position;
-            cube.transform.localScale = CubeScale;
-            var renderer = cube.GetComponent<Renderer>();
-            renderer.sharedMaterial = PlayerMaterial(renderer.sharedMaterial, playerId == PlayerSession.PlayerId);
-            return cube.transform;
+            var weapons = cube.GetComponentInChildren<PlayerWeapons>();
+            if (weapons == null) return;
+            _character = weapons.transform;
+            while (_character.parent != cube) _character = _character.parent;
+            var toCube = Quaternion.Inverse(cube.rotation);
+            _characterPosition = toCube * (_character.position - cube.position);
+            _characterRotation = toCube * _character.rotation;
+            _characterScale = _character.lossyScale;
         }
 
-        // 큐브마다 재질 사본을 만들지 않고 색별 재질 하나를 이 인스턴스가 소유합니다.
-        Material PlayerMaterial(Material source, bool local)
+        // 표시 전용. 충돌·판정은 서버가 함
+        PlayerView CreatePlayer(string playerId, Vector3 position)
         {
-            if (local)
+            var local = playerId == PlayerSession.PlayerId;
+            var root = new GameObject("Player " + playerId).transform;
+            root.SetParent(transform, false);
+            root.position = position;
+            if (_character != null)
             {
-                if (_localMaterial == null) _localMaterial = new Material(source) { name = "N3 Local Player", color = Color.green };
-                return _localMaterial;
+                var body = Instantiate(_character, root);
+                body.localPosition = _characterPosition;
+                body.localRotation = _characterRotation;
+                body.localScale = _characterScale;
+                if (!local) Tint(root, new Color(1f, 0.55f, 0.55f));
             }
-            if (_remoteMaterial == null) _remoteMaterial = new Material(source) { name = "N3 Remote Player", color = Color.red };
-            return _remoteMaterial;
+            else
+            {
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                DestroyOwned(cube.GetComponent<Collider>());
+                cube.transform.SetParent(root, false);
+                cube.transform.localScale = CubeScale;
+                Tint(root, local ? Color.green : Color.red);
+            }
+            return new PlayerView { Root = root, Motion = new CharacterMotion(root) };
+        }
+
+        // 재질 사본을 만들지 않고 렌더러에만 색을 덮어씁니다.
+        static void Tint(Transform root, Color color)
+        {
+            var block = new MaterialPropertyBlock();
+            block.SetColor(BaseColor, color);
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>()) renderer.SetPropertyBlock(block);
         }
 
         // 실행 중에는 Destroy, 에디터 정지 상태(격리 검사 등)에서는 즉시 파괴합니다.

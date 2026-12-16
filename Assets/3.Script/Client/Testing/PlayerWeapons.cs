@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using N3.Shared.Characters;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
 namespace N3.Client.Testing
 {
     /// <summary>
-    /// Local visual test: 1 = blade, 2 = rifle, 3 = shotgun, same key again stows.
-    /// Plays 08_*_Draw / 08_*_Stow and moves the weapon between its body slot and the right hand
-    /// at the moment the hand reaches it. Grip pose and swap times are filled in by
+    /// Weapon visuals: Toggle() draws, stows or swaps. Reads no input, so copies shown for other players stay still.
+    /// Plays 08_*_Draw / 08_*_Stow on the arms only and moves the weapon between its body slot and the hand
+    /// at the moment the hand reaches it. The legs keep following the movement (LegTurn, set by CharacterMotion)
+    /// and the chest keeps aiming. Grip pose, aim pose and swap times are filled in by
     /// N3 > 플레이어 > 통합 FBX 연결 (PlayerSetup); tweak them in Play mode if a hand looks off.
-    /// Not networked: the Mirror player will drive Toggle() from synced state later.
+    /// Local test keys 1/2/3 are in TestCubeWasdMover. Not networked yet: battle.proto has no weapon state.
     /// </summary>
     public sealed class PlayerWeapons : MonoBehaviour
     {
@@ -33,7 +33,9 @@ namespace N3.Client.Testing
             public Vector3 gripScale = Vector3.one;
             [Range(0f, 1f)] public float drawSwap = 0.5f;
             [Range(0f, 1f)] public float stowSwap = 0.5f;
-            [Tooltip("Guns: both hands reach the item by IK. Points and axes are in item space (fist center, index-side axis, finger direction).")]
+            [Tooltip("Chest and head rotation of the hold pose, relative to the character root.")]
+            public Quaternion chest = Quaternion.identity, head = Quaternion.identity;
+            [Tooltip("Guns: both hands stay on the item by IK. Blade: only the right hand, when it meets the sheath. Points and axes are in item space (fist center, index-side axis, finger direction).")]
             public bool twoHanded;
             public Vector3 rightPoint, rightAcross, rightStraight;
             public Vector3 leftPoint, leftAcross, leftStraight;
@@ -45,24 +47,34 @@ namespace N3.Client.Testing
 
         private const string WeaponParameter = "Weapon";
         private const string ArmsLayer = "Arms";
-        private const float FadeSeconds = 0.1f;
-        // The hand of the gun draw clips stops ~15 cm short of the stowed gun, so the gun glides instead of jumping.
-        private const float GlideSeconds = 0.15f;
+        private static readonly int Backward = Animator.StringToHash("Backward");
+        private const float FadeSeconds = 0.15f;
+        private const float BladeGlideSeconds = 0.15f;
+        // The right hand carries a gun between the body and the shoulder in this time, swinging out to the side so it does not cut through the body.
+        private const float GunGlideSeconds = 0.35f, GunGlideSide = 0.25f;
         private const float ArmsBlendSeconds = 0.2f;
-        private const float CurlBlendSeconds = 0.15f;
-        // Blade (forward grip): the wrist turns so the tip points this many degrees above the facing direction, edge down.
-        private const float BladeRaise = 35f;
+        private const float AimBlendSeconds = 0.1f;
+        private const float ReachSeconds = 0.2f;
+        // Swapping skips the arms-down start of the draw clip: it begins this long before the hand takes the weapon.
+        private const float SwapLeadSeconds = 2f * ReachSeconds;
+        private const float LegTurnSpeed = 600f; // degrees per second
+        // The 05_Blade clip keeps both hands close to the body: hold them this much further out (right, up, forward; character is 1 high).
+        private static readonly Vector3 BladeExtend = new(0.035f, 0f, 0.06f), BladeGuardExtend = new(-0.01f, -0.03f, 0.085f);
 
         [SerializeField] private Animator animator;
         [SerializeField] private Slot[] slots = Array.Empty<Slot>();
         [SerializeField] private SkinnedMeshRenderer shotgunSkin;
         [SerializeField] private string shotgunBone = "mixamorig:Spine2";
+        [Tooltip("Size of the shotgun (back and hand) and the point of it that stays in place on the back, in shotgunBone space.")]
+        [SerializeField] private float shotgunScale = 1f;
+        [SerializeField] private Vector3 shotgunPivot;
 
         // Every player shares one split of the same shotgun mesh.
         private static readonly Dictionary<Mesh, (Mesh gun, Mesh strap)> SplitCache = new();
 
         private Kind _armed;
         private Kind _pending;
+        private Kind _weapon; // what the body aims with: changes when the old weapon is back on the body
         private Slot _busy;
         private bool _drawing;
         private bool _swapped;
@@ -73,13 +85,21 @@ namespace N3.Client.Testing
         private Transform _gliding;
         private Vector3 _glideFromPosition, _glideToPosition, _glideFromScale, _glideToScale;
         private Quaternion _glideFromRotation, _glideToRotation;
-        private float _glideTime;
+        private float _glideTime, _glideSeconds, _glideSide;
         // Clip finger poses are open hands; fingers are closed around the handle after the Animator each frame.
         private HandGrip _rightGrip, _leftGrip;
-        private Slot _inHand;
-        private float _rightCurl, _leftCurl, _reach;
+        private Slot _inHand, _reachSlot;
+        private float _rightCurl, _rightReach, _leftReach, _tip;
+        private Transform _hips, _chest, _head;
+        private Quaternion _aimChest = Quaternion.identity, _aimHead = Quaternion.identity;
+        private float _aim, _legTurn;
 
         public Kind Armed => _armed;
+
+        /// <summary>Degrees the legs turn from the facing direction (right is positive) to follow the movement.</summary>
+        public float LegTurn { get; set; }
+
+        private float SwapTime => _drawing ? _busy.drawSwap * _length : Mathf.Max(0f, _busy.stowSwap * _length - (_busy.twoHanded ? GunGlideSeconds : 0f));
 
         private void Awake()
         {
@@ -89,6 +109,9 @@ namespace N3.Client.Testing
             Transform[] bones = GetComponentsInChildren<Transform>(true);
             _rightGrip = new HandGrip(bones.FirstOrDefault(t => t.name == "mixamorig:RightHand"), true);
             _leftGrip = new HandGrip(bones.FirstOrDefault(t => t.name == "mixamorig:LeftHand"), false);
+            _hips = bones.FirstOrDefault(t => t.name == "mixamorig:Hips");
+            _chest = bones.FirstOrDefault(t => t.name == "mixamorig:Spine2");
+            _head = bones.FirstOrDefault(t => t.name == "mixamorig:Head");
             foreach (Slot slot in slots)
             {
                 if (slot.kind == Kind.Shotgun) BuildShotgun(slot);
@@ -102,13 +125,6 @@ namespace N3.Client.Testing
 
         private void Update()
         {
-            Keyboard keys = Keyboard.current;
-            if (keys != null)
-            {
-                if (keys.digit1Key.wasPressedThisFrame) Toggle(Kind.Blade);
-                else if (keys.digit2Key.wasPressedThisFrame) Toggle(Kind.Rifle);
-                else if (keys.digit3Key.wasPressedThisFrame) Toggle(Kind.Shotgun);
-            }
             Advance(Time.deltaTime);
             Glide(Time.deltaTime);
             BlendArms(Time.deltaTime);
@@ -116,40 +132,84 @@ namespace N3.Client.Testing
 
         private void LateUpdate()
         {
-            float step = Time.deltaTime / CurlBlendSeconds;
-            // Once drawn, guns get both hands by IK and the blade hand turns the tip forward; during draw/stow the clip moves the arms.
-            bool holding = _inHand != null && _armed != Kind.None && _busy == null;
-            _rightCurl = Mathf.MoveTowards(_rightCurl, _inHand != null && (!_inHand.twoHanded || holding) ? 1f : 0f, step);
-            _leftCurl = Mathf.MoveTowards(_leftCurl, holding && _inHand.twoHanded ? 1f : 0f, step);
-            _reach = Mathf.MoveTowards(_reach, holding ? 1f : 0f, step);
+            PoseBody(Time.deltaTime);
+
+            bool holding = _armed != Kind.None && _busy == null && _inHand != null;
+            bool gun = _busy != null ? _busy.twoHanded : holding && _inHand.twoHanded;
+            // Guns: the right hand takes the handle just before the gun leaves the body and stays on it until it is put back.
+            // Blade: the hand only meets the handle in the sheath, then the blade follows the hand.
+            bool right = holding ? gun : _busy != null && (_drawing
+                ? _elapsed >= SwapTime - ReachSeconds && (gun || !_swapped)
+                : gun ? !_swapped || _gliding != null : !_swapped && _elapsed >= SwapTime - ReachSeconds);
+            bool left = gun && (holding || (_drawing && _swapped && _gliding == null));
+            if (right) _reachSlot = _busy ?? _inHand;
+
+            float step = Time.deltaTime / ReachSeconds;
+            _rightReach = Mathf.MoveTowards(_rightReach, right ? 1f : 0f, step);
+            _leftReach = Mathf.MoveTowards(_leftReach, left ? 1f : 0f, step);
+            _tip = Mathf.MoveTowards(_tip, holding && !gun ? 1f : 0f, step);
+            _rightCurl = Mathf.MoveTowards(_rightCurl, right || _inHand != null ? 1f : 0f, step);
             _rightGrip.CurlFist(_rightCurl);
-            _leftGrip.CurlSupport(_leftCurl);
-            if (_reach > 0f && _inHand != null && !_inHand.twoHanded && _rightGrip.Fist(out Vector3 fist, out _, out _))
+            _leftGrip.CurlSupport(_leftReach);
+
+            if (_tip > 0f && _rightGrip.Fist(out Vector3 fist, out _, out _) && _leftGrip.Fist(out Vector3 guard, out Vector3 guardAcross, out _))
             {
-                Vector3 tip = Quaternion.AngleAxis(-BladeRaise, transform.right) * transform.forward;
-                _rightGrip.Reach(fist, tip, Vector3.ProjectOnPlane(-transform.up, tip), _reach);
+                fist += transform.TransformVector(BladeExtend);
+                guard += transform.TransformVector(BladeGuardExtend);
+                // Wrists stay straight (hand in line with the forearm). Moving the hand turns the forearm, so a second pass settles it.
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    _rightGrip.Reach(fist, Vector3.ProjectOnPlane(transform.up, _rightGrip.Forearm), _rightGrip.Forearm, _tip);
+                    _leftGrip.Reach(guard, guardAcross, _leftGrip.Forearm, _tip);
+                }
             }
-            else if (_reach > 0f && _inHand != null && _inHand.twoHanded)
-            {
-                Transform item = _inHand.item;
-                _rightGrip.Reach(item.TransformPoint(_inHand.rightPoint), item.TransformDirection(_inHand.rightAcross), item.TransformDirection(_inHand.rightStraight), _reach);
-                _leftGrip.Reach(item.TransformPoint(_inHand.leftPoint), item.TransformDirection(_inHand.leftAcross), item.TransformDirection(_inHand.leftStraight), _reach);
-            }
+            if (_reachSlot == null) return;
+            Matrix4x4 handle = _reachSlot.twoHanded ? _reachSlot.item.localToWorldMatrix
+                : _reachSlot.stowParent.localToWorldMatrix * Matrix4x4.TRS(_reachSlot.stowPosition, _reachSlot.stowRotation, _reachSlot.stowScale);
+            _rightGrip.Reach(handle.MultiplyPoint3x4(_reachSlot.rightPoint), handle.MultiplyVector(_reachSlot.rightAcross), handle.MultiplyVector(_reachSlot.rightStraight), _rightReach);
+            if (_reachSlot.twoHanded)
+                _leftGrip.Reach(handle.MultiplyPoint3x4(_reachSlot.leftPoint), handle.MultiplyVector(_reachSlot.leftAcross), handle.MultiplyVector(_reachSlot.leftStraight), _leftReach);
         }
 
-        // While a weapon is in hand the upper body keeps its hold pose over Run / back-walk legs; draw/stow clips play full body.
+        // Legs turn toward the movement; chest and head keep the aim pose of the weapon (also while swapping), so only the arms act.
+        private void PoseBody(float deltaTime)
+        {
+            if (_hips == null || _chest == null || _head == null) return;
+            Slot aimed = _weapon != Kind.None ? Find(_weapon) : null;
+            if (aimed != null)
+            {
+                float blend = _aim <= 0f ? 1f : 1f - Mathf.Exp(-deltaTime / AimBlendSeconds);
+                _aimChest = Quaternion.Slerp(_aimChest, aimed.chest, blend);
+                _aimHead = Quaternion.Slerp(_aimHead, aimed.head, blend);
+            }
+            _aim = Mathf.MoveTowards(_aim, aimed != null ? 1f : 0f, deltaTime / ArmsBlendSeconds);
+            _legTurn = Mathf.MoveTowards(_legTurn, LegTurn, LegTurnSpeed * deltaTime);
+
+            Quaternion chest = Quaternion.Slerp(_chest.rotation, transform.rotation * _aimChest, _aim);
+            Quaternion head = Quaternion.Slerp(_head.rotation, transform.rotation * _aimHead, _aim);
+            _hips.rotation = Quaternion.AngleAxis(_legTurn, transform.up) * _hips.rotation;
+            // Spread the twist between hips and chest over the three spine bones
+            Transform middle = _chest.parent, lower = middle.parent;
+            lower.rotation = Quaternion.Slerp(Quaternion.identity, chest * Quaternion.Inverse(_chest.rotation), 1f / 3f) * lower.rotation;
+            middle.rotation = Quaternion.Slerp(Quaternion.identity, chest * Quaternion.Inverse(_chest.rotation), 0.5f) * middle.rotation;
+            _chest.rotation = chest;
+            _head.rotation = head;
+        }
+
+        // The Arms layer covers the upper body while a weapon is in hand, drawn or stowed, so the legs never stop for it.
+        // It also covers unarmed back-walk: that clip has reload arms.
         private void BlendArms(float deltaTime)
         {
             if (_armsLayer < 0) return;
-            float target = _armed != Kind.None && _busy == null ? 1f : 0f;
-            float weight = Mathf.MoveTowards(animator.GetLayerWeight(_armsLayer), target, deltaTime / ArmsBlendSeconds);
+            bool cover = _armed != Kind.None || _busy != null || animator.GetBool(Backward);
+            float weight = Mathf.MoveTowards(animator.GetLayerWeight(_armsLayer), cover ? 1f : 0f, deltaTime / ArmsBlendSeconds);
             animator.SetLayerWeight(_armsLayer, weight);
         }
 
         /// <summary>Draws the weapon, stows it if already in hand, or swaps (stow, then draw).</summary>
         public void Toggle(Kind kind)
         {
-            if (_busy != null || kind == Kind.None) return;
+            if (_busy != null || Find(kind) == null) return;
             if (_armed == kind)
             {
                 Begin(Find(kind), false);
@@ -167,7 +227,7 @@ namespace N3.Client.Testing
 
         private Slot Find(Kind kind) => slots.FirstOrDefault(s => s.kind == kind && s.item != null && s.hand != null);
 
-        private void Begin(Slot slot, bool draw)
+        private void Begin(Slot slot, bool draw, bool swapping = false)
         {
             if (slot == null)
             {
@@ -177,11 +237,11 @@ namespace N3.Client.Testing
             _busy = slot;
             _drawing = draw;
             _swapped = false;
-            _elapsed = 0f;
             string clip = $"08_{slot.kind}_{(draw ? "Draw" : "Stow")}";
             _length = ClipLength(clip);
-            if (!draw) SetWeapon(Kind.None);
-            if (_length > 0f) animator.CrossFadeInFixedTime(clip, FadeSeconds);
+            _elapsed = swapping ? Mathf.Max(0f, SwapTime - SwapLeadSeconds) : 0f;
+            if (draw) SetWeapon(slot.kind);
+            if (_length > 0f && _armsLayer >= 0) animator.CrossFadeInFixedTime(clip, FadeSeconds, _armsLayer, _elapsed);
         }
 
         private void Advance(float deltaTime)
@@ -189,28 +249,29 @@ namespace N3.Client.Testing
             if (_busy == null) return;
             _elapsed += deltaTime;
             float progress = _length > 0f ? _elapsed / _length : 1f;
-            if (!_swapped && progress >= (_drawing ? _busy.drawSwap : _busy.stowSwap))
+            if (!_swapped && _elapsed >= SwapTime)
             {
                 _swapped = true;
                 Attach(_busy, _drawing);
+                if (!_drawing) SetWeapon(_pending);
             }
-            if (progress < 1f) return;
+            bool putAway = !_drawing && _pending != Kind.None && _swapped && _gliding == null;
+            if (progress < 1f && !putAway) return;
 
             Slot done = _busy;
             _busy = null;
             _armed = _drawing ? done.kind : Kind.None;
-            // Clip ends into 05_Idle; Weapon then moves the Animator on to the 05_<Kind> hold pose.
-            if (_drawing) SetWeapon(done.kind);
             if (!_drawing && _pending != Kind.None)
             {
                 Kind next = _pending;
                 _pending = Kind.None;
-                Begin(Find(next), true);
+                Begin(Find(next), true, true);
             }
         }
 
         private void SetWeapon(Kind kind)
         {
+            _weapon = kind;
             if (_hasWeaponParameter) animator.SetInteger(WeaponParameter, (int)kind);
         }
 
@@ -229,6 +290,8 @@ namespace N3.Client.Testing
             item.SetParent(toHand ? slot.hand : slot.stowParent, true);
             _gliding = item;
             _glideTime = 0f;
+            _glideSeconds = slot.twoHanded ? GunGlideSeconds : BladeGlideSeconds;
+            _glideSide = slot.twoHanded ? GunGlideSide : 0f;
             _glideFromPosition = item.localPosition;
             _glideFromRotation = item.localRotation;
             _glideFromScale = item.localScale;
@@ -241,8 +304,9 @@ namespace N3.Client.Testing
         {
             if (_gliding == null) return;
             _glideTime += deltaTime;
-            float t = Mathf.SmoothStep(0f, 1f, _glideTime / GlideSeconds);
-            _gliding.localPosition = Vector3.Lerp(_glideFromPosition, _glideToPosition, t);
+            float t = Mathf.SmoothStep(0f, 1f, _glideTime / _glideSeconds);
+            Vector3 side = transform.right * (_glideSide * Mathf.Sin(t * Mathf.PI));
+            _gliding.localPosition = Vector3.Lerp(_glideFromPosition, _glideToPosition, t) + _gliding.parent.InverseTransformVector(side);
             _gliding.localRotation = Quaternion.Slerp(_glideFromRotation, _glideToRotation, t);
             _gliding.localScale = Vector3.Lerp(_glideFromScale, _glideToScale, t);
             if (t >= 1f) _gliding = null;
@@ -251,7 +315,7 @@ namespace N3.Client.Testing
         private void FinishGlide()
         {
             if (_gliding == null) return;
-            _glideTime = GlideSeconds;
+            _glideTime = _glideSeconds;
             Glide(0f);
         }
 
@@ -276,6 +340,8 @@ namespace N3.Client.Testing
             shotgunSkin.sharedMesh = parts.strap;
             var gun = new GameObject("Shotgun_Gun", typeof(MeshFilter), typeof(MeshRenderer));
             gun.transform.SetParent(shotgunSkin.bones[bone], false);
+            gun.transform.localScale = Vector3.one * shotgunScale;
+            gun.transform.localPosition = shotgunPivot * (1f - shotgunScale);
             gun.GetComponent<MeshFilter>().sharedMesh = parts.gun;
             gun.GetComponent<MeshRenderer>().sharedMaterial = shotgunSkin.sharedMaterial;
             slot.item = gun.transform;

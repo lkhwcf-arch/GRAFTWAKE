@@ -83,7 +83,9 @@ namespace N3.Client.Flow
             {
                 Debug.LogException(e);
                 // 접속 시작 중 Closed가 이미 왔으면 로비로 가는 중이므로 두 번 보내지 않습니다
-                if (End()) ToLobby(RoomText.BattleClosed(e.Message));
+                if (!End()) return;
+                BattleSyncPopup.ShowFailure(e.Message);
+                ToLobby(RoomText.BattleClosed(e.Message));
             }
         }
 
@@ -161,7 +163,9 @@ namespace N3.Client.Flow
         static void OnBattleClosed(string reason)
         {
             var failure = _failure;
-            if (End()) ToLobby(RoomText.BattleClosed(failure ?? reason));
+            if (!End()) return;
+            if (BattleClient.ClosedByFailure) BattleSyncPopup.ShowFailure(failure ?? reason);
+            ToLobby(RoomText.BattleClosed(failure ?? reason));
         }
 
         /// <summary>이번 전투 흐름을 끝냅니다. 이미 끝났으면 false.</summary>
