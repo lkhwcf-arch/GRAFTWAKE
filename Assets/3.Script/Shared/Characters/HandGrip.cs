@@ -62,13 +62,12 @@ namespace N3.Shared.Characters
             if (!Valid || weight <= 0f) return;
             Frame(out Vector3 across, out Vector3 straight, out Vector3 palm);
             Vector3 axis = Vector3.Cross(straight, palm); // rotating straight about this turns it toward the palm
-            float[] angles = { knuckle, middle, tip };
             foreach (Transform[] chain in _fingers)
             {
                 float angle = 0f;
                 for (int k = 0; k < 3; k++)
                 {
-                    angle += angles[k];
+                    angle += k == 0 ? knuckle : k == 1 ? middle : tip;
                     Aim(chain[k], chain[k + 1], Quaternion.AngleAxis(angle, axis) * straight, weight);
                 }
             }
