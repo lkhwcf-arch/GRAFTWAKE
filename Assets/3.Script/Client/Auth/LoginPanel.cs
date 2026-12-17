@@ -8,7 +8,7 @@ namespace N3.Client.Auth
     /// <summary>
     /// 로그인 프리팹 (Assets/2.Model/Prefabs/UI/LoginPanel.prefab).
     /// [회원가입] 버튼을 누르면 이 패널을 끄고 RegisterPanel을 켭니다.
-    /// 로그인에 성공하면 onLoggedIn(아이디)을 부른 뒤 로비 씬으로 이동합니다.
+    /// 로그인에 성공하면 onLoggedIn(아이디)을 부른 뒤 같은 씬의 TitlePanel을 켭니다 (작전 시작 → 로비 씬).
     /// </summary>
     public sealed class LoginPanel : AuthPanelBase
     {
@@ -29,7 +29,8 @@ namespace N3.Client.Auth
         protected override void OnSuccess(AuthResult result)
         {
             onLoggedIn.Invoke(PlayerSession.PlayerId);
-            SceneFlow.ToLobby();
+            Show<Title.TitleMenu>(this);
+            gameObject.SetActive(false);
         }
 
         protected override void OnSwitch() => Open<RegisterPanel>();
