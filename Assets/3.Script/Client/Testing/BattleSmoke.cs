@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || N3_SMOKE
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -149,3 +150,4 @@ namespace N3.Client.Testing
         static Vector3 V(Vec3 value) => new Vector3(value.X, value.Y, value.Z);
     }
 }
+#endif

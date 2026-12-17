@@ -19,7 +19,6 @@ namespace N3.Client.Lan
     /// <summary>
     /// 같은 공유기(LAN)에서 서버 없이 두 명이 하는 전투의 접속. 한 명이 방을 만들고(1P, 판정) 다른 한 명이 찾거나 IP 로 들어갑니다(2P).
     /// LAN 을 고른 때만(LanRooms.Enabled) 로비·방 화면이 LanRooms 를 거쳐 씁니다:방 만들기 → 상대가 로비 목록에서 보고 들어와 준비 → 방장이 시작 → 두 PC 모두 전투 씬.
-    /// 실행 인자 "-lan host" / "-lan 방의 IP" 로 화면 없이 만들고·들어가고·준비하고·시작할 수도 있습니다 (개발 확인용).
     /// 전투 중: F5 다시 시작(방을 만든 사람), F10 로비로 나가기.
     /// shortcut: 메인·전투 서버와 이어지지 않는 임시 접속, 서버가 전투를 판정하게 되면 이 폴더(Client/Lan)를 지움
     /// </summary>
@@ -110,7 +109,6 @@ namespace N3.Client.Lan
         LanHost _host;
         int _load;        // 마지막으로 시작한 씬 불러오기. 도중에 다시 시작하면 앞의 것은 버림
         bool _joined;     // 방이 받아 준 적 있음
-        bool _auto;       // 실행 인자로 시작함: 준비와 시작을 자동으로
         LanRoom _room;
         string _name = "", _addresses = "";
 
@@ -121,12 +119,6 @@ namespace N3.Client.Lan
             Ready.Clear();
             _instance = new GameObject("N3 LAN").AddComponent<LanSession>();
             DontDestroyOnLoad(_instance.gameObject);
-            var args = Environment.GetCommandLineArgs();
-            var i = Array.IndexOf(args, "-lan");
-            if (i < 0 || i + 1 >= args.Length || args[i + 1] == "lobby" || Application.isEditor) return; // "-lan lobby": 로비에서 LAN 방만 씀
-            _instance._auto = true;
-            if (args[i + 1] == "host") Host("", "P1");
-            else Join(args[i + 1], Port, "P2");
         }
 
         void Awake() => _discovery = gameObject.AddComponent<LanDiscovery>();
@@ -229,7 +221,6 @@ namespace N3.Client.Lan
             if (IsHost) return;
             _room = room;
             _joined = true;
-            if (_auto && !room.GuestReady && !room.Started) SetReady(true);
         }
 
         internal static void SetReady(bool ready)
@@ -269,7 +260,6 @@ namespace N3.Client.Lan
         void Close()
         {
             _load++;
-            _auto = false;
             _room = default;
             _discovery.StopDiscovery();
             if (_manager == null) return;
@@ -308,7 +298,6 @@ namespace N3.Client.Lan
                 Leave(_joined ? "방과 연결이 끊겼습니다." : "방에 들어가지 못했습니다. 주소, 방화벽, 방이 꽉 찼는지(2명) 확인하세요.");
                 return;
             }
-            if (_auto) StartBattle();
             if (!_room.Started) return;
             var keys = Keyboard.current;
             if (keys == null || !Application.isFocused) return;

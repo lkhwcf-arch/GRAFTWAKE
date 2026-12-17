@@ -49,7 +49,7 @@ namespace N3.Client.Lan
         public float Hp { get; private set; }
         public float Stamina { get; private set; }
         public float Yaw { get; private set; }
-        /// <summary>광폭화 게이지. 값만 계산하고 공격력·공격 속도에는 아직 적용하지 않습니다.</summary>
+        /// <summary>광폭화 게이지. 공격력·공격 속도 보너스는 LanBattle.RageBonus.</summary>
         public float Rage { get; internal set; }
         public uint Kills { get; internal set; }
         public uint AttackCount { get; private set; }
@@ -171,7 +171,7 @@ namespace N3.Client.Lan
                 return;
             }
             // 스텝 간격 때문에 연사가 느려지지 않게 직전 예정 시각에서 이어 셈
-            _readyAt = Mathf.Max(_readyAt, now - LanBattle.StepSeconds) + Weapon.attackIntervalSeconds;
+            _readyAt = Mathf.Max(_readyAt, now - LanBattle.StepSeconds) + Weapon.attackIntervalSeconds / (1f + _battle.RageBonus(this, _data.rage.attackSpeedBonusFractions));
             AttackCount++;
             if (Weapon.IsBlade)
             {

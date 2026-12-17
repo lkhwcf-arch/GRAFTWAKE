@@ -20,6 +20,7 @@ namespace N3.EditorTools
     ///     -n3Target client|server (기본 client)
     ///     -n3Network local|team|cloud  (client만, 기본 local)
     ///     -n3Version &lt;버전&gt;      (기본 local-yyyyMMdd-HHmm)
+    ///     -n3TestBuild true        (client만, 자동 테스트 -n3Smoke 를 넣은 빌드. 배포하지 않음)
     ///     -n3Output &lt;실행 파일 경로&gt; (기본 Builds/...)
     ///   명령줄 빌드는 -buildTarget도 함께 넣습니다 (에디터가 그 플랫폼 스크립트로 열리게):
     ///     클라이언트 -buildTarget Win64 -standaloneBuildSubtarget Player
@@ -52,6 +53,9 @@ namespace N3.EditorTools
         [MenuItem("N3/빌드/클라이언트 (cloud)", false, 3)]
         static void BuildClientCloud() => BuildFromMenu(AppTarget.Client, NetworkProfiles.Cloud);
 
+        [MenuItem("N3/빌드/자동 테스트용 클라이언트 (team, 배포 안 함)", false, 4)]
+        static void BuildClientTest() => BuildFromMenu(AppTarget.Client, NetworkProfiles.Team, true);
+
         [MenuItem("N3/빌드/전투 서버 (Linux)", false, 20)]
         static void BuildServer() => BuildFromMenu(AppTarget.Server, "");
 
@@ -76,11 +80,11 @@ namespace N3.EditorTools
             return !EditorApplication.isPlaying;
         }
 
-        static void BuildFromMenu(AppTarget target, string network)
+        static void BuildFromMenu(AppTarget target, string network, bool test = false)
         {
             try
             {
-                EditorUtility.RevealInFinder(Build(target, network, LocalVersion(), null));
+                EditorUtility.RevealInFinder(Build(target, network, LocalVersion(), null, test));
             }
             catch (BuildFailedException e)
             {
@@ -100,7 +104,8 @@ namespace N3.EditorTools
                     var value => throw new BuildFailedException($"-n3Target은 client 또는 server입니다: '{value}'"),
                 };
                 var network = target == AppTarget.Client ? ReadArgument("-n3Network", NetworkProfiles.Local) : "";
-                Build(target, network, ReadArgument("-n3Version", LocalVersion()), ReadArgument("-n3Output", null));
+                Build(target, network, ReadArgument("-n3Version", LocalVersion()), ReadArgument("-n3Output", null),
+                    ReadArgument("-n3TestBuild", "false") == "true");
                 EditorApplication.Exit(0);
             }
             catch (Exception e)
@@ -110,8 +115,8 @@ namespace N3.EditorTools
             }
         }
 
-        /// <summary>빌드하고 실행 파일 경로를 돌려줍니다. 실패하면 BuildFailedException.</summary>
-        public static string Build(AppTarget target, string network, string version, string output)
+        /// <summary>빌드하고 실행 파일 경로를 돌려줍니다. 실패하면 BuildFailedException. test 면 자동 테스트(ClientSmokeRun)를 넣어 다른 폴더에 만듭니다.</summary>
+        public static string Build(AppTarget target, string network, string version, string output, bool test = false)
         {
             if (target == AppTarget.Client) CheckNetworkProfile(network);
             EnsureEditorScripts(target);
@@ -126,7 +131,7 @@ namespace N3.EditorTools
 
             var scenes = LoadScenes(target);
 
-            output = Path.GetFullPath(output ?? DefaultOutput(target, network));
+            output = Path.GetFullPath(output ?? DefaultOutput(target, test ? network + "-test" : network));
             var options = new BuildPlayerOptions
             {
                 scenes = scenes,
@@ -134,6 +139,7 @@ namespace N3.EditorTools
                 target = buildTarget,
                 targetGroup = BuildTargetGroup.Standalone,
                 subtarget = (int)(target == AppTarget.Server ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
+                extraScriptingDefines = test ? new[] { "N3_SMOKE" } : null,
             };
 
             var streamingAssets = Application.streamingAssetsPath;

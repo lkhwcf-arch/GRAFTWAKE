@@ -181,6 +181,14 @@ namespace N3.Client.Tests
             var before = P1.Rage;
             Run(1f);
             Assert.AreEqual(before + 8f, P1.Rage, 0.01f, "멀면 초당 +8");
+            var monster = _battle.Spawn(_stage.Arena.center + Vector3.back * 8f, N3.Protocol.V1.MonsterKind.Melee, false);
+            while (monster.Invulnerable) Run(0.1f); // 등장 중에는 무적
+            P1.Rage = 100f;
+            var hp = monster.Hp;
+            _battle.DamageMonster(P1, monster, 10f, false);
+            Assert.AreEqual(hp - 13.5f, monster.Hp, 0.001f, "멀고 게이지가 가득이면 공격력 +35%");
+            Assert.AreEqual(0.15f, _battle.RageBonus(P1, _players.rage.attackSpeedBonusFractions), 0.0001f);
+            P1.Rage = 0f;
             P1.Hit(1000f);
             Run(0.1f);
             before = P1.Rage;

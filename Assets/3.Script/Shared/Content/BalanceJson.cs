@@ -92,8 +92,20 @@ namespace N3.Shared.Content
 
         [Serializable] public sealed class Revive { public float interactionRadiusUnits, holdSeconds, restoredHp, invulnerabilitySeconds, minimumDashChargesWorthOfStamina; }
 
-        /// <summary>광폭화 게이지. 단계별 공격력·공격 속도 보너스(stageLowerBounds 등)는 아직 읽지 않습니다.</summary>
-        [Serializable] public sealed class Rage { public float maxGauge = 100f; }
+        /// <summary>광폭화 게이지와 단계별 보너스. 실제 보너스는 여기에 거리 단계의 rageBonusApplicationFraction 을 곱합니다.</summary>
+        [Serializable]
+        public sealed class Rage
+        {
+            public float maxGauge = 100f;
+            public float[] stageLowerBounds = new float[0], damageBonusFractions = new float[0], attackSpeedBonusFractions = new float[0];
+
+            /// <summary>게이지가 속한 단계의 값. 단계가 없으면 0.</summary>
+            public float AtStage(float gauge, float[] fractions)
+            {
+                var stage = Mathf.Min(stageLowerBounds.Count(bound => gauge >= bound), fractions.Length) - 1;
+                return stage < 0 ? 0f : fractions[stage];
+            }
+        }
 
         /// <summary>두 사람 사이 거리 단계. 멀어질 때와 가까워질 때의 경계가 달라 경계에서 오가지 않습니다.</summary>
         [Serializable]
@@ -103,7 +115,7 @@ namespace N3.Shared.Content
             public float transitionHoldSeconds;
             public Tier[] tiers = new Tier[0];
 
-            [Serializable] public sealed class Tier { public string id = ""; public float rageChangePerSecond, ultimatePointsPerNormalKill; }
+            [Serializable] public sealed class Tier { public string id = ""; public float rageChangePerSecond, rageBonusApplicationFraction, ultimatePointsPerNormalKill; }
         }
 
         /// <summary>총과 칼이 같은 목록에 있어 한 클래스로 읽습니다. 없는 값은 0.</summary>

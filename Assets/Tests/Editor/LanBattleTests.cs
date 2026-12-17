@@ -248,6 +248,46 @@ namespace N3.Client.Tests
             Assert.That(P2.Rage, Is.InRange(_players.rage.maxGauge - 10f, _players.rage.maxGauge), "구한 사람은 최대값에서 다시 줄어듦");
         }
 
+        [Test]
+        public void RageBonus_RaisesDamageAndFireRateByStageAndDistance()
+        {
+            var rage = _players.rage;
+            Assert.AreEqual(new[] { 0f, 0.1f, 0.2f, 0.35f }, new[] { 24.9f, 25f, 50f, 100f }.Select(g => rage.AtStage(g, rage.damageBonusFractions)).ToArray());
+            float Damage(float apart, float gauge, bool down = false)
+            {
+                SetUpAgain();
+                P1.Place(_stage.Arena.center);
+                P2.Place(_stage.Arena.center + Vector3.right * apart);
+                if (down) P2.Hit(1000f);
+                var monster = _battle.Spawn(_stage.Arena.center + Vector3.back * 8f, MonsterKind.Melee, false);
+                while (monster.Invulnerable) Run(0.1f); // 등장 중에는 무적
+                P1.Rage = gauge;
+                var before = monster.Hp;
+                _battle.DamageMonster(P1, monster, 10f, false);
+                return before - monster.Hp;
+            }
+            Assert.AreEqual(13.5f, Damage(10f, 100f), 0.001f, "멀면 전부");
+            Assert.AreEqual(11.75f, Damage(6f, 100f), 0.001f, "중간은 절반");
+            Assert.AreEqual(10f, Damage(1f, 100f), 0.001f, "가까우면 없음");
+            Assert.AreEqual(13.5f, Damage(10f, 100f, true), 0.001f, "동료가 쓰러져 있어도 거리 규칙 그대로");
+            _battle.RemovePlayer(2);
+            Run(0.1f);
+            Assert.AreEqual(0f, _battle.RageBonus(P1, rage.damageBonusFractions), "혼자 남으면 없음");
+
+            uint Shots(float gauge)
+            {
+                SetUpAgain();
+                P1.Place(_stage.Arena.center);
+                P2.Place(_stage.Arena.center + Vector3.right * 10f);
+                Run(0.5f);
+                var before = P1.AttackCount;
+                Run(3f, () => { P1.Rage = gauge; P1.Receive(new LanInput { WeaponSlot = 1, Fire = true }); });
+                return P1.AttackCount - before;
+            }
+            Assert.That(Shots(0f), Is.InRange(24u, 25u), "초당 8발");
+            Assert.That(Shots(100f), Is.InRange(27u, 28u), "초당 9.2발");
+        }
+
         void SetUpAgain()
         {
             TearDown();

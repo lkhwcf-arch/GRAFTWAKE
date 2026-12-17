@@ -19,7 +19,7 @@ namespace N3.Client.Lan
 
         /// <summary>
         /// 로비의 방을 메인 서버 대신 LAN 으로 만듭니다. 기본은 메인 서버 방 → 전투 서버(7777).
-        /// LAN 은 고른 때만: 빌드는 실행 인자 "-lan"(host / 방의 IP / lobby), 에디터는 메뉴 N3 > 에디터 접속 > LAN 방. cloud 빌드는 항상 끔.
+        /// LAN 은 고른 때만: 빌드는 실행 인자 "-lan", 에디터는 메뉴 N3 > 에디터 접속 > LAN 방. cloud 빌드는 항상 끔.
         /// </summary>
         public static bool Enabled => Chosen(AppBuild.Info.NetworkProfile, Environment.GetCommandLineArgs(), EditorLan);
 

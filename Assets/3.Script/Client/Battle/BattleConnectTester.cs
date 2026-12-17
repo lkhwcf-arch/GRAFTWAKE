@@ -1,12 +1,13 @@
+#if UNITY_EDITOR
 using N3.Shared.Config;
 using UnityEngine;
 
 namespace N3.Client.Battle
 {
     /// <summary>
-    /// 임시 전투 접속 테스트 창 (로비 UI가 생기면 삭제).
+    /// 에디터 전용 전투 접속 테스트 창. 빌드에는 들어가지 않습니다 (빌드에서는 로비의 방으로만 전투에 들어감).
     /// N3_Server에서 npm run dev:room 으로 시작된 방을 만들고, 출력된 room_id와 플레이어 ID(p1/p2)를 넣어 접속합니다.
-    /// cloud 빌드에는 나오지 않습니다. F1로 숨기기/보이기.
+    /// F1로 숨기기/보이기.
     /// 로그인 여부와 무관하게 숨긴 채 시작합니다. 사용자가 F1을 눌러야만 테스트 창과 연결 기능이 활성화됩니다.
     /// </summary>
     public sealed class BattleConnectTester : MonoBehaviour
@@ -85,3 +86,4 @@ namespace N3.Client.Battle
         }
     }
 }
+#endif

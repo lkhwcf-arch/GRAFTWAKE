@@ -30,7 +30,7 @@
 
 - `BattleStart` 파싱 실패, `map_data` 없음·512KB 초과, `map_sha256` 길이 틀림·불일치, `MapDefinition` 파싱 실패, 빈 `map_id`이면 거절한다.
 - 맵 내용도 검사한다 (`N3.Shared.Content.MapCheck`, 2026-12-14). 메인 서버 `src/content/mapCheck.ts`의 오류 규칙(인원 2명·`startPolicy.requiredPlayers` 1~2명, 웨이브 번호·수량·검증 합계, 좌표 단위, 시작 위치 역할·앵커 중복, 압박 스폰 앵커)과 같은 기준이며, 전투 서버 `BattleSetupCheck`도 같은 함수를 쓴다. 위치·영역처럼 타입이 정해지지 않은 항목(메인 서버 경고)은 검사하지 않는다. 규칙을 바꾸면 양쪽을 함께 바꾼다.
-- 실제 서버로 이 경로를 확인하려면 스모크를 한쪽 `-n3SmokeBadMap`, 다른 쪽 `-n3SmokeExpectLoadFail`로 실행한다 (`ClientSmokeRun`). 둘 다 전투 없이 `BattleEnd("맵 로드 실패: ...")`로 닫히면 성공.
+- 실제 서버로 이 경로를 확인하려면 스모크를 한쪽 `-n3SmokeBadMap`, 다른 쪽 `-n3SmokeExpectLoadFail`로 실행한다 (`ClientSmokeRun`, 메뉴 N3 > 빌드 > 자동 테스트용 클라이언트로 만든 빌드에서만 동작). 둘 다 전투 없이 `BattleEnd("맵 로드 실패: ...")`로 닫히면 성공.
 - 거절 시 `BattleStarted` 없음, `IsBattleActive=false`, `LatestBattleStart`·`LatestMap`·`LatestSnapshot`을 비우고 `ReportReady(false, 사유)`로 서버에 알린다. 서버가 `BattleEnd{reason}`으로 방을 닫으면 기존 종료 경로(`Close` → 콜백 밖 `StopClient` → `Destroy` → `Closed`)로 닫히고, 3초 안에 오지 않으면 스스로 같은 경로로 닫는다. 패킷 콜백 안에서 직접 `StopClient`하지 않는다.
 - 정상 `BattleStart`를 받은 뒤에 온 잘못된 `BattleStart`도 똑같이 거절한다. 이전 세션 매니저 콜백은 무시한다.
 - 씬 로드 순서(SceneFlow)는 이번 범위가 아니며 바꾸지 않았다.
@@ -58,12 +58,12 @@
 `BattleWorld` (표시·입력, 2026-12-17 전투 전체):
 
 - 그리기·입력·HUD·VFX는 LAN 전투 화면 `LanWorld`를 그대로 쓴다. `BattleWorld`는 서버 `BattleSnapshot`·`BattleEvents`를 `LanSnapshot`·`LanEvents`로, `LanWorld` 입력을 `PlayerInput`으로 바꾼다.
-- HUD는 `Assets/2.Model/Prefabs/UI/BattleHud.prefab`(기준 1710x920)이고 `BattleHud`가 이름으로 찾아 값을 넣는다. 그림은 `Assets/4.Sprite/GRAFTWAKE_HUD_Parts`, 숫자 폰트는 `Assets/9.Font/GRAFTWAKE_Numbers_Font`. 처치 링은 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간(맵 JSON `music.combo.inactivityTimeoutSeconds`)이다. 광폭화 바는 내 게이지(`PlayerState.rage`)다. 둘 다 서 있으면 거리 단계(플레이어 수치 `teamDistance.tiers[].rageChangePerSecond`)로, 한 명이 쓰러져 있으면 맵 JSON `downedPolicy.rage.increasePerRealSecond`로 변하고, 소생된 사람은 `reviveRageResetTo`가 된다. 공격력·공격 속도 보너스는 아직 적용하지 않는다.
+- HUD는 `Assets/2.Model/Prefabs/UI/BattleHud.prefab`(기준 1710x920)이고 `BattleHud`가 이름으로 찾아 값을 넣는다. 그림은 `Assets/4.Sprite/GRAFTWAKE_HUD_Parts`, 숫자 폰트는 `Assets/9.Font/GRAFTWAKE_Numbers_Font`. 처치 링은 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간(맵 JSON `music.combo.inactivityTimeoutSeconds`)이다. 광폭화 바는 내 게이지(`PlayerState.rage`)다. 둘 다 서 있으면 거리 단계(플레이어 수치 `teamDistance.tiers[].rageChangePerSecond`)로, 한 명이 쓰러져 있으면 맵 JSON `downedPolicy.rage.increasePerRealSecond`로 변하고, 소생된 사람은 `reviveRageResetTo`가 된다. 공격력·공격 속도 보너스는 게이지 단계(플레이어 수치 `rage`)의 값에 거리 단계의 `rageBonusApplicationFraction`을 곱한 만큼이고, 공격력은 맞는 순간의 게이지로 정한다.
 - player_id는 `BattleStart` 명단 순서대로 1, 2 번호로 바꾼다. 내 번호는 `PlayerSession.PlayerId`의 순서.
 - 조작은 LAN과 같다: WASD, 마우스 조준, 왼쪽 클릭, R, 왼쪽 Shift, Q, 1~3, E. 입력은 초당 30회 + 누른 순간, 포커스가 없으면 0 입력.
 - 씬의 테스트 큐브는 카메라 기준점으로만 남고(움직임·충돌 끔) 내 캐릭터 위치를 따라간다.
 - 판정은 하지 않는다. 성공·실패 화면은 서버가 3초 보여 준 뒤 `BattleEnd`로 로비로 돌아간다.
-- 기본 경로: 로그인 → 로비 → 메인 서버 방 → `BattleClient`(전투 서버 7777). LAN 방(7778)은 실행 인자 `-lan host|<IP>|lobby` 또는 에디터 메뉴 N3 > 에디터 접속 > LAN 방을 고른 때만 쓴다 (`LanRooms.Enabled`, cloud 빌드는 항상 서버).
+- 기본 경로: 로그인 → 로비 → 메인 서버 방 → `BattleClient`(전투 서버 7777). LAN 방(7778)은 실행 인자 `-lan` 또는 에디터 메뉴 N3 > 에디터 접속 > LAN 방을 고른 때만 쓴다 (`LanRooms.Enabled`, cloud 빌드는 항상 서버).
 
 ## 동기화 실패 팝업 (`BattleSyncPopup`)
 
@@ -106,7 +106,7 @@ Disconnect / 서버 전투 종료 / 입장 실패
 
 테스트 서버는 기존 계약에 정해진 응답을 보내는 검증용 대역이다. 실제 서버의 인증·방 설정·DB·전투 판정 결과까지 검증한 것은 아니다. 실제 서버 주소가 제공되면 동일 클라이언트로 별도 연동 확인한다.
 
-이동은 2026-12-09, 공격·몬스터·웨이브·문 기믹은 2026-12-17에 서버 권한 방식으로 추가했다 (`PlayerInput` → 서버 판정 → `BattleSnapshot`·`BattleEvents`, `BattleWorld`가 표시·입력 전송, 설계 5.5). 격벽 교대 등 맵 변형은 아직 계약이 없다. `BattleConnectTester`는 접속·참가자·맵 수신 여부·승자를 보여주는 임시 확인 UI다.
+이동은 2026-12-09, 공격·몬스터·웨이브·문 기믹은 2026-12-17에 서버 권한 방식으로 추가했다 (`PlayerInput` → 서버 판정 → `BattleSnapshot`·`BattleEvents`, `BattleWorld`가 표시·입력 전송, 설계 5.5). 격벽 교대 등 맵 변형은 아직 계약이 없다. `BattleConnectTester`는 접속·참가자·맵 수신 여부·승자를 보여주는 에디터 전용 확인 UI다. 빌드에서는 로비의 방으로만 전투에 들어간다.
 
 ## 2026-12-10 수신 코어 검증
 

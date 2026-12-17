@@ -52,11 +52,9 @@ namespace N3.Client.Tests
             var none = new[] { "GRAFTWAKE.exe" };
             Assert.IsFalse(LanRooms.Chosen(NetworkProfiles.Local, none, false), "local 기본은 메인 서버 방 → 전투 서버");
             Assert.IsFalse(LanRooms.Chosen(NetworkProfiles.Team, none, false), "team 기본은 메인 서버 방 → 전투 서버");
-            Assert.IsTrue(LanRooms.Chosen(NetworkProfiles.Local, new[] { "GRAFTWAKE.exe", "-lan", "host" }, false));
-            Assert.IsTrue(LanRooms.Chosen(NetworkProfiles.Team, new[] { "GRAFTWAKE.exe", "-lan", "192.168.1.53" }, false));
-            Assert.IsTrue(LanRooms.Chosen(NetworkProfiles.Local, new[] { "GRAFTWAKE.exe", "-lan", "lobby" }, false));
+            Assert.IsTrue(LanRooms.Chosen(NetworkProfiles.Team, new[] { "GRAFTWAKE.exe", "-lan" }, false));
             Assert.IsTrue(LanRooms.Chosen(NetworkProfiles.Local, none, true), "에디터 메뉴로 고름");
-            Assert.IsFalse(LanRooms.Chosen(NetworkProfiles.Cloud, new[] { "GRAFTWAKE.exe", "-lan", "host" }, true), "cloud 는 항상 서버");
+            Assert.IsFalse(LanRooms.Chosen(NetworkProfiles.Cloud, new[] { "GRAFTWAKE.exe", "-lan" }, true), "cloud 는 항상 서버");
         }
 
         [Test]

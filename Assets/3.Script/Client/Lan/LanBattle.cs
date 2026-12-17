@@ -392,7 +392,7 @@ namespace N3.Client.Lan
 
         internal void DamageMonster(LanPlayer player, LanMonster monster, float amount, bool blade)
         {
-            if (!monster.Hurt(amount)) return;
+            if (!monster.Hurt(amount * (1f + RageBonus(player, _playerData.rage.damageBonusFractions)))) return;
             player.Kills++;
             _teamKills++;
             _ultimatePoints = Mathf.Min(_playerData.ultimate.maxPoints, _ultimatePoints + PointsPerKill());
@@ -414,12 +414,12 @@ namespace N3.Client.Lan
         }
 
         // 두 사람이 다 서 있으면 거리 단계 값, 아니면 혼자 남은 값
-        float PointsPerKill() => _tier >= 0 ? _playerData.teamDistance.tiers[_tier].ultimatePointsPerNormalKill : _playerData.ultimate.soloSurvivorPointsPerNormalKill;
+        float PointsPerKill() => _tier >= 0 && !AnyDowned ? _playerData.teamDistance.tiers[_tier].ultimatePointsPerNormalKill : _playerData.ultimate.soloSurvivorPointsPerNormalKill;
 
         void UpdateTeamDistance()
         {
             var distance = _playerData.teamDistance;
-            if (_players.Count < 2 || _players.Exists(p => p.Downed) || distance.tiers.Length == 0)
+            if (_players.Count < 2 || distance.tiers.Length == 0)
             {
                 _tier = -1;
                 return;
@@ -442,10 +442,16 @@ namespace N3.Client.Lan
         // 둘 다 서 있으면 거리 단계, 한 명이 쓰러져 있으면 맵 규칙. 상대가 나가 혼자 남으면 그대로 (JSON 에 규칙 없음)
         void UpdateRage()
         {
-            var change = _tier >= 0 ? _playerData.teamDistance.tiers[_tier].rageChangePerSecond
-                : _players.Exists(p => p.Downed) ? _map.downedPolicy.rage.increasePerRealSecond : 0f;
+            var change = AnyDowned ? _map.downedPolicy.rage.increasePerRealSecond
+                : _tier >= 0 ? _playerData.teamDistance.tiers[_tier].rageChangePerSecond : 0f;
             foreach (var player in _players) player.Rage = Mathf.Clamp(player.Rage + change * StepSeconds, 0f, _playerData.rage.maxGauge);
         }
+
+        bool AnyDowned => _players.Exists(p => p.Downed);
+
+        /// <summary>지금 광폭화 단계와 거리 단계로 정해지는 보너스 비율. 쓰러진 동료와의 거리도 셈. 혼자 남으면 거리가 없어 0.</summary>
+        internal float RageBonus(LanPlayer player, float[] fractions) =>
+            _tier < 0 ? 0f : _playerData.rage.AtStage(player.Rage, fractions) * _playerData.teamDistance.tiers[_tier].rageBonusApplicationFraction;
 
         internal void UseUltimate()
         {

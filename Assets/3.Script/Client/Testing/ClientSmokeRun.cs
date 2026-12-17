@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || N3_SMOKE
 using System;
 using System.Threading.Tasks;
 using N3.Client.Auth;
@@ -20,6 +21,7 @@ namespace N3.Client.Testing
     /// 맵 로드 실패 경로: 한쪽에 -n3SmokeBadMap(받은 맵을 망가뜨려 해시 불일치로 실패를 보냄), 다른 쪽에 -n3SmokeExpectLoadFail.
     ///   둘 다 전투가 시작되지 않고 서버 BattleEnd("맵 로드 실패: ...")를 받고 닫히면 성공입니다.
     /// 비밀번호는 명령줄에 남지 않도록 환경 변수 N3_SMOKE_PASSWORD로 받습니다.
+    /// 배포용 빌드에는 들어가지 않습니다. 메뉴 N3 > 빌드 > 자동 테스트용 클라이언트(또는 명령줄 -n3TestBuild true)로 만든 빌드에서만 동작합니다.
     /// 종료 코드: 0 성공, 1 실패. cloud 빌드에서는 동작하지 않습니다.
     /// </summary>
     static class ClientSmokeRun
@@ -232,3 +234,4 @@ namespace N3.Client.Testing
         }
     }
 }
+#endif
