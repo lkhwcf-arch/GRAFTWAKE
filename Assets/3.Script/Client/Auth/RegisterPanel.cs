@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using N3.Client.Lan;
 using static N3.Client.UI.Panels;
 
 namespace N3.Client.Auth
@@ -20,7 +21,11 @@ namespace N3.Client.Auth
             SetLabel(switchPanel, AuthText.ToLogin);
         }
 
-        protected override Task<AuthResult> Send() => AuthApi.RegisterAsync(id.text, password.text);
+        protected override async Task<AuthResult> Send()
+        {
+            var result = await AuthApi.RegisterAsync(id.text, password.text);
+            return result.Offline && LanRooms.Enabled ? new AuthResult(false, AuthText.OfflineRegister, true) : result;
+        }
 
         protected override void OnSuccess(AuthResult result)
         {

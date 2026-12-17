@@ -125,6 +125,20 @@ namespace N3.Client.Tests
 
         static bool Alive(ClientNetworkManager manager) => (bool)Call("IsCurrentSession", manager);
 
+        [TestCase(BattlePhase.Complete)]
+        [TestCase(BattlePhase.Failed)]
+        public void FinishedSnapshot_WaitsForBattleEndWithoutASyncRetry(BattlePhase phase) => Session(manager =>
+        {
+            Set("_joined", true);
+            Set("_battleActive", true);
+            var snapshot = At(3, 0);
+            snapshot.Phase = phase;
+            Call("HandleSnapshot", manager, Google.Protobuf.MessageExtensions.ToByteArray(snapshot));
+            Wait(manager, 5f);
+            Assert.IsTrue(Alive(manager));
+            Assert.AreEqual(0f, BattleClient.SyncLostSeconds);
+        });
+
         [Test]
         public void SnapshotLossExpiresTenSecondsAfterLastSuccess() => Session(manager =>
         {

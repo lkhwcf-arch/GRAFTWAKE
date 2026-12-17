@@ -1,0 +1,266 @@
+using System.Linq;
+using N3.Client.Flow;
+using N3.Protocol.V1;
+using N3.Server;
+using N3.Shared.Content;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using PlayerInput = N3.Protocol.V1.PlayerInput;
+
+namespace N3.Client.Tests
+{
+    /// <summary>
+    /// 전용 전투 서버 판정(ServerBattle)과 방 연결(BattleRoom)을 실제 Stage1 씬과 수치 데이터로 확인합니다.
+    /// 서버 빌드처럼 클라이언트 스크립트가 하던 일(문 콜라이더·테스트 큐브)은 ServerStage 가 대신하므로, LAN 테스트와 달리 씬을 직접 고치지 않습니다.
+    /// </summary>
+    public sealed class ServerBattleTests
+    {
+        const int Hz = 30;
+        const string A = "player-a", B = "player-b";
+
+        Scene _scene;
+        ServerStage _stage;
+        PlayerBalance _players;
+        MonsterBalance _monsters;
+        ServerBattle _battle;
+        uint _tick;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _scene = EditorSceneManager.OpenPreviewScene(SceneFlow.DefaultBattleScene);
+            _players = BalanceJson.LoadPlayer();
+            _monsters = BalanceJson.LoadMonsters();
+            _tick = 0;
+        }
+
+        [TearDown]
+        public void TearDown() => EditorSceneManager.ClosePreviewScene(_scene);
+
+        void Begin(MapDesignJson map, bool autoOpen = false)
+        {
+            _stage = ServerStage.Prepare(_scene, "door_interaction", autoOpen);
+            _battle = new ServerBattle(map, _players, _monsters, _stage, new System.Random(7));
+            _battle.AddPlayer(A, 1);
+            _battle.AddPlayer(B, 2);
+        }
+
+        void Run(float seconds)
+        {
+            for (int i = 0; i < Mathf.RoundToInt(seconds * Hz); i++) _battle.Step(++_tick);
+        }
+
+        ServerPlayer P1 => _battle.Find(A);
+
+        static PlayerInput Toward(Vector3 from, Vector3 to)
+        {
+            var d = Vector3.ClampMagnitude(new Vector3(to.x - from.x, 0f, to.z - from.z), 1f);
+            return new PlayerInput { MoveX = d.x, MoveZ = d.z, WeaponSlot = 1 };
+        }
+
+        static MapDesignJson Empty() => new MapDesignJson { downedPolicy = { reviveWindow = { durationSeconds = 5f } } };
+
+        [Test]
+        public void Move_FollowsBalanceSpeedAndStopsAtWalls()
+        {
+            Begin(Empty());
+            Run(0.5f);
+            var start = P1.Position;
+            P1.Receive(new PlayerInput { MoveZ = -1f });
+            Run(1f);
+            Assert.That(start.z - P1.Position.z, Is.EqualTo(_players.movement.baseSpeedUnitsPerSecond).Within(0.2f));
+            Assert.That(P1.Position.y, Is.EqualTo(start.y).Within(0.05f), "바닥 위");
+            P1.Receive(new PlayerInput { MoveX = 1f });
+            Run(10f);
+            Assert.That(P1.Position.x, Is.LessThan(18f), "벽에 막힘");
+            P1.Receive(new PlayerInput { MoveX = float.NaN, MoveZ = 1f });
+            Run(0.2f);
+            Assert.IsTrue(float.IsFinite(P1.Position.x), "잘못된 입력은 버림");
+        }
+
+        [Test]
+        public void Presses_CountFromTheFirstInputOfEachConnection()
+        {
+            Begin(Empty());
+            P1.Receive(new PlayerInput { WeaponSlot = 2, FireCount = 9 }); // 첫 입력의 횟수는 기준값
+            Run(0.5f);
+            Assert.AreEqual(0u, P1.AttackCount);
+            P1.Receive(new PlayerInput { WeaponSlot = 2, FireCount = 10 });
+            Run(1f);
+            Assert.AreEqual(1u, P1.AttackCount, "한 번 누름 = 한 번");
+            Assert.IsTrue(_battle.TryTakeEvents(out var events));
+            Assert.AreEqual(A, events.Shots.Single().PlayerId);
+            Assert.AreEqual(_players.weapons.First(w => w.slot == 2).Pellets, events.Shots.Single().Yaws.Count);
+
+            P1.ResetInput(); // 재접속: 새 클라이언트는 0부터 셈
+            P1.Receive(new PlayerInput { WeaponSlot = 2, FireCount = 0 });
+            Run(1f);
+            Assert.AreEqual(1u, P1.AttackCount, "새 연결의 첫 값은 누름이 아님");
+        }
+
+        [Test]
+        public void Shots_KillMonstersAndGoIntoTheSnapshot()
+        {
+            _monsters.common.invulnerableDuringEmergence = false;
+            Begin(Empty());
+            var monster = _battle.Spawn(P1.Position + Vector3.back * 6f, MonsterKind.Melee, false);
+            var state = _battle.Snapshot(_tick).Monsters.Single();
+            Assert.AreEqual(MonsterKind.Melee, state.Kind);
+            Assert.That(Vector3.Distance(new Vector3(state.Position.X, state.Position.Y, state.Position.Z), monster.Position), Is.LessThan(0.001f));
+            P1.Receive(new PlayerInput { Fire = true, AimYaw = 180f, WeaponSlot = 1 });
+            Run(0.75f);
+            Assert.IsTrue(monster.Dead);
+            var snapshot = _battle.Snapshot(_tick);
+            Assert.AreEqual(0, snapshot.Monsters.Count);
+            Assert.AreEqual(1u, snapshot.TeamKills);
+            Assert.AreEqual(1u, snapshot.Players.Single(p => p.PlayerId == A).Kills);
+            Assert.That(snapshot.Players.Single(p => p.PlayerId == A).Ammo, Is.LessThan((uint)P1.Weapon.magazineSize));
+            var ended = 0;
+            while (_battle.TryTakeEvents(out var events)) ended += events.ShotEnds.Count;
+            Assert.That(ended, Is.GreaterThan(0), "맞은 탄의 끝");
+        }
+
+        // 웨이브 → 목표 → 문(서버가 문 콜라이더를 끔) → 다음 방. 클라이언트 문 스크립트 없이 끝까지 갈 수 있어야 함
+        [TestCase(false)]
+        [TestCase(true)]
+        public void WholeRoom_ReachesTheNextRoomThroughTheServerDoor(bool autoOpen)
+        {
+            _players.health.initialHp = _players.health.maxHp = 1000000;
+            var map = new MapDesignJson { mapId = "test", startDelaySeconds = 1f };
+            map.validation.normalMeleeCount = 4;
+            map.validation.normalRangedCount = 1;
+            map.downedPolicy.reviveWindow.durationSeconds = 5f;
+            map.spawnPolicy.waves = new[] { new MapDesignJson.Wave { waveNumber = 1, totalCount = 6, globalSpawnIntervalSeconds = 0.3f, maxConcurrentMonsters = 4, maxConcurrentRanged = 1 } };
+            map.objectivePressure = new MapDesignJson.ObjectivePressure { enabled = true, durationSeconds = 30f, spawnPointCount = 1, spawnIntervalSecondsPerPoint = 5f, spawnCountPerPointPerTick = 1,
+                monsterPool = new[] { new MapDesignJson.WeightedMonster { monsterType = "melee", weight = 1f } } };
+            if (autoOpen)
+                foreach (var g in _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<N3.Shared.Gimmicks.Gimmick>(true))) Object.DestroyImmediate(g);
+            Begin(map, autoOpen);
+            bool sawObjective = false;
+            for (int i = 0; i < 180 * Hz && !_battle.Finished; i++)
+            {
+                sawObjective |= _battle.Phase == BattlePhase.Objective;
+                foreach (var player in _battle.Players)
+                {
+                    var goal = new Vector3(player.Index == 1 ? -3f : 3f, 0f, 0f);
+                    if (_battle.Phase == BattlePhase.Objective) goal = _stage.Gimmick + Vector3.forward * 2f;
+                    if (_battle.Phase == BattlePhase.Cleared) goal = new Vector3(0f, 0f, player.Position.z - 3f);
+                    if (player.Position.z > 16f) goal = new Vector3(0f, 0f, 14f);
+                    var input = Toward(player.Position, goal);
+                    var target = _battle.Monsters.OrderBy(m => (m.Position - player.Position).sqrMagnitude).FirstOrDefault();
+                    if (target != null)
+                    {
+                        var to = target.Position - player.Position;
+                        input.AimYaw = Mathf.Repeat(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 360f);
+                        input.Fire = true;
+                    }
+                    input.Interact = true;
+                    player.Receive(input);
+                }
+                _battle.Step(++_tick);
+            }
+            Assert.AreEqual(BattlePhase.Complete, _battle.Phase, _battle.FailReason);
+            Assert.That(_battle.TeamKills, Is.GreaterThanOrEqualTo(6u));
+            Assert.AreEqual(!autoOpen, sawObjective, "기믹 없는 테스트만 상호작용 단계를 건너뜀");
+        }
+
+        // Resources/Balance/map.json 은 메인 서버 content 의 1-1 맵과 같은 파일
+        static MapDefinition MainServerMap() => MapDefinition.Parser.ParseJson(Resources.Load<TextAsset>("Balance/map").text);
+
+        [Test]
+        public void Rage_GoesIntoTheSnapshot()
+        {
+            var map = BattleRoom.ReadMap(MainServerMap());
+            Assert.AreEqual(20f, map.downedPolicy.rage.increasePerRealSecond, "메인 서버가 보낸 맵의 값");
+            Begin(map);
+            P1.Place(_stage.Arena.center);
+            _battle.Find(B).Place(_stage.Arena.center + Vector3.right * 10f);
+            Run(0.5f); // 거리 단계 유지 시간
+            var before = P1.Rage;
+            Run(1f);
+            Assert.AreEqual(before + 8f, P1.Rage, 0.01f, "멀면 초당 +8");
+            P1.Hit(1000f);
+            Run(0.1f);
+            before = P1.Rage;
+            Run(1f);
+            Assert.AreEqual(before + 20f, P1.Rage, 0.01f, "한 명이 쓰러지면 초당 +20");
+            var sent = BattleSnapshot.Parser.ParseFrom(Google.Protobuf.MessageExtensions.ToByteArray(_battle.Snapshot(_tick)));
+            Assert.AreEqual(P1.Rage, sent.Players[0].Rage);
+            Assert.AreEqual(_battle.Find(B).Rage, sent.Players[1].Rage);
+        }
+
+        [Test]
+        public void MainServerMap_IsWhatTheBattleUses()
+        {
+            var definition = MainServerMap();
+            Assert.AreEqual(JsonUtility.ToJson(MapDesignJson.Load()), JsonUtility.ToJson(BattleRoom.ReadMap(definition)), "LAN 사본과 같은 값");
+            definition.StartDelaySeconds = 7f;
+            definition.SpawnPolicy.Waves[0].TotalCount = 3;
+            var read = BattleRoom.ReadMap(definition);
+            Assert.AreEqual(7f, read.startDelaySeconds, "빌드에 든 JSON 이 아니라 받은 맵");
+            Assert.AreEqual(3, read.spawnPolicy.waves[0].totalCount);
+            Assert.Throws<System.InvalidOperationException>(() => BattleRoom.ReadMap(new MapDefinition { MapId = "empty" }), "웨이브 없는 맵");
+            Assert.Throws<System.InvalidOperationException>(() => BattleRoom.ReadMap(null));
+        }
+
+        // Linux 서버 빌드에서 화면 메시가 빠져도 바닥 콜라이더로 같은 자리를 찾음
+        [Test]
+        public void Stage_FallsBackToFloorCollidersWithoutMeshes()
+        {
+            var meshes = ServerStage.Prepare(_scene, "door_interaction");
+            foreach (var renderer in _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Renderer>(true))) Object.DestroyImmediate(renderer);
+            var colliders = ServerStage.Prepare(_scene, "door_interaction");
+            var info = $"메시 {meshes.Arena.center}/{meshes.Arena.size} 시작 {meshes.PlayerStart(1)}, 콜라이더 {colliders.Arena.center}/{colliders.Arena.size} 시작 {colliders.PlayerStart(1)}";
+            Assert.That(Vector3.Distance(meshes.Arena.center, colliders.Arena.center), Is.LessThan(3f), info);
+            Assert.That(Vector3.Distance(meshes.Arena.size, colliders.Arena.size), Is.LessThan(6f), info);
+            Assert.That(Vector3.Distance(meshes.PlayerStart(1), colliders.PlayerStart(1)), Is.LessThan(2f), info);
+            Assert.IsTrue(colliders.InArena(meshes.Arena.center), info);
+        }
+
+        [Test]
+        public void LargestInput_FitsTheServerLimit()
+        {
+            const uint max = uint.MaxValue;
+            var input = new PlayerInput { MoveX = -0.6f, MoveZ = 0.8f, Seq = max, AimYaw = 359.9f, Fire = true, Interact = true,
+                WeaponSlot = max, FireCount = max, ReloadCount = max, DashCount = max, UltimateCount = max };
+            Assert.That(input.CalculateSize(), Is.LessThanOrEqualTo(BattleServer.InputMaxBytes));
+        }
+
+        // BattleRoom: 모두 준비된 뒤 Begin → 고정 스텝마다 판정·tick, 명단 순서로 시작방에 섬
+        [Test]
+        public void Room_BeginsTheBattleAndSnapshotsEveryPlayer()
+        {
+            var setup = new BattleSetup { RoomId = "room", RoomNo = 1, Seed = 7 };
+            setup.PlayerIds.Add(A);
+            setup.PlayerIds.Add(B);
+            var room = new BattleRoom(setup, MainServerMap(), _scene);
+            Assert.AreEqual(0, room.CreateSnapshot().Players.Count, "판정 전");
+            room.Begin();
+            Assert.AreEqual(30, room.Advance(1f));
+            var snapshot = room.CreateSnapshot();
+            Assert.AreEqual(30u, snapshot.Tick);
+            Assert.AreEqual(BattlePhase.Waiting, snapshot.Phase);
+            CollectionAssert.AreEqual(new[] { A, B }, snapshot.Players.Select(p => p.PlayerId).ToArray());
+            Assert.That(snapshot.Players[0].Position.X, Is.LessThan(snapshot.Players[1].Position.X), "1번은 왼쪽, 2번은 오른쪽");
+            Assert.AreEqual(_players.health.initialHp, snapshot.Players[0].Hp);
+        }
+
+        [Test]
+        public void ResultTime_DoesNotIncludeTheServerResultHold()
+        {
+            var setup = new BattleSetup { RoomId = "timer", RoomNo = 1 };
+            setup.PlayerIds.Add(new[] { A, B });
+            var room = new BattleRoom(setup, MainServerMap(), _scene);
+            room.Begin();
+            foreach (var player in room.Battle.Players) player.Hit(1000000f);
+            room.Advance(0.1f);
+            Assert.IsTrue(room.Battle.Finished);
+            var finishedTick = room.Tick;
+            Assert.That(finishedTick, Is.GreaterThan(0u));
+            Assert.AreEqual(0, room.Advance(3f));
+            Assert.AreEqual(finishedTick, room.CreateSnapshot().Tick);
+        }
+    }
+}

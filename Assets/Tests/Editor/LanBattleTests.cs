@@ -213,6 +213,41 @@ namespace N3.Client.Tests
             Assert.IsTrue(_battle.Finished);
         }
 
+        [Test]
+        public void Rage_FollowsTeamDistanceAndDownedRule()
+        {
+            var map = Empty();
+            map.downedPolicy.rage.increasePerRealSecond = 20f;
+            Begin(map);
+            var arena = _stage.Arena.center;
+            void Apart(float distance)
+            {
+                P1.Place(arena);
+                P2.Place(arena + Vector3.right * distance);
+                Run(_players.teamDistance.transitionHoldSeconds + 0.1f); // 단계가 바뀔 때까지
+            }
+            float Change(float seconds) { var before = P1.Rage; Run(seconds); return P1.Rage - before; }
+            Apart(10f);
+            Assert.AreEqual(8f, Change(1f), 0.01f, "멀면 초당 +8");
+            Assert.AreEqual(P1.Rage, P2.Rage);
+            Apart(6f);
+            Assert.AreEqual(4f, Change(1f), 0.01f, "중간은 초당 +4");
+            P1.Rage = P2.Rage = 50f;
+            Apart(1f); // 소생 거리 안
+            Assert.AreEqual(-10f, Change(1f), 0.01f, "가까우면 초당 -10");
+            Run(6f);
+            Assert.AreEqual(0f, P1.Rage, "0 아래로 안 내려감");
+
+            P1.Hit(1000f);
+            Run(0.1f);
+            Assert.AreEqual(20f, Change(1f), 0.01f, "한 명이 쓰러지면 초당 +20");
+            P1.Rage = P2.Rage = _players.rage.maxGauge - 1f;
+            Run(_players.revive.holdSeconds + 0.1f, () => P2.Receive(new LanInput { Interact = true }));
+            Assert.IsFalse(P1.Downed);
+            Assert.AreEqual(0f, P1.Rage, "소생된 사람은 0");
+            Assert.That(P2.Rage, Is.InRange(_players.rage.maxGauge - 10f, _players.rage.maxGauge), "구한 사람은 최대값에서 다시 줄어듦");
+        }
+
         void SetUpAgain()
         {
             TearDown();

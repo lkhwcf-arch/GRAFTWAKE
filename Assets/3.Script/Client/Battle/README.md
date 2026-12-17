@@ -55,17 +55,15 @@
 - 검증(2026-12-14): Unity 6000.3.30f1 컴파일 오류0. 실제 메서드 회귀277개 통과/실패0: 맵 거절·비동기 종료149, 서버 Tick·입력 순서101, 실제 SendInput 배치 바이트·순번27. 정확한1초의 여러 프레임 분할·부분 스텝·비유한 시간·tick/seq 순환·중복/역순·재접속·legacy 전환·유한값/크기/빈도 제한을 확인했다. Protobuf 코덱은 독립 Node 테스트4개 통과/실패0.
 - 이번 검증은 격리 검사다. Play에서 실제 Close→Destroy→Closed를 확인했지만 매니저는 Offline이어서 활성 소켓의 StopClient·실제 KCP 왕복·2클라이언트 통합 검증은 하지 않았다. 테스트 객체·구독을 정리하고 원래 Stage4 편집 씬(clean), 네트워크 비활성, runInBackground=false로 복구했다.
 
-`BattleWorld` (표시·입력):
+`BattleWorld` (표시·입력, 2026-12-17 전투 전체):
 
-- `OnEnable`에서 구독하고 현재 전투의 `LatestSnapshot`으로 표시를 다시 만든다. `OnDisable`·`OnDestroy`에서 구독을 해제하고, 꺼진 뒤 도착한 콜백은 무시한다.
-- 스냅샷은 전체 상태라 받아들인 스냅샷에 없는 플레이어 표시는 지운다. 새 `BattleStart`를 받으면 기존 표시를 모두 지운다.
-- 플레이어는 씬의 테스트 큐브에 붙은 캐릭터(`PlayerWeapons`가 있는 자식)를 복제해 보여 준다. 상대는 붉은색을 덮어쓴다. 캐릭터가 없는 씬은 임시 큐브(초록/빨강)다.
-- 위치는 `SnapshotPlayback`이 서버 tick 시간 기준으로 0.1초(스냅샷 2개) 늦게 재생한다 (Mirror `SnapshotInterpolation`). 스냅샷이 끊기면 마지막 위치에서 멈추고 앞질러 예측하지 않는다.
-- 속도는 두 스냅샷의 위치 차이로 구해 `CharacterMotion`에 넘긴다. 로컬 시험(`TestCubeWasdMover`)도 같은 클래스를 쓴다.
-- 바라보는 방향과 무기는 `battle.proto`에 없다. 방향은 이동 방향으로 보여 주고 무기는 표시하지 않는다.
-- 전투가 비활성이면 보간·입력 전송을 멈춘다. 꺼질 때·포커스를 잃을 때 0 입력을 한 번 보내고, 포커스가 없는 동안 `Update`가 돌면 0만 보낸다.
-- 색은 `MaterialPropertyBlock`으로 덮어쓰고 재질 사본은 만들지 않는다. 숨긴 테스트 큐브는 복원하지 않는다 (씬 전환으로 정리됨).
-- 키 바인딩·카메라 기준 방향·임시 기준점(테스트 큐브 위치)은 그대로다.
+- 그리기·입력·HUD·VFX는 LAN 전투 화면 `LanWorld`를 그대로 쓴다. `BattleWorld`는 서버 `BattleSnapshot`·`BattleEvents`를 `LanSnapshot`·`LanEvents`로, `LanWorld` 입력을 `PlayerInput`으로 바꾼다.
+- HUD는 `Assets/2.Model/Prefabs/UI/BattleHud.prefab`(기준 1710x920)이고 `BattleHud`가 이름으로 찾아 값을 넣는다. 그림은 `Assets/4.Sprite/GRAFTWAKE_HUD_Parts`, 숫자 폰트는 `Assets/9.Font/GRAFTWAKE_Numbers_Font`. 처치 링은 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간(맵 JSON `music.combo.inactivityTimeoutSeconds`)이다. 광폭화 바는 내 게이지(`PlayerState.rage`)다. 둘 다 서 있으면 거리 단계(플레이어 수치 `teamDistance.tiers[].rageChangePerSecond`)로, 한 명이 쓰러져 있으면 맵 JSON `downedPolicy.rage.increasePerRealSecond`로 변하고, 소생된 사람은 `reviveRageResetTo`가 된다. 공격력·공격 속도 보너스는 아직 적용하지 않는다.
+- player_id는 `BattleStart` 명단 순서대로 1, 2 번호로 바꾼다. 내 번호는 `PlayerSession.PlayerId`의 순서.
+- 조작은 LAN과 같다: WASD, 마우스 조준, 왼쪽 클릭, R, 왼쪽 Shift, Q, 1~3, E. 입력은 초당 30회 + 누른 순간, 포커스가 없으면 0 입력.
+- 씬의 테스트 큐브는 카메라 기준점으로만 남고(움직임·충돌 끔) 내 캐릭터 위치를 따라간다.
+- 판정은 하지 않는다. 성공·실패 화면은 서버가 3초 보여 준 뒤 `BattleEnd`로 로비로 돌아간다.
+- 기본 경로: 로그인 → 로비 → 메인 서버 방 → `BattleClient`(전투 서버 7777). LAN 방(7778)은 실행 인자 `-lan host|<IP>|lobby` 또는 에디터 메뉴 N3 > 에디터 접속 > LAN 방을 고른 때만 쓴다 (`LanRooms.Enabled`, cloud 빌드는 항상 서버).
 
 ## 동기화 실패 팝업 (`BattleSyncPopup`)
 
@@ -108,7 +106,7 @@ Disconnect / 서버 전투 종료 / 입장 실패
 
 테스트 서버는 기존 계약에 정해진 응답을 보내는 검증용 대역이다. 실제 서버의 인증·방 설정·DB·전투 판정 결과까지 검증한 것은 아니다. 실제 서버 주소가 제공되면 동일 클라이언트로 별도 연동 확인한다.
 
-이동은 2026-12-09에 서버 권한 방식으로 추가했다 (`PlayerInput` → 서버 계산 → `BattleSnapshot`, `BattleWorld`가 표시·입력 전송, 설계 5.5). 공격·맵 변형 단계는 아직 계약이 없다. 서버 상태와 연결할 해당 패킷·필드가 확정되기 전에는 임의 메시지나 애니메이션 자동 시작 규칙을 추가하지 않는다. `BattleConnectTester`는 접속·참가자·맵 수신 여부·승자를 보여주는 임시 확인 UI다.
+이동은 2026-12-09, 공격·몬스터·웨이브·문 기믹은 2026-12-17에 서버 권한 방식으로 추가했다 (`PlayerInput` → 서버 판정 → `BattleSnapshot`·`BattleEvents`, `BattleWorld`가 표시·입력 전송, 설계 5.5). 격벽 교대 등 맵 변형은 아직 계약이 없다. `BattleConnectTester`는 접속·참가자·맵 수신 여부·승자를 보여주는 임시 확인 UI다.
 
 ## 2026-12-10 수신 코어 검증
 

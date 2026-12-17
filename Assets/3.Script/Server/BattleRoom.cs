@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Mirror;
 using N3.Protocol.V1;
+using N3.Shared.Content;
 using N3.Shared.Network;
 using UnityEngine.SceneManagement;
 
@@ -24,10 +25,6 @@ namespace N3.Server
             public int Reconnects;
             public float DisconnectedAt;
             public bool Left;
-            /// <summary>서버가 계산한 위치 (전투 구역 기준점 기준). 클라이언트는 입력만 보냄</summary>
-            public UnityEngine.Vector3 Position;
-            /// <summary>마지막으로 받은 이동 입력 (길이 1 이하). 끊기면 0</summary>
-            public UnityEngine.Vector2 Move;
             /// <summary>현재 연결에서 seq 있는 입력을 받은 적이 있는지와 마지막으로 받은 seq. 새 연결을 받을 때만 초기화합니다</summary>
             public bool InputSequenced;
             public uint LastInputSeq;
@@ -74,20 +71,49 @@ namespace N3.Server
         public readonly MapDefinition Map;
         /// <summary>이번 판의 난수. Setup.Seed로 시작하므로 같은 시드면 같은 순서로 나옵니다 (스폰 종류 뽑기 등은 이것만 쓰세요)</summary>
         public readonly System.Random Random;
-        public readonly Scene Scene;
+        /// <summary>이 방만 쓰는 전투 씬 사본 (물리 분리). StageLoader 가 다 불러오면 채웁니다 (그 전에는 유효하지 않음)</summary>
+        public Scene Scene { get; internal set; }
+        /// <summary>전투 씬을 불러오지 못함 (빌드에 없음·시간 초과)</summary>
+        public bool StageFailed { get; internal set; }
         public readonly Dictionary<string, PlayerSlot> Players;
         public BattleRoomState State = BattleRoomState.WaitingPlayers;
 
-        public BattleRoom(BattleSetup setup, MapDefinition map, Scene scene)
+        public BattleRoom(BattleSetup setup, MapDefinition map, Scene scene = default)
         {
             Setup = setup;
             Map = map;
             Random = new System.Random(unchecked((int)setup.Seed));
             Scene = scene;
             Players = setup.PlayerIds.ToDictionary(id => id, id => new PlayerSlot(id));
-            // 임시 스폰: 기준점에서 X축으로 2m 간격 (스테이지 데이터 확정 전)
+        }
+
+        /// <summary>전투 판정. 모두 준비된 뒤 방 씬을 다 불러왔을 때 Begin이 만듭니다 (그 전에는 null).</summary>
+        public ServerBattle Battle { get; private set; }
+        /// <summary>판정이 성공·실패로 끝난 시각 (Time.realtimeSinceStartup). 끝나지 않았으면 null. 결과를 잠시 보여 준 뒤 BattleEnd를 보냅니다</summary>
+        public float? FinishedAt;
+
+        /// <summary>
+        /// 방 씬(Scene, 다 불러온 상태)에서 판정을 만들고 참가자를 명단 순서대로 시작방에 세웁니다. 웨이브·목표·소생 값은 메인 서버가 보낸 맵(Map)을 씁니다.
+        /// 맵을 전투에 쓸 수 없거나 씬에 필요한 물체·수치 데이터가 없으면 예외.
+        /// </summary>
+        public void Begin()
+        {
+            var map = ReadMap(Map);
+            // shortcut: 현재 로컬 1-1 테스트는 기믹 미배치. 기믹이 준비되면 이 자동 개방을 제거합니다.
+            var testGate = map.mapId == "stage_01_01" && (UnityEngine.Application.isEditor ||
+                N3.Shared.Config.AppBuild.Info.Version.StartsWith("local-", System.StringComparison.Ordinal));
+            var stage = ServerStage.Prepare(Scene, map.GimmickKind, testGate);
+            Battle = new ServerBattle(map, BalanceJson.LoadPlayer(), BalanceJson.LoadMonsters(), stage, Random);
             var index = 0;
-            foreach (var slot in Players.Values) slot.Position = new UnityEngine.Vector3((index++ - (Players.Count - 1) / 2f) * 2f, 0f, 0f);
+            foreach (var id in Setup.PlayerIds) Battle.AddPlayer(id, ++index);
+        }
+
+        /// <summary>메인 서버 맵을 판정이 읽는 형식으로 바꿉니다. 필드 이름이 같아(proto JSON camelCase) JSON 으로 옮깁니다. 쓸 수 없으면 예외.</summary>
+        internal static MapDesignJson ReadMap(MapDefinition map)
+        {
+            if (map == null) throw new System.InvalidOperationException("맵 데이터 없음");
+            return MapDesignJson.Parse(Google.Protobuf.JsonFormatter.Default.Format(map), out var error)
+                   ?? throw new System.InvalidOperationException($"맵 {map.MapId}을 전투에 쓸 수 없음: {error}");
         }
 
         /// <summary>마지막으로 계산한 고정 스텝 번호 (전투 시작 후 0, 스텝마다 1 증가, uint32 순환). 스냅샷 tick은 이 값입니다</summary>
@@ -99,45 +125,23 @@ namespace N3.Server
         /// 실제 경과 시간을 쌓아 1/BattleNetwork.SimulationHz초마다 한 번씩 계산합니다. 이번에 계산한 스텝 수를 돌려줍니다.
         /// 따라잡기 상한은 따로 두지 않습니다: 한 프레임의 deltaTime은 Unity Time.maximumDeltaTime(기본 1/3초)으로 이미 잘려 그 이상 멈춘 시간은 버려집니다.
         /// </summary>
-        public int Advance(float deltaSeconds, float moveSpeed)
+        public int Advance(float deltaSeconds)
         {
-            if (!float.IsFinite(deltaSeconds) || deltaSeconds <= 0f) return 0; // 0·음수·NaN·무한대는 시간 진행 없음
+            if (!float.IsFinite(deltaSeconds) || deltaSeconds <= 0f || Battle?.Finished == true) return 0;
             _pendingSteps += (double)deltaSeconds * BattleNetwork.SimulationHz;
             var steps = 0;
-            while (_pendingSteps >= 1d)
+            while (_pendingSteps >= 1d && Battle?.Finished != true)
             {
                 _pendingSteps -= 1d;
-                Step(BattleNetwork.SimulationStepSeconds, moveSpeed);
+                Tick = unchecked(Tick + 1);
+                Battle?.Step(Tick); // 이동·충돌·공격·몬스터·웨이브 (고정 스텝 하나)
                 steps++;
             }
             return steps;
         }
 
-        /// <summary>고정 스텝 하나: 입력대로 위치를 옮깁니다 (충돌 없음: 서버에 스테이지 지형이 아직 없음).</summary>
-        void Step(float stepSeconds, float moveSpeed)
-        {
-            foreach (var slot in Players.Values)
-            {
-                if (!slot.Connected) slot.Move = UnityEngine.Vector2.zero;
-                slot.Position += new UnityEngine.Vector3(slot.Move.x, 0f, slot.Move.y) * (moveSpeed * stepSeconds);
-            }
-            Tick = unchecked(Tick + 1);
-        }
-
-        /// <summary>현재 상태 (tick 증가 없음). 같은 스텝 사이에 여러 번 만들면 같은 tick입니다</summary>
-        public BattleSnapshot CreateSnapshot()
-        {
-            var snapshot = new BattleSnapshot { Tick = Tick };
-            foreach (var slot in Players.Values)
-            {
-                snapshot.Players.Add(new PlayerState
-                {
-                    PlayerId = slot.PlayerId,
-                    Position = new Vec3 { X = slot.Position.x, Y = slot.Position.y, Z = slot.Position.z },
-                });
-            }
-            return snapshot;
-        }
+        /// <summary>현재 상태 (tick 증가 없음). 같은 스텝 사이에 여러 번 만들면 같은 tick입니다. 판정 전이면 플레이어 없이 tick만</summary>
+        public BattleSnapshot CreateSnapshot() => Battle?.Snapshot(Tick) ?? new BattleSnapshot { Tick = Tick };
 
         public string RoomId => Setup.RoomId;
 

@@ -3,3 +3,4 @@
 // Client 어셈블리를 참조하지 않습니다.
 // 구성 규칙: N3_Server/docs/BATTLE_SERVER_DESIGN.md 3장
 [assembly: System.Reflection.AssemblyDescription("N3.Server")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("N3.Client.EditModeTests")]

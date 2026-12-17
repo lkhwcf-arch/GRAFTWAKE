@@ -1,6 +1,6 @@
 {
   "name": "N3.Client.EditModeTests",
-  "references": ["N3.Client", "N3.Protocol", "N3.Server", "N3.Shared", "Mirror"],
+  "references": ["N3.Client", "N3.Protocol", "N3.Server", "N3.Shared", "Mirror", "Mirror.Components", "Unity.TextMeshPro", "UnityEngine.UI"],
   "overrideReferences": true,
   "precompiledReferences": ["Google.Protobuf.dll", "nunit.framework.dll"],
   "includePlatforms": ["Editor"],

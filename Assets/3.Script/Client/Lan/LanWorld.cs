@@ -16,9 +16,18 @@ namespace N3.Client.Lan
     /// LAN 전투 화면. 두 PC 가 똑같이 씁니다: 내 입력을 방(LanHost)에 보내고, 받은 스냅샷을 0.1초 늦게 이어서 그립니다.
     /// 씬의 테스트 큐브는 카메라가 따라가는 기준점으로만 남기고(움직임·충돌 끔) 내 캐릭터 위치로 옮깁니다.
     /// 조작: WASD 이동, 마우스 조준, 왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기, E 문·소생(누르고 있기).
+    /// 전용 전투 서버 접속(BattleWorld)도 같은 화면을 씁니다: BattleWorld가 Send·LocalId를 정하고 서버 상태를 바꿔 넣습니다.
     /// </summary>
     sealed class LanWorld : MonoBehaviour
     {
+        /// <summary>입력을 보내는 곳. null 이면 LAN(LanSession)으로 보냄.</summary>
+        internal Action<LanInput> Send;
+        /// <summary>내 플레이어 번호. 처음 값은 LanSession 의 번호.</summary>
+        internal int LocalId;
+        bool Lan => Send == null;
+        internal bool SmokeInput;
+        internal void DriveSmoke(LanInput input) { _input = input; Send?.Invoke(input); }
+
         const float InputInterval = 1f / 30f;
         const string TrialGroup = "GW_Stage1_1_1_Monsters_Trial"; // 씬에 세워 둔 시범 몬스터
 
@@ -40,6 +49,7 @@ namespace N3.Client.Lan
         MonsterBalance _monsterData;
         Transform _cube, _character;
         WeaponCursor _cursor;
+        BattleHud _hud;
         Camera _view;
         Stage1ArenaPreview _preview;
         Gimmick _door;
@@ -81,7 +91,9 @@ namespace N3.Client.Lan
             _monsterShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.2f, 0.15f) };
             _fleshBall = new Material(BattleAssets.Get.ball) { color = new Color(0.8f, 0.1f, 0.35f) };
             _input.WeaponSlot = 1;
+            LocalId = LanSession.LocalPlayerId;
             if (LanSession.IsHost) _addresses = LanSession.LocalAddresses();
+            _hud = BattleHud.Create(transform);
         }
 
         void OnDestroy()
@@ -89,6 +101,15 @@ namespace N3.Client.Lan
             Destroy(_playerShot);
             Destroy(_monsterShot);
             Destroy(_fleshBall);
+        }
+
+        void OnEnable() => Visible(true);
+        void OnDisable() => Visible(false);
+
+        void Visible(bool on)
+        {
+            if (_cursor) _cursor.enabled = on;
+            if (_hud) _hud.gameObject.SetActive(on);
         }
 
         // ── 받기 ──
@@ -107,7 +128,14 @@ namespace N3.Client.Lan
 
         void Update()
         {
-            _preview?.Advance(Time.deltaTime);
+            Play();
+            ShowHud();
+        }
+
+        void Play()
+        {
+            // 전용 서버 전투: 격벽 교대·연결문 시연을 돌리지 않음 (서버 콜라이더와 어긋남). 시작문만 열린 채로 두고 연결문은 기믹 상태로 엶
+            if (Lan) _preview?.Advance(Time.deltaTime);
             ReadInput();
             if (!_playback.Step(Time.unscaledDeltaTime, out var from, out var to, out var t, out var seconds)) return;
             _now = to;
@@ -116,6 +144,7 @@ namespace N3.Client.Lan
             ShowMonsters(from, to, t, seconds, timeScale);
             if (_door && to.Phase != LanPhase.Failed)
                 _door.Apply(to.Phase < LanPhase.Objective ? GimmickState.Locked : to.Phase == LanPhase.Objective ? GimmickState.Active : GimmickState.Solved);
+            if (to.Phase == LanPhase.Cleared || to.Phase == LanPhase.Complete) _preview?.OpenConnector();
             MoveTracers(timeScale);
             while (_events.Count > 0 && _playback.Reached(_events.Peek().Tick)) Show(_events.Dequeue());
             DrawFlesh();
@@ -128,9 +157,9 @@ namespace N3.Client.Lan
                 if (!_players.TryGetValue(state.Id, out var view))
                 {
                     _players[state.Id] = view = new LanPlayerView(state, _cube, _character, _playerData, transform);
-                    if (state.Id == LanSession.LocalPlayerId && _cursor) _cursor.Follow(view.Weapons);
+                    if (state.Id == LocalId && _cursor) _cursor.Follow(view.Weapons);
                 }
-                var mine = state.Id == LanSession.LocalPlayerId;
+                var mine = state.Id == LocalId;
                 var index = Array.FindIndex(from.Players, p => p.Id == state.Id);
                 if (view.Show(index < 0 ? state : from.Players[index], state, t, seconds, mine ? _input.AimYaw : (float?)null) && mine && _cursor) _cursor.Kick();
                 if (mine) _cube.position = view.Root.position; // 카메라와 가림 처리가 큐브를 따라감
@@ -232,6 +261,7 @@ namespace N3.Client.Lan
 
         void ReadInput()
         {
+            if (SmokeInput) return;
             var keys = Keyboard.current;
             var mouse = Mouse.current;
             var pressed = false;
@@ -266,7 +296,8 @@ namespace N3.Client.Lan
             if (!NetworkClient.isConnected || (!pressed && _inputTimer < InputInterval)) return;
             _inputTimer = 0f;
             _input.Sequence++;
-            NetworkClient.Send(_input, Channels.Unreliable);
+            if (Lan) NetworkClient.Send(_input, Channels.Unreliable);
+            else Send(_input);
         }
 
         // 발 높이의 바닥에서 마우스가 가리키는 곳을 봄
@@ -278,40 +309,18 @@ namespace N3.Client.Lan
             if (look.sqrMagnitude > 0.01f) _input.AimYaw = Quaternion.LookRotation(look).eulerAngles.y;
         }
 
-        // ── 임시 화면 표시 ──
+        // ── 화면 표시 ──
 
-        void OnGUI()
+        void ShowHud()
         {
-            var scale = Mathf.Max(1f, Screen.height / 720f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            float width = Screen.width / scale, height = Screen.height / scale;
-
-            GUILayout.BeginArea(new Rect(width * 0.5f - 240f, 10f, 480f, 90f));
-            var message = Message();
-            if (message.Length > 0) GUILayout.Box(message);
-            GUILayout.EndArea();
-
-            GUILayout.BeginArea(new Rect(width - 250f, 10f, 240f, 90f), GUI.skin.box);
-            GUILayout.Label($"P{LanSession.LocalPlayerId}  " + (_players.Count < LanSession.MaxPlayers ? "상대를 기다리는 중" : "둘 다 접속"));
-            if (LanSession.IsHost) GUILayout.Label("이 PC 의 IP: " + _addresses);
-            GUILayout.Label((LanSession.IsHost ? "F5 다시 시작   " : "") + "F10 나가기");
-            GUILayout.EndArea();
-
-            if (!_players.TryGetValue(LanSession.LocalPlayerId, out var me)) return;
-            var state = me.State;
-            var weapon = me.Weapon;
-            GUILayout.BeginArea(new Rect(10f, height - 130f, 290f, 120f), GUI.skin.box);
-            GUILayout.Label(state.Downed ? "쓰러짐" : $"HP {Mathf.CeilToInt(state.Hp)} / {_playerData.health.maxHp}   스태미나 {state.Stamina:0} / {_playerData.stamina.maximum:0}");
-            GUILayout.Label($"{weapon.slot}. {weapon.id}   " + (weapon.IsBlade ? "" : state.Reloading ? "재장전 중" : $"탄 {state.Ammo} / {weapon.magazineSize}"));
-            GUILayout.Label(_now.UltimateSecondsLeft > 0f ? $"궁극기 {_now.UltimateSecondsLeft:0.0}초" : $"궁극기 {Mathf.FloorToInt(_now.UltimatePoints)} / {_playerData.ultimate.cost:0}");
-            GUILayout.Label($"처치 {state.Kills}   팀 {_now.TeamKills}");
-            GUILayout.EndArea();
-
-            foreach (var player in _players.Values)
+            _hud.SetMessage(Message());
+            if (Lan) _hud.SetInfo((_players.Count < LanSession.MaxPlayers ? "상대를 기다리는 중\n" : "") + (LanSession.IsHost ? $"이 PC 의 IP: {_addresses}\nF5 다시 시작   " : "") + "F10 나가기");
+            if (!_received || _now.Players == null) return;
+            _hud.Show(_now, LocalId, _playerData, Time.time);
+            for (int id = 1; id <= LanSession.MaxPlayers; id++)
             {
-                if (player == me) continue;
-                var at = _view.WorldToScreenPoint(player.Root.position + Vector3.up * 1.6f) / scale;
-                if (at.z > 0f) GUI.Label(new Rect(at.x - 30f, height - at.y - 10f, 120f, 22f), $"P{player.Id}  {Mathf.CeilToInt(player.State.Hp)}");
+                var here = _players.TryGetValue(id, out var player);
+                _hud.PlaceMarker(id, here ? _view.WorldToScreenPoint(player.Root.position + Vector3.up * 1.6f) : Vector3.zero, here);
             }
         }
 
@@ -323,7 +332,7 @@ namespace N3.Client.Lan
                 var state = player.State;
                 if (!state.Downed || _now.Phase == LanPhase.Failed) continue;
                 var progress = state.ReviveSecondsDone > 0f ? $"소생 중 {state.ReviveSecondsDone:0.0} / {_playerData.revive.holdSeconds:0.0}초" : $"남은 시간 {state.ReviveSecondsLeft:0.0}초";
-                return player.Id == LanSession.LocalPlayerId ? "쓰러졌습니다. " + progress : $"P{player.Id} 가 쓰러졌습니다. 옆에서 E 를 누르고 있으세요. {progress}";
+                return player.Id == LocalId ? "쓰러졌습니다. " + progress : $"P{player.Id} 가 쓰러졌습니다. 옆에서 E 를 누르고 있으세요. {progress}";
             }
             switch (_now.Phase)
             {
@@ -337,6 +346,6 @@ namespace N3.Client.Lan
             }
         }
 
-        static string Again() => LanSession.IsHost ? "\nF5 다시 시작" : "\n방을 만든 사람이 다시 시작할 수 있습니다.";
+        string Again() => !Lan ? "\n잠시 뒤 로비로 돌아갑니다." : LanSession.IsHost ? "\nF5 다시 시작" : "\n방을 만든 사람이 다시 시작할 수 있습니다.";
     }
 }

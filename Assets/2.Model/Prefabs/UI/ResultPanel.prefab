@@ -1302,6 +1302,7 @@ GameObject:
   - component: {fileID: 199388315678396895}
   - component: {fileID: 7845045664952314962}
   - component: {fileID: 730708213110675085}
+  - component: {fileID: 7549204813552854475}
   m_Layer: 5
   m_Name: ResultPanel
   m_TagString: Untagged
@@ -1318,7 +1319,7 @@ RectTransform:
   m_GameObject: {fileID: 7587999031671822060}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2707434506578468631}
@@ -1396,6 +1397,18 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!114 &7549204813552854475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7587999031671822060}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b1bddd5b77afa4187742470d4b11bd, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: N3.Client::N3.Client.Battle.ResultPanel
 --- !u!1 &7868744068939343739
 GameObject:
   m_ObjectHideFlags: 0

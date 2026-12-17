@@ -4,6 +4,7 @@ using N3.Client.Auth;
 using N3.Client.Battle;
 using N3.Client.Lobby;
 using N3.Protocol.V1;
+using N3.Shared.Maps;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,8 +21,8 @@ namespace N3.Client.Flow
     {
         public const string LoginScene = "Assets/1.Scene/Login.unity";
         public const string LobbyScene = "Assets/1.Scene/Lobby.unity";
-        /// <summary>맵에 씬 값이 아직 없을 때 쓰는 전투 씬 (1-1 맵의 sceneFile 이 정해지면 그 값을 씀)</summary>
-        public const string DefaultBattleScene = "Assets/1.Scene/Stage1_Casting_Cathedral.unity";
+        /// <summary>맵에 씬 값이 아직 없을 때 쓰는 전투 씬. 전투 서버도 같은 값을 씁니다 (BattleScene)</summary>
+        public const string DefaultBattleScene = BattleScene.Default;
         /// <summary>전투 씬 준비가 실패하면 이 시간 동안 다시 시도합니다</summary>
         const float LoadRetrySeconds = 5f;
         const int LoadRetryDelayMs = 1000;
@@ -48,9 +49,12 @@ namespace N3.Client.Flow
             return notice;
         }
 
+        /// <summary>다음 로비 진입 때 보여 줄 알림을 미리 둡니다 (로그인 → 타이틀 → 로비).</summary>
+        public static void SetNotice(string notice) => _notice = notice;
+
         public static async void ToLobby(string notice = null)
         {
-            _notice = notice;
+            if (notice != null) _notice = notice; // 알림 없이 부르면 미리 둔 알림을 유지
             try
             {
                 await Load(LobbyScene);
@@ -154,8 +158,8 @@ namespace N3.Client.Flow
         /// </summary>
         static string BattleSceneFor(MapDefinition map)
         {
-            var scene = map?.GuideReview?.MapMetadata?.SceneFile?.Value?.Trim();
-            if (!string.IsNullOrEmpty(scene)) return scene;
+            var scene = BattleScene.FromMap(map);
+            if (scene != null) return scene;
             Debug.Log($"[SceneFlow] 맵 {map?.MapId}에 씬 값이 아직 없어 기본 전투 씬을 씁니다: {DefaultBattleScene}");
             return DefaultBattleScene;
         }
@@ -163,7 +167,14 @@ namespace N3.Client.Flow
         static void OnBattleClosed(string reason)
         {
             var failure = _failure;
+            var result = _sceneReady ? BattleClient.FinalResult : null;
             if (!End()) return;
+            if (result != null)
+            {
+                var world = UnityEngine.Object.FindAnyObjectByType<BattleWorld>();
+                if (world) world.enabled = false;
+                if (ResultPanel.Show(result)) return;
+            }
             if (BattleClient.ClosedByFailure) BattleSyncPopup.ShowFailure(failure ?? reason);
             ToLobby(RoomText.BattleClosed(failure ?? reason));
         }

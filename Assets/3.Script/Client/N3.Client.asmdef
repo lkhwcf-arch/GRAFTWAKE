@@ -8,6 +8,7 @@
         "N3.Shared",
         "N3.Protocol",
         "Unity.InputSystem",
+        "Unity.TextMeshPro",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

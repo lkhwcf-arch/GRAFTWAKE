@@ -28,6 +28,7 @@ namespace N3.Shared.Content
         public ObjectivePressure objectivePressure = new ObjectivePressure();
         public DownedPolicy downedPolicy = new DownedPolicy();
         public Validation validation = new Validation();
+        public Music music = new Music();
 
         /// <summary>LAN 전투용. 파일이 없거나 틀리면 예외.</summary>
         public static MapDesignJson Load()
@@ -81,12 +82,29 @@ namespace N3.Shared.Content
         public sealed class DownedPolicy
         {
             public ReviveWindow reviveWindow = new ReviveWindow();
+            public Rage rage = new Rage();
+            public float reviveRageResetTo;
+
+            /// <summary>한 명이 쓰러진 동안의 광폭화 상승. 평소 거리별 변화는 플레이어 수치 teamDistance 에 있습니다.</summary>
+            [Serializable] public sealed class Rage { public float increasePerRealSecond; }
         }
 
         [Serializable]
         public sealed class ReviveWindow
         {
             public float durationSeconds;
+        }
+
+        [Serializable]
+        public sealed class Music
+        {
+            public Combo combo = new Combo();
+        }
+
+        [Serializable]
+        public sealed class Combo
+        {
+            public float inactivityTimeoutSeconds;
         }
 
         [Serializable]

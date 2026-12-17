@@ -11,11 +11,14 @@ namespace N3.Client.Auth
     {
         public readonly bool Ok;
         public readonly string Message;
+        /// <summary>메인 서버에 연결하지 못함</summary>
+        public readonly bool Offline;
 
-        public AuthResult(bool ok, string message)
+        public AuthResult(bool ok, string message, bool offline = false)
         {
             Ok = ok;
             Message = message;
+            Offline = offline;
         }
     }
 
@@ -65,8 +68,18 @@ namespace N3.Client.Auth
             }
             catch (MainServerException e)
             {
-                return new AuthResult(false, AuthText.Of(e));
+                return new AuthResult(false, AuthText.Of(e), e.IsConnectionFailure);
             }
+        }
+
+        /// <summary>메인 서버 없이 아이디만 정합니다 (같은 공유기 방용). 계정을 확인하지 않고 토큰도 없습니다.</summary>
+        public static AuthResult LoginOffline(string id)
+        {
+            id = id.Trim();
+            if (!IdPattern.IsMatch(id)) return new AuthResult(false, AuthText.InvalidId, true);
+            MainServerClient.AccessToken = null;
+            PlayerSession.SetLoggedIn(id);
+            return new AuthResult(true, AuthText.OfflineLogin, true);
         }
 
         public static async Task<AuthResult> RegisterAsync(string id, string password)
@@ -81,7 +94,7 @@ namespace N3.Client.Auth
             }
             catch (MainServerException e)
             {
-                return new AuthResult(false, AuthText.Of(e));
+                return new AuthResult(false, AuthText.Of(e), e.IsConnectionFailure);
             }
         }
 

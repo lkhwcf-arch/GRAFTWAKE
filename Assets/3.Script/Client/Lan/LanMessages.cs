@@ -20,7 +20,23 @@ namespace N3.Client.Lan
         Failed,
     }
 
-    /// <summary>방 → 각 PC. 전투 씬을 (다시) 불러오라는 뜻. 접속 직후와 다시 시작할 때 보냅니다.</summary>
+    /// <summary>들어온 PC → 방. 접속하자마자 자기 아이디를 알립니다.</summary>
+    public struct LanHello : NetworkMessage { public string Name; }
+
+    /// <summary>들어온 PC → 방. 준비 / 준비 취소.</summary>
+    public struct LanSetReady : NetworkMessage { public bool Ready; }
+
+    /// <summary>방 → 들어온 PC. 대기방 상태. 바뀔 때마다 전체를 보냅니다.</summary>
+    public struct LanRoom : NetworkMessage
+    {
+        public byte No;
+        public string Title, Host, Guest; // Guest 가 비어 있으면 상대가 없음
+        public bool GuestReady, Started;
+
+        public bool CanStart => !Started && GuestReady && !string.IsNullOrEmpty(Guest);
+    }
+
+    /// <summary>방 → 각 PC. 전투 씬을 (다시) 불러오라는 뜻. 시작·다시 시작할 때와, 전투 중인 방에 다시 들어왔을 때 보냅니다.</summary>
     public struct LanLoad : NetworkMessage { public byte PlayerId; }
 
     /// <summary>각 PC → 방. 전투 씬 준비가 끝남. 이때부터 전투에 들어가고 스냅샷을 받습니다.</summary>
@@ -58,7 +74,7 @@ namespace N3.Client.Lan
         public ushort Ammo;
         public bool Reloading;
         public uint AttackCount, Kills;
-        public float ReviveSecondsLeft, ReviveSecondsDone;
+        public float ReviveSecondsLeft, ReviveSecondsDone, Rage;
 
         public bool Downed => Hp <= 0f;
     }

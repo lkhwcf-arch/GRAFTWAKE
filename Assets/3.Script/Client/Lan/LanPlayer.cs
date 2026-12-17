@@ -8,7 +8,6 @@ namespace N3.Client.Lan
 {
     /// <summary>
     /// 전투 중인 플레이어 한 명. 각 PC 가 보낸 의도(LanInput)를 수치 데이터대로 판정합니다: 이동·대시, 무기 3종, 재장전, 가드, 피해, 쓰러짐.
-    /// 광폭화(rage)는 아직 적용하지 않습니다.
     /// </summary>
     public sealed class LanPlayer
     {
@@ -50,6 +49,8 @@ namespace N3.Client.Lan
         public float Hp { get; private set; }
         public float Stamina { get; private set; }
         public float Yaw { get; private set; }
+        /// <summary>광폭화 게이지. 값만 계산하고 공격력·공격 속도에는 아직 적용하지 않습니다.</summary>
+        public float Rage { get; internal set; }
         public uint Kills { get; internal set; }
         public uint AttackCount { get; private set; }
         public bool Downed => Hp <= 0f;
@@ -231,9 +232,10 @@ namespace N3.Client.Lan
             if (!Downed) Hp = Mathf.Min(_data.health.maxHp, Hp + amount);
         }
 
-        internal void Revive()
+        internal void Revive(float rage)
         {
             var revive = _data.revive;
+            Rage = rage;
             Hp = Mathf.Min(_data.health.maxHp, revive.restoredHp);
             Stamina = Mathf.Max(Stamina, revive.minimumDashChargesWorthOfStamina * _data.dash.cost);
             _invulnerableUntil = _battle.Now + revive.invulnerabilitySeconds;
@@ -253,6 +255,7 @@ namespace N3.Client.Lan
             Kills = Kills,
             ReviveSecondsLeft = Downed ? Mathf.Max(0f, ReviveDeadline - _battle.Now) : 0f,
             ReviveSecondsDone = Downed ? ReviveDone : 0f,
+            Rage = Rage,
         };
     }
 }

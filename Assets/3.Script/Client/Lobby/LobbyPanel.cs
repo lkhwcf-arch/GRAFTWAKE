@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using N3.Client.Flow;
+using N3.Client.Lan;
 using N3.Protocol.V1;
 using UnityEngine;
 using UnityEngine.UI;
@@ -49,7 +50,7 @@ namespace N3.Client.Lobby
             create = Child<Button>(this, "CreateButton");
             message = Child<Text>(this, "Message");
 
-            create.onClick.AddListener(() => Request(() => RoomApi.Create(title.text)));
+            create.onClick.AddListener(() => Request(() => LanRooms.Enabled ? LanRooms.Create(title.text) : RoomApi.Create(title.text)));
             prev.onClick.AddListener(() => ShowPage(_page - 1));
             next.onClick.AddListener(() => ShowPage(_page + 1));
             title.characterLimit = MaxTitleLength;
@@ -78,7 +79,7 @@ namespace N3.Client.Lobby
         {
             if (_refreshing) return;
             _refreshing = true;
-            var result = await RoomApi.List();
+            var result = await (LanRooms.Enabled ? LanRooms.List() : RoomApi.List());
             _refreshing = false;
             if (this == null || !isActiveAndEnabled) return;
             if (!result.Ok)
@@ -132,7 +133,7 @@ namespace N3.Client.Lobby
                 card.onClick.AddListener(() =>
                 {
                     var roomId = _cardRoomIds[slot];
-                    if (roomId != null) Request(() => RoomApi.Join(roomId));
+                    if (roomId != null) Request(() => LanRooms.Enabled ? LanRooms.Join(roomId) : RoomApi.Join(roomId));
                 });
                 _cards.Add(card);
                 _cardRoomIds.Add(null);

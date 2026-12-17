@@ -22,6 +22,8 @@ namespace N3.Client.Auth
         public static string EmptyPassword => Texts.Get("auth.empty_password");
         public static string InvalidId => Texts.Get("auth.invalid_id");
         public static string InvalidPassword => Texts.Get("auth.invalid_password");
+        public static string OfflineLogin => Texts.Get("auth.offline_login");
+        public static string OfflineRegister => Texts.Get("auth.offline_register");
         public static string PasswordMismatch => Texts.Get("auth.password_mismatch");
 
         public static string Of(LoginError result) => Result("auth.login_result", result);

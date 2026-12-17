@@ -1,0 +1,520 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using N3.Protocol.V1;
+using N3.Shared.Content;
+using N3.Shared.Network;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace N3.Server
+{
+    /// <summary>
+    /// 전용 전투 서버의 방 하나 판정. 방 씬(전투 씬 사본)의 콜라이더로 고정 스텝(BattleNetwork.SimulationHz)마다 계산합니다.
+    /// 규칙은 클라이언트 LAN 판정(LanBattle)과 같습니다. 한쪽을 고치면 다른 쪽도 맞춥니다.
+    /// 흐름(맵 JSON 순서): 생존 플레이어가 아레나에 들어옴 → startDelaySeconds → 일반 웨이브 → 목표 제한 시간과 압박 스폰 → 문 기믹 해결(통로 열림) → 다음 방(1-2)에 들어가면 성공.
+    /// 실패: 전원 쓰러짐, 소생 제한 시간 초과, 목표 시간 초과.
+    /// shortcut: 1-1 데이터만 있어 다음 방에 들어가면 전투를 끝냄, 1-2 데이터가 오면 그 방으로 이어감
+    /// 맵(웨이브·목표·소생)은 메인 서버가 보낸 MapDefinition, 플레이어·몬스터 수치는 서버 빌드의 Resources/Balance JSON 입니다.
+    /// shortcut: 플레이어·몬스터 수치는 빌드에 든 JSON, 메인 서버가 수치를 내려주게 되면 그 값으로 바꿈
+    /// </summary>
+    public sealed class ServerBattle
+    {
+        internal const float StepSeconds = BattleNetwork.SimulationStepSeconds;
+        const float InteractRange = 4f;   // 문 기믹 (미터)
+        const float SeparateSpeed = 6f;   // 겹친 몬스터가 떨어지는 속도
+        const float FallLimit = 10f;      // 아레나보다 이만큼 아래면 맵 밖으로 떨어진 것
+        const float Tiny = 0.0001f;
+
+        sealed class Shot
+        {
+            public uint Id;
+            public Vector3 Position, Direction;
+            public float Speed, Radius, Range, Travelled, Damage;
+            public bool Blockable;
+            public ServerPlayer Owner; // null 이면 몬스터 탄
+            public PlayerBalance.Weapon Weapon;
+        }
+
+        readonly MapDesignJson _map;
+        readonly PlayerBalance _playerData;
+        readonly MonsterBalance _monsterData;
+        readonly ServerStage _stage;
+        readonly PhysicsScene _physics;
+        readonly System.Random _random;
+        readonly int _coverMask; // 맵만 막음. 캐릭터·몬스터는 같은 레이어라 따로 계산
+        readonly List<ServerPlayer> _players = new List<ServerPlayer>();
+        readonly List<ServerMonster> _monsters = new List<ServerMonster>();
+        readonly List<Shot> _shots = new List<Shot>();
+        readonly List<(ServerPlayer owner, float at)> _flesh = new List<(ServerPlayer, float)>();
+        readonly Queue<BattleEvents> _pending = new Queue<BattleEvents>();
+        BattleEvents _events = new BattleEvents();
+        uint _steps, _nextMonster = 1, _nextShot = 1, _teamKills;
+        int _wave, _meleeLeft, _rangedLeft, _tier = -1, _nextTier = -1;
+        float _phaseUntil, _spawnAt, _pressureAt, _ultimatePoints, _ultimateUntil, _tierSince;
+
+        public ServerBattle(MapDesignJson map, PlayerBalance players, MonsterBalance monsters, ServerStage stage, System.Random random)
+        {
+            _map = map;
+            _playerData = players;
+            _monsterData = monsters;
+            _stage = stage;
+            _physics = PhysicsSceneExtensions.GetPhysicsScene(stage.Root.gameObject.scene);
+            _random = random;
+            _coverMask = ~(LayerMask.GetMask("Character") | Physics.IgnoreRaycastLayer);
+            Phase = BattlePhase.Waiting;
+        }
+
+        /// <summary>전투 시작 뒤 지난 시간(초). 스텝 수로 계산해 오차가 쌓이지 않습니다.</summary>
+        public float Now { get; private set; }
+        public BattlePhase Phase { get; private set; }
+        /// <summary>성공이나 실패로 끝나 판정을 멈춘 상태.</summary>
+        public bool Finished => Phase == BattlePhase.Complete || Phase == BattlePhase.Failed;
+        public string FailReason { get; private set; } = "";
+        public int Wave => _wave;
+        public uint TeamKills => _teamKills;
+        public IReadOnlyList<ServerPlayer> Players => _players;
+        public IReadOnlyList<ServerMonster> Monsters => _monsters;
+        internal float ReviveWindowSeconds => _map.downedPolicy.reviveWindow.durationSeconds;
+        bool UltimateActive => Now < _ultimateUntil;
+
+        public ServerPlayer Find(string playerId) => _players.Find(p => p.Id == playerId);
+
+        /// <summary>참가자를 시작방에 세웁니다. index 는 참가자 순서(1부터)로 시작 위치를 정합니다.</summary>
+        public ServerPlayer AddPlayer(string playerId, int index)
+        {
+            var player = new ServerPlayer(playerId, index, this, _playerData, _stage.PlayerStart(index));
+            _players.Add(player);
+            return player;
+        }
+
+        internal bool Has(ServerPlayer player) => _players.Contains(player);
+
+        /// <summary>이탈한 플레이어를 전투에서 뺍니다. 남은 사람은 계속합니다.</summary>
+        public void RemovePlayer(string playerId)
+        {
+            var player = Find(playerId);
+            if (player == null) return;
+            _players.Remove(player);
+            _shots.RemoveAll(s => s.Owner == player);
+            _flesh.RemoveAll(f => f.owner == player);
+            player.Remove();
+        }
+
+        public void Step(uint tick)
+        {
+            if (Finished) return;
+            Now = ++_steps * StepSeconds;
+            foreach (var player in _players)
+            {
+                player.Step(StepSeconds);
+                if (Fell(player.Position)) player.Place(_stage.PlayerStart(player.Index));
+            }
+            StepMonsters();
+            for (int i = _shots.Count - 1; i >= 0; i--)
+                if (!Advance(_shots[i])) _shots.RemoveAt(i);
+            foreach (var monster in _monsters)
+                if (monster.Dead) monster.Remove();
+            _monsters.RemoveAll(m => m.Dead);
+            CollectFlesh();
+            UpdateTeamDistance();
+            UpdateRage();
+            UpdateRevive();
+            if (!Finished) UpdatePhase();
+            if (_events.Shots.Count + _events.ShotEnds.Count + _events.Flesh.Count == 0) return;
+            _events.Tick = tick;
+            _pending.Enqueue(_events);
+            _events = new BattleEvents();
+        }
+
+        public bool TryTakeEvents(out BattleEvents events) => _pending.TryDequeue(out events);
+
+        public BattleSnapshot Snapshot(uint tick)
+        {
+            var snapshot = new BattleSnapshot
+            {
+                Tick = tick,
+                Phase = Phase,
+                PhaseSecondsLeft = (Phase == BattlePhase.StartDelay || Phase == BattlePhase.Objective) && !float.IsInfinity(_phaseUntil) ? Mathf.Max(0f, _phaseUntil - Now) : 0f,
+                TeamKills = _teamKills,
+                UltimatePoints = _ultimatePoints,
+                UltimateSecondsLeft = Mathf.Max(0f, _ultimateUntil - Now),
+                FailReason = FailReason,
+            };
+            snapshot.Players.AddRange(_players.Select(p => p.ToState()));
+            snapshot.Monsters.AddRange(_monsters.Select(m => m.ToState()));
+            return snapshot;
+        }
+
+        // ── 진행 ──
+
+        void UpdatePhase()
+        {
+            if (_players.Count > 0 && _players.TrueForAll(p => p.Downed))
+            {
+                Fail("전원 쓰러짐");
+                return;
+            }
+            switch (Phase)
+            {
+                case BattlePhase.Waiting:
+                    if (_map.spawnPolicy.waves.Length == 0 || !_players.Exists(p => !p.Downed && _stage.InArena(p.Position))) return;
+                    Phase = BattlePhase.StartDelay;
+                    _phaseUntil = Now + _map.startDelaySeconds;
+                    break;
+                case BattlePhase.StartDelay:
+                    if (Now >= _phaseUntil) BeginWave(0);
+                    break;
+                case BattlePhase.Waves:
+                    UpdateWave();
+                    break;
+                case BattlePhase.Objective:
+                    UpdateObjective();
+                    break;
+                case BattlePhase.Cleared:
+                    if (_players.Exists(p => !p.Downed && _stage.InNextRoom(p.Position))) Phase = BattlePhase.Complete;
+                    break;
+            }
+        }
+
+        void Fail(string reason)
+        {
+            Phase = BattlePhase.Failed;
+            FailReason = reason;
+        }
+
+        void BeginWave(int index)
+        {
+            var wave = _map.spawnPolicy.waves[index];
+            _wave = index;
+            _rangedLeft = Mathf.RoundToInt(wave.totalCount * _map.RangedShare);
+            _meleeLeft = wave.totalCount - _rangedLeft;
+            _spawnAt = Now;
+            _phaseUntil = float.PositiveInfinity;
+            Phase = BattlePhase.Waves;
+        }
+
+        void UpdateWave()
+        {
+            var wave = _map.spawnPolicy.waves[_wave];
+            int alive = 0, ranged = 0;
+            foreach (var monster in _monsters)
+            {
+                if (monster.Pressure) continue;
+                alive++;
+                if (monster.Ranged) ranged++;
+            }
+            if (_meleeLeft + _rangedLeft > 0)
+            {
+                // 막혀 있는 동안 밀린 횟수를 쌓지 않음: 자리가 나면 바로 하나 스폰한 뒤 간격을 다시 셈 (onCapacityReleased)
+                if (Now < _spawnAt || alive >= wave.maxConcurrentMonsters) return;
+                var rangedOpen = _rangedLeft > 0 && ranged < wave.maxConcurrentRanged;
+                if (_meleeLeft == 0 && !rangedOpen) return;
+                // 남은 수에 비례해 고르되 상한에 걸린 종류는 뺌 (selectEntry: weighted_remaining_count_excluding_capped_types)
+                var pickRanged = rangedOpen && _random.Next(_meleeLeft + _rangedLeft) < _rangedLeft;
+                if (pickRanged) _rangedLeft--; else _meleeLeft--;
+                Spawn(WaveSpawnPoint(), pickRanged ? MonsterKind.Ranged : MonsterKind.Melee, false);
+                // 스텝 간격 때문에 느려지지 않게 예정 시각에서 이어 셈
+                _spawnAt = Mathf.Max(_spawnAt, Now - StepSeconds) + wave.globalSpawnIntervalSeconds;
+                return;
+            }
+            if (alive > 0) return;
+            var last = _wave + 1 >= _map.spawnPolicy.waves.Length;
+            if (float.IsInfinity(_phaseUntil)) _phaseUntil = Now + (last ? 0f : _map.interWaveDelaySeconds);
+            if (Now < _phaseUntil) return;
+            if (last) BeginObjective();
+            else BeginWave(_wave + 1);
+        }
+
+        void BeginObjective()
+        {
+            if (_stage.AutoOpen)
+            {
+                Phase = BattlePhase.Cleared;
+                _stage.OpenConnector();
+                return;
+            }
+            var pressure = _map.objectivePressure;
+            Phase = BattlePhase.Objective;
+            _phaseUntil = pressure.enabled ? Now + pressure.durationSeconds : float.PositiveInfinity;
+            _pressureAt = Now; // firstTick: immediate_at_state_entry
+        }
+
+        void UpdateObjective()
+        {
+            // 제한 시간과 같은 스텝에 해결하면 성공이 먼저
+            if (_players.Exists(p => !p.Downed && p.Interacting && ServerMath.Flat(p.Position - _stage.Gimmick).magnitude <= InteractRange))
+            {
+                Phase = BattlePhase.Cleared; // 남은 압박 몬스터는 계속 쫓아옴
+                _stage.OpenConnector();
+                return;
+            }
+            if (Now >= _phaseUntil)
+            {
+                Fail("목표 시간 초과");
+                return;
+            }
+            var pressure = _map.objectivePressure;
+            if (!pressure.enabled || Now < _pressureAt) return;
+            _pressureAt += Mathf.Max(0.1f, pressure.spawnIntervalSecondsPerPoint);
+            var arena = _stage.Arena;
+            var e = arena.extents * 0.6f; // 모서리가 깎인 바닥이라 더 크면 투명 벽 밖에 스폰됨
+            for (int point = 0; point < pressure.spawnPointCount; point++)
+            {
+                // PressureSpawn_01~ 좌표가 JSON 에 없어 아레나 네 모서리 쪽을 차례로 씀
+                var corner = arena.center + new Vector3((point & 1) == 0 ? -e.x : e.x, 0f, (point & 2) == 0 ? -e.z : e.z);
+                for (int i = 0; i < Mathf.Max(1, pressure.spawnCountPerPointPerTick); i++)
+                    Spawn(corner + ServerMath.Forward(RandomValue() * 360f) * (RandomValue() * 3f), PickPressure(pressure), true);
+            }
+        }
+
+        MonsterKind PickPressure(MapDesignJson.ObjectivePressure pressure)
+        {
+            float melee = 0f, ranged = 0f;
+            foreach (var entry in pressure.monsterPool)
+            {
+                if (entry.monsterType == "melee") melee += entry.weight;
+                else if (entry.monsterType == "ranged") ranged += entry.weight;
+            }
+            return RandomValue() * (melee + ranged) < ranged ? MonsterKind.Ranged : MonsterKind.Melee;
+        }
+
+        Vector3 WaveSpawnPoint()
+        {
+            var arena = _stage.Arena;
+            return arena.center + ServerMath.Forward(RandomValue() * 360f) * (Mathf.Min(arena.extents.x, arena.extents.z) * Mathf.Lerp(0.4f, 0.7f, RandomValue()));
+        }
+
+        internal ServerMonster Spawn(Vector3 position, MonsterKind kind, bool pressure)
+        {
+            if (_physics.Raycast(position + Vector3.up * 3f, Vector3.down, out var floor, 10f, _coverMask, QueryTriggerInteraction.Ignore)) position = floor.point;
+            var monster = new ServerMonster(_nextMonster++, kind, pressure, this, _monsterData, position);
+            _monsters.Add(monster);
+            return monster;
+        }
+
+        // ── 몬스터 ──
+
+        void StepMonsters()
+        {
+            var dt = StepSeconds * (UltimateActive ? _playerData.ultimate.monsterTimeScale : 1f);
+            foreach (var monster in _monsters)
+            {
+                if (monster.Dead) continue; // 이번 스텝에 칼에 맞아 죽음
+                monster.Step(dt);
+                if (Fell(monster.Position)) monster.Place(_stage.Arena.center); // 처치로 치지 않고 되돌림
+            }
+            for (int i = 0; i < _monsters.Count; i++)
+                for (int j = i + 1; j < _monsters.Count; j++)
+                    if (!_monsters[i].Dead && !_monsters[j].Dead)
+                        ServerMonster.Separate(_monsters[i], _monsters[j], Nearest(_monsters[i].Position)?.Position ?? _monsters[i].Position, SeparateSpeed * StepSeconds);
+        }
+
+        bool Fell(Vector3 position) => position.y < _stage.Arena.center.y - FallLimit;
+
+        /// <summary>가장 가까운 생존 플레이어 (없으면 null).</summary>
+        internal ServerPlayer Nearest(Vector3 from)
+        {
+            ServerPlayer nearest = null;
+            var best = float.PositiveInfinity;
+            foreach (var player in _players)
+            {
+                var distance = ServerMath.Flat(player.Position - from).sqrMagnitude;
+                if (player.Downed || distance >= best) continue;
+                best = distance;
+                nearest = player;
+            }
+            return nearest;
+        }
+
+        // ── 탄 ──
+
+        internal void Fire(ServerPlayer shooter, float[] yaws)
+        {
+            var weapon = shooter.Weapon;
+            AddShots(shooter.Chest, yaws, weapon.projectileSpeedUnitsPerSecond, weapon.rangeUnits,
+                shot => { shot.Owner = shooter; shot.Weapon = weapon; }, shooter.Id, 0);
+        }
+
+        internal void Fire(ServerMonster shooter, Vector3 origin, float[] yaws, MonsterBalance.Attack attack) =>
+            AddShots(origin, yaws, attack.speedUnitsPerSecond, attack.rangeUnits,
+                shot => { shot.Radius = attack.radiusUnits; shot.Damage = attack.damagePerProjectile; shot.Blockable = attack.blockableByBlade; }, "", shooter.Id);
+
+        void AddShots(Vector3 origin, float[] yaws, float speed, float range, Action<Shot> setUp, string playerId, uint monsterId)
+        {
+            var fired = new ShotFired { FirstId = _nextShot, PlayerId = playerId, MonsterId = monsterId, Origin = ServerMath.ToVec3(origin), Speed = speed, Range = range };
+            fired.Yaws.AddRange(yaws);
+            _events.Shots.Add(fired);
+            foreach (var yaw in yaws)
+            {
+                var shot = new Shot { Id = _nextShot++, Position = origin, Direction = ServerMath.Forward(yaw), Speed = speed, Range = range };
+                setUp(shot);
+                _shots.Add(shot);
+            }
+        }
+
+        /// <summary>탄 하나를 한 스텝 옮깁니다. 끝났으면 false.</summary>
+        bool Advance(Shot shot)
+        {
+            var dt = StepSeconds * (shot.Owner == null && UltimateActive ? _playerData.ultimate.monsterTimeScale : 1f);
+            var step = Mathf.Min(shot.Speed * dt, shot.Range - shot.Travelled);
+            var clear = ClearDistance(shot.Position, shot.Direction, step);
+            var next = shot.Position + shot.Direction * clear;
+            if (shot.Owner == null)
+            {
+                foreach (var player in _players)
+                {
+                    if (shot.Blockable && player.Guards(next)) return End(shot, next, true);
+                    if (player.Downed || ServerMath.SegmentDistance(shot.Position, next, player.Position, player.Position) > shot.Radius + ServerPlayer.BodyRadius) continue;
+                    player.Hit(shot.Damage);
+                    return End(shot, next, false);
+                }
+            }
+            else
+            {
+                ServerMonster first = null;
+                var nearest = float.PositiveInfinity;
+                foreach (var monster in _monsters)
+                {
+                    if (monster.Dead || monster.Invulnerable || ServerMath.SegmentDistance(shot.Position, next, monster.Back, monster.Front) > monster.Radius) continue;
+                    var along = Vector3.Dot(monster.Position - shot.Position, shot.Direction);
+                    if (along < 0f || along >= nearest) continue; // 등 뒤에 붙은 몬스터는 안 맞음
+                    nearest = along;
+                    first = monster;
+                }
+                if (first != null)
+                {
+                    var flown = Mathf.Clamp(nearest - first.Radius, 0f, clear);
+                    DamageMonster(shot.Owner, first, shot.Weapon.DamageAt(shot.Travelled + flown), false);
+                    return End(shot, shot.Position + shot.Direction * flown, false);
+                }
+            }
+            shot.Position = next;
+            shot.Travelled += clear;
+            if (clear < step - Tiny) return End(shot, next, false); // 벽
+            return shot.Travelled < shot.Range - Tiny;
+        }
+
+        bool End(Shot shot, Vector3 position, bool guarded)
+        {
+            _events.ShotEnds.Add(new ShotEnded { ShotId = shot.Id, Position = ServerMath.ToVec3(position), Guarded = guarded });
+            return false;
+        }
+
+        /// <summary>from 에서 direction 으로 distance 까지 갈 때 벽에 막히기 전까지의 거리.</summary>
+        internal float ClearDistance(Vector3 from, Vector3 direction, float distance) =>
+            _physics.Raycast(from, direction, out var hit, distance, _coverMask, QueryTriggerInteraction.Ignore) ? hit.distance : distance;
+
+        // ── 처치 보상 ──
+
+        internal void DamageMonster(ServerPlayer player, ServerMonster monster, float amount, bool blade)
+        {
+            if (!monster.Hurt(amount)) return;
+            player.Kills++;
+            _teamKills++;
+            _ultimatePoints = Mathf.Min(_playerData.ultimate.maxPoints, _ultimatePoints + PointsPerKill());
+            var pickup = _playerData.fleshPickup;
+            if (!blade || pickup.itemsPerKill <= 0) return;
+            for (int i = 0; i < pickup.itemsPerKill; i++) _flesh.Add((player, Now + pickup.riseSeconds + pickup.travelSeconds));
+            _events.Flesh.Add(new FleshPickup { PlayerId = player.Id, Position = ServerMath.ToVec3(monster.Chest), Count = (uint)pickup.itemsPerKill });
+        }
+
+        void CollectFlesh()
+        {
+            _flesh.RemoveAll(f => f.owner.Downed); // discardIfOwnerDowned
+            for (int i = _flesh.Count - 1; i >= 0; i--)
+            {
+                if (Now < _flesh[i].at) continue;
+                _flesh[i].owner.Heal(_playerData.fleshPickup.hpPerItem);
+                _flesh.RemoveAt(i);
+            }
+        }
+
+        // 두 사람이 다 서 있으면 거리 단계 값, 아니면 혼자 남은 값
+        float PointsPerKill() => _tier >= 0 ? _playerData.teamDistance.tiers[_tier].ultimatePointsPerNormalKill : _playerData.ultimate.soloSurvivorPointsPerNormalKill;
+
+        void UpdateTeamDistance()
+        {
+            var distance = _playerData.teamDistance;
+            if (_players.Count < 2 || _players.Exists(p => p.Downed) || distance.tiers.Length == 0)
+            {
+                _tier = -1;
+                return;
+            }
+            var apart = ServerMath.Flat(_players[0].Position - _players[1].Position).magnitude;
+            int Past(float[] thresholds) => Mathf.Min(thresholds.Count(t => apart >= t), distance.tiers.Length - 1);
+            if (_tier < 0)
+            {
+                _tier = _nextTier = Past(distance.initialThresholdsUnits);
+                return;
+            }
+            var outward = Past(distance.outwardThresholdsUnits);
+            var inward = Past(distance.inwardThresholdsUnits);
+            var next = outward > _tier ? outward : inward < _tier ? inward : _tier;
+            if (next != _nextTier) _tierSince = Now;
+            _nextTier = next;
+            if (Now - _tierSince >= distance.transitionHoldSeconds) _tier = next;
+        }
+
+        // 둘 다 서 있으면 거리 단계, 한 명이 쓰러져 있으면 맵 규칙. 상대가 나가 혼자 남으면 그대로 (JSON 에 규칙 없음)
+        void UpdateRage()
+        {
+            var change = _tier >= 0 ? _playerData.teamDistance.tiers[_tier].rageChangePerSecond
+                : _players.Exists(p => p.Downed) ? _map.downedPolicy.rage.increasePerRealSecond : 0f;
+            foreach (var player in _players) player.Rage = Mathf.Clamp(player.Rage + change * StepSeconds, 0f, _playerData.rage.maxGauge);
+        }
+
+        internal void UseUltimate()
+        {
+            var ultimate = _playerData.ultimate;
+            if (UltimateActive || _ultimatePoints < ultimate.cost) return;
+            _ultimatePoints -= ultimate.cost;
+            _ultimateUntil = Now + ultimate.durationRealSeconds;
+        }
+
+        // ── 소생 ──
+
+        void UpdateRevive()
+        {
+            var revive = _playerData.revive;
+            foreach (var downed in _players)
+            {
+                if (!downed.Downed) continue;
+                var helped = _players.Exists(p => !p.Downed && p.Interacting && ServerMath.Flat(p.Position - downed.Position).magnitude <= revive.interactionRadiusUnits);
+                downed.ReviveDone = helped ? downed.ReviveDone + StepSeconds : 0f;
+                if (helped && downed.ReviveDone >= revive.holdSeconds - StepSeconds * 0.5f)
+                {
+                    downed.Revive(_map.downedPolicy.reviveRageResetTo); // 마감과 같은 스텝이면 소생이 먼저
+                }
+                else if (Now > downed.ReviveDeadline && !Finished)
+                {
+                    Fail("소생 제한 시간 초과");
+                }
+            }
+        }
+
+        // ── 공통 ──
+
+        internal float RandomValue() => (float)_random.NextDouble();
+
+        internal CharacterController CreateBody(string name, float radius, float height, Vector3 center, float skin)
+        {
+            var body = new GameObject(name) { layer = LayerMask.NameToLayer("Character") }; // 이 레이어끼리는 충돌하지 않음 (몬스터 겹침은 Separate)
+            body.transform.SetParent(_stage.Root, false);
+            var controller = body.AddComponent<CharacterController>();
+            controller.radius = radius;
+            controller.height = height;
+            controller.center = center;
+            controller.skinWidth = skin;
+            controller.minMoveDistance = 0f;
+            return controller;
+        }
+
+        internal static void DestroyBody(CharacterController body)
+        {
+            if (body == null) return;
+            if (Application.isPlaying) Object.Destroy(body.gameObject);
+            else Object.DestroyImmediate(body.gameObject);
+        }
+    }
+}

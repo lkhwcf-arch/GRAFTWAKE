@@ -68,6 +68,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: N3.Client::N3.Client.Battle.BattleAssets
   meleeMonster: {fileID: 6406202643687873198, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
   rangedMonster: {fileID: 1941309767458483207, guid: 97eb776421d03314daaebd936d2ecfc1, type: 3}
+  resultPanel: {fileID: 7587999031671822060, guid: afee5bb2750815b45a9e11c5a5d92db0, type: 3}
+  battleHud: {fileID: 4559539603583083088, guid: d44c496be33597c4daf93ea78ea2ea67, type: 3}
   ember: {fileID: 8139122672733581983, guid: be4d4c410a98fc14086a1a0cb30ac026, type: 3}
   furnace: {fileID: 4982787179398947148, guid: 2b54eccd7152ff3439d50c0df2dd0092, type: 3}
   afterlight: {fileID: 6212781999663248812, guid: f72960b142dd27d49833f1ff1c366455, type: 3}

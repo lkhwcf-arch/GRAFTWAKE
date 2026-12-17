@@ -6,6 +6,7 @@ using System.Net;
 using System.Threading.Tasks;
 using Mirror;
 using N3.Protocol.V1;
+using N3.Shared.Maps;
 using N3.Shared.Network;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -35,22 +36,30 @@ namespace N3.Server
         SetupReceiver _receiver;
         // 다른 스레드(내부 HTTP)에서 온 작업을 Unity 메인 스레드에서 실행합니다 (Update에서 처리)
         readonly ConcurrentQueue<Action> _mainThread = new();
-        int _sceneSerial;
 
-        // 임시 이동 규칙 (스테이지·캐릭터 데이터 확정 전). 계산은 BattleNetwork.SimulationHz 고정 스텝, 스냅샷은 초당 20회
-        const float MoveSpeed = 6f;
+        // 판정은 BattleNetwork.SimulationHz 고정 스텝(ServerBattle), 스냅샷은 초당 20회
         const float SnapshotInterval = 0.05f;
-        // 입력 메시지 상한. 클라이언트는 초당 20회 보내므로 넉넉히 두 배. 넘는 입력은 버립니다.
-        const int InputMaxBytes = 64;
-        const int InputsPerSecond = 40;
+        // 입력 메시지 상한. 클라이언트는 초당 30회 + 버튼을 누른 순간 보내므로 넉넉히 두 배. 넘는 입력은 버립니다 (누름은 횟수라 다음 입력에 실려 옴).
+        internal const int InputMaxBytes = 64;
+        const int InputsPerSecond = 60;
+        // 성공·실패 화면을 보여 줄 시간. 이 동안 스냅샷을 더 보낸 뒤 BattleEnd·결과 보고
+        const float ResultHoldSeconds = 3f;
+        // 스냅샷 바이트 배열을 Mirror 메시지에 넣을 때 붙는 길이 머리 (넉넉히)
+        const int PacketOverheadBytes = 8;
         // 맵·씬 준비 응답(BattleReady) 상한과 제한 시간. 클라이언트는 실패 시 5초 동안 다시 시도하므로 씬 로드 시간을 더해 넉넉히 둡니다.
         const int ReadyMaxBytes = 1024;
         const float ReadyTimeoutSeconds = 30f;
         const int ReadyReasonMaxLength = 200;
-        // 맵 로드 실패로 BattleEnd를 보낸 뒤 연결을 끊기까지 (메시지가 전송될 시간)
-        const int FailCloseDelayMs = 1000;
+        // BattleEnd를 보낸 뒤 연결을 끊기까지 (메시지가 전송될 시간)
+        const int EndCloseDelayMs = 1000;
         readonly Dictionary<int, (float WindowStart, int Count)> _inputRate = new();
         float _snapshotTimer;
+        // 서버 빌드의 씬 목록은 Content/n3.v1.BuildScenes/server.json
+        readonly StageLoader _stages = new(StartStage, scene => SceneManager.UnloadSceneAsync(scene));
+
+        void Awake() => SceneManager.sceneLoaded += OnSceneLoaded;
+
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode) => _stages.Loaded(scene);
 
         public static void Run(ServerSettings settings)
         {
@@ -69,6 +78,7 @@ namespace N3.Server
 
         void OnDestroy()
         {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
             foreach (var schedule in _presence.Values) schedule.Stop();
             _presence.Clear();
             _receiver?.Dispose();
@@ -170,6 +180,7 @@ namespace N3.Server
             }
             slot.Connection = connection;
             slot.ResetInputSeq(); // 새 연결(새 클라이언트 프로세스일 수 있음)은 seq를 처음부터 받음. 이전 연결은 _byConnection에서 이미 빠져 거절됨
+            room.Battle?.Find(slot.PlayerId)?.ResetInput(); // 누름 횟수도 새 연결의 첫 입력을 기준으로
             if (room.State != BattleRoomState.InBattle) slot.Ready = false; // 준비 전이면 새 연결이 다시 준비를 알려야 시작
             slot.EverConnected = true;
             _byConnection[connection.connectionId] = (room, slot.PlayerId);
@@ -258,7 +269,7 @@ namespace N3.Server
                              "메인 서버에 무산을 알리고 방을 닫습니다 (전적 없음, 협동 게임).");
             var packet = new BattleEndPacket { Data = BattleNetwork.Pack(new BattleEnd { Reason = "맵 로드 실패: " + reason }) };
             foreach (var each in room.Connections) each.Send(packet);
-            AbortRoom(room, BattleAbortReason.LoadFailed, reason, FailCloseDelayMs); // 최소 1초: BattleEnd가 전송될 시간
+            AbortRoom(room, BattleAbortReason.LoadFailed, reason, EndCloseDelayMs); // 최소 1초: BattleEnd가 전송될 시간
         }
 
         /// <summary>
@@ -285,7 +296,7 @@ namespace N3.Server
             Debug.LogWarning($"[BattleServer] 메인 서버에서 방이 정리되어 전투를 닫습니다: 방 {room.RoomId} #{room.RoomNo}, 단계 {stage}, 사유 {reason}");
             var packet = new BattleEndPacket { Data = BattleNetwork.Pack(new BattleEnd { Reason = "서버 연결이 끊겨 전투가 종료되었습니다" }) };
             foreach (var each in room.Connections) each.Send(packet);
-            await Task.Delay(FailCloseDelayMs);
+            await Task.Delay(EndCloseDelayMs);
             if (this != null && _rooms.TryGetValue(room.RoomId, out var current) && ReferenceEquals(current, room)) CloseRoom(room);
         }
 
@@ -296,6 +307,7 @@ namespace N3.Server
             var room = entry.Room;
             var slot = room.Players[entry.PlayerId];
             slot.Connection = null;
+            room.Battle?.Find(slot.PlayerId)?.ResetInput(); // 끊긴 동안 마지막 입력으로 계속 움직이지 않게 멈춤
             if (room.State == BattleRoomState.Finished) return;
             if (slot.Reconnects >= _settings.ReconnectLimit)
             {
@@ -307,8 +319,9 @@ namespace N3.Server
         }
 
         /// <summary>
-        /// 이동 입력: 전투 중인 방의 자기 슬롯에만 반영합니다. 잘못된 값은 무시합니다.
+        /// 입력: 전투 중인 방의 자기 플레이어(연결로 확인한 참가자)에만 반영합니다. 잘못된 값은 무시합니다.
         /// 값 검사를 통과한 입력만 seq 순서 확인(PlayerSlot.TryAcceptInputSeq)에 넘깁니다. 잘못된 입력의 높은 seq가 이후 정상 입력을 막지 않게 하기 위함입니다.
+        /// 이동 길이 제한·무기 칸 확인·공격 간격·탄·스태미나 등 실행 가능 여부는 판정(ServerPlayer)이 정합니다.
         /// </summary>
         void OnInput(NetworkConnectionToClient connection, byte[] data)
         {
@@ -318,12 +331,11 @@ namespace N3.Server
             PlayerInput input;
             try { input = PlayerInput.Parser.ParseFrom(data); }
             catch (Google.Protobuf.InvalidProtocolBufferException) { return; }
-            var move = new Vector2(input.MoveX, input.MoveZ);
             // NaN·무한대는 버립니다 (무한대는 ClampMagnitude 뒤 NaN이 되어 위치가 깨짐)
-            if (!float.IsFinite(move.x) || !float.IsFinite(move.y)) return;
+            if (!float.IsFinite(input.MoveX) || !float.IsFinite(input.MoveZ) || !float.IsFinite(input.AimYaw)) return;
             var slot = entry.Room.Players[entry.PlayerId];
             if (!slot.TryAcceptInputSeq(input.HasSeq, input.Seq)) return; // 늦게 온 것·중복·순서 모드 뒤 seq 없음
-            slot.Move = Vector2.ClampMagnitude(move, 1f);
+            entry.Room.Battle?.Find(slot.PlayerId)?.Receive(input);
         }
 
         /// <summary>연결별 1초 창에 InputsPerSecond 개까지 허용합니다.</summary>
@@ -341,15 +353,26 @@ namespace N3.Server
             while (_mainThread.TryDequeue(out var work)) work();
 
             var now = Time.realtimeSinceStartup;
+            _stages.Update(now);
             var snapshotDue = (_snapshotTimer += Time.deltaTime) >= SnapshotInterval;
             if (snapshotDue) _snapshotTimer = 0f;
-            foreach (var room in _rooms.Values)
+            foreach (var room in _rooms.Values.ToList()) // 결과 보고·실패 처리가 방을 닫을 수 있음
             {
                 if (room.State != BattleRoomState.InBattle) continue;
-                room.Advance(Time.deltaTime, MoveSpeed); // 고정 스텝, 스냅샷 전송 주기와 별개
+                if (room.Battle == null && !TryBegin(room)) continue;
+                room.Advance(Time.deltaTime); // 고정 스텝, 스냅샷 전송 주기와 별개
+                while (room.Battle.TryTakeEvents(out var events))
+                {
+                    var eventPacket = new BattleEventsPacket { Data = BattleNetwork.Pack(events) };
+                    foreach (var each in room.Connections) each.Send(eventPacket);
+                }
+                if (room.Battle.Finished && UpdateResult(room, now)) continue;
                 if (!snapshotDue) continue;
-                var packet = new BattleSnapshotPacket { Data = BattleNetwork.Pack(room.CreateSnapshot()) };
-                foreach (var each in room.Connections) each.Send(packet, Channels.Unreliable);
+                var data = BattleNetwork.Pack(room.CreateSnapshot());
+                // 몬스터가 많아 비신뢰 패킷 하나를 넘으면 신뢰 채널 (Mirror는 비신뢰 메시지를 쪼개지 않음)
+                var channel = data.Length + PacketOverheadBytes > NetworkMessages.MaxContentSize(Channels.Unreliable) ? Channels.Reliable : Channels.Unreliable;
+                var packet = new BattleSnapshotPacket { Data = data };
+                foreach (var each in room.Connections) each.Send(packet, channel);
             }
 
             foreach (var room in _rooms.Values.ToList())
@@ -371,6 +394,48 @@ namespace N3.Server
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// 모두 준비된 방의 판정을 만듭니다. 방 씬을 아직 불러오는 중이면 false(다음 프레임에 다시), 씬이 없거나 필요한 물체가 없으면 맵 로드 실패로 방을 닫습니다.
+        /// </summary>
+        bool TryBegin(BattleRoom room)
+        {
+            if (room.StageFailed)
+            {
+                FailLoading(room, "서버가 전투 씬을 불러오지 못함: " + BattleScene.For(room.Map));
+                return false;
+            }
+            if (!room.Scene.IsValid() || !room.Scene.isLoaded) return false; // 아직 불러오는 중 (StageLoader)
+            try
+            {
+                room.Begin();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                FailLoading(room, "서버 전투 씬 준비 실패: " + e.Message);
+                return false;
+            }
+            Debug.Log($"[BattleServer] 판정 시작: 방 {room.RoomId}, 씬 {room.Scene.path}");
+            return true;
+        }
+
+        /// <summary>판정이 끝난 방: ResultHoldSeconds 동안 결과 스냅샷을 더 보낸 뒤 결과를 보고하고 닫습니다. 닫기 시작했으면 true.</summary>
+        bool UpdateResult(BattleRoom room, float now)
+        {
+            if (room.FinishedAt == null)
+            {
+                room.FinishedAt = now;
+                Debug.Log($"[BattleServer] 판정 끝: 방 {room.RoomId}, {room.Battle.Phase} {room.Battle.FailReason}, {room.Battle.Now:0.0}초, 팀 처치 {room.Battle.TeamKills}");
+            }
+            if (now - room.FinishedAt.Value < ResultHoldSeconds) return false;
+            // 협동 게임: 성공이면 남아 있는 참가자 모두 승자, 실패면 승자 없음
+            var winners = room.Battle.Phase == BattlePhase.Complete
+                ? room.Players.Values.Where(slot => !slot.Left).Select(slot => slot.PlayerId).ToList()
+                : new List<string>();
+            _ = FinishAsync(room, winners);
+            return true;
         }
 
         async void UpdatePresence(BattleRoom room, float now)
@@ -418,6 +483,7 @@ namespace N3.Server
         void MarkLeft(BattleRoom room, BattleRoom.PlayerSlot slot, string reason)
         {
             slot.Left = true;
+            room.Battle?.RemovePlayer(slot.PlayerId); // 남은 사람은 계속
             Debug.Log($"[BattleServer] 이탈 처리: 방 {room.RoomId}, {slot.PlayerId} ({reason})");
             if (room.AllLeft)
             {
@@ -441,16 +507,18 @@ namespace N3.Server
             var packet = new BattleEndPacket { Data = BattleNetwork.Pack(end) };
             foreach (var connection in room.Connections) connection.Send(packet);
 
-            var reported = await _api.ReportResultAsync(room.RoomId, winnerIds);
+            var report = _api.ReportResultAsync(room.RoomId, winnerIds);
+            await Task.Delay(EndCloseDelayMs); // 보고가 몇 ms 만에 끝나도 BattleEnd가 전송된 뒤에 끊음
+            var reported = await report;
             Debug.Log($"[BattleServer] 전투 종료: 방 {room.RoomId}, 승자 {string.Join(", ", winnerIds)}, 결과 보고 {(reported ? "완료" : "실패(방은 해제, 메인 서버 방은 1시간 뒤 정리)")}");
-            CloseRoom(room);
+            if (this != null && _rooms.TryGetValue(room.RoomId, out var current) && ReferenceEquals(current, room)) CloseRoom(room);
         }
 
         BattleRoom CreateRoom(BattleSetup setup, MapDefinition map, string source)
         {
-            // 교체된 방의 씬이 아직 내려가는 중일 수 있어 이름에 일련번호를 붙입니다
-            var scene = SceneManager.CreateScene($"Battle_{setup.RoomId}_{++_sceneSerial}", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
-            var room = new BattleRoom(setup, map, scene);
+            // 방마다 전투 씬 사본을 물리 분리(LocalPhysicsMode)로 따로 불러와 그 콜라이더로 판정합니다. 다 불러오면 TryBegin이 판정을 만듭니다
+            var room = new BattleRoom(setup, map);
+            _stages.Request(room, BattleScene.For(map));
             _rooms[room.RoomId] = room;
             _presence[room.RoomId] = new BattlePresenceSchedule();
             Debug.Log($"[BattleServer] 방 생성({source}): {room.RoomId} #{setup.RoomNo}, 참가자 {string.Join(", ", setup.PlayerIds)}, " +
@@ -460,6 +528,19 @@ namespace N3.Server
                 Debug.LogWarning($"[BattleServer] 진행 중인 방이 {_rooms.Count}개로 운영 기준 {_settings.RoomWarn}개를 넘었습니다.");
             }
             return room;
+        }
+
+        /// <summary>전투 씬을 비동기로 추가로 불러오기 시작합니다 (서버 프레임이 멈추지 않게). 씬이 빌드에 없으면 false.</summary>
+        static bool StartStage(string path)
+        {
+            var parameters = new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D);
+#if UNITY_EDITOR
+            var operation = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(path, parameters);
+#else
+            var operation = SceneManager.LoadSceneAsync(path, parameters);
+#endif
+            if (operation == null) Debug.LogError($"[BattleServer] 전투 씬을 불러올 수 없습니다: {path} (서버 빌드 씬 목록 확인)");
+            return operation != null;
         }
 
         internal static string Hex(Google.Protobuf.ByteString bytes, int count) =>
@@ -477,7 +558,7 @@ namespace N3.Server
                 slot.Connection = null;
             }
             _rooms.Remove(room.RoomId);
-            if (room.Scene.IsValid()) SceneManager.UnloadSceneAsync(room.Scene);
+            _stages.Close(room);
             Debug.Log($"[BattleServer] 방 닫음: {room.RoomId}, 진행 중인 방 {_rooms.Count}개");
         }
     }

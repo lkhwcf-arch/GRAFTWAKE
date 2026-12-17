@@ -37,6 +37,7 @@ namespace N3.Client.Testing
                 Debug.LogError("[Smoke] cloud 빌드에서는 사용할 수 없습니다.");
                 return;
             }
+            Application.runInBackground = true; // 명시적 QA 실행은 창 포커스 없이도 두 프로세스를 유지
             _ = Run(Arg(args, "-n3SmokeId"), Environment.GetEnvironmentVariable("N3_SMOKE_PASSWORD") ?? "");
         }
 
@@ -52,6 +53,8 @@ namespace N3.Client.Testing
             bool TimedOut() => Time.realtimeSinceStartup - started > TimeoutSeconds;
             try
             {
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-n3SmokeRegister") >= 0)
+                    await AuthApi.RegisterAsync(id, password); // 로컬 QA 계정. 이미 있으면 아래의 실제 로그인으로 확인
                 var login = await AuthApi.LoginAsync(id, password);
                 if (!login.Ok) { Finish(false, "로그인 실패: " + login.Message); return; }
                 Debug.Log($"[Smoke] 로그인: {PlayerSession.PlayerId}");
@@ -126,6 +129,17 @@ namespace N3.Client.Testing
                 var map = BattleClient.LatestMap;
                 var scene = SceneManager.GetActiveScene().path;
                 var summary = $"맵 수신(해시 확인)·전투 씬 {scene}: 방 #{start.RoomNo}, mapId {map.MapId}, {start.MapData.Length}바이트, 참가자 {string.Join(", ", start.PlayerIds)}";
+
+                var battleMode = Arg(args, "-n3SmokeBattle");
+                if (!string.IsNullOrEmpty(battleMode))
+                {
+                    var outcome = await BattleSmoke.Run(battleMode);
+                    Debug.Log($"[Smoke] 결과 화면 확인: {outcome.message}");
+                    if (outcome.ok && float.TryParse(Arg(args, "-n3SmokeResultHold"), out var show) && show > 0f)
+                        await Task.Delay(TimeSpan.FromSeconds(Mathf.Min(show, 60f)));
+                    Finish(outcome.ok, outcome.message);
+                    return;
+                }
 
                 // -n3SmokeHold N: N초 동안 전투를 유지합니다 (그 사이 전투 서버 재시작 → 재접속 확인용)
                 if (float.TryParse(Arg(Environment.GetCommandLineArgs(), "-n3SmokeHold"), out var hold) && hold > 0)

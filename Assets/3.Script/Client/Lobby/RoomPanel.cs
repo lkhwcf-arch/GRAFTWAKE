@@ -1,5 +1,6 @@
 using N3.Client.Auth;
 using N3.Client.Flow;
+using N3.Client.Lan;
 using N3.Protocol.V1;
 using UnityEngine;
 using static N3.Client.UI.Panels;
@@ -23,7 +24,7 @@ namespace N3.Client.Lobby
         void Awake()
         {
             _view = new RoomPanelView(this);
-            _session = new RoomSessionController(PlayerSession.PlayerId);
+            _session = new RoomSessionController(PlayerSession.PlayerId, LanRooms.Enabled ? new LanRooms() : null);
             _view.ReadyClicked += OnReadyClicked;
             _view.StartClicked += OnStartClicked;
             _view.LeaveClicked += OnLeaveClicked;
@@ -99,7 +100,7 @@ namespace N3.Client.Lobby
             _showingError = false;
             _view.SetMessage(RoomText.EnteringBattle);
             _view.SetInteractionState(_session.Current, _session.Busy, _entering);
-            SceneFlow.EnterBattle(roomId);
+            if (!LanRooms.Enabled) SceneFlow.EnterBattle(roomId); // LAN 방은 LanSession 이 전투 씬을 불러옴
         }
 
         void BackToLobby(string notice)

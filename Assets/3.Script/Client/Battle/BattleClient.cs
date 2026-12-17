@@ -21,7 +21,7 @@ namespace N3.Client.Battle
     /// 서버가 보낸 BattleStart/BattleEnd와 마지막으로 받아들인 BattleSnapshot을 사본으로 보관합니다.
     /// BattleStart는 맵(크기·sha256·파싱·map_id·내용 검사 MapCheck)까지 확인된 것만 받아들이고, 아니면 BattleStarted 없이 실패(BattleReady)를 알리고 닫습니다.
     /// 맵·씬 준비 결과는 ReportReady로 서버에 알립니다. 서버는 참가자 모두 준비돼야 전투(이동·스냅샷)를 시작하고, 실패면 BattleEnd(사유)로 방을 닫습니다.
-    /// 이동은 PlayerInput(의도) → 서버 계산 → BattleSnapshot(전체 상태) 계약을 따릅니다. 공격·피해·AI·웨이브·맵 변화는 계약이 없어 구현하지 않습니다.
+    /// 전투는 PlayerInput(의도) → 서버 판정 → BattleSnapshot(전체 상태)·BattleEvents(발사 등, 신뢰 채널) 계약을 따릅니다. 클라이언트는 판정하지 않습니다.
     ///
     /// 스냅샷 계약 (비신뢰 채널, 초당 20회):
     /// - 전투 중일 때만 받습니다. tick은 uint32 순환 비교로 이전 값보다 새로울 때만 받고, 늦게 온 것·중복은 버립니다.
@@ -68,6 +68,8 @@ namespace N3.Client.Battle
         public static event Action<BattleEnd> BattleEnded;
         /// <summary>검사를 통과한 새 tick의 방 전체 상태 (초당 20회). 위치는 서버가 계산한 값입니다. 인자는 보관본과 별개 객체입니다.</summary>
         public static event Action<BattleSnapshot> SnapshotReceived;
+        /// <summary>전투 중 한 스텝에 생긴 일 (발사·탄 끝·살점, 신뢰 채널). 표시는 해당 tick을 재생할 때 합니다.</summary>
+        public static event Action<BattleEvents> EventsReceived;
         /// <summary>재접속을 포기했거나 전투가 끝나 연결이 닫히고, 이전 매니저 정리까지 끝났을 때. 로비로 돌아가 폴링을 재개합니다.</summary>
         public static event Action<string> Closed;
 
@@ -78,7 +80,8 @@ namespace N3.Client.Battle
         /// <summary>마지막 동기화 성공 뒤 지난 시간(초). 성공하면 0으로 돌아가고, SyncExpireSeconds가 되면 세션이 닫힙니다.</summary>
         public static float SyncLostSeconds => _syncLost;
         // 입장 전·재접속 중에는 입장 승인을, 전투 중에는 스냅샷을 기다립니다. 상대의 입장·씬 준비를 기다리는 동안은 세지 않습니다.
-        static bool AwaitingSync => _reconnecting || !_joined || (_battleActive && _synced);
+        static bool AwaitingSync => _reconnecting || !_joined || (_battleActive && _synced &&
+            _latestSnapshot?.Phase != BattlePhase.Complete && _latestSnapshot?.Phase != BattlePhase.Failed);
         /// <summary>마지막 종료가 실패(끊김·입장 거절·서버의 비정상 종료)였으면 true. 정상 종료·직접 종료면 false. Closed 안에서 읽습니다.</summary>
         public static bool ClosedByFailure { get; private set; }
         /// <summary>서버 BattleStart 수신 후 BattleEnd 수신(또는 연결 종료) 전까지 true.</summary>
@@ -89,6 +92,7 @@ namespace N3.Client.Battle
         public static MapDefinition LatestMap => _latestMap?.Clone();
         /// <summary>마지막으로 받은 서버 BattleEnd 사본 (없으면 null).</summary>
         public static BattleEnd LatestBattleEnd => _latestEnd?.Clone();
+        public static BattleResult FinalResult { get; private set; }
         /// <summary>현재 전투에서 마지막으로 받아들인 BattleSnapshot 사본 (없거나 비운 뒤면 null).</summary>
         public static BattleSnapshot LatestSnapshot => _latestSnapshot?.Clone();
 
@@ -141,6 +145,7 @@ namespace N3.Client.Battle
             _latestStart = null;
             _latestMap = null;
             _latestEnd = null;
+            FinalResult = null;
             _latestSnapshot = null;
             _nextInputSeq = 0;
         }
@@ -296,6 +301,7 @@ namespace N3.Client.Battle
                 return;
             }
             _latestEnd = end.Clone();
+            FinalResult = BattleResult.Create(_latestStart, _latestSnapshot, end);
             _battleActive = false;
             _latestSnapshot = null;
             BattleEnded?.Invoke(end);
@@ -331,10 +337,27 @@ namespace N3.Client.Battle
             SnapshotReceived?.Invoke(snapshot);
         }
 
+        internal static void HandleEvents(ClientNetworkManager owner, byte[] data)
+        {
+            if (!IsCurrentSession(owner) || !_battleActive) return;
+            BattleEvents events;
+            try
+            {
+                events = BattleEvents.Parser.ParseFrom(data);
+            }
+            catch (Exception e) when (e is InvalidProtocolBufferException || e is ArgumentNullException)
+            {
+                Debug.LogWarning("[BattleClient] 잘못된 전투 이벤트 무시: " + e.Message);
+                return;
+            }
+            EventsReceived?.Invoke(events);
+        }
+
         /// <summary>uint32 순환을 고려해 tick이 last보다 뒤면 true (차이 2^31 미만을 앞으로 봄).</summary>
         internal static bool IsNewerTick(uint tick, uint last) => unchecked((int)(tick - last)) > 0;
 
         static readonly System.Collections.Generic.HashSet<string> SeenIds = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        static readonly System.Collections.Generic.HashSet<uint> SeenMonsters = new System.Collections.Generic.HashSet<uint>();
 
         /// <summary>스냅샷 전체를 검사합니다. 문제가 없으면 null, 있으면 첫 번째 사유.</summary>
         static string FindSnapshotError(BattleSnapshot snapshot)
@@ -351,20 +374,33 @@ namespace N3.Client.Battle
                 var p = state.Position;
                 if (p == null) return "위치 없음: " + id;
                 if (!float.IsFinite(p.X) || !float.IsFinite(p.Y) || !float.IsFinite(p.Z)) return "유한하지 않은 위치: " + id;
+                if (!float.IsFinite(state.Yaw) || !float.IsFinite(state.Hp)) return "유한하지 않은 상태: " + id;
+            }
+            SeenMonsters.Clear();
+            foreach (var monster in snapshot.Monsters)
+            {
+                if (monster == null || !SeenMonsters.Add(monster.Id)) return "빈 상태 또는 중복 몬스터: " + monster?.Id;
+                var p = monster.Position;
+                if (p == null || !float.IsFinite(p.X) || !float.IsFinite(p.Y) || !float.IsFinite(p.Z) || !float.IsFinite(monster.Yaw))
+                    return "몬스터 위치 오류: " + monster.Id;
             }
             return null;
         }
 
         /// <summary>
-        /// 이동 의도를 서버로 보냅니다 (전투 중·연결 중일 때만, 비신뢰 채널). 위치·최종 검증은 서버가 합니다.
+        /// 입력 의도(이동·조준·공격·무기·누름 횟수)를 서버로 보냅니다 (전투 중·연결 중일 때만, 비신뢰 채널). 위치·판정은 서버가 합니다.
         /// null·NaN·무한대 입력은 보내지 않고, 방향 길이는 1 이하로 줄여 보냅니다. 비신뢰 채널이라 정지(0) 입력도 도착이 보장되지 않습니다.
         /// 호출자가 준 seq는 무시하고 세션이 소유한 seq(0부터, uint32 순환)를 붙입니다. 보내지 않은 호출은 seq를 쓰지 않습니다.
         /// </summary>
         public static void SendInput(PlayerInput input)
         {
-            if (!TryNormalizeInput(input, out var moveX, out var moveZ)) return;
+            if (!TryNormalizeInput(input, out var moveX, out var moveZ) || !float.IsFinite(input.AimYaw)) return;
             if (!_battleActive || !NetworkClient.isConnected) return;
-            NetworkClient.Send(new PlayerInputPacket { Data = BattleNetwork.Pack(new PlayerInput { MoveX = moveX, MoveZ = moveZ, Seq = _nextInputSeq }) }, Channels.Unreliable);
+            var sent = input.Clone();
+            sent.MoveX = moveX;
+            sent.MoveZ = moveZ;
+            sent.Seq = _nextInputSeq;
+            NetworkClient.Send(new PlayerInputPacket { Data = BattleNetwork.Pack(sent) }, Channels.Unreliable);
             _nextInputSeq = unchecked(_nextInputSeq + 1);
         }
 
@@ -425,6 +461,7 @@ namespace N3.Client.Battle
             // 스냅샷은 비신뢰 채널이라 신뢰 채널의 입장 승인보다 먼저 도착할 수 있습니다 (마지막 입장자: 승인과 동시에 전투 시작).
             // 인증 필수로 두면 Mirror가 그 연결을 끊으므로 인증 전에도 받고, BattleStart 전 스냅샷은 HandleSnapshot이 버립니다.
             NetworkClient.ReplaceHandler<BattleSnapshotPacket>(packet => HandleSnapshot(owner, packet.Data), false);
+            NetworkClient.ReplaceHandler<BattleEventsPacket>(packet => HandleEvents(owner, packet.Data), false);
         }
 
         internal static void UnregisterBattleHandlers(ClientNetworkManager owner)
@@ -434,6 +471,7 @@ namespace N3.Client.Battle
             NetworkClient.UnregisterHandler<BattleStartPacket>();
             NetworkClient.UnregisterHandler<BattleEndPacket>();
             NetworkClient.UnregisterHandler<BattleSnapshotPacket>();
+            NetworkClient.UnregisterHandler<BattleEventsPacket>();
         }
 
         /// <summary>메인 서버에서 이 접속에 쓸 입장권을 받습니다 (로그인 토큰 필요).</summary>
@@ -594,6 +632,7 @@ namespace N3.Client.Battle
             _latestMap = null;
             _latestEnd = null;
             _latestSnapshot = null;
+            FinalResult = null;
             _nextInputSeq = 0;
             CorruptMapForSmoke = false;
             RoomId = null;

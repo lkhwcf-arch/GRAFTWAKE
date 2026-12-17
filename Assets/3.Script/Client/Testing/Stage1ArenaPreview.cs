@@ -185,6 +185,14 @@ namespace N3.Client.Testing
             }
         }
 
+        // 서버가 통행을 허용한 연결문만 엽니다. 반복 스냅샷이 애니메이션을 처음으로 되감지 않습니다.
+        internal void OpenConnector()
+        {
+            if (!connector) return;
+            foreach (var gate in connector.GetComponentsInChildren<Animator>(true))
+                if (gate.isActiveAndEnabled && gate.runtimeAnimatorController && !played.Contains(gate)) PlayAndRecord(gate);
+        }
+
         void PlayAndRecord(Animator gate)
         {
             if (!played.Contains(gate))

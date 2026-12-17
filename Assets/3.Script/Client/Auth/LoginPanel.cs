@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using N3.Client.Flow;
+using N3.Client.Lan;
 using UnityEngine.Events;
 using static N3.Client.UI.Panels;
 
@@ -24,11 +25,22 @@ namespace N3.Client.Auth
             SetLabel(switchPanel, AuthText.Register);
         }
 
-        protected override Task<AuthResult> Send() => AuthApi.LoginAsync(id.text, password.text);
+        const int OfflineAfterMs = 3000;
+
+        protected override async Task<AuthResult> Send()
+        {
+            var login = AuthApi.LoginAsync(id.text, password.text);
+            if (!LanRooms.Enabled) return await login;
+            // LAN 방은 서버가 필요 없으므로, 서버가 꺼져 있으면 아이디만으로 들어감 (늦게 성공해도 같은 아이디라 문제없음)
+            var answered = await Task.WhenAny(login, Task.Delay(OfflineAfterMs)) == login;
+            return answered && !login.Result.Offline ? login.Result : AuthApi.LoginOffline(id.text);
+        }
 
         protected override void OnSuccess(AuthResult result)
         {
             onLoggedIn.Invoke(PlayerSession.PlayerId);
+            // 오프라인 안내는 타이틀 → [작전 시작]으로 로비에 들어갈 때 보여 줌
+            if (result.Offline) SceneFlow.SetNotice(result.Message);
             Show<Title.TitleMenu>(this);
             gameObject.SetActive(false);
         }

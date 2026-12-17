@@ -18,9 +18,10 @@ namespace N3.Client.Lan
 {
     /// <summary>
     /// 같은 공유기(LAN)에서 서버 없이 두 명이 하는 전투의 접속. 한 명이 방을 만들고(1P, 판정) 다른 한 명이 찾거나 IP 로 들어갑니다(2P).
-    /// 로그인 화면 왼쪽 위 버튼으로 열고 로그인은 필요 없습니다. 실행 인자 "-lan host" / "-lan 방의 IP" 로 바로 시작할 수도 있습니다.
-    /// 전투 중: F5 다시 시작(방을 만든 사람), F10 나가기.
-    /// shortcut: 로비·전투 서버와 이어지지 않는 임시 접속, 서버가 전투를 판정하게 되면 이 폴더(Client/Lan)를 지움
+    /// LAN 을 고른 때만(LanRooms.Enabled) 로비·방 화면이 LanRooms 를 거쳐 씁니다:방 만들기 → 상대가 로비 목록에서 보고 들어와 준비 → 방장이 시작 → 두 PC 모두 전투 씬.
+    /// 실행 인자 "-lan host" / "-lan 방의 IP" 로 화면 없이 만들고·들어가고·준비하고·시작할 수도 있습니다 (개발 확인용).
+    /// 전투 중: F5 다시 시작(방을 만든 사람), F10 로비로 나가기.
+    /// shortcut: 메인·전투 서버와 이어지지 않는 임시 접속, 서버가 전투를 판정하게 되면 이 폴더(Client/Lan)를 지움
     /// </summary>
     public sealed class LanSession : MonoBehaviour
     {
@@ -38,12 +39,24 @@ namespace N3.Client.Lan
         /// <summary>이 PC 의 플레이어 번호.</summary>
         internal static int LocalPlayerId { get; private set; }
 
+        /// <summary>대기방 상태. 방을 만든 PC 가 원본을 가지고, 들어온 PC 에는 마지막으로 받은 값이 있음.</summary>
+        internal static LanRoom Room => _instance._room;
+        /// <summary>방이 나를 받아 줌.</summary>
+        internal static bool Joined => IsActive && _instance._joined;
+
         internal static int PlayerId(NetworkConnectionToClient connection) => connection == NetworkServer.localConnection ? 1 : 2;
 
         sealed class Manager : NetworkManager
         {
             public override void OnStartServer()
             {
+                NetworkServer.RegisterHandler<LanHello>((connection, hello) => _instance.Welcome(connection, hello));
+                NetworkServer.RegisterHandler<LanSetReady>((connection, message) =>
+                {
+                    if (PlayerId(connection) == 1 || _instance._room.Started) return;
+                    _instance._room.GuestReady = message.Ready;
+                    _instance.SendRoom();
+                });
                 NetworkServer.RegisterHandler<LanReady>((connection, _) =>
                 {
                     _instance._lastInput[PlayerId(connection)] = 0;
@@ -61,18 +74,29 @@ namespace N3.Client.Lan
             public override void OnServerConnect(NetworkConnectionToClient connection)
             {
                 Debug.Log($"[LAN] P{PlayerId(connection)} 접속");
-                connection.Send(new LanLoad { PlayerId = (byte)PlayerId(connection) });
             }
 
             public override void OnServerDisconnect(NetworkConnectionToClient connection)
             {
                 Debug.Log($"[LAN] P{PlayerId(connection)} 나감");
                 Ready.Remove(PlayerId(connection));
+                if (PlayerId(connection) != 1)
+                {
+                    _instance._room.Guest = "";
+                    _instance._room.GuestReady = false;
+                }
                 base.OnServerDisconnect(connection);
+            }
+
+            public override void OnClientConnect()
+            {
+                base.OnClientConnect();
+                if (!IsHost) NetworkClient.Send(new LanHello { Name = _instance._name });
             }
 
             public override void OnStartClient()
             {
+                NetworkClient.RegisterHandler<LanRoom>(room => _instance.Receive(room));
                 NetworkClient.RegisterHandler<LanLoad>(message => _instance.LoadBattle(message.PlayerId));
                 NetworkClient.RegisterHandler<LanSnapshot>(snapshot => { if (_instance._world) _instance._world.Receive(snapshot); });
                 NetworkClient.RegisterHandler<LanEvents>(events => { if (_instance._world) _instance._world.Receive(events); });
@@ -86,8 +110,9 @@ namespace N3.Client.Lan
         LanHost _host;
         int _load;        // 마지막으로 시작한 씬 불러오기. 도중에 다시 시작하면 앞의 것은 버림
         bool _joined;     // 방이 받아 준 적 있음
-        bool _open;
-        string _address = "", _notice = "";
+        bool _auto;       // 실행 인자로 시작함: 준비와 시작을 자동으로
+        LanRoom _room;
+        string _name = "", _addresses = "";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -98,16 +123,25 @@ namespace N3.Client.Lan
             DontDestroyOnLoad(_instance.gameObject);
             var args = Environment.GetCommandLineArgs();
             var i = Array.IndexOf(args, "-lan");
-            if (i < 0 || i + 1 >= args.Length || Application.isEditor) return;
-            if (args[i + 1] == "host") _instance.Host();
-            else _instance.Join(args[i + 1], Port);
+            if (i < 0 || i + 1 >= args.Length || args[i + 1] == "lobby" || Application.isEditor) return; // "-lan lobby": 로비에서 LAN 방만 씀
+            _instance._auto = true;
+            if (args[i + 1] == "host") Host("", "P1");
+            else Join(args[i + 1], Port, "P2");
         }
 
         void Awake() => _discovery = gameObject.AddComponent<LanDiscovery>();
 
-        static bool InLogin => SceneManager.GetActiveScene().path == SceneFlow.LoginScene;
+        static bool InLobby => SceneManager.GetActiveScene().path == SceneFlow.LobbyScene;
 
         // ── 방 ──
+
+        /// <summary>지금까지 찾은 방. 부르면 찾기도 시작합니다 (로비가 2초마다 부름).</summary>
+        internal static List<LanDiscovery.Entry> FindRooms()
+        {
+            if (_instance == null) return new List<LanDiscovery.Entry>();
+            if (!IsActive && !_instance._discovery.Searching) _instance._discovery.Search();
+            return _instance._discovery.Found.ToList();
+        }
 
         Manager Create()
         {
@@ -122,46 +156,100 @@ namespace N3.Client.Lan
             manager.autoCreatePlayer = false;
             manager.maxConnections = MaxPlayers;
             holder.SetActive(true);
-            _notice = "";
             _joined = false;
+            _room = default;
             Ready.Clear();
             _lastInput.Clear();
             _discovery.StopDiscovery();
             return _manager = manager;
         }
 
-        internal void Host()
+        /// <summary>방을 만들고 상대를 기다립니다. 이 PC 에서 이미 방을 열어 둔 게임이 있으면 false.</summary>
+        internal static bool Host(string title, string name)
         {
-            if (IsActive || BattleClient.IsActive) return;
+            if (_instance == null || IsActive || BattleClient.IsActive) return false;
+            return _instance.Open(new LanRoom { No = (byte)UnityEngine.Random.Range(1, 100), Title = title, Host = name, Guest = "" });
+        }
+
+        bool Open(LanRoom room)
+        {
             try
             {
                 Create().StartHost();
             }
             catch (SocketException e)
             {
-                Leave($"방을 만들지 못했습니다. 이 PC 에서 이미 방을 열어 둔 게임이 있는지 확인하세요. ({e.Message})");
-                return;
+                Debug.LogWarning("[LAN] 방을 만들지 못했습니다: " + e.Message);
+                Leave();
+                return false;
             }
+            _room = room;
+            _joined = true;
+            _addresses = LocalAddresses();
             try
             {
-                _discovery.Advertise(Port);
+                _discovery.Advertise(Port, () => _room);
             }
             catch (SocketException e)
             {
-                Debug.LogWarning("[LAN] 방 찾기에 응답할 수 없습니다. 상대가 IP 로 들어와야 합니다: " + e.Message);
+                Debug.LogWarning("[LAN] 방 찾기에 응답할 수 없어 상대의 로비에 이 방이 보이지 않습니다: " + e.Message);
             }
+            return true;
         }
 
-        internal void Join(string address, ushort port)
+        internal static void Join(string address, ushort port, string name)
         {
-            if (IsActive || BattleClient.IsActive) return;
-            var manager = Create();
+            if (_instance == null || IsActive || BattleClient.IsActive) return;
+            var manager = _instance.Create();
+            _instance._name = name;
             ((KcpTransport)manager.transport).port = port;
-            manager.networkAddress = address.Trim();
+            manager.networkAddress = address;
             manager.StartClient();
         }
 
-        /// <summary>두 PC 모두 전투 씬을 다시 불러와 처음부터 합니다.</summary>
+        // 방을 만든 PC: 들어온 사람의 이름을 받고 방 상태를 알림. 전투 중에 다시 들어왔으면 바로 전투로
+        void Welcome(NetworkConnectionToClient connection, LanHello hello)
+        {
+            if (PlayerId(connection) == 1) return;
+            var name = LanRooms.Clean(hello.Name);
+            _room.Guest = name.Length > 0 ? name : "P2";
+            SendRoom();
+            if (_room.Started) connection.Send(new LanLoad { PlayerId = 2 });
+        }
+
+        void SendRoom()
+        {
+            foreach (var connection in NetworkServer.connections.Values)
+                if (PlayerId(connection) != 1) connection.Send(_room);
+        }
+
+        // 들어온 PC
+        void Receive(LanRoom room)
+        {
+            if (IsHost) return;
+            _room = room;
+            _joined = true;
+            if (_auto && !room.GuestReady && !room.Started) SetReady(true);
+        }
+
+        internal static void SetReady(bool ready)
+        {
+            if (!IsActive || IsHost) return;
+            _instance._room.GuestReady = ready; // 화면에 바로 보이게. 원본은 방에서 다시 옴
+            NetworkClient.Send(new LanSetReady { Ready = ready });
+        }
+
+        /// <summary>방장: 두 PC 모두 전투 씬으로 보냅니다. 상대가 준비하지 않았으면 false.</summary>
+        internal static bool StartBattle()
+        {
+            if (!IsHost || !Room.CanStart) return false;
+            _instance._room.Started = true;
+            _instance.SendRoom();
+            _instance.Restart();
+            return true;
+        }
+
+        /// <summary>두 PC 모두 전투 씬을 (다시) 불러와 처음부터 합니다.</summary>
         internal void Restart()
         {
             if (!IsHost) return;
@@ -169,33 +257,31 @@ namespace N3.Client.Lan
             foreach (var connection in NetworkServer.connections.Values) connection.Send(new LanLoad { PlayerId = (byte)PlayerId(connection) });
         }
 
-        internal async void Leave(string notice)
+        /// <summary>방에서 나갑니다. 대기방이면 로비 화면이 그대로 이어지고, 전투 중이면 로비 씬으로 돌아가 notice 를 보여 줍니다.</summary>
+        internal static void Leave(string notice = null)
         {
-            _notice = notice;
-            _open = true;
+            if (_instance == null) return;
+            var waiting = InLobby && !_instance._room.Started;
+            _instance.Close();
+            if (!waiting) SceneFlow.ToLobby(notice);
+        }
+
+        void Close()
+        {
             _load++;
+            _auto = false;
+            _room = default;
             _discovery.StopDiscovery();
-            if (_manager != null)
-            {
-                if (NetworkServer.active) _manager.StopHost();
-                else _manager.StopClient();
-                Destroy(_manager.gameObject);
-                _manager = null;
-            }
-            if (InLogin) return;
-            try
-            {
-                await SceneFlow.Load(SceneFlow.LoginScene);
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-            }
+            if (_manager == null) return;
+            if (NetworkServer.active) _manager.StopHost();
+            else _manager.StopClient();
+            Destroy(_manager.gameObject);
+            _manager = null;
         }
 
         async void LoadBattle(int playerId)
         {
-            _joined = true;
+            _room.Started = true;
             LocalPlayerId = playerId;
             var load = ++_load;
             try
@@ -222,53 +308,29 @@ namespace N3.Client.Lan
                 Leave(_joined ? "방과 연결이 끊겼습니다." : "방에 들어가지 못했습니다. 주소, 방화벽, 방이 꽉 찼는지(2명) 확인하세요.");
                 return;
             }
+            if (_auto) StartBattle();
+            if (!_room.Started) return;
             var keys = Keyboard.current;
             if (keys == null || !Application.isFocused) return;
-            if (keys.f10Key.wasPressedThisFrame) Leave("");
+            if (keys.f10Key.wasPressedThisFrame) Leave();
             else if (keys.f5Key.wasPressedThisFrame) Restart();
         }
 
-        // ── 임시 화면 ──
+        // ── 임시 화면: 자동으로 찾지 못할 때 IP 로 찾기 (로비) ──
 
         void OnGUI()
         {
-            if (!InLogin || BattleClient.IsActive) return;
+            if (!InLobby || !LanRooms.Enabled || _room.Started || IsActive && !IsHost) return;
             var scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            GUILayout.BeginArea(new Rect(10f, 10f, 300f, 320f));
-            if (IsActive)
+            GUILayout.BeginArea(new Rect(Screen.width / scale / 2f + 133f, 40f, 300f, 60f), GUI.skin.box); // 로비 판의 오른쪽 위 빈 곳
+            if (IsHost) GUILayout.Label("이 PC 의 IP: " + _addresses);
+            else
             {
-                GUILayout.Box(NetworkClient.isConnected ? "전투 씬을 불러오는 중..." : $"{_manager.networkAddress} 에 접속하는 중...");
-                if (GUILayout.Button("취소")) Leave("");
+                GUILayout.Label("방이 안 보이면 방을 만든 PC 의 IP 를 넣으세요");
+                _discovery.Address = GUILayout.TextField(_discovery.Address, 15);
             }
-            else if (GUILayout.Button(_open ? "같은 공유기에서 2인 전투 (닫기)" : "같은 공유기에서 2인 전투"))
-            {
-                _open = !_open;
-                if (!_open) _discovery.StopDiscovery();
-            }
-            if (_open && !IsActive) Panel();
             GUILayout.EndArea();
-        }
-
-        void Panel()
-        {
-            GUILayout.BeginVertical(GUI.skin.box);
-            if (_notice.Length > 0) GUILayout.Label(_notice);
-            if (GUILayout.Button("방 만들기 (1P)"))
-            {
-                Host();
-            }
-            GUILayout.Label("찾은 방 (2P 로 들어가기)");
-            if (!_discovery.Searching && Event.current.type == EventType.Layout) _discovery.Search();
-            var found = _discovery.Found.ToList();
-            foreach (var room in found)
-                if (GUILayout.Button(room.address)) Join(room.address, room.port);
-            if (found.Count == 0) GUILayout.Label("찾는 중... 안 보이면 방을 만든 PC 의 IP 를 넣으세요.");
-            GUILayout.BeginHorizontal();
-            _address = GUILayout.TextField(_address, 45, GUILayout.Width(180f));
-            if (GUILayout.Button("IP 로 들어가기") && _address.Trim().Length > 0) Join(_address, Port);
-            GUILayout.EndHorizontal();
-            GUILayout.EndVertical();
         }
 
         /// <summary>상대에게 알려 줄 이 PC 의 주소. 가상 네트워크(Docker·WSL 등)는 게이트웨이가 없어 빠집니다.</summary>
@@ -292,35 +354,118 @@ namespace N3.Client.Lan
     }
 
     public struct LanFind : NetworkMessage { }
-    public struct LanFound : NetworkMessage { public ushort Port; }
+    public struct LanFound : NetworkMessage
+    {
+        public long Id; // 방을 만든 PC 가 여러 주소로 답해도 같은 방임을 알기 위한 값
+        public ushort Port;
+        public LanRoom Room;
+    }
 
     /// <summary>같은 공유기 안의 방 찾기 (UDP 47777 브로드캐스트).</summary>
     sealed class LanDiscovery : NetworkDiscoveryBase<LanFind, LanFound>
     {
-        const float KeepSeconds = 8f; // 3초마다 물어봄
+        const float AskSeconds = 2f, KeepSeconds = 6f;
 
-        readonly Dictionary<string, (ushort port, float seen)> _found = new Dictionary<string, (ushort, float)>();
+        internal struct Entry
+        {
+            public long Id;
+            public string Address;
+            public ushort Port;
+            public LanRoom Room;
+            public float Seen;
+            public bool Open => string.IsNullOrEmpty(Room.Guest);
+        }
+
+        readonly Dictionary<long, Entry> _found = new Dictionary<long, Entry>();
+        List<IPAddress> _broadcasts;
+        Func<LanRoom> _room;
         ushort _port;
 
+        /// <summary>직접 물어볼 방의 IP. 브로드캐스트가 닿지 않는 네트워크에서 씁니다.</summary>
+        internal string Address = "";
         internal bool Searching => clientUdpClient != null;
-        internal IEnumerable<(string address, ushort port)> Found =>
-            _found.Where(f => Time.unscaledTime - f.Value.seen < KeepSeconds).Select(f => (f.Key, f.Value.port));
+        internal IEnumerable<Entry> Found => _found.Values.Where(f => Time.unscaledTime - f.Seen < KeepSeconds);
 
-        void Awake() => secretHandshake = 0x4752414654_4C414E; // 다른 Mirror 게임과 구분
+        void Awake()
+        {
+            secretHandshake = 0x4752414654_4C414F; // 다른 Mirror 게임과 구분. LanFind·LanFound 형식을 바꾸면 이 값도 바꿈
+            enableActiveDiscovery = false;         // 기본 방식은 랜카드 하나로만 물어봄. 아래 Ask 로 대신함
+        }
 
-        internal void Advertise(ushort port)
+        internal void Advertise(ushort port, Func<LanRoom> room)
         {
             _port = port;
+            _room = room;
             AdvertiseServer();
         }
 
         internal void Search()
         {
             _found.Clear();
+            _broadcasts = Broadcasts();
             StartDiscovery();
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+            // 방이 없는 PC 에 물어보면 Windows 가 다음 수신을 오류로 만드는 동작(SIO_UDP_CONNRESET)을 끔
+            clientUdpClient.Client.IOControl(unchecked((int)0x9800000C), new byte[4], null);
+#endif
+            InvokeRepeating(nameof(Ask), 0f, AskSeconds); // StopDiscovery 가 멈춤
         }
 
-        protected override LanFound ProcessRequest(LanFind request, IPEndPoint endpoint) => new LanFound { Port = _port };
-        protected override void ProcessResponse(LanFound response, IPEndPoint endpoint) => _found[endpoint.Address.ToString()] = (response.Port, Time.unscaledTime);
+        void Ask()
+        {
+            byte[] data;
+            using (var writer = NetworkWriterPool.Get())
+            {
+                writer.WriteLong(secretHandshake);
+                writer.Write(new LanFind());
+                data = writer.ToArray();
+            }
+            foreach (var address in _broadcasts) Send(address);
+            if (IPAddress.TryParse(Address.Trim(), out var typed) && typed.AddressFamily == AddressFamily.InterNetwork) Send(typed);
+
+            void Send(IPAddress address)
+            {
+                try
+                {
+                    clientUdpClient.Send(data, data.Length, new IPEndPoint(address, serverBroadcastListenPort));
+                }
+                catch (SocketException) { } // 연결이 끊긴 랜카드. 나머지로 계속 찾음
+            }
+        }
+
+        /// <summary>랜카드마다의 브로드캐스트 주소. 255.255.255.255 는 Windows 가 랜카드 하나로만 보냅니다.</summary>
+        static List<IPAddress> Broadcasts()
+        {
+            var result = new List<IPAddress> { IPAddress.Broadcast };
+            try
+            {
+                foreach (var card in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (card.OperationalStatus != OperationalStatus.Up || card.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    foreach (var unicast in card.GetIPProperties().UnicastAddresses)
+                        if (unicast.Address.AddressFamily == AddressFamily.InterNetwork) result.Add(Broadcast(unicast.Address, unicast.IPv4Mask));
+                }
+            }
+            catch (Exception e) when (e is NetworkInformationException || e is NotImplementedException)
+            {
+                Debug.LogWarning("[LAN] 랜카드 목록을 읽지 못해 기본 주소로만 방을 찾습니다: " + e.Message);
+            }
+            return result;
+        }
+
+        internal static IPAddress Broadcast(IPAddress address, IPAddress mask)
+        {
+            var bytes = address.GetAddressBytes();
+            var maskBytes = mask.GetAddressBytes();
+            for (var i = 0; i < bytes.Length; i++) bytes[i] |= (byte)~maskBytes[i];
+            return new IPAddress(bytes);
+        }
+
+        protected override LanFound ProcessRequest(LanFind request, IPEndPoint endpoint) => new LanFound { Id = ServerId, Port = _port, Room = _room() };
+
+        protected override void ProcessResponse(LanFound response, IPEndPoint endpoint) => _found[response.Id] = new Entry
+        {
+            Id = response.Id, Address = endpoint.Address.ToString(), Port = response.Port, Room = response.Room, Seen = Time.unscaledTime,
+        };
     }
 }

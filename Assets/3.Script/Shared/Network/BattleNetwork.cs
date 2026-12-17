@@ -14,7 +14,8 @@ namespace N3.Shared.Network
     public struct BattleReadyPacket : NetworkMessage { public byte[] Data; }    // 클라 → 서버, 신뢰 채널 (맵·씬 준비 결과)
     public struct BattleEndPacket : NetworkMessage { public byte[] Data; }
     public struct PlayerInputPacket : NetworkMessage { public byte[] Data; }    // 클라 → 서버, 비신뢰 채널
-    public struct BattleSnapshotPacket : NetworkMessage { public byte[] Data; } // 서버 → 클라, 비신뢰 채널
+    public struct BattleSnapshotPacket : NetworkMessage { public byte[] Data; } // 서버 → 클라, 비신뢰 채널 (패킷 하나를 넘으면 신뢰 채널)
+    public struct BattleEventsPacket : NetworkMessage { public byte[] Data; }   // 서버 → 클라, 신뢰 채널 (발사·탄 끝·살점)
 
     public static class BattleNetwork
     {

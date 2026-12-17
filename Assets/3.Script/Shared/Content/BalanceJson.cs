@@ -80,6 +80,7 @@ namespace N3.Shared.Content
         public FleshPickup fleshPickup = new FleshPickup();
         public Ultimate ultimate = new Ultimate();
         public Revive revive = new Revive();
+        public Rage rage = new Rage();
         public TeamDistance teamDistance = new TeamDistance();
 
         [Serializable] public sealed class Health { public int maxHp, initialHp; public float defense, incomingDamageMultiplier = 1f, hitInvulnerabilitySeconds, hitStunSeconds; }
@@ -91,6 +92,9 @@ namespace N3.Shared.Content
 
         [Serializable] public sealed class Revive { public float interactionRadiusUnits, holdSeconds, restoredHp, invulnerabilitySeconds, minimumDashChargesWorthOfStamina; }
 
+        /// <summary>광폭화 게이지. 단계별 공격력·공격 속도 보너스(stageLowerBounds 등)는 아직 읽지 않습니다.</summary>
+        [Serializable] public sealed class Rage { public float maxGauge = 100f; }
+
         /// <summary>두 사람 사이 거리 단계. 멀어질 때와 가까워질 때의 경계가 달라 경계에서 오가지 않습니다.</summary>
         [Serializable]
         public sealed class TeamDistance
@@ -99,7 +103,7 @@ namespace N3.Shared.Content
             public float transitionHoldSeconds;
             public Tier[] tiers = new Tier[0];
 
-            [Serializable] public sealed class Tier { public string id = ""; public float ultimatePointsPerNormalKill; }
+            [Serializable] public sealed class Tier { public string id = ""; public float rageChangePerSecond, ultimatePointsPerNormalKill; }
         }
 
         /// <summary>총과 칼이 같은 목록에 있어 한 클래스로 읽습니다. 없는 값은 0.</summary>

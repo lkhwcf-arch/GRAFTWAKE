@@ -114,6 +114,7 @@ namespace N3.Client.Lan
             _monsters.RemoveAll(m => m.Dead);
             CollectFlesh();
             UpdateTeamDistance();
+            UpdateRage();
             UpdateRevive();
             if (!Finished) UpdatePhase();
             if (_events.Shots.Count + _events.ShotEnds.Count + _events.Flesh.Count == 0) return;
@@ -438,6 +439,14 @@ namespace N3.Client.Lan
             if (Now - _tierSince >= distance.transitionHoldSeconds) _tier = next;
         }
 
+        // 둘 다 서 있으면 거리 단계, 한 명이 쓰러져 있으면 맵 규칙. 상대가 나가 혼자 남으면 그대로 (JSON 에 규칙 없음)
+        void UpdateRage()
+        {
+            var change = _tier >= 0 ? _playerData.teamDistance.tiers[_tier].rageChangePerSecond
+                : _players.Exists(p => p.Downed) ? _map.downedPolicy.rage.increasePerRealSecond : 0f;
+            foreach (var player in _players) player.Rage = Mathf.Clamp(player.Rage + change * StepSeconds, 0f, _playerData.rage.maxGauge);
+        }
+
         internal void UseUltimate()
         {
             var ultimate = _playerData.ultimate;
@@ -458,7 +467,7 @@ namespace N3.Client.Lan
                 downed.ReviveDone = helped ? downed.ReviveDone + StepSeconds : 0f;
                 if (helped && downed.ReviveDone >= revive.holdSeconds - StepSeconds * 0.5f)
                 {
-                    downed.Revive(); // 마감과 같은 스텝이면 소생이 먼저
+                    downed.Revive(_map.downedPolicy.reviveRageResetTo); // 마감과 같은 스텝이면 소생이 먼저
                 }
                 else if (Now > downed.ReviveDeadline && !Finished)
                 {
