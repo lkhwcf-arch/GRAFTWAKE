@@ -9,6 +9,7 @@ namespace Graftwake.Art
     {
         private string destination;
         private Transform platform;
+        private Renderer[] platformMeshes; // 처음 한 번만 찾음
         private Camera view;
         private Material departureSky, travelSky;
         private Transform rider;
@@ -66,9 +67,10 @@ namespace Graftwake.Art
 
         private Bounds PlatformBounds()
         {
-            var meshes = platform.GetComponentsInChildren<Renderer>();
+            if (platformMeshes == null) platformMeshes = platform.GetComponentsInChildren<Renderer>();
+            var meshes = platformMeshes;
             Bounds bounds = meshes[0].bounds;
-            foreach (var mesh in meshes.Skip(1)) bounds.Encapsulate(mesh.bounds);
+            for (int i = 1; i < meshes.Length; i++) bounds.Encapsulate(meshes[i].bounds);
             return bounds;
         }
 
@@ -104,12 +106,7 @@ namespace Graftwake.Art
             var arrival = Resources.Load<Material>(materialName);
             if (departureSky && arrival)
             {
-                travelSky = new Material(departureSky);
-                travelSky.SetTexture("_NextA", arrival.GetTexture("_SkyA"));
-                travelSky.SetTexture("_NextB", arrival.GetTexture("_SkyB"));
-                travelSky.SetColor("_NextTint", arrival.GetColor("_Tint"));
-                travelSky.SetFloat("_NextMix", arrival.GetFloat("_Mix"));
-                travelSky.SetFloat("_NextExposure", arrival.GetFloat("_Exposure"));
+                travelSky = SkyTravel.Blend(departureSky, arrival);
                 RenderSettings.skybox = travelSky;
             }
 
@@ -135,12 +132,12 @@ namespace Graftwake.Art
                 platform.position = start + delta;
                 if (rider) rider.position = riderStart + delta;
                 view.transform.SetPositionAndRotation(Vector3.Lerp(cameraStart, subject + cameraOffset, approach) + delta, cameraRotation);
-                if (travelSky) travelSky.SetFloat("_Travel", descent);
+                if (travelSky) travelSky.SetFloat(SkyTravel.Travel, descent);
                 return;
             }
 
             travelling = false;
-            if (travelSky) travelSky.SetFloat("_Travel", 1f);
+            if (travelSky) travelSky.SetFloat(SkyTravel.Travel, 1f);
 #if UNITY_EDITOR
             UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(
                 "Assets/1.Scene/" + destination + ".unity",

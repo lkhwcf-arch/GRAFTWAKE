@@ -12,6 +12,8 @@ namespace Graftwake.Art
         private Material blend;
         private Material destination;
         private string destinationResource;
+        private bool failed;      // 재질을 못 찾았으면 매 프레임 다시 불러오지 않음
+        private float lastTravel = -1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Register()
@@ -46,22 +48,24 @@ namespace Graftwake.Art
             if (!lift || !lift.isInitialized) return;
             var state = lift.GetCurrentAnimatorStateInfo(0);
             if (state.shortNameHash != Descend) return;
-            if (!blend && !Prepare()) return;
+            if (!blend && (failed || !Prepare())) return;
             var t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f / 5.35f, 5f / 5.35f, state.normalizedTime));
-            blend.SetFloat("_Travel", t);
+            if (t == lastTravel) return;
+            lastTravel = t;
+            blend.SetFloat(SkyTravel.Travel, t);
         }
 
         private bool Prepare()
         {
             source = RenderSettings.skybox;
             destination = Resources.Load<Material>(destinationResource);
-            if (!source || !destination || !source.HasProperty("_Travel")) return false;
-            blend = new Material(source);
-            blend.SetTexture("_NextA", destination.GetTexture("_SkyA"));
-            blend.SetTexture("_NextB", destination.GetTexture("_SkyB"));
-            blend.SetFloat("_NextMix", destination.GetFloat("_Mix"));
-            blend.SetColor("_NextTint", destination.GetColor("_Tint"));
-            blend.SetFloat("_NextExposure", destination.GetFloat("_Exposure"));
+            if (!source || !destination || !source.HasProperty(SkyTravel.Travel))
+            {
+                failed = true;
+                Debug.LogWarning($"[LiftSkyBlend] 하늘 전환을 준비하지 못했습니다: {destinationResource}", this);
+                return false;
+            }
+            blend = SkyTravel.Blend(source, destination);
             RenderSettings.skybox = blend;
             return true;
         }
