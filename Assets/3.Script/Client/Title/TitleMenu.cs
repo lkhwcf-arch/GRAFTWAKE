@@ -27,11 +27,8 @@ namespace N3.Client.Title
             logOutButton.onClick.RemoveListener(OnLogout);
         }
 
-        private void OnStart()
-        {
-            Show<Auth.LoginPanel>(this);
-            gameObject.SetActive(false);
-        }
+        // 로비 패널은 Lobby 씬에 있으므로 패널 전환이 아니라 씬을 옮깁니다.
+        private void OnStart() => Flow.SceneFlow.ToLobby();
 
         private void OnTutorial()
         {
