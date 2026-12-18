@@ -22,16 +22,17 @@ namespace N3.Client.Lan
         readonly Renderer[] _renderers;
         readonly BattleLine _line;
         readonly MonsterBalance.Attack _attack;
-        readonly bool _ranged;
+        readonly bool _ranged, _laser; // _ranged: 원거리 모델(원거리·레이저)
         bool _visible, _bit = true;
-        float _hp, _attackTime = float.PositiveInfinity, _hitShownAt = -1f;
+        float _hp, _attackTime = float.PositiveInfinity, _hitShownAt = -1f, _beamUntil;
         uint _attacks;
 
         internal LanMonsterView(in LanMonsterState state, MonsterBalance balance, Transform parent)
         {
             Id = state.Id;
-            _ranged = state.Kind == MonsterKind.Ranged;
-            _attack = balance.Find(_ranged ? "ranged" : "melee").attack;
+            _ranged = state.Kind != MonsterKind.Melee;
+            _laser = state.Kind == MonsterKind.Laser;
+            _attack = balance.Find(_laser ? "laser" : _ranged ? "ranged" : "melee").attack;
             _root = Object.Instantiate(_ranged ? BattleAssets.Get.rangedMonster : BattleAssets.Get.meleeMonster, state.Position, Quaternion.Euler(0f, state.Yaw, 0f), parent).transform;
             _root.name = $"{state.Kind} {Id}";
             _animator = _root.GetComponentInChildren<Animator>();
@@ -41,6 +42,13 @@ namespace N3.Client.Lan
             _hp = state.Hp;
             _attacks = state.AttackCount;
             _line = new BattleLine(_root);
+            if (_laser)
+            {
+                // shortcut: 레이저 몬스터 모델이 없어 원거리 모델을 붉게 칠함 (로컬 1인 테스트와 같음), 모델이 오면 BattleAssets 에 연결
+                var block = new MaterialPropertyBlock();
+                block.SetColor("_BaseColor", new Color(1.5f, 0.5f, 0.45f));
+                foreach (var r in _renderers) r.SetPropertyBlock(block);
+            }
             SetVisible(false);
             _line.Sector(_root.position + Vector3.up * 0.05f, Vector3.forward, Radius, 360f, new Color(1f, 0.3f, 0.2f));
         }
@@ -101,6 +109,16 @@ namespace N3.Client.Lan
                 _bit = true;
                 _animator.SetTrigger("Attack");
             }
+            if (_laser)
+            {
+                if (Time.time < _beamUntil) return; // 광선 잔상
+                if (_attackTime >= _attack.WindupSeconds) { _line.Hide(); return; }
+                // 조준선: 노랑 조준 중, 빨강 방향 고정. 길이는 벽까지
+                var mouth = Mouth;
+                var length = _attack.blockedByCover ? BattleMath.ClearDistance(mouth, _root.forward, _attack.rangeUnits) : _attack.rangeUnits;
+                _line.Segment(mouth, mouth + _root.forward * length, 0.05f, _attackTime < _attack.TurnSeconds ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 0.2f, 0.1f));
+                return;
+            }
             if (_ranged) return;
             if (_attackTime > _attack.WindupSeconds + _attack.activeSeconds) _line.Hide();
             else // 노랑: 조준 중, 빨강: 방향 고정
@@ -108,7 +126,18 @@ namespace N3.Client.Lan
                     _attackTime < _attack.TurnSeconds ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 0.2f, 0.1f));
         }
 
-        internal void ShowShot() => BattleFx.Spark(_mouth ? _mouth.position + _root.forward * 0.3f : Chest, _root.forward, 0.9f);
+        Vector3 Mouth => _mouth ? _mouth.position + _root.forward * 0.3f : Chest;
+
+        internal void ShowShot() => BattleFx.Spark(Mouth, _root.forward, 0.9f);
+
+        /// <summary>서버가 쏜 레이저 광선 (판정은 끝남). 잔상 시간만큼 보여 줍니다.</summary>
+        internal void ShowBeam(Vector3 origin, Vector3 end)
+        {
+            _beamUntil = Time.time + Mathf.Max(0.1f, _attack.afterimageSeconds);
+            _line.Segment(origin, end, _attack.fullWidthUnits, new Color(1f, 0.15f, 0.1f));
+            BattleFx.Burst(origin, (end - origin).normalized, 0.7f);
+            BattleFx.Spark(end, (origin - end).normalized, 0.9f);
+        }
 
         internal void Die()
         {

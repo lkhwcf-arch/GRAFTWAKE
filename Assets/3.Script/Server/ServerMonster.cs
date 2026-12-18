@@ -6,8 +6,8 @@ using UnityEngine;
 namespace N3.Server
 {
     /// <summary>
-    /// 몬스터 한 마리: 등장 경고 → 등장 → 가장 가까운 생존 플레이어 추격 → 공격. 시계는 궁극기 시간 배율을 곱해 쌓습니다.
-    /// 규칙은 클라이언트 LAN 판정(LanMonster)과 같습니다. 한쪽을 고치면 다른 쪽도 맞춥니다.
+    /// 몬스터 한 마리: 등장 경고 → 등장 → 가장 가까운 생존 플레이어 추격 → 공격(근거리 부채꼴·원거리 탄·레이저 광선). 시계는 궁극기 시간 배율을 곱해 쌓습니다.
+    /// 규칙은 클라이언트 LAN 판정(LanMonster)과 같습니다. 한쪽을 고치면 다른 쪽도 맞춥니다. 레이저는 1-2 에만 있어 전용 서버에만 있습니다.
     /// shortcut: 길찾기 없이 곧장 다가가고 벽에서는 미끄러짐, 장애물이 많은 맵이 오면 NavMesh 로 바꿈
     /// </summary>
     public sealed class ServerMonster
@@ -41,7 +41,7 @@ namespace N3.Server
             Pressure = pressure;
             _battle = battle;
             _common = balance.common;
-            _data = balance.Find(Ranged ? "ranged" : "melee");
+            _data = balance.Find(DataId(kind)) ?? throw new System.InvalidOperationException($"몬스터 수치에 {DataId(kind)} 가 없습니다.");
             Hp = _data.maxHp;
             _readyAt = EmergedAt + _common.postEmergenceAttackDelaySeconds
                 + Mathf.Lerp(_data.attack.initialDelayMinSeconds, _data.attack.initialDelayMaxSeconds, battle.RandomValue());
@@ -53,12 +53,17 @@ namespace N3.Server
         public bool Dead { get; private set; }
         public uint AttackCount { get; private set; }
         public bool Ranged => Kind == MonsterKind.Ranged;
+        /// <summary>원거리 모델(원거리·레이저). 몸통 크기와 사거리 재는 곳이 같음.</summary>
+        bool Shooter => Kind != MonsterKind.Melee;
+
+        internal static string DataId(MonsterKind kind) => kind == MonsterKind.Ranged ? "ranged" : kind == MonsterKind.Laser ? "laser" : "melee";
+        internal static MonsterKind KindOf(string dataId) => dataId == "ranged" ? MonsterKind.Ranged : dataId == "laser" ? MonsterKind.Laser : MonsterKind.Melee;
         /// <summary>발밑.</summary>
         public Vector3 Position => _body.transform.position;
         float EmergedAt => _common.spawnWarningSeconds + EmergeSeconds;
         internal bool Invulnerable => _common.invulnerableDuringEmergence && _clock < EmergedAt;
-        internal float Radius => Ranged ? RangedRadius : MeleeRadius;
-        float HalfLength => Ranged ? RangedHalfLength : MeleeHalfLength;
+        internal float Radius => Shooter ? RangedRadius : MeleeRadius;
+        float HalfLength => Shooter ? RangedHalfLength : MeleeHalfLength;
         Vector3 Forward => _body.transform.forward;
         internal Vector3 Back => Position - Forward * HalfLength;
         internal Vector3 Front => Position + Forward * HalfLength;
@@ -122,7 +127,7 @@ namespace N3.Server
         {
             var to = ServerMath.Flat(_target.Position - Position);
             var distance = to.magnitude;
-            var start = _data.attackStartRangeUnits + (Ranged ? 0f : BodyFront);
+            var start = _data.attackStartRangeUnits + (Shooter ? 0f : BodyFront);
             Face(to);
             var sees = !_data.requiresLineOfSight || distance < 0.01f || _battle.ClearDistance(Chest, to / distance, distance) >= distance;
             if (distance <= start + 0.02f && sees) // 아주 짧은 이동은 CharacterController 가 무시해 경계에 걸려 멈출 수 있음
@@ -151,8 +156,12 @@ namespace N3.Server
             if (elapsed < attack.TurnSeconds) Face(ServerMath.Flat(_target.Position - Position));
             if (elapsed >= attack.WindupSeconds)
             {
-                if (!Ranged && (!_fired || elapsed <= attack.WindupSeconds + attack.activeSeconds)) Bite(attack); // 스텝이 구간을 넘어가도 한 번은 판정함
-                if (Ranged && !_fired)
+                if (attack.kind == "sector")
+                {
+                    if (!_fired || elapsed <= attack.WindupSeconds + attack.activeSeconds) Bite(attack); // 스텝이 구간을 넘어가도 한 번은 판정함
+                }
+                else if (!_fired && attack.kind == "instantBeam") _battle.Beam(this, Chest + Forward * BodyFront, Forward, attack);
+                else if (!_fired)
                 {
                     var yaw = _body.transform.eulerAngles.y;
                     _battle.Fire(this, Chest + Forward * BodyFront, System.Array.ConvertAll(attack.projectileAnglesDegrees, angle => yaw + angle), attack);

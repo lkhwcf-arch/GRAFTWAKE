@@ -142,9 +142,11 @@ namespace N3.Client.Lan
             var timeScale = to.UltimateSecondsLeft > 0f ? _playerData.ultimate.monsterTimeScale : 1f;
             ShowPlayers(from, to, t, seconds);
             ShowMonsters(from, to, t, seconds, timeScale);
-            if (_door && to.Phase != LanPhase.Failed)
-                _door.Apply(to.Phase < LanPhase.Objective ? GimmickState.Locked : to.Phase == LanPhase.Objective ? GimmickState.Active : GimmickState.Solved);
-            if (to.Phase == LanPhase.Cleared || to.Phase == LanPhase.Complete) _preview?.OpenConnector();
+            var done = to.Phase == LanPhase.Cleared || to.Phase == LanPhase.Complete;
+            if (_door && to.Phase != LanPhase.Failed) // 1-2 에 들어간 뒤에는 1-1 문은 계속 풀린 상태
+                _door.Apply(to.Room >= 2 ? GimmickState.Solved : to.Phase < LanPhase.Objective ? GimmickState.Locked : to.Phase == LanPhase.Objective ? GimmickState.Active : GimmickState.Solved);
+            if (done || to.Room >= 2) _preview?.OpenConnector();
+            if (done && to.Room >= 2) _preview?.OpenExit();
             MoveTracers(timeScale);
             while (_events.Count > 0 && _playback.Reached(_events.Peek().Tick)) Show(_events.Dequeue());
             DrawFlesh();
@@ -221,6 +223,9 @@ namespace N3.Client.Lan
             }
             foreach (var flesh in events.Flesh)
                 for (int i = 0; i < flesh.Count; i++) _flesh.Add((flesh.PlayerId, flesh.Position, Time.time));
+            if (events.Beams != null)
+                foreach (var beam in events.Beams)
+                    if (_monsters.TryGetValue(beam.MonsterId, out var laser)) laser.ShowBeam(beam.Origin, beam.End);
         }
 
         void MoveTracers(float timeScale)
@@ -339,7 +344,7 @@ namespace N3.Client.Lan
                 case LanPhase.Waiting: return "아레나로 들어가면 시작합니다.";
                 case LanPhase.StartDelay: return $"{_now.PhaseSecondsLeft:0.0}초 뒤 시작";
                 case LanPhase.Objective: return $"문 앞에서 E: 문 열기. 남은 시간 {_now.PhaseSecondsLeft:0.0}초";
-                case LanPhase.Cleared: return "문이 열렸습니다. 다음 방으로 가세요.";
+                case LanPhase.Cleared: return _now.Room >= 2 ? "출구가 열렸습니다. 다리로 나가세요." : "문이 열렸습니다. 다음 방으로 가세요.";
                 case LanPhase.Complete: return "성공" + Again();
                 case LanPhase.Failed: return "실패: " + _now.FailReason + Again();
                 default: return "";

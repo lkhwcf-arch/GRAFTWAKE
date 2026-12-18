@@ -39,10 +39,10 @@ namespace N3.Client.Tests
         [TearDown]
         public void TearDown() => EditorSceneManager.ClosePreviewScene(_scene);
 
-        void Begin(MapDesignJson map, bool autoOpen = false)
+        void Begin(MapDesignJson map, bool autoOpen = false, StageMapJson next = null)
         {
             _stage = ServerStage.Prepare(_scene, "door_interaction", autoOpen);
-            _battle = new ServerBattle(map, _players, _monsters, _stage, new System.Random(7));
+            _battle = new ServerBattle(map, _players, _monsters, _stage, new System.Random(7), next);
             _battle.AddPlayer(A, 1);
             _battle.AddPlayer(B, 2);
         }
@@ -197,6 +197,83 @@ namespace N3.Client.Tests
             var sent = BattleSnapshot.Parser.ParseFrom(Google.Protobuf.MessageExtensions.ToByteArray(_battle.Snapshot(_tick)));
             Assert.AreEqual(P1.Rage, sent.Players[0].Rage);
             Assert.AreEqual(_battle.Find(B).Rage, sent.Players[1].Rage);
+        }
+
+        // 1-1 (웨이브 → 문 자동 개방) → 1-2 방 JSON 웨이브(앵커 둘레 스폰, 레이저 포함) → 출구 개방 → 다리에 올라서면 성공
+        [Test]
+        public void SecondRoom_FollowsTheRoomJson()
+        {
+            var real = StageMapJson.Load("stage_01_02");
+            Assert.IsNotNull(real, "Resources/Balance/stage_01_02.json");
+            CollectionAssert.AreEqual(new[] { 70, 80, 90 }, real.map.waves.Select(w => w.monsters.Sum(m => m.spawnCount)).ToArray());
+            var map = Empty();
+            map.startDelaySeconds = 0.5f;
+            map.validation.normalMeleeCount = 1;
+            map.spawnPolicy.waves = new[] { new MapDesignJson.Wave { waveNumber = 1, totalCount = 1, globalSpawnIntervalSeconds = 0.1f, maxConcurrentMonsters = 5, maxConcurrentRanged = 1 } };
+            var next = StageMapJson.Parse("{\"map\":{\"mapId\":\"t\",\"waves\":[{\"waveNumber\":1,\"monsters\":[" +
+                "{\"monsterType\":\"melee\",\"spawnCount\":2,\"anchorName\":\"MonsterSpawn_West\"},{\"monsterType\":\"laser\",\"spawnCount\":1,\"anchorName\":\"MonsterSpawn_North\"}]}]}}", out var error);
+            Assert.IsNull(error);
+            Begin(map, true, next);
+            foreach (var anchor in real.map.waves.SelectMany(w => w.monsters).Select(m => m.anchorName).Distinct())
+                Assert.DoesNotThrow(() => _stage.Anchor(anchor), "씬에 앵커 " + anchor);
+            var mate = _battle.Find(B);
+            P1.Place(_stage.Arena.center);
+            mate.Place(_stage.Arena.center + Vector3.right * 2f);
+            var seen = new System.Collections.Generic.HashSet<uint>();
+            var kinds = new System.Collections.Generic.List<N3.Protocol.V1.MonsterKind>();
+            void KillUntilCleared(float seconds)
+            {
+                for (int i = 0; i < seconds * Hz && _battle.Phase != BattlePhase.Cleared; i++)
+                {
+                    _battle.Step(++_tick);
+                    foreach (var monster in _battle.Monsters.ToArray())
+                    {
+                        if (seen.Add(monster.Id) && _battle.Room == 2)
+                        {
+                            kinds.Add(monster.Kind);
+                            var anchor = _stage.Anchor(monster.Kind == N3.Protocol.V1.MonsterKind.Laser ? "MonsterSpawn_North" : "MonsterSpawn_West");
+                            Assert.That(ServerMath.Flat(monster.Position - anchor).magnitude, Is.LessThan(2.6f), monster.Kind + " 는 앵커 둘레에 스폰");
+                        }
+                        if (!monster.Invulnerable) _battle.DamageMonster(P1, monster, 10000f, false);
+                    }
+                }
+            }
+            KillUntilCleared(10f);
+            Assert.AreEqual(BattlePhase.Cleared, _battle.Phase, "1-1");
+            Assert.AreEqual(1, _battle.Room);
+            P1.Place(_stage.SecondArena.center);
+            mate.Place(_stage.SecondArena.center + Vector3.right * 2f);
+            Run(0.1f);
+            Assert.AreEqual(2, _battle.Room, "1-2 에 들어감");
+            Assert.AreNotEqual(BattlePhase.Complete, _battle.Phase);
+            KillUntilCleared(20f);
+            Assert.AreEqual(BattlePhase.Cleared, _battle.Phase, "1-2 웨이브를 다 깸");
+            CollectionAssert.AreEquivalent(new[] { N3.Protocol.V1.MonsterKind.Melee, N3.Protocol.V1.MonsterKind.Melee, N3.Protocol.V1.MonsterKind.Laser }, kinds);
+            Assert.AreEqual(2u, _battle.Snapshot(_tick).Room);
+            var exit = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>()).First(t => t.name == "Door_ExitGate");
+            Assert.IsFalse(exit.GetComponent<Collider>().enabled, "출구 문 열림");
+            P1.Place(new Vector3(0f, _stage.SecondArena.center.y, -82f));
+            Run(0.1f);
+            Assert.AreEqual(BattlePhase.Complete, _battle.Phase, "다리에 올라서면 성공");
+        }
+
+        [Test]
+        public void Laser_HitsInALineAndSendsTheBeam()
+        {
+            Begin(Empty());
+            P1.Place(_stage.Arena.center);
+            _battle.Find(B).Place(_stage.Arena.center + Vector3.right * 12f);
+            _battle.Spawn(_stage.Arena.center + Vector3.back * 8f, N3.Protocol.V1.MonsterKind.Laser, false);
+            var hp = P1.Hp;
+            var beams = 0;
+            for (int i = 0; i < 10 * Hz && beams == 0; i++)
+            {
+                _battle.Step(++_tick);
+                while (_battle.TryTakeEvents(out var events)) beams += events.Beams.Count;
+            }
+            Assert.AreEqual(1, beams, "광선 이벤트");
+            var health = _players.health;
+            Assert.AreEqual(hp - Mathf.Max(0f, _monsters.Find("laser").attack.damagePerHit * health.incomingDamageMultiplier - health.defense), P1.Hp, 0.001f, "한 번 맞음");
         }
 
         [Test]

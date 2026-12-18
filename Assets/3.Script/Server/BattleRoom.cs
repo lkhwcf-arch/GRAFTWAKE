@@ -103,7 +103,9 @@ namespace N3.Server
             var testGate = map.mapId == "stage_01_01" && (UnityEngine.Application.isEditor ||
                 N3.Shared.Config.AppBuild.Info.Version.StartsWith("local-", System.StringComparison.Ordinal));
             var stage = ServerStage.Prepare(Scene, map.GimmickKind, testGate);
-            Battle = new ServerBattle(map, BalanceJson.LoadPlayer(), BalanceJson.LoadMonsters(), stage, Random);
+            // shortcut: 메인 서버에는 1-1 맵만 있어 1-2 방 JSON 은 전투 서버 빌드(Resources/Balance)에서 읽음, 메인 서버가 다음 방을 보내게 되면 그 값
+            var next = map.mapId == "stage_01_01" ? StageMapJson.Load("stage_01_02") : null;
+            Battle = new ServerBattle(map, BalanceJson.LoadPlayer(), BalanceJson.LoadMonsters(), stage, Random, next);
             var index = 0;
             foreach (var id in Setup.PlayerIds) Battle.AddPlayer(id, ++index);
         }

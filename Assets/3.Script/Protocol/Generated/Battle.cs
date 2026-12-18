@@ -48,22 +48,25 @@ namespace N3.Protocol.V1 {
             "dGUSCgoCaWQYASABKA0SIAoEa2luZBgCIAEoDjISLm4zLnYxLk1vbnN0ZXJL",
             "aW5kEh0KCHBvc2l0aW9uGAMgASgLMgsubjMudjEuVmVjMxILCgN5YXcYBCAB",
             "KAISCgoCaHAYBSABKAISDwoHZW1lcmdlZBgGIAEoCBIUCgxhdHRhY2tfY291",
-            "bnQYByABKA0iigIKDkJhdHRsZVNuYXBzaG90EgwKBHRpY2sYASABKA0SIwoH",
+            "bnQYByABKA0imAIKDkJhdHRsZVNuYXBzaG90EgwKBHRpY2sYASABKA0SIwoH",
             "cGxheWVycxgCIAMoCzISLm4zLnYxLlBsYXllclN0YXRlEiUKCG1vbnN0ZXJz",
             "GAMgAygLMhMubjMudjEuTW9uc3RlclN0YXRlEiEKBXBoYXNlGAQgASgOMhIu",
             "bjMudjEuQmF0dGxlUGhhc2USGgoScGhhc2Vfc2Vjb25kc19sZWZ0GAUgASgC",
             "EhIKCnRlYW1fa2lsbHMYBiABKA0SFwoPdWx0aW1hdGVfcG9pbnRzGAcgASgC",
             "Eh0KFXVsdGltYXRlX3NlY29uZHNfbGVmdBgIIAEoAhITCgtmYWlsX3JlYXNv",
-            "bhgJIAEoCSKFAQoMQmF0dGxlRXZlbnRzEgwKBHRpY2sYASABKA0SHwoFc2hv",
-            "dHMYAiADKAsyEC5uMy52MS5TaG90RmlyZWQSIwoJc2hvdF9lbmRzGAMgAygL",
-            "MhAubjMudjEuU2hvdEVuZGVkEiEKBWZsZXNoGAQgAygLMhIubjMudjEuRmxl",
-            "c2hQaWNrdXAijQEKCVNob3RGaXJlZBIQCghmaXJzdF9pZBgBIAEoDRIRCglw",
-            "bGF5ZXJfaWQYAiABKAkSEgoKbW9uc3Rlcl9pZBgDIAEoDRIbCgZvcmlnaW4Y",
-            "BCABKAsyCy5uMy52MS5WZWMzEgwKBHlhd3MYBSADKAISDQoFc3BlZWQYBiAB",
-            "KAISDQoFcmFuZ2UYByABKAIiTAoJU2hvdEVuZGVkEg8KB3Nob3RfaWQYASAB",
-            "KA0SHQoIcG9zaXRpb24YAiABKAsyCy5uMy52MS5WZWMzEg8KB2d1YXJkZWQY",
-            "AyABKAgiTgoLRmxlc2hQaWNrdXASEQoJcGxheWVyX2lkGAEgASgJEh0KCHBv",
-            "c2l0aW9uGAIgASgLMgsubjMudjEuVmVjMxINCgVjb3VudBgDIAEoDSrjAgoQ",
+            "bhgJIAEoCRIMCgRyb29tGAogASgNIqYBCgxCYXR0bGVFdmVudHMSDAoEdGlj",
+            "axgBIAEoDRIfCgVzaG90cxgCIAMoCzIQLm4zLnYxLlNob3RGaXJlZBIjCglz",
+            "aG90X2VuZHMYAyADKAsyEC5uMy52MS5TaG90RW5kZWQSIQoFZmxlc2gYBCAD",
+            "KAsyEi5uMy52MS5GbGVzaFBpY2t1cBIfCgViZWFtcxgFIAMoCzIQLm4zLnYx",
+            "LkJlYW1GaXJlZCKNAQoJU2hvdEZpcmVkEhAKCGZpcnN0X2lkGAEgASgNEhEK",
+            "CXBsYXllcl9pZBgCIAEoCRISCgptb25zdGVyX2lkGAMgASgNEhsKBm9yaWdp",
+            "bhgEIAEoCzILLm4zLnYxLlZlYzMSDAoEeWF3cxgFIAMoAhINCgVzcGVlZBgG",
+            "IAEoAhINCgVyYW5nZRgHIAEoAiJMCglTaG90RW5kZWQSDwoHc2hvdF9pZBgB",
+            "IAEoDRIdCghwb3NpdGlvbhgCIAEoCzILLm4zLnYxLlZlYzMSDwoHZ3VhcmRl",
+            "ZBgDIAEoCCJOCgtGbGVzaFBpY2t1cBIRCglwbGF5ZXJfaWQYASABKAkSHQoI",
+            "cG9zaXRpb24YAiABKAsyCy5uMy52MS5WZWMzEg0KBWNvdW50GAMgASgNIlYK",
+            "CUJlYW1GaXJlZBISCgptb25zdGVyX2lkGAEgASgNEhsKBm9yaWdpbhgCIAEo",
+            "CzILLm4zLnYxLlZlYzMSGAoDZW5kGAMgASgLMgsubjMudjEuVmVjMyrjAgoQ",
             "Sm9pbkJhdHRsZVJlc3VsdBIiCh5KT0lOX0JBVFRMRV9SRVNVTFRfVU5TUEVD",
             "SUZJRUQQABIfChtKT0lOX0JBVFRMRV9SRVNVTFRfQUNDRVBURUQQARIlCiFK",
             "T0lOX0JBVFRMRV9SRVNVTFRfUk9PTV9OT1RfRk9VTkQQAhIoCiRKT0lOX0JB",
@@ -71,15 +74,16 @@ namespace N3.Protocol.V1 {
             "RV9SRVNVTFRfQUxSRUFEWV9DT05ORUNURUQQBBIbChdKT0lOX0JBVFRMRV9S",
             "RVNVTFRfTEVGVBAFEiYKIkpPSU5fQkFUVExFX1JFU1VMVF9CQVRUTEVfRklO",
             "SVNIRUQQBhIjCh9KT0lOX0JBVFRMRV9SRVNVTFRfU0VSVkVSX0VSUk9SEAcS",
-            "JQohSk9JTl9CQVRUTEVfUkVTVUxUX0lOVkFMSURfVElDS0VUEAgqXAoLTW9u",
+            "JQohSk9JTl9CQVRUTEVfUkVTVUxUX0lOVkFMSURfVElDS0VUEAgqdAoLTW9u",
             "c3RlcktpbmQSHAoYTU9OU1RFUl9LSU5EX1VOU1BFQ0lGSUVEEAASFgoSTU9O",
-            "U1RFUl9LSU5EX01FTEVFEAESFwoTTU9OU1RFUl9LSU5EX1JBTkdFRBACKuUB",
-            "CgtCYXR0bGVQaGFzZRIcChhCQVRUTEVfUEhBU0VfVU5TUEVDSUZJRUQQABIY",
-            "ChRCQVRUTEVfUEhBU0VfV0FJVElORxABEhwKGEJBVFRMRV9QSEFTRV9TVEFS",
-            "VF9ERUxBWRACEhYKEkJBVFRMRV9QSEFTRV9XQVZFUxADEhoKFkJBVFRMRV9Q",
-            "SEFTRV9PQkpFQ1RJVkUQBBIYChRCQVRUTEVfUEhBU0VfQ0xFQVJFRBAFEhkK",
-            "FUJBVFRMRV9QSEFTRV9DT01QTEVURRAGEhcKE0JBVFRMRV9QSEFTRV9GQUlM",
-            "RUQQB0IRqgIOTjMuUHJvdG9jb2wuVjFiBnByb3RvMw=="));
+            "U1RFUl9LSU5EX01FTEVFEAESFwoTTU9OU1RFUl9LSU5EX1JBTkdFRBACEhYK",
+            "Ek1PTlNURVJfS0lORF9MQVNFUhADKuUBCgtCYXR0bGVQaGFzZRIcChhCQVRU",
+            "TEVfUEhBU0VfVU5TUEVDSUZJRUQQABIYChRCQVRUTEVfUEhBU0VfV0FJVElO",
+            "RxABEhwKGEJBVFRMRV9QSEFTRV9TVEFSVF9ERUxBWRACEhYKEkJBVFRMRV9Q",
+            "SEFTRV9XQVZFUxADEhoKFkJBVFRMRV9QSEFTRV9PQkpFQ1RJVkUQBBIYChRC",
+            "QVRUTEVfUEhBU0VfQ0xFQVJFRBAFEhkKFUJBVFRMRV9QSEFTRV9DT01QTEVU",
+            "RRAGEhcKE0JBVFRMRV9QSEFTRV9GQUlMRUQQB0IRqgIOTjMuUHJvdG9jb2wu",
+            "VjFiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::N3.Protocol.V1.TicketReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.JoinBattleResult), typeof(global::N3.Protocol.V1.MonsterKind), typeof(global::N3.Protocol.V1.BattlePhase), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -92,11 +96,12 @@ namespace N3.Protocol.V1 {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerInput), global::N3.Protocol.V1.PlayerInput.Parser, new[]{ "MoveX", "MoveZ", "Seq", "AimYaw", "Fire", "Interact", "WeaponSlot", "FireCount", "ReloadCount", "DashCount", "UltimateCount" }, new[]{ "Seq" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.PlayerState), global::N3.Protocol.V1.PlayerState.Parser, new[]{ "PlayerId", "Position", "Yaw", "Hp", "Stamina", "WeaponSlot", "Ammo", "Reloading", "AttackCount", "Kills", "ReviveSecondsLeft", "ReviveSecondsDone", "Rage" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterState), global::N3.Protocol.V1.MonsterState.Parser, new[]{ "Id", "Kind", "Position", "Yaw", "Hp", "Emerged", "AttackCount" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSnapshot), global::N3.Protocol.V1.BattleSnapshot.Parser, new[]{ "Tick", "Players", "Monsters", "Phase", "PhaseSecondsLeft", "TeamKills", "UltimatePoints", "UltimateSecondsLeft", "FailReason" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleEvents), global::N3.Protocol.V1.BattleEvents.Parser, new[]{ "Tick", "Shots", "ShotEnds", "Flesh" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSnapshot), global::N3.Protocol.V1.BattleSnapshot.Parser, new[]{ "Tick", "Players", "Monsters", "Phase", "PhaseSecondsLeft", "TeamKills", "UltimatePoints", "UltimateSecondsLeft", "FailReason", "Room" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleEvents), global::N3.Protocol.V1.BattleEvents.Parser, new[]{ "Tick", "Shots", "ShotEnds", "Flesh", "Beams" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ShotFired), global::N3.Protocol.V1.ShotFired.Parser, new[]{ "FirstId", "PlayerId", "MonsterId", "Origin", "Yaws", "Speed", "Range" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.ShotEnded), global::N3.Protocol.V1.ShotEnded.Parser, new[]{ "ShotId", "Position", "Guarded" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.FleshPickup), global::N3.Protocol.V1.FleshPickup.Parser, new[]{ "PlayerId", "Position", "Count" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.FleshPickup), global::N3.Protocol.V1.FleshPickup.Parser, new[]{ "PlayerId", "Position", "Count" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BeamFired), global::N3.Protocol.V1.BeamFired.Parser, new[]{ "MonsterId", "Origin", "End" }, null, null, null, null)
           }));
     }
     #endregion
@@ -140,6 +145,7 @@ namespace N3.Protocol.V1 {
     [pbr::OriginalName("MONSTER_KIND_UNSPECIFIED")] Unspecified = 0,
     [pbr::OriginalName("MONSTER_KIND_MELEE")] Melee = 1,
     [pbr::OriginalName("MONSTER_KIND_RANGED")] Ranged = 2,
+    [pbr::OriginalName("MONSTER_KIND_LASER")] Laser = 3,
   }
 
   /// <summary>
@@ -3416,6 +3422,7 @@ namespace N3.Protocol.V1 {
       ultimatePoints_ = other.ultimatePoints_;
       ultimateSecondsLeft_ = other.ultimateSecondsLeft_;
       failReason_ = other.failReason_;
+      room_ = other.room_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -3549,6 +3556,21 @@ namespace N3.Protocol.V1 {
       }
     }
 
+    /// <summary>Field number for the "room" field.</summary>
+    public const int RoomFieldNumber = 10;
+    private uint room_;
+    /// <summary>
+    /// 지금 전투 중인 방 (1 = 1-1, 2 = 1-2). 0 이면 1-1 만 있는 예전 서버
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Room {
+      get { return room_; }
+      set {
+        room_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -3573,6 +3595,7 @@ namespace N3.Protocol.V1 {
       if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(UltimatePoints, other.UltimatePoints)) return false;
       if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(UltimateSecondsLeft, other.UltimateSecondsLeft)) return false;
       if (FailReason != other.FailReason) return false;
+      if (Room != other.Room) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -3589,6 +3612,7 @@ namespace N3.Protocol.V1 {
       if (UltimatePoints != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(UltimatePoints);
       if (UltimateSecondsLeft != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(UltimateSecondsLeft);
       if (FailReason.Length != 0) hash ^= FailReason.GetHashCode();
+      if (Room != 0) hash ^= Room.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -3637,6 +3661,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(74);
         output.WriteString(FailReason);
       }
+      if (Room != 0) {
+        output.WriteRawTag(80);
+        output.WriteUInt32(Room);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -3677,6 +3705,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(74);
         output.WriteString(FailReason);
       }
+      if (Room != 0) {
+        output.WriteRawTag(80);
+        output.WriteUInt32(Room);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -3709,6 +3741,9 @@ namespace N3.Protocol.V1 {
       }
       if (FailReason.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(FailReason);
+      }
+      if (Room != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Room);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -3744,6 +3779,9 @@ namespace N3.Protocol.V1 {
       }
       if (other.FailReason.Length != 0) {
         FailReason = other.FailReason;
+      }
+      if (other.Room != 0) {
+        Room = other.Room;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -3798,6 +3836,10 @@ namespace N3.Protocol.V1 {
           }
           case 74: {
             FailReason = input.ReadString();
+            break;
+          }
+          case 80: {
+            Room = input.ReadUInt32();
             break;
           }
         }
@@ -3855,6 +3897,10 @@ namespace N3.Protocol.V1 {
             FailReason = input.ReadString();
             break;
           }
+          case 80: {
+            Room = input.ReadUInt32();
+            break;
+          }
         }
       }
     }
@@ -3904,6 +3950,7 @@ namespace N3.Protocol.V1 {
       shots_ = other.shots_.Clone();
       shotEnds_ = other.shotEnds_.Clone();
       flesh_ = other.flesh_.Clone();
+      beams_ = other.beams_.Clone();
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -3958,6 +4005,17 @@ namespace N3.Protocol.V1 {
       get { return flesh_; }
     }
 
+    /// <summary>Field number for the "beams" field.</summary>
+    public const int BeamsFieldNumber = 5;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.BeamFired> _repeated_beams_codec
+        = pb::FieldCodec.ForMessage(42, global::N3.Protocol.V1.BeamFired.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.BeamFired> beams_ = new pbc::RepeatedField<global::N3.Protocol.V1.BeamFired>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::N3.Protocol.V1.BeamFired> Beams {
+      get { return beams_; }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -3977,6 +4035,7 @@ namespace N3.Protocol.V1 {
       if(!shots_.Equals(other.shots_)) return false;
       if(!shotEnds_.Equals(other.shotEnds_)) return false;
       if(!flesh_.Equals(other.flesh_)) return false;
+      if(!beams_.Equals(other.beams_)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -3988,6 +4047,7 @@ namespace N3.Protocol.V1 {
       hash ^= shots_.GetHashCode();
       hash ^= shotEnds_.GetHashCode();
       hash ^= flesh_.GetHashCode();
+      hash ^= beams_.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -4013,6 +4073,7 @@ namespace N3.Protocol.V1 {
       shots_.WriteTo(output, _repeated_shots_codec);
       shotEnds_.WriteTo(output, _repeated_shotEnds_codec);
       flesh_.WriteTo(output, _repeated_flesh_codec);
+      beams_.WriteTo(output, _repeated_beams_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -4030,6 +4091,7 @@ namespace N3.Protocol.V1 {
       shots_.WriteTo(ref output, _repeated_shots_codec);
       shotEnds_.WriteTo(ref output, _repeated_shotEnds_codec);
       flesh_.WriteTo(ref output, _repeated_flesh_codec);
+      beams_.WriteTo(ref output, _repeated_beams_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -4046,6 +4108,7 @@ namespace N3.Protocol.V1 {
       size += shots_.CalculateSize(_repeated_shots_codec);
       size += shotEnds_.CalculateSize(_repeated_shotEnds_codec);
       size += flesh_.CalculateSize(_repeated_flesh_codec);
+      size += beams_.CalculateSize(_repeated_beams_codec);
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -4064,6 +4127,7 @@ namespace N3.Protocol.V1 {
       shots_.Add(other.shots_);
       shotEnds_.Add(other.shotEnds_);
       flesh_.Add(other.flesh_);
+      beams_.Add(other.beams_);
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -4099,6 +4163,10 @@ namespace N3.Protocol.V1 {
             flesh_.AddEntriesFrom(input, _repeated_flesh_codec);
             break;
           }
+          case 42: {
+            beams_.AddEntriesFrom(input, _repeated_beams_codec);
+            break;
+          }
         }
       }
     #endif
@@ -4132,6 +4200,10 @@ namespace N3.Protocol.V1 {
           }
           case 34: {
             flesh_.AddEntriesFrom(ref input, _repeated_flesh_codec);
+            break;
+          }
+          case 42: {
+            beams_.AddEntriesFrom(ref input, _repeated_beams_codec);
             break;
           }
         }
@@ -5132,6 +5204,302 @@ namespace N3.Protocol.V1 {
           }
           case 24: {
             Count = input.ReadUInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// 레이저 몬스터의 즉시 판정 광선. 맞은 판정은 서버가 이미 했고, 화면은 잔상만 그린다.
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class BeamFired : pb::IMessage<BeamFired>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<BeamFired> _parser = new pb::MessageParser<BeamFired>(() => new BeamFired());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<BeamFired> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.BattleReflection.Descriptor.MessageTypes[14]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BeamFired() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BeamFired(BeamFired other) : this() {
+      monsterId_ = other.monsterId_;
+      origin_ = other.origin_ != null ? other.origin_.Clone() : null;
+      end_ = other.end_ != null ? other.end_.Clone() : null;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BeamFired Clone() {
+      return new BeamFired(this);
+    }
+
+    /// <summary>Field number for the "monster_id" field.</summary>
+    public const int MonsterIdFieldNumber = 1;
+    private uint monsterId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint MonsterId {
+      get { return monsterId_; }
+      set {
+        monsterId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "origin" field.</summary>
+    public const int OriginFieldNumber = 2;
+    private global::N3.Protocol.V1.Vec3 origin_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.Vec3 Origin {
+      get { return origin_; }
+      set {
+        origin_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "end" field.</summary>
+    public const int EndFieldNumber = 3;
+    private global::N3.Protocol.V1.Vec3 end_;
+    /// <summary>
+    /// 벽에 막혔으면 막힌 곳
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.Vec3 End {
+      get { return end_; }
+      set {
+        end_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as BeamFired);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(BeamFired other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (MonsterId != other.MonsterId) return false;
+      if (!object.Equals(Origin, other.Origin)) return false;
+      if (!object.Equals(End, other.End)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (MonsterId != 0) hash ^= MonsterId.GetHashCode();
+      if (origin_ != null) hash ^= Origin.GetHashCode();
+      if (end_ != null) hash ^= End.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (MonsterId != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(MonsterId);
+      }
+      if (origin_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Origin);
+      }
+      if (end_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(End);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (MonsterId != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(MonsterId);
+      }
+      if (origin_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Origin);
+      }
+      if (end_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(End);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (MonsterId != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(MonsterId);
+      }
+      if (origin_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Origin);
+      }
+      if (end_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(End);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(BeamFired other) {
+      if (other == null) {
+        return;
+      }
+      if (other.MonsterId != 0) {
+        MonsterId = other.MonsterId;
+      }
+      if (other.origin_ != null) {
+        if (origin_ == null) {
+          Origin = new global::N3.Protocol.V1.Vec3();
+        }
+        Origin.MergeFrom(other.Origin);
+      }
+      if (other.end_ != null) {
+        if (end_ == null) {
+          End = new global::N3.Protocol.V1.Vec3();
+        }
+        End.MergeFrom(other.End);
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            MonsterId = input.ReadUInt32();
+            break;
+          }
+          case 18: {
+            if (origin_ == null) {
+              Origin = new global::N3.Protocol.V1.Vec3();
+            }
+            input.ReadMessage(Origin);
+            break;
+          }
+          case 26: {
+            if (end_ == null) {
+              End = new global::N3.Protocol.V1.Vec3();
+            }
+            input.ReadMessage(End);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            MonsterId = input.ReadUInt32();
+            break;
+          }
+          case 18: {
+            if (origin_ == null) {
+              Origin = new global::N3.Protocol.V1.Vec3();
+            }
+            input.ReadMessage(Origin);
+            break;
+          }
+          case 26: {
+            if (end_ == null) {
+              End = new global::N3.Protocol.V1.Vec3();
+            }
+            input.ReadMessage(End);
             break;
           }
         }

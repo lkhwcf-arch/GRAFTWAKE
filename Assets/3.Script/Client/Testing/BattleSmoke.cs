@@ -25,7 +25,8 @@ namespace N3.Client.Testing
             view.SmokeInput = true;
             var since = Time.realtimeSinceStartup;
             var input = new LanInput { WeaponSlot = 1 };
-            float dashAt = 0f, reloadAt = 0f, ultimateAt = 0f, fightingSince = float.PositiveInfinity;
+            float dashAt = 0f, reloadAt = 0f, ultimateAt = 0f, fightingSince = float.PositiveInfinity, clearedAt = 0f;
+            var heading = Vector3.zero; // 사람처럼 보이게 방향·조준을 갑자기 꺾지 않음
             bool attacked = false, moved = false;
             Vector3? first = null;
             var shots = new List<(Vector3 origin, Vector3 velocity, float born, float life)>(); // 피할 몬스터 탄
@@ -48,7 +49,8 @@ namespace N3.Client.Testing
                     moved |= (at - first.Value).sqrMagnitude > 4f;
                     attacked |= me.AttackCount > 0;
                     var index = BattleClient.LatestBattleStart.PlayerIds.IndexOf(id);
-                    var goal = new Vector3(index == 0 ? -3f : 3f, at.y, 0f);
+                    var center = new Vector3(0f, at.y, state.Room >= 2 ? -54.6f : 0f); // 지금 방 가운데 (1-2 는 GW_Stage1_1_2)
+                    var goal = center + new Vector3(index == 0 ? -3.5f : 3.5f, 0f, 0f);
                     var enemies = state.Monsters.Where(m => m.Emerged && m.Hp > 0f).OrderBy(m => (V(m.Position) - at).sqrMagnitude).ToList();
                     var enemy = enemies.FirstOrDefault();
                     var other = state.Players.FirstOrDefault(p => p.PlayerId != id && p.Hp <= 0f);
@@ -56,35 +58,44 @@ namespace N3.Client.Testing
                     if (state.Phase != phase)
                     {
                         phase = state.Phase;
+                        clearedAt = Time.realtimeSinceStartup;
                         Debug.Log($"[Smoke] 진행 {phase}: {state.Tick / 30f:0.0}초, 팀 처치 {state.TeamKills}, HP {string.Join("/", state.Players.Select(p => p.Hp))}, 광폭화 {string.Join("/", state.Players.Select(p => p.Rage.ToString("0")))}");
                     }
                     // 쏘기 전에 끊을 수 있게, 바로 앞에 근거리가 없으면 원거리 몬스터부터
-                    if (mode == "win" && gap > 4.5f) enemy = enemies.FirstOrDefault(m => m.Kind == MonsterKind.Ranged && (V(m.Position) - at).sqrMagnitude < 15f * 15f) ?? enemy;
+                    if (mode == "win" && gap > 4.5f) enemy = enemies.FirstOrDefault(m => m.Kind != MonsterKind.Melee && (V(m.Position) - at).sqrMagnitude < 15f * 15f) ?? enemy;
                     if (state.Phase == BattlePhase.Cleared)
                     {
-                        var lane = index == 0 ? -1f : 1f;
-                        goal = at.z > -7f && Mathf.Abs(at.x - lane) > 1f ? new Vector3(lane, at.y, -6f) : new Vector3(lane, at.y, -54.6f); // 문 앞에 선 뒤 곧장
+                        var lane = index == 0 ? -1.5f : 1.5f;
+                        var door = center.z - 6f; // 1-1 연결문·1-2 출구 앞 (각 방 가운데에서 6m 앞)
+                        var beyond = state.Room >= 2 ? -82f : -54.6f; // 1-2 가운데 / 출구 너머 다리
+                        goal = at.z > door - 1f && Mathf.Abs(at.x - lane) > 1f ? new Vector3(lane, at.y, door) : new Vector3(lane, at.y, beyond); // 문 앞에 선 뒤 곧장
+                        if (index == 1 && Time.realtimeSinceStartup - clearedAt < 1.5f) goal = at; // 둘째는 조금 늦게 따라감
                     }
                     else if (other != null && mode == "win") goal = V(other.Position);
                     else if (mode == "win" && at.z <= 16f && state.Phase == BattlePhase.Waves)
                     {
                         shots.RemoveAll(x => Time.realtimeSinceStartup - x.born > x.life);
                         var mate = state.Players.FirstOrDefault(p => p.PlayerId != id);
-                        goal = Safest(at, enemies, shots, mate == null ? at : V(mate.Position), new Vector3(input.MoveX, 0f, input.MoveZ));
+                        // 동료와 거리를 3.5~9.5m 사이에서 천천히 바꿈 (가까움·중간·멂 단계가 다 나옴). 서버 틱 기준이라 두 클라가 같은 값
+                        var want = 6.5f + 3f * Mathf.Sin(state.Tick / 30f * 2f * Mathf.PI / 28f);
+                        var home = center + Vector3.right * ((index == 0 ? -0.5f : 0.5f) * want); // 각자 자기 쪽에 서서 겹쳐 도망가지 않게
+                        goal = Safest(at, center, home, enemies, shots, mate == null ? at : V(mate.Position), want, heading);
                     }
                     if (at.z > 16f) goal = new Vector3(0f, at.y, 14f); // 시작방의 좁은 출입구를 통과한 뒤 양옆으로 이동
                     var direction = goal - at;
                     direction.y = 0f;
                     direction = direction.magnitude > 0.7f ? direction.normalized : Vector3.zero;
-                    input.MoveX = direction.x;
-                    input.MoveZ = direction.z;
+                    heading = Vector3.Lerp(heading, direction, 0.4f);
+                    if (direction == Vector3.zero && heading.magnitude < 0.2f) heading = Vector3.zero;
+                    input.MoveX = heading.x;
+                    input.MoveZ = heading.z;
                     if (enemy != null && float.IsPositiveInfinity(fightingSince)) fightingSince = Time.realtimeSinceStartup;
                     input.Fire = enemy != null && (mode == "win" || Time.realtimeSinceStartup - fightingSince < 8f);
                     input.Interact = other != null && mode == "win";
                     if (enemy != null)
                     {
                         var aim = V(enemy.Position) - at;
-                        input.AimYaw = Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg;
+                        input.AimYaw = Mathf.MoveTowardsAngle(input.AimYaw, Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg, 30f); // 초당 약 600도
                     }
                     if (mode == "win" && (other != null ? (V(other.Position) - at).magnitude > 3f : gap < 2.8f) && Time.realtimeSinceStartup >= dashAt)
                     { input.DashCount++; dashAt = Time.realtimeSinceStartup + 1f; }
@@ -116,8 +127,8 @@ namespace N3.Client.Testing
             return (true, $"서버 이동·공격·BattleEnd·ResultPanel: {string.Join(", ", record.Players.Select(p => p.Id + "=" + p.Kills))}, 팀 {record.TeamKills}, 시간 {record.TimeText}, 구조 —");
         }
 
-        // 사람처럼 피함: 0.5초 뒤 자리를 16방향으로 견줘, 몬스터·탄에서 멀고 아레나 안이며 동료를 살리러 갈 수 있는 곳을 고름
-        static Vector3 Safest(Vector3 at, List<MonsterState> enemies, List<(Vector3 origin, Vector3 velocity, float born, float life)> shots, Vector3 mate, Vector3 heading)
+        // 사람처럼 피함: 0.5초 뒤 자리를 16방향으로 견줘, 몬스터·탄에서 멀고 아레나 안이며 동료와 원하는 거리(want)쯤인 곳을 고름
+        static Vector3 Safest(Vector3 at, Vector3 center, Vector3 home, List<MonsterState> enemies, List<(Vector3 origin, Vector3 velocity, float born, float life)> shots, Vector3 mate, float want, Vector3 heading)
         {
             const float Speed = 6f, Ahead = 0.5f;
             var best = at;
@@ -129,16 +140,19 @@ namespace N3.Client.Testing
                 var score = 0f;
                 foreach (var enemy in enemies)
                 {
-                    var reach = enemy.Kind == MonsterKind.Ranged ? 4f : 7f;
+                    var reach = enemy.Kind != MonsterKind.Melee ? 4f : 7f;
                     var near = Mathf.Min(BattleMath.Flat(next - V(enemy.Position)).magnitude, BattleMath.Flat(at + step * 1.5f - V(enemy.Position)).magnitude);
                     if (near < reach) score -= (reach - near) * (reach - near);
                 }
                 foreach (var shot in shots)
                     for (float t = 0.1f; t <= 0.6f; t += 0.1f)
                         if (BattleMath.Flat(shot.origin + shot.velocity * (Time.realtimeSinceStartup - shot.born + t) - (at + step * (Speed * t))).magnitude < 1f) { score -= 12f; break; }
-                score -= 8f * (Mathf.Max(0f, Mathf.Abs(next.x) - 9f) + Mathf.Max(0f, Mathf.Abs(next.z) - 8f));
-                score -= 0.06f * BattleMath.Flat(next).sqrMagnitude; // 구석에 몰리지 않게
-                score -= 2f * Mathf.Max(0f, BattleMath.Flat(next - mate).magnitude - 8f);
+                var local = next - center;
+                score -= 8f * (Mathf.Max(0f, Mathf.Abs(local.x) - 9f) + Mathf.Max(0f, Mathf.Abs(local.z) - 8f));
+                score -= 0.06f * BattleMath.Flat(next - home).sqrMagnitude; // 구석에 몰리지 않게
+                var apart = BattleMath.Flat(next - mate).magnitude;
+                score -= 2f * Mathf.Abs(apart - want);
+                if (apart < 3f) score -= 6f * (3f - apart) * (3f - apart); // 붙어 다니지 않게
                 score += Vector3.Dot(step, heading);
                 if (score <= bestScore) continue;
                 bestScore = score;

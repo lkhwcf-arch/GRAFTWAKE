@@ -55,38 +55,48 @@ namespace N3.Client.Testing
             bool TimedOut() => Time.realtimeSinceStartup - started > TimeoutSeconds;
             try
             {
-                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-n3SmokeRegister") >= 0)
-                    await AuthApi.RegisterAsync(id, password); // 로컬 QA 계정. 이미 있으면 아래의 실제 로그인으로 확인
-                var login = await AuthApi.LoginAsync(id, password);
-                if (!login.Ok) { Finish(false, "로그인 실패: " + login.Message); return; }
-                Debug.Log($"[Smoke] 로그인: {PlayerSession.PlayerId}");
-
-                var role = Arg(Environment.GetCommandLineArgs(), "-n3SmokeRole");
-                if (role == "host" && !await Host(TimedOut)) return;
-                if (role == "guest" && !await Guest(TimedOut)) return;
-
-                Room room = null;
-                while (!TimedOut())
-                {
-                    var mine = await RoomApi.Mine();
-                    // 404: 아직 방이 없음 (방이 만들어질 때까지 로비에서 기다리는 것과 같음). 요청이 접속 유지 신호도 됩니다
-                    if (!mine.Ok && mine.Status != 404) { Finish(false, $"방 조회 실패({mine.Status}): {mine.Error}"); return; }
-                    if (mine.Ok && mine.Value.State == RoomState.Started) { room = mine.Value; break; }
-                    await Task.Delay(1000);
-                }
-                if (room == null) { Finish(false, "방이 STARTED가 되지 않음"); return; }
-                Debug.Log($"[Smoke] 방 STARTED: {room.RoomId}");
-
-                // 실제 화면 흐름 그대로: SceneFlow가 접속 → BattleStart → 맵에 맞는 전투 씬 → BattleWorld
+                var args = Environment.GetCommandLineArgs();
                 var starts = 0;
                 string closed = null;
                 BattleClient.BattleStarted += _ => starts++;
                 BattleClient.Closed += reason => closed ??= reason;
-                var args = Environment.GetCommandLineArgs();
                 var badMap = Array.IndexOf(args, "-n3SmokeBadMap") >= 0;
                 var expectLoadFail = badMap || Array.IndexOf(args, "-n3SmokeExpectLoadFail") >= 0;
-                BattleClient.CorruptMapForSmoke = badMap;
-                SceneFlow.EnterBattle(room.RoomId);
+                if (Array.IndexOf(args, "-n3SmokeUi") >= 0)
+                {
+                    // 시연 녹화: 실제 화면을 눌러 방 시작까지 (전투 진입은 RoomPanel 이 함)
+                    var entered = await UiSmoke.Enter(id, password, Arg(args, "-n3SmokeRole"));
+                    if (!entered.ok) { Finish(false, entered.message); return; }
+                    started = Time.realtimeSinceStartup;
+                }
+                else
+                {
+                    if (Array.IndexOf(Environment.GetCommandLineArgs(), "-n3SmokeRegister") >= 0)
+                        await AuthApi.RegisterAsync(id, password); // 로컬 QA 계정. 이미 있으면 아래의 실제 로그인으로 확인
+                    var login = await AuthApi.LoginAsync(id, password);
+                    if (!login.Ok) { Finish(false, "로그인 실패: " + login.Message); return; }
+                    Debug.Log($"[Smoke] 로그인: {PlayerSession.PlayerId}");
+
+                    var role = Arg(Environment.GetCommandLineArgs(), "-n3SmokeRole");
+                    if (role == "host" && !await Host(TimedOut)) return;
+                    if (role == "guest" && !await Guest(TimedOut)) return;
+
+                    Room room = null;
+                    while (!TimedOut())
+                    {
+                        var mine = await RoomApi.Mine();
+                        // 404: 아직 방이 없음 (방이 만들어질 때까지 로비에서 기다리는 것과 같음). 요청이 접속 유지 신호도 됩니다
+                        if (!mine.Ok && mine.Status != 404) { Finish(false, $"방 조회 실패({mine.Status}): {mine.Error}"); return; }
+                        if (mine.Ok && mine.Value.State == RoomState.Started) { room = mine.Value; break; }
+                        await Task.Delay(1000);
+                    }
+                    if (room == null) { Finish(false, "방이 STARTED가 되지 않음"); return; }
+                    Debug.Log($"[Smoke] 방 STARTED: {room.RoomId}");
+
+                    // 실제 화면 흐름 그대로: SceneFlow가 접속 → BattleStart → 맵에 맞는 전투 씬 → BattleWorld
+                    BattleClient.CorruptMapForSmoke = badMap;
+                    SceneFlow.EnterBattle(room.RoomId);
+                }
 
                 if (expectLoadFail)
                 {

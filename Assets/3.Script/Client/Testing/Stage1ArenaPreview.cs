@@ -15,7 +15,7 @@ namespace N3.Client.Testing
         readonly Vector3[] lowered;
         readonly Vector3[] raised;
         readonly Animator[] gates;
-        readonly Transform connector, secondArea;
+        readonly Transform connector, secondArea, exitGate;
         float secondAreaTime;
         bool themeExitOpened;
         // Original poses of borrowed objects this preview changes; restored by Release().
@@ -34,8 +34,9 @@ namespace N3.Client.Testing
         float elapsed;
         int phase;
 
-        Stage1ArenaPreview(Transform[] walls, Animator[] gates, Transform connector, Transform secondArea)
+        Stage1ArenaPreview(Transform[] walls, Animator[] gates, Transform connector, Transform secondArea, Transform exitGate)
         {
+            this.exitGate = exitGate;
             this.walls = walls;
             this.gates = gates;
             this.connector = connector;
@@ -89,7 +90,8 @@ namespace N3.Client.Testing
             var gates = roots.SelectMany(root => root.GetComponentsInChildren<Animator>(true)).ToArray();
             return new Stage1ArenaPreview(walls, gates,
                 Array.Find(anchors, t => t.name == "GW_Stage1_1_1_ConnectorGate"),
-                Array.Find(anchors, t => t.name == "GW_Stage1_1_2"));
+                Array.Find(anchors, t => t.name == "GW_Stage1_1_2"),
+                Array.Find(anchors, t => t.name == "GW_S1_1_2_ExitGate"));
         }
 
         // Puts the player on top of the start room deck mesh.
@@ -190,6 +192,14 @@ namespace N3.Client.Testing
         {
             if (!connector) return;
             foreach (var gate in connector.GetComponentsInChildren<Animator>(true))
+                if (gate.isActiveAndEnabled && gate.runtimeAnimatorController && !played.Contains(gate)) PlayAndRecord(gate);
+        }
+
+        // 서버가 1-2 를 깼다고 알리면 1-2 → 다리 출구(상승 석판)를 엶
+        internal void OpenExit()
+        {
+            if (!exitGate) return;
+            foreach (var gate in exitGate.GetComponentsInChildren<Animator>(true))
                 if (gate.isActiveAndEnabled && gate.runtimeAnimatorController && !played.Contains(gate)) PlayAndRecord(gate);
         }
 

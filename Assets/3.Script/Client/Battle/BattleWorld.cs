@@ -112,7 +112,7 @@ namespace N3.Client.Battle
             Monsters = snapshot.Monsters.Select(m => new LanMonsterState
             {
                 Id = m.Id,
-                Kind = m.Kind == ServerKind.Ranged ? LanKind.Ranged : LanKind.Melee,
+                Kind = m.Kind == ServerKind.Ranged ? LanKind.Ranged : m.Kind == ServerKind.Laser ? LanKind.Laser : LanKind.Melee,
                 X = LanMonsterState.Pack(m.Position.X),
                 Y = LanMonsterState.Pack(m.Position.Y),
                 Z = LanMonsterState.Pack(m.Position.Z),
@@ -127,6 +127,7 @@ namespace N3.Client.Battle
             UltimatePoints = snapshot.UltimatePoints,
             UltimateSecondsLeft = snapshot.UltimateSecondsLeft,
             FailReason = snapshot.FailReason,
+            Room = (byte)System.Math.Min(snapshot.Room, byte.MaxValue),
         });
 
         void OnEvents(BattleEvents received)
@@ -143,6 +144,8 @@ namespace N3.Client.Battle
                 events.ShotEnds.Add(new LanShotEnd { ShotId = end.ShotId, Position = V(end.Position), Guarded = end.Guarded });
             foreach (var flesh in received.Flesh)
                 events.Flesh.Add(new LanFlesh { PlayerId = Id(flesh.PlayerId), Position = V(flesh.Position), Count = (byte)System.Math.Min(flesh.Count, byte.MaxValue) });
+            foreach (var beam in received.Beams)
+                events.Beams.Add(new LanBeam { MonsterId = beam.MonsterId, Origin = V(beam.Origin), End = V(beam.End) });
             _world.Receive(events);
         }
     }

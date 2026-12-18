@@ -7,7 +7,7 @@ namespace N3.Client.Lan
     // 같은 공유기(LAN)에서 두 PC 가 직접 주고받는 메시지. battle.proto 와 관계없는 클라이언트끼리의 형식이라, 두 PC 의 빌드가 같아야 합니다.
     // 플레이어 번호: 1 = 방을 만든 사람, 2 = 들어온 사람.
 
-    public enum MonsterKind : byte { Melee, Ranged }
+    public enum MonsterKind : byte { Melee, Ranged, Laser } // 레이저는 전용 서버 1-2 에만 있음
 
     public enum LanPhase : byte
     {
@@ -63,6 +63,7 @@ namespace N3.Client.Lan
         public uint TeamKills;
         public float UltimatePoints, UltimateSecondsLeft;
         public string FailReason;
+        public byte Room; // 전용 서버의 지금 방 (2 = 1-2). LAN 은 0 (1-1 만)
     }
 
     public struct LanPlayerState
@@ -100,8 +101,9 @@ namespace N3.Client.Lan
         public List<LanShot> Shots;
         public List<LanShotEnd> ShotEnds;
         public List<LanFlesh> Flesh;
+        public List<LanBeam> Beams; // 전용 서버 레이저만
 
-        internal static LanEvents Empty() => new LanEvents { Shots = new List<LanShot>(), ShotEnds = new List<LanShotEnd>(), Flesh = new List<LanFlesh>() };
+        internal static LanEvents Empty() => new LanEvents { Shots = new List<LanShot>(), ShotEnds = new List<LanShotEnd>(), Flesh = new List<LanFlesh>(), Beams = new List<LanBeam>() };
     }
 
     /// <summary>한 번의 발사. 탄 번호는 FirstId 부터 Yaws 순서대로입니다.</summary>
@@ -121,6 +123,13 @@ namespace N3.Client.Lan
         public uint ShotId;
         public Vector3 Position;
         public bool Guarded;
+    }
+
+    /// <summary>레이저 광선. 판정은 끝났고 잔상만 그립니다.</summary>
+    public struct LanBeam
+    {
+        public uint MonsterId;
+        public Vector3 Origin, End;
     }
 
     public struct LanFlesh
