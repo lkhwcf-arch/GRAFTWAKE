@@ -421,19 +421,31 @@ namespace N3.Server
             return true;
         }
 
-        /// <summary>판정이 끝난 방: ResultHoldSeconds 동안 결과 스냅샷을 더 보낸 뒤 결과를 보고하고 닫습니다. 닫기 시작했으면 true.</summary>
+        /// <summary>
+        /// 판정이 끝난 방: ResultHoldSeconds 동안 결과 스냅샷을 더 보낸 뒤 결과를 보고하고 닫습니다. 닫기 시작했으면 true.
+        /// Update가 매 프레임 room.Battle.Finished인 방에 부릅니다. 판정(성공 Complete / 실패 Failed)은 ServerBattle이 서버에서만 내립니다.
+        /// 클라이언트가 결과를 알리게 하면 조작할 수 있어서입니다.
+        /// true를 돌려주면 Update는 이 방의 스냅샷 전송을 건너뜁니다 (닫히는 중인 방에 더 보내지 않음).
+        /// </summary>
         bool UpdateResult(BattleRoom room, float now)
         {
+            // 판정이 난 첫 프레임에만 시각을 기록합니다. 판정 로그는 한 번만 남고, 3초는 처음 판정된 때부터 셉니다
             if (room.FinishedAt == null)
             {
                 room.FinishedAt = now;
                 Debug.Log($"[BattleServer] 판정 끝: 방 {room.RoomId}, {room.Battle.Phase} {room.Battle.FailReason}, {room.Battle.Now:0.0}초, 팀 처치 {room.Battle.TeamKills}");
             }
+            // 바로 닫으면 마지막 장면(쓰러짐·마지막 처치)이 클라이언트에 닿기 전에 결과 화면으로 넘어가므로, 3초 동안 스냅샷·이벤트를 계속 보냅니다
             if (now - room.FinishedAt.Value < ResultHoldSeconds) return false;
-            // 협동 게임: 성공이면 남아 있는 참가자 모두 승자, 실패면 승자 없음
+            // 협동 게임: 성공이면 남아 있는 참가자 모두 승자, 실패면 승자 없음.
+            // 중간에 이탈(Left)한 사람은 클리어 보상을 받지 않도록 뺍니다.
+            // 실패도 무산(ReportAbortAsync) 대신 빈 승자로 결과를 보고합니다 (internal.proto: winner_ids가 비면 무승부).
+            // 무산은 맵 로드 실패·전원 이탈처럼 전투가 성립하지 않은 경우에만 씁니다.
             var winners = room.Battle.Phase == BattlePhase.Complete
                 ? room.Players.Values.Where(slot => !slot.Left).Select(slot => slot.PlayerId).ToList()
                 : new List<string>();
+            // 기다리지 않습니다: 메인 서버 응답(최대 약 3초)을 Update에서 기다리면 다른 방 계산이 멈춥니다.
+            // 두 번 불리는 것은 FinishAsync 첫 줄의 State 확인과, InBattle이 아닌 방을 건너뛰는 Update가 막습니다
             _ = FinishAsync(room, winners);
             return true;
         }
@@ -496,21 +508,27 @@ namespace N3.Server
 
         /// <summary>
         /// 전투 종료: 클라이언트에 알리고 메인 서버에 결과를 보고합니다. 메인 서버가 응답하면 방을 해제하고,
-        /// 응답이 없으면 1초씩 3회(약 3초) 시도한 뒤 실패로 기록하고 해제합니다. 전투 계산 코드가 호출합니다.
+        /// 응답이 없으면 1초씩 3회(약 3초) 시도한 뒤 실패로 기록하고 해제합니다.
+        /// 호출하는 곳: UpdateResult (판정 끝 + ResultHoldSeconds 뒤). 보내는 API: MainServerApi.ReportResultAsync → POST internal/battles/result
         /// </summary>
         public async Task FinishAsync(BattleRoom room, IReadOnlyList<string> winnerIds)
         {
+            // 같은 방을 두 번 끝내지 않습니다 (결과 보고 중복 방지). 무산·만료 경로도 같은 State를 쓰므로 그쪽과도 겹치지 않습니다
             if (room.State == BattleRoomState.Finished) return;
             room.State = BattleRoomState.Finished;
+            // 결과 화면은 클라이언트가 BattleEnd(승자 목록)를 받아 띄웁니다. 메인 서버 보고보다 먼저 보내 결과 화면이 늦지 않게 합니다
             var end = new BattleEnd();
             end.WinnerIds.AddRange(winnerIds);
             var packet = new BattleEndPacket { Data = BattleNetwork.Pack(end) };
             foreach (var connection in room.Connections) connection.Send(packet);
 
+            // 보고와 1초 대기를 동시에 시작합니다. 메인 서버가 몇 ms 만에 답하면 BattleEnd가 클라이언트에 닿기 전에 연결이 끊겨
+            // 결과 화면이 안 뜨던 문제가 있어서, 보고가 빨리 끝나도 최소 EndCloseDelayMs는 연결을 유지합니다
             var report = _api.ReportResultAsync(room.RoomId, winnerIds);
             await Task.Delay(EndCloseDelayMs); // 보고가 몇 ms 만에 끝나도 BattleEnd가 전송된 뒤에 끊음
             var reported = await report;
             Debug.Log($"[BattleServer] 전투 종료: 방 {room.RoomId}, 승자 {string.Join(", ", winnerIds)}, 결과 보고 {(reported ? "완료" : "실패(방은 해제, 메인 서버 방은 1시간 뒤 정리)")}");
+            // await 동안 서버가 꺼졌거나(this == null) 같은 방 아이디로 새 방이 만들어졌을 수 있어, 이 방이 그대로일 때만 닫습니다 (AbortRoom과 같은 방식)
             if (this != null && _rooms.TryGetValue(room.RoomId, out var current) && ReferenceEquals(current, room)) CloseRoom(room);
         }
 
