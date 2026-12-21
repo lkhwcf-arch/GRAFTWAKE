@@ -10,7 +10,7 @@ namespace N3.Client.View
     /// - 피격: 내 HP 감소. 공격 방향은 스냅샷에 없어 화면 아래(중립)로.
     /// - 타격: 내 처치 수(Kills) 증가. 같은 공격(AttackCount)은 한 번, 방향은 내가 보는 방향의 반대.
     /// - 50킬: 팀 처치 수(TeamKills)의 50 단위가 오르면 MilestoneAt(HUD 색 전환)은 항상, 줌은 상위 상태가 없을 때만.
-    /// - 사망 확정: Phase Failed. 쓰러진 사람들의 중점(없으면 나)으로 1.6배, 실패 화면 동안 유지.
+    /// - 사망 확정: Phase Failed. 쓰러진 사람들의 중점(없으면 나)으로 첫 프레임부터 바로 1.6배·초점(보간 없음), 흔들림 없이 실패 화면 동안 유지.
     /// 전투 화면(LanWorld)과 따로 카메라에 붙어 결과 화면에서 전투 화면이 꺼져도 유지되고, 이 컴포넌트가 꺼지면 기본 투영으로 돌아갑니다.
     /// shortcut: 50킬 감속(0.65배)은 서버가 정한 시작 시점이 없어 줌·HUD 만 (기획서 첫 빌드 기준), 서버 동기 시간 제어가 생기면 그쪽에서.
     /// shortcut: 맵 밖이 보일 때 확대 폭 제한은 맵 경계 자료가 없어 생략, 경계가 오면 Zoom 에서 제한.
@@ -20,9 +20,9 @@ namespace N3.Client.View
     {
         const float HurtAmplitude = 0.0045f, HurtSeconds = 0.16f, HurtPushSeconds = 0.03f; // 화면 높이 대비
         const float HitAmplitude = 0.0015f, HitSeconds = 0.08f, HitGap = 0.10f;
-        const float DeathZoom = 1.6f, DeathZoomSeconds = 0.35f;
+        const float DeathZoom = 1.6f;
         const uint KillStep = 50;
-        const float KillWidth = 1.08f, KillIn = 0.10f, KillHoldUntil = 0.18f, KillOutUntil = 0.45f;
+        const float KillWidth = 1.08f, KillIn = 0.18f, KillHoldUntil = 0.26f, KillOutUntil = 0.41f;
 
         enum Kind { None, Hit, Hurt }
 
@@ -33,7 +33,7 @@ namespace N3.Client.View
         long _lastAttack = -1; // 이미 흔든 공격 번호 (늘어나기만 함)
         LanSnapshot _last;
         Kind _kind;
-        float _shakeAt = float.NegativeInfinity, _hitAt = float.NegativeInfinity, _killAt = float.NegativeInfinity, _deathAt, _deathFrom;
+        float _shakeAt = float.NegativeInfinity, _hitAt = float.NegativeInfinity, _killAt = float.NegativeInfinity;
         Vector3 _shakeDirection, _focus;
 
         /// <summary>마지막으로 50킬 단계가 오른 때 (실시간). 줌이 생략돼도 바뀝니다.</summary>
@@ -76,9 +76,7 @@ namespace N3.Client.View
             var failed = s.Phase == LanPhase.Failed;
             if (failed && !_failing)
             {
-                _deathFrom = Zoom(now);
                 _failing = true;
-                _deathAt = now;
                 _focused = Focus(s, out _focus);
             }
             else if (!failed) _failing = false;
@@ -159,6 +157,7 @@ namespace N3.Client.View
         /// <summary>지금 흔들림 크기 (화면 높이 대비, 부호 포함).</summary>
         internal float ShakeAmount(float now)
         {
+            if (_failing) return 0f; // 실패 화면은 흔들림 없이 초점 고정
             var t = now - _shakeAt;
             if (_kind == Kind.Hit && t < HitSeconds)
             {
@@ -174,7 +173,7 @@ namespace N3.Client.View
         /// <summary>화면 배율. 1 = 기본, 1.6 = 사망 확대, 1/1.08 = 50킬 시야 108%.</summary>
         internal float Zoom(float now)
         {
-            if (_failing) return Mathf.Lerp(_deathFrom, DeathZoom, Smooth((now - _deathAt) / DeathZoomSeconds));
+            if (_failing) return DeathZoom; // 보간 없이 첫 프레임부터
             var t = now - _killAt;
             if (t < 0f || t >= KillOutUntil) return 1f;
             var w = t < KillIn ? Smooth(t / KillIn) : t < KillHoldUntil ? 1f : 1f - Smooth((t - KillHoldUntil) / (KillOutUntil - KillHoldUntil));
@@ -198,7 +197,7 @@ namespace N3.Client.View
             if (!_camera) _camera = GetComponent<Camera>();
             var zoom = Zoom(now);
             var shake = ShakeAmount(now);
-            var share = _failing && _focused ? Smooth((now - _deathAt) / DeathZoomSeconds) : 0f;
+            var share = _failing && _focused ? 1f : 0f;
             if (zoom == 1f && shake == 0f && share == 0f)
             {
                 OnDisable();

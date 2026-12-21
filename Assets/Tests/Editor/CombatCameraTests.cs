@@ -156,11 +156,12 @@ namespace N3.Client.Tests
             _a.Feed(K(6, 152, P(1), P(2)), 6f);
             Assert.AreEqual(6f, _a.Combat.MilestoneAt, "99→152 도 1회");
 
-            Assert.AreEqual(1f / 1.08f, _a.Combat.Zoom(6.14f), 1e-4f, "0.10~0.18초 시야 108%");
-            Assert.That(_a.Combat.Zoom(6.05f), Is.LessThan(1f).And.GreaterThan(1f / 1.08f));
-            Assert.That(_a.Combat.Zoom(6.3f), Is.LessThan(1f).And.GreaterThan(1f / 1.08f));
-            Assert.AreEqual(1f, _a.Combat.Zoom(6.46f), "0.45초에 복귀");
-            _a.Combat.Apply(6.14f);
+            Assert.AreEqual(1f / 1.08f, _a.Combat.Zoom(6.22f), 1e-4f, "0.18~0.26초 시야 108%");
+            Assert.AreEqual(1f / 1.08f, _a.Combat.Zoom(6.25f), 1e-4f, "0.25초 아직 유지");
+            Assert.That(_a.Combat.Zoom(6.14f), Is.LessThan(1f).And.GreaterThan(1f / 1.08f + 1e-3f), "0.14초 아직 넓어지는 중");
+            Assert.AreEqual((1f + 1f / 1.08f) / 2f, _a.Combat.Zoom(6.335f), 1e-3f, "0.335초 = 복귀 절반 (0.15초 복귀)");
+            Assert.AreEqual(1f, _a.Combat.Zoom(6.42f), "0.41초에 복귀");
+            _a.Combat.Apply(6.22f);
             var wide = _a.OnScreen(new Vector3(3f, 0f, 3f)) - _a.OnScreen(Vector3.zero);
             _a.Combat.Apply(7f);
             Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "끝나면 기본 투영");
@@ -197,7 +198,7 @@ namespace N3.Client.Tests
         // ── 사망 확정 ──
 
         [Test]
-        public void Death_CentersDownedMidpoint_HoldsWhenWorldStops_StartsFromCurrentZoom_RestartResets()
+        public void Death_CentersDownedMidpoint_HoldsWhenWorldStops_ImmediateEvenWhileWidening_NoShake_RestartResets()
         {
             _a.Feed(K(1, 49, P(1, at: new Vector3(4f, 0f, 0f)), P(2, at: new Vector3(0f, 0f, 4f))), 1f);
             _a.Feed(K(2, 50, P(1, at: new Vector3(4f, 0f, 0f)), P(2, 0f, at: new Vector3(0f, 0f, 4f))), 2f);
@@ -208,12 +209,16 @@ namespace N3.Client.Tests
             Assert.Less(current, 1f);
             var downed = new[] { P(1, 0f, at: new Vector3(4f, 0f, 0f)), P(2, 0f, at: new Vector3(0f, 0f, 4f)) };
             _a.Feed(S(5, 100, LanPhase.Failed, 0f, 1, downed), 4.05f);
-            Assert.AreEqual(current, _a.Combat.Zoom(4.05f), 1e-4f, "현재 줌에서 시작");
-            Assert.That(_a.Combat.Zoom(4.2f), Is.GreaterThan(current).And.LessThan(1.6f), "0.35초에 걸쳐 확대");
+            _a.Combat.Apply(4.05f); // 50킬 넓힘 중 + 같은 스텝의 HP 감소(피격 흔들림) 도 있음
+            Assert.AreEqual(1.6f, _a.Combat.Zoom(4.05f), 1e-4f, "보간 없이 첫 프레임부터 1.6배");
+            Near(Center, _a.OnScreen(new Vector3(2f, 0f, 2f)), 0.5f, "같은 프레임에 두 사람의 중점이 화면 가운데");
+            Assert.AreEqual(Vector2.zero, _a.Combat.ShakePixels, "실패 중 흔들림 없음");
 
-            _a.Combat.Apply(4.4f);
-            Assert.AreEqual(1.6f, _a.Combat.Zoom(4.4f), 1e-4f);
-            Near(Center, _a.OnScreen(new Vector3(2f, 0f, 2f)), 0.5f, "동시 사망은 두 사람의 중점이 화면 가운데");
+            _a.Combat.Preview(1, 4.1f); // 1인 테스트 미리보기도 같은 경로
+            _a.Combat.Apply(4.13f);
+            Assert.AreEqual(1.6f, _a.Combat.Zoom(4.13f), 1e-4f);
+            Near(Center, _a.OnScreen(new Vector3(2f, 0f, 2f)), 0.5f, "피격 흔들림 중에도 중심 고정");
+            Assert.AreEqual(Vector2.zero, _a.Combat.ShakePixels);
             _a.Combat.Apply(60f); // 결과 화면: LanWorld 가 꺼져 더 받지 않아도 유지
             Near(Center, _a.OnScreen(new Vector3(2f, 0f, 2f)), 0.5f, "실패 화면 동안 확대 유지");
             Assert.AreEqual(new Vector3(0f, 10f, -6f), _a.Go.transform.position);
@@ -228,8 +233,8 @@ namespace N3.Client.Tests
         {
             _a.Feed(S(1, P(1)), 1f);
             _a.Feed(S(2, 0, LanPhase.Failed, 0f, 1, P(1, 0f, at: new Vector3(8f, 0f, 0f))), 2f);
-            _a.Combat.Apply(3f);
-            Near(Center, _a.OnScreen(new Vector3(8f, 0f, 0f)), 0.5f, "쓰러진 한 사람에게 초점");
+            _a.Combat.Apply(2f);
+            Near(Center, _a.OnScreen(new Vector3(8f, 0f, 0f)), 0.5f, "쓰러진 한 사람에게 첫 프레임부터 초점");
             _a.Combat.OnDisable();
             Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix);
             Assert.AreEqual(Vector2.zero, _a.Combat.ShakePixels);
@@ -302,8 +307,8 @@ namespace N3.Client.Tests
             var failed = S(4, 1, LanPhase.Failed, 0f, 1, At(0f, 0f, 1));
             _a.Feed(failed, 3f);
             b.Feed(failed, 3.1f);
-            _a.Combat.Apply(3.4f);
-            b.Combat.Apply(3.5f);
+            _a.Combat.Apply(3f);
+            b.Combat.Apply(3.1f);
             Near(Center, _a.OnScreen(Vector3.zero), 0.5f, "P1 화면: 두 사람의 중점");
             Near(Center, b.OnScreen(Vector3.zero), 0.5f, "P2 화면: 두 사람의 중점");
 
