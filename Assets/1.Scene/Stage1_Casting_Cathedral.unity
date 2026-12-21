@@ -1136,7 +1136,7 @@ GameObject:
   - component: {fileID: 740186498}
   - component: {fileID: 740186499}
   m_Layer: 0
-  m_Name: GW_QuarterView_04_Perspective35_FOV45
+  m_Name: GW_QuarterView_04_Perspective53_FOV35_Reference
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1234,7 +1234,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 250
-  field of view: 45
+  field of view: 35
   orthographic: 0
   orthographic size: 11
   m_Depth: 0
@@ -3338,15 +3338,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1995882422233861419, guid: 671ed1ed6e599f846ac3379728983c33, type: 3}
       propertyPath: m_LocalScale.x
-      value: 2.51544
+      value: 3.270072
       objectReference: {fileID: 0}
     - target: {fileID: 1995882422233861419, guid: 671ed1ed6e599f846ac3379728983c33, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.00618
+      value: 1.308034
       objectReference: {fileID: 0}
     - target: {fileID: 1995882422233861419, guid: 671ed1ed6e599f846ac3379728983c33, type: 3}
       propertyPath: m_LocalScale.z
-      value: 2.51544
+      value: 3.270072
       objectReference: {fileID: 0}
     - target: {fileID: 1995882422233861419, guid: 671ed1ed6e599f846ac3379728983c33, type: 3}
       propertyPath: m_LocalPosition.x
@@ -3501,6 +3501,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: Monster_Melee_01
       objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2.7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3557,6 +3569,18 @@ PrefabInstance:
     - target: {fileID: 6406202643687873198, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
       propertyPath: m_Name
       value: Monster_Melee_02
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2.7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3615,6 +3639,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: Monster_Melee_03
       objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2.7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3672,6 +3708,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: Monster_Melee_04
       objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2.7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3728,6 +3776,18 @@ PrefabInstance:
     - target: {fileID: 6406202643687873198, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
       propertyPath: m_Name
       value: Monster_Melee_05
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6029396244485324820, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2.7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
