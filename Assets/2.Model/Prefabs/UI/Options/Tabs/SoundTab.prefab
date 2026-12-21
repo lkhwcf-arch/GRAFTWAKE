@@ -364,13 +364,33 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8123260083646299895, guid: efc6dcca1ffc18c47963488c0b842ef0, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1817324172938886943}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2745299310847343350, guid: efc6dcca1ffc18c47963488c0b842ef0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6611353633040822609}
   m_SourcePrefab: {fileID: 100100000, guid: efc6dcca1ffc18c47963488c0b842ef0, type: 3}
 --- !u!224 &2457777963839187304 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 8123260083646299895, guid: efc6dcca1ffc18c47963488c0b842ef0, type: 3}
   m_PrefabInstance: {fileID: 5953853302171113375}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &8410777027776097641 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2745299310847343350, guid: efc6dcca1ffc18c47963488c0b842ef0, type: 3}
+  m_PrefabInstance: {fileID: 5953853302171113375}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6611353633040822609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8410777027776097641}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8754d04fa2aa8c47b49f1b9253ece45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: N3.Client::N3.Client.Settings.SoundSettingsPage
 --- !u!1001 &6709749821920412904
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 7434263814523232276}
   - component: {fileID: 1100061032394008392}
   - component: {fileID: 213586735334355531}
+  - component: {fileID: 5066159046237180326}
+  - component: {fileID: 9052594586892252793}
   m_Layer: 5
   m_Name: SettingsTab
   m_TagString: Untagged
@@ -100,6 +102,35 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &5066159046237180326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2745299310847343350}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 162f14286229d63478be2b0bdce2ca81, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: N3.Client::N3.Client.Settings.SettingsFrame
+--- !u!114 &9052594586892252793
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2745299310847343350}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
+  m_IgnoreReversedGraphics: 1
+  m_BlockingObjects: 0
+  m_BlockingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &4476976792707086407
 GameObject:
   m_ObjectHideFlags: 0

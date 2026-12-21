@@ -1,11 +1,8 @@
-// Assets/Resources/Settings/DefaultSettings.json
+
 {
   "defaults": {
     "version": 1,
     "display": {
-      "width": 0,
-      "height": 0,
-      "screenMode": 1,
       "brightness": 0
     },
     "audio": {
