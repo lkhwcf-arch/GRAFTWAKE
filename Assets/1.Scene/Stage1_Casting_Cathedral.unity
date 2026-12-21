@@ -2636,7 +2636,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: N3.Client::N3.Client.Testing.TestCubeWasdMover
   inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   viewCamera: {fileID: 740186497}
-  moveSpeed: 6
+  moveSpeed: 10
 --- !u!143 &1707798266
 CharacterController:
   m_ObjectHideFlags: 0

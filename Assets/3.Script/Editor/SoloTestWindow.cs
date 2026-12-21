@@ -39,7 +39,9 @@ namespace N3.EditorTools
             _monsters = null;
             _playerError = _monsterError = null;
             if (File.Exists(BalanceJson.PlayerPath)) _player = BalanceJson.ParsePlayer(File.ReadAllText(BalanceJson.PlayerPath), out _playerError);
+            else _player = BalanceJson.LoadPlayer();
             if (File.Exists(BalanceJson.MonsterPath)) _monsters = BalanceJson.ParseMonsters(File.ReadAllText(BalanceJson.MonsterPath), out _monsterError);
+            else _monsters = BalanceJson.LoadMonsters();
         }
 
         void OnGUI()
@@ -82,7 +84,7 @@ namespace N3.EditorTools
 
         void DrawBalance()
         {
-            EditorGUILayout.LabelField("전투 수치 (플레이어·몬스터 둘 다 있어야 적용)", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("전투 수치 (등록한 JSON 우선, 없으면 프로젝트 기본값)", EditorStyles.boldLabel);
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("플레이어 JSON 등록…")) RegisterBalance(BalanceJson.PlayerPath);

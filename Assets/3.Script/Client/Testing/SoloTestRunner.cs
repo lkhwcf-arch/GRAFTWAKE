@@ -72,8 +72,10 @@ namespace N3.Client.Testing
             }
             var runner = new GameObject("N3 Solo Test").AddComponent<SoloTestRunner>();
             runner._map = map;
-            runner._playerData = Load(BalanceJson.PlayerPath, BalanceJson.ParsePlayer);
-            runner._monsterData = Load(BalanceJson.MonsterPath, BalanceJson.ParseMonsters);
+            runner._playerData = File.Exists(BalanceJson.PlayerPath)
+                ? Load(BalanceJson.PlayerPath, BalanceJson.ParsePlayer) : BalanceJson.LoadPlayer();
+            runner._monsterData = File.Exists(BalanceJson.MonsterPath)
+                ? Load(BalanceJson.MonsterPath, BalanceJson.ParseMonsters) : BalanceJson.LoadMonsters();
         }
 
         delegate T Parser<T>(string json, out string error);
@@ -104,6 +106,7 @@ namespace N3.Client.Testing
                 _combat = mover.gameObject.AddComponent<SoloPlayer>();
                 _combat.Init(_playerData, _monsters);
                 mover.Drive = _combat.Velocity;
+                mover.CombatRunSpeed = _playerData.movement.baseSpeedUnitsPerSecond;
                 Debug.Log($"[1인 테스트] 수치 적용: {_playerData.sourceRevision}, {_monsterData.sourceRevision}");
             }
 
@@ -547,11 +550,14 @@ namespace N3.Client.Testing
                 _attackAt = -1f;
                 _line.Hide();
             }
-            _animator.SetFloat(SpeedId, speed);
-            if (speed > 0f) _animator.speed = TimeScale * speed / (Ranged ? RangedStride : MeleeStride);
+            Vector3 before = transform.position;
             _fallSpeed = _body.isGrounded ? -2f : _fallSpeed + Physics.gravity.y * Time.deltaTime;
             step.y = _fallSpeed * Time.deltaTime;
             _body.Move(step);
+            float actualSpeed = Time.deltaTime > 0f && speed > 0f
+                ? BattleMath.Flat(transform.position - before).magnitude / Time.deltaTime : 0f;
+            _animator.SetFloat(SpeedId, actualSpeed);
+            if (actualSpeed > 0.05f) _animator.speed = actualSpeed / (Ranged ? RangedStride : MeleeStride);
         }
 
         void BeginAttack(MonsterBalance.Attack attack)

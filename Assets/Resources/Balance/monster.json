@@ -17,7 +17,7 @@
     {
       "id": "melee",
       "maxHp": 30,
-      "moveSpeedUnitsPerSecond": 3.5,
+      "moveSpeedUnitsPerSecond": 6.5,
       "attackStartRangeUnits": 1.4,
       "attack": {
         "kind": "sector",
@@ -35,7 +35,7 @@
     {
       "id": "ranged",
       "maxHp": 20,
-      "moveSpeedUnitsPerSecond": 2.5,
+      "moveSpeedUnitsPerSecond": 4.5,
       "attackStartRangeUnits": 12,
       "requiresLineOfSight": true,
       "retreatWhenClose": false,
@@ -64,7 +64,7 @@
     {
       "id": "laser",
       "maxHp": 45,
-      "moveSpeedUnitsPerSecond": 2,
+      "moveSpeedUnitsPerSecond": 3.5,
       "attackStartRangeUnits": 16,
       "requiresLineOfSight": true,
       "retreatWhenClose": false,

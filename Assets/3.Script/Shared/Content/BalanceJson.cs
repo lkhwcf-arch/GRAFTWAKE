@@ -8,7 +8,7 @@ namespace N3.Shared.Content
     /// <summary>
     /// 기획 수치 JSON(GRAFTWAKE_PlayerBalance / GRAFTWAKE_MonsterBalance) 읽기. proto 계약이 아니라 JsonUtility 로 읽으므로 필드 이름은 JSON 과 같아야 합니다.
     /// - LAN 전투: Assets/Resources/Balance/{player,monster}.json (빌드에 들어감). 판정은 호스트 PC 의 값으로 하고, 참가자는 표시에만 씁니다.
-    /// - 로컬 1인 테스트: UserSettings/N3SoloTest 에 등록한 사본.
+    /// - 로컬 1인 테스트: 등록한 사본이 있으면 우선 사용하고, 없으면 빌드에 들어가는 같은 값을 사용합니다.
     /// </summary>
     public static class BalanceJson
     {

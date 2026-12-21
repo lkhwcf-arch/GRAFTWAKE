@@ -19,7 +19,7 @@ namespace N3.Client.Testing
 
         [SerializeField] private InputActionAsset inputActions;
         [SerializeField] private Camera viewCamera;
-        [SerializeField, Min(0f)] private float moveSpeed = 6f;
+        [SerializeField, Min(0f)] private float moveSpeed = 10f;
 
         private Stage1ArenaPreview _arenaPreview;
         private InputActionAsset _runtimeActions;
@@ -32,6 +32,7 @@ namespace N3.Client.Testing
 
         /// <summary>Set by the solo test: turns the input direction into a velocity (balance data). Weapon keys are then its job too.</summary>
         internal System.Func<Vector3, Vector3> Drive { get; set; }
+        internal float? CombatRunSpeed { get; set; }
 
         /// <summary>The camera the player sees (not Camera.main). The LAN battle reads input through it.</summary>
         internal Camera ViewCamera => viewCamera;
@@ -119,8 +120,11 @@ namespace N3.Client.Testing
 
             Vector3 direction = right * input.x + forward * input.y;
             Vector3 velocity = Drive?.Invoke(direction) ?? direction * moveSpeed;
-            _motion.Show(Vector3.ClampMagnitude(velocity, moveSpeed), transform.forward);
-            Move(velocity * Time.deltaTime);
+            float dt = Time.deltaTime;
+            Vector3 before = transform.position;
+            Move(velocity * dt);
+            Vector3 actualVelocity = dt > 0f ? BattleMath.Flat(transform.position - before) / dt : Vector3.zero;
+            _motion.Show(Vector3.ClampMagnitude(actualVelocity, CombatRunSpeed ?? moveSpeed), transform.forward);
         }
 
         private void Move(Vector3 step)

@@ -10,8 +10,6 @@ namespace N3.Client.Lan
     /// <summary>받은 상태대로 플레이어 한 명을 보여 줍니다. 씬의 테스트 큐브에 붙은 캐릭터를 복제해 씁니다. 판정은 하지 않습니다.</summary>
     sealed class LanPlayerView
     {
-        const float MostAnimatedSpeed = 6f; // 대시 중에 다리가 너무 빨라지지 않게
-
         internal readonly int Id;
         internal readonly Transform Root;
         internal readonly PlayerWeapons Weapons;
@@ -54,7 +52,8 @@ namespace N3.Client.Lan
             Root.SetPositionAndRotation(Vector3.Lerp(from.Position, to.Position, t), Quaternion.Euler(0f, yaw, 0f));
             var velocity = seconds > 0f && !to.Downed ? BattleMath.Flat(to.Position - from.Position) / seconds : Vector3.zero;
             if (velocity.sqrMagnitude < 0.01f) velocity = Vector3.zero;
-            _motion.Show(Vector3.ClampMagnitude(velocity, MostAnimatedSpeed), Root.forward);
+            // 대시 중에도 달리기 애니메이션의 재생 속도는 기본 이동 속도에 맞춥니다.
+            _motion.Show(Vector3.ClampMagnitude(velocity, _data.movement.baseSpeedUnitsPerSecond), Root.forward);
 
             if (!_shown || to.WeaponSlot != before.WeaponSlot)
             {
