@@ -40,11 +40,61 @@ namespace N3.Client.Battle
         public void Show(Vector3 velocity, Vector3 facing)
         {
             if (_animator == null) return;
+            if (Current != Pose.Standing) velocity = Vector3.zero; // 쓰러진 몸은 이동 애니·다리 비틀기 없음
             var moving = velocity.sqrMagnitude > 0f;
             var turn = moving ? LegTurn(velocity, facing, ref _backward) : 0f;
             _animator.SetFloat(Speed, velocity.magnitude / _size); // 몸이 크면 보폭도 커서 그만큼 느리게 재생
             _animator.SetBool(Backward, moving && _backward);
             if (_body != null) _body.LegTurn = turn;
+        }
+
+        /// <summary>
+        /// 받은 상태의 몸 자세 (서버 권한). 사망은 서버가 "소생 제한 시간 초과"로 실패를 확정했고 이 사람의 소생 시간이 0일 때만.
+        /// 전원 쓰러짐 실패·1인 HP 0 은 쓰러짐(10_Down) 그대로. 광폭화 100 은 계약상 버프라 여기서 사망이 아님 (1인 미리보기만 RageDeathReason).
+        /// </summary>
+        public static Pose PoseOf(bool downed, float reviveSecondsLeft, bool failed, string failReason)
+        {
+            if (!downed) return Pose.Standing;
+            var dead = failed && reviveSecondsLeft <= 0f && (failReason == ReviveTimeoutReason || failReason == RageDeathReason);
+            return dead ? Pose.Death : Pose.Down;
+        }
+
+        /// <summary>서버·LAN 호스트가 보내는 실패 사유 (ServerBattle·LanBattle 과 같은 문자열).</summary>
+        public const string ReviveTimeoutReason = "소생 제한 시간 초과";
+        /// <summary>1인 미리보기 전용. 서버는 이 사유를 보내지 않음.</summary>
+        public const string RageDeathReason = "광폭화 한계";
+
+        /// <summary>몸 전체 상태. Down = Player.controller 10_Down (HP 0 제압), Death = 10_Death (사망 확정).</summary>
+        public enum Pose { Standing, Down, Death }
+
+        internal static readonly int DownState = Animator.StringToHash("10_Down"), DeathState = Animator.StringToHash("10_Death");
+        public Pose Current { get; private set; }
+        int _standing;
+        bool _rootMotion;
+        float[] _layers;
+
+        /// <summary>바뀔 때만 한 번 전환 (매 틱 다시 시작하지 않음). 쓰러짐·사망 동안 무기 IK·팔/장전 레이어·루트 모션을 끄고, 일어나면 그대로 되돌립니다.</summary>
+        public void ShowPose(Pose pose)
+        {
+            if (_animator == null || pose == Current) return;
+            if (Current == Pose.Standing)
+            {
+                _standing = _animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
+                _rootMotion = _animator.applyRootMotion;
+                _layers = new float[_animator.layerCount];
+                for (int i = 1; i < _layers.Length; i++) _layers[i] = _animator.GetLayerWeight(i);
+                if (_body != null) { _body.StopReload(); _body.LegTurn = 0f; _body.enabled = false; }
+                _animator.applyRootMotion = false;
+                for (int i = 1; i < _layers.Length; i++) _animator.SetLayerWeight(i, 0f);
+            }
+            Current = pose;
+            if (pose == Pose.Standing)
+            {
+                for (int i = 1; i < _layers.Length; i++) _animator.SetLayerWeight(i, _layers[i]);
+                _animator.applyRootMotion = _rootMotion;
+                if (_body != null) _body.enabled = true;
+            }
+            _animator.CrossFadeInFixedTime(pose == Pose.Down ? DownState : pose == Pose.Death ? DeathState : _standing, 0.15f, 0);
         }
 
         /// <summary>다리를 facing에서 돌릴 각도 (오른쪽이 +). 뒤로 걷을 때는 등 쪽 기준입니다.</summary>

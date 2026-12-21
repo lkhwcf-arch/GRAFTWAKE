@@ -1,0 +1,12 @@
+GRAFTWAKE • KILL WAVE V2 / Unity uGUI
+1. GWKillWaveV2.cs만 Assets/3.Script/UI에 복사합니다. 이전 Raw Image는 비활성화합니다.
+2. Canvas에서 킬 카운트 그룹 아래 빈 UI 오브젝트를 생성합니다. Image 없이 GWKillWaveV2를 붙입니다.
+3. 원 지름 160 기준 RectTransform 크기 320 × 216. 중앙 앵커와 피벗, 위치 (0,0). 계층에서 숫자와 기존 빨간 원보다 위에 배치해 먼저 그립니다. Mask로 잘리지 않도록 합니다.
+4. Play 모드에서 Kills 값을 49 → 50, 99 → 100 등으로 바꿔 확인합니다.
+5. 카운트 관리 스크립트 클래스 내부에 다음 필드를 추가하고 Inspector에서 연결합니다.
+[SerializeField] private GWKillWaveV2 wave;
+누적 킬이 갱신된 직후 호출합니다. totalKills는 실제 누적 처치 수 변수명으로 바꿉니다.
+wave.SetKills(totalKills);
+라운드 시작 시 wave.ResetKills(); 저장된 누적값 복원 시 wave.ResetKills(totalKills);
+6. Start와 At 50~200은 색, Growth는 단계별 크기 증가 비율, Kick은 처치 반응 크기입니다. Blend Seconds는 변화량 약 63%에 도달하는 시간입니다. 시간 배율을 따르며 200킬 이후 최고 강도를 유지합니다.
+킬 숫자, 배경, 고정 외곽 링은 기존 UI를 사용합니다. 별도 시트나 오디오 입력 없이 실시간 메시를 그립니다.

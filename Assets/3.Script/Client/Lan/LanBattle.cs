@@ -477,7 +477,7 @@ namespace N3.Client.Lan
                 }
                 else if (Now > downed.ReviveDeadline && !Finished)
                 {
-                    Fail("소생 제한 시간 초과");
+                    Fail(N3.Client.Battle.CharacterMotion.ReviveTimeoutReason); // 이 사유 + 소생 시간 0 = 사망 확정 (CharacterMotion.PoseOf)
                 }
             }
         }

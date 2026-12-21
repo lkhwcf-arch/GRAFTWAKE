@@ -8,6 +8,7 @@ using N3.Client.View;
 using N3.Shared.Content;
 using N3.Shared.Gimmicks;
 using N3.Shared.Maps;
+using N3.Shared.Network;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -45,9 +46,19 @@ namespace N3.Client.Testing
         float _timer, _spawnClock, _pressureClock;
         int _wave, _meleeLeft, _rangedLeft;
         string _note = "";
+        const float SlowScale = 0.65f; // 50킬 감속 (기획서 v01). 1인 테스트만: 네트워크 전투는 시간을 바꾸지 않음
         CombatCamera _camera;
-        uint _tick;
-        bool _previewFailed;
+        BattleHud _hud;
+        List<Renderer> _nextArea;
+        uint _tick, _hitsSeen;
+        int _previewKills;
+        bool _previewFailed, _previewDowned, _slow, _folded;
+        string _previewDeath; // 미리보기 사망 사유 (CharacterMotion.ReviveTimeoutReason·RageDeathReason), null = 사망 아님
+        TestCubeWasdMover _mover;
+        Vector2 _scroll;
+        /// <summary>테스트 패널 영역 (GUI 좌표, 왼쪽 위 기준). SoloPlayer 가 이 위의 클릭은 공격으로 보지 않습니다.</summary>
+        internal static Rect PanelRect;
+        float _milestone = float.NegativeInfinity, _slowFrom = float.NegativeInfinity;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -100,15 +111,21 @@ namespace N3.Client.Testing
                 return;
             }
             _player = mover.transform;
+            _mover = mover;
             if (mover.ViewCamera) _camera = mover.ViewCamera.gameObject.AddComponent<CombatCamera>(); // 전투 화면(LanWorld)과 같은 연출
             if (_playerData != null && _monsterData != null)
             {
                 _combat = mover.gameObject.AddComponent<SoloPlayer>();
                 _combat.Init(_playerData, _monsters);
                 mover.Drive = _combat.Velocity;
+                mover.CanAct = () => _combat && _combat.CanAct;
                 mover.CombatRunSpeed = _playerData.movement.baseSpeedUnitsPerSecond;
                 Debug.Log($"[1인 테스트] 수치 적용: {_playerData.sourceRevision}, {_monsterData.sourceRevision}");
+                if (BattleAssets.Get && BattleAssets.Get.battleHud) _hud = BattleHud.Create(transform); // 전투 HUD 그대로 (킬 숫자·물결·50킬 색)
+                _combat.HudShown = _hud;
             }
+            _nextArea = CombatFx.HideNextArea(gameObject.scene); // 1-1 동안 1-2 모습만 숨김, 문이 열리면 되돌림
+            CombatFx.Haze(gameObject.scene);
 
             var all = gameObject.scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToArray();
             var trial = all.FirstOrDefault(t => t.name == TrialGroup);
@@ -128,8 +145,10 @@ namespace N3.Client.Testing
         {
             _monsters.RemoveAll(m => m == null);
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) KillNearest();
-            if (keyboard != null && keyboard.eKey.wasPressedThisFrame) TrySolve();
+            // 쓰러진 동안(실제·미리보기) Space·E 도 막음. 패널 버튼(복귀·처음부터 다시)은 그대로
+            var act = !_previewDowned && (!_combat || _combat.CanAct);
+            if (act && keyboard != null && keyboard.spaceKey.wasPressedThisFrame) KillNearest();
+            if (act && keyboard != null && keyboard.eKey.wasPressedThisFrame) TrySolve();
 
             if (_combat && _combat.Downed && _phase != Phase.Failure)
             {
@@ -161,41 +180,105 @@ namespace N3.Client.Testing
                     UpdateObjective(dt);
                     break;
             }
+            if (_phase == Phase.Success) CombatFx.ShowNextArea(_nextArea);
             FeedCamera();
+            SlowMotion();
         }
 
-        // 1인 상태를 스냅샷 모양으로 넘겨 LAN 과 같은 규칙(처치·피격·50킬·궁극기·실패)으로 재생
+        // 1인 상태를 스냅샷 모양으로 넘겨 LAN 과 같은 규칙(처치·피격·50킬·궁극기·실패)으로 재생. HUD 도 같은 상태로
         void FeedCamera()
         {
             if (!_camera) return;
             var me = new LanPlayerState
             {
                 Id = 1, Position = SoloPlayer.Chest(_player), Yaw = _player.eulerAngles.y,
-                Hp = _combat ? _combat.Hp : 1f, Kills = _combat ? (uint)_combat.Kills : 0u, AttackCount = _combat ? _combat.Attacks : 0u,
+                Hp = _previewDowned ? 0f : _combat ? _combat.Hp : 1f, Kills = _combat ? (uint)_combat.Kills : 0u, AttackCount = _combat ? _combat.Attacks : 0u,
             };
-            _camera.Read(new LanSnapshot
+            if (_combat)
             {
-                Tick = ++_tick, Players = new[] { me }, TeamKills = me.Kills,
+                me.Stamina = _combat.Stamina;
+                me.WeaponSlot = (byte)_combat.Weapon.slot;
+                me.Ammo = (ushort)Mathf.Max(0, _combat.Ammo);
+                me.Reloading = _combat.Reloading;
+                // 1인 판정은 명중을 바로 알므로 처치가 아닌 명중마다 가볍게 (최소 간격·피격 우선은 카메라가 지킴)
+                if (_combat.HitsLanded != _hitsSeen) _camera.Strike(-_player.forward, Time.unscaledTime);
+                _hitsSeen = _combat.HitsLanded;
+            }
+            // 1인 HP 0 = 전원 쓰러짐 실패와 같아 10_Down. 사망(10_Death)은 미리보기 사유가 있을 때만
+            if (_previewDeath == CharacterMotion.RageDeathReason) me.Rage = _playerData != null ? _playerData.rage.maxGauge : 100f;
+            var state = new LanSnapshot
+            {
+                Tick = ++_tick, Players = new[] { me }, TeamKills = me.Kills + (uint)_previewKills,
                 Phase = _phase == Phase.Failure || _previewFailed ? LanPhase.Failed : LanPhase.Waves,
-                UltimateSecondsLeft = _combat && _combat.UltimateActive ? 1f : 0f,
-            }, 1, Time.unscaledTime);
+                FailReason = _previewDeath,
+                UltimateSecondsLeft = _combat ? _combat.UltimateLeft : 0f, UltimatePoints = _combat ? _combat.UltimatePoints : 0f,
+            };
+            if (_mover) _mover.Pose = CharacterMotion.PoseOf(me.Downed, me.ReviveSecondsLeft, state.Phase == LanPhase.Failed, state.FailReason);
+            _camera.Read(state, 1, Time.unscaledTime);
+            if (!_hud) return;
+            state.Tick = (uint)(Time.timeSinceLevelLoad * BattleNetwork.SimulationHz); // HUD 경과 시간
+            _hud.Show(state, 1, _playerData, Time.time);
+            _hud.Flash(Time.unscaledTime - _camera.MilestoneAt);
         }
 
-        /// <summary>카메라 연출 미리보기 (패널 버튼·MCP): 0 처치, 1 피격, 2 50킬, 3 사망, 4 복귀. 처치 수·HP 와 무관합니다.</summary>
+        // 50킬 단계가 오르면(미리보기 포함) 줌과 같은 길이 동안 게임 시간을 늦춤. 시계는 실시간이라 감속에 늘어나지 않음
+        void SlowMotion()
+        {
+            if (_camera && _camera.MilestoneAt != _milestone)
+            {
+                _milestone = _camera.MilestoneAt;
+                _slowFrom = Time.unscaledTime;
+            }
+            var slow = Time.unscaledTime - _slowFrom < CombatCamera.KillSeconds;
+            if (slow == _slow) return;
+            _slow = slow;
+            Time.timeScale = slow ? SlowScale : 1f;
+        }
+
+        void StopSlowMotion()
+        {
+            _slowFrom = float.NegativeInfinity;
+            if (_slow) Time.timeScale = 1f;
+            _slow = false;
+        }
+
+        /// <summary>
+        /// 연출 미리보기 (패널 버튼·MCP). 0 처치, 1 피격(화면 피), 2 50킬(감속), 3 사망(쓰러짐 안내·바닥 피·실패 확대), 4 복귀 — 실제 처치 수·HP 와 무관합니다.
+        /// 5 쓰러짐(나만: 확대·안내·바닥 피), 6 궁극기 흑백, 7 누적 처치 +50 (킬 숫자·물결 단계·50킬 줌·감속을 실제 경로로),
+        /// 8 광폭화 100% 사망 (HUD 게이지 maxGauge, 10_Death, 서버 계약에는 없는 로컬 미리보기). 3 사망은 10_Death, 5 는 10_Down. 4 복귀가 3·5·7·8 을 되돌립니다.
+        /// </summary>
         internal void PreviewCamera(int index)
         {
             if (!_camera) return;
             if (index <= 2) _camera.Preview(index, Time.unscaledTime);
-            else if (index == 3) _previewFailed = true;
+            else if (index == 3 || index == 5 || index == 8) // 5 쓰러짐(10_Down), 3 사망(소생 시간 초과, 10_Death), 8 광폭화 100% 사망(10_Death)
+            {
+                if (!_previewDowned) LanPlayerView.Splatter(_player.position);
+                _previewDowned = true;
+                _previewFailed = index != 5; // 3·8 뒤의 5 는 다시 쓰러짐으로
+                _previewDeath = index == 5 ? null : index == 8 ? CharacterMotion.RageDeathReason : CharacterMotion.ReviveTimeoutReason;
+            }
+            else if (index == 6) _camera.Preview(3, Time.unscaledTime);
+            else if (index == 7) _previewKills += 50;
             else
             {
-                _previewFailed = false;
+                _previewFailed = _previewDowned = false;
+                _previewDeath = null;
+                _previewKills = 0;
+                StopSlowMotion();
+                if (_hud) _hud.ResetKills();
                 _camera.Rejoin(false, 0); // 흔들림·50킬 줌 해제, 다음 스냅샷부터 다시 기준
             }
+            if (_combat) _combat.Held = _previewDowned; // 미리보기 쓰러짐·복귀를 이 자리에서 바로 조작에 반영
         }
+
+        void OnDisable() => StopSlowMotion();
 
         void OnDestroy()
         {
+            PanelRect = default;
+            StopSlowMotion();
+            CombatFx.ShowNextArea(_nextArea);
             if (_camera) Destroy(_camera); // 꺼지며 기본 투영으로 복귀
         }
 
@@ -335,14 +418,29 @@ namespace N3.Client.Testing
             if (_map == null || _player == null) return;
             var flash = _camera ? _camera.FlashShare(Time.unscaledTime) : 0f;
             GUI.backgroundColor = Color.Lerp(Color.white, new Color(1f, 0.3f, 0.2f), flash); // 50킬 HUD 색 전환
-            // 높이 390: SoloPlayer 가 클릭을 무시하는 오른쪽 위 영역(340×400) 안
-            GUILayout.BeginArea(new Rect(Screen.width - 330f, 10f, 320f, 390f), GUI.skin.box);
+            // 왼쪽, HUD 위쪽 HP 아래 ~ 아래쪽 무기 위 (화면 높이 20%~75%). 오른쪽 위 킬 물결·아래 무기와 겹치지 않음
+            var area = PanelRect = new Rect(10f, Screen.height * 0.2f, 320f, _folded ? 30f : Screen.height * 0.55f);
+            GUILayout.BeginArea(area, GUI.skin.box);
             GUI.backgroundColor = Color.white;
-            GUILayout.Label(flash > 0f ? $"<color=#FF4D33>로컬 1인 테스트 ({_map.mapId}) · 50킬!</color>" : $"로컬 1인 테스트 ({_map.mapId})");
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(flash > 0f ? $"<color=#FF4D33>1인 테스트 ({_map.mapId}) · 50킬!</color>" : $"1인 테스트 ({_map.mapId})");
+            if (GUILayout.Button(_folded ? "펼치기" : "접기", GUILayout.Width(60f))) _folded = !_folded;
+            GUILayout.EndHorizontal();
+            if (_folded)
+            {
+                GUILayout.EndArea();
+                return;
+            }
+            _scroll = GUILayout.BeginScrollView(_scroll);
             GUILayout.BeginHorizontal();
             string[] previews = { "처치", "피격", "50킬", "사망", "복귀" };
             for (int i = 0; i < previews.Length; i++)
                 if (GUILayout.Button(previews[i])) PreviewCamera(i);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            string[] more = { "쓰러짐", "궁극기", "누적 +50", "광폭화 100% 사망" };
+            for (int i = 0; i < more.Length; i++)
+                if (GUILayout.Button(more[i])) PreviewCamera(previews.Length + i);
             GUILayout.EndHorizontal();
             var waves = _map.spawnPolicy.waves;
             var alive = _monsters.Where(m => !m.Dead).ToList();
@@ -363,6 +461,9 @@ namespace N3.Client.Testing
             }
             GUILayout.Label($"생존 {alive.Count} (근거리 {alive.Count(m => !m.Ranged)}, 원거리 {alive.Count(m => m.Ranged)}, 압박 {alive.Count(m => m.Pressure)})");
             if (_note.Length > 0) GUILayout.Label(_note);
+            // HUD 에 없는 시험 기록만 (HP·탄·궁극기·처치는 HUD). HUD 가 없으면 SoloPlayer 가 전부 그림
+            if (_combat && _hud)
+                GUILayout.Label($"스태미나 {_combat.Stamina:0}  준 피해 {_combat.DamageDealt:0}  받은 피해 {_combat.DamageTaken:0}({_combat.HitsTaken}회)\n가드 {_combat.Guarded}  회복 {_combat.Healed:0}");
             GUILayout.Space(4f);
             GUILayout.Label($"Space: {KillRange}m 안 가장 가까운 몬스터 처치\nE: 문 기믹 (목표 단계)");
             if (_combat)
@@ -378,6 +479,7 @@ namespace N3.Client.Testing
             if (GUILayout.Button("현재 웨이브 건너뛰기")) SkipWave();
             if (GUILayout.Button("생존 몬스터 전부 처치")) foreach (var m in alive) m.Kill();
             if (GUILayout.Button("처음부터 다시")) SceneManager.LoadScene(gameObject.scene.name);
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
     }
@@ -630,12 +732,14 @@ namespace N3.Client.Testing
             _hitShownAt = Time.time;
             var side = BattleMath.Flat(from - transform.position).normalized;
             BattleFx.Spark(SoloPlayer.Chest(transform) + side * Radius, side, 0.7f, 1f);
+            CombatFx.Blood(transform.position + side * Radius, 1.4f, false, 4f);
         }
 
         /// <summary>피해를 주고, 이번에 죽었으면 true.</summary>
         internal bool Hurt(float amount)
         {
             if (Dead || Invulnerable) return false;
+            if (amount > 0f) HitFlash.Play(gameObject);
             Hp -= amount;
             if (Hp > 0f)
             {
@@ -681,6 +785,7 @@ namespace N3.Client.Testing
             Dead = true;
             _line?.Hide();
             BattleFx.Burst(SoloPlayer.Chest(transform), transform.forward, 0.9f, 3f);
+            CombatFx.Blood(transform.position, 3.2f, true, 8f);
             if (!_animator.enabled) SetVisible(true); // 스폰 경고 중에 처치(Space·패널)
             _animator.speed = 1f;
             _animator.SetFloat(SpeedId, 0f);

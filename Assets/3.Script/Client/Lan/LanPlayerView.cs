@@ -16,9 +16,7 @@ namespace N3.Client.Lan
         internal LanPlayerState State { get; private set; }
 
         readonly CharacterMotion _motion;
-        readonly Animator _animator;
         readonly PlayerBalance _data;
-        readonly int _standing;
         bool _shown;
 
         internal LanPlayerView(in LanPlayerState state, Transform cube, Transform character, PlayerBalance data, Transform parent)
@@ -33,9 +31,7 @@ namespace N3.Client.Lan
             body.gameObject.SetActive(true);
             Root.position = state.Position;
             Weapons = body.GetComponentInChildren<PlayerWeapons>();
-            _animator = body.GetComponentInChildren<Animator>();
-            _animator.Update(0f);
-            _standing = _animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
+            body.GetComponentInChildren<Animator>().Update(0f);
             _motion = new CharacterMotion(Root);
         }
 
@@ -43,8 +39,10 @@ namespace N3.Client.Lan
         internal Vector3 Chest => Root.position + Vector3.up * (LanPlayer.ShotHeight - LanPlayer.Height * 0.5f);
 
         /// <param name="aimYaw">내 캐릭터는 마우스 방향을 바로 보여 줌. null 이면 받은 방향</param>
+        /// <param name="quiet">재접속 기준 맞추기: HP 감소·쓰러짐 연출 없음</param>
         /// <returns>이번에 공격을 시작했으면 true (연출용)</returns>
-        internal bool Show(in LanPlayerState from, in LanPlayerState to, float t, float seconds, float? aimYaw)
+        /// <param name="pose">CharacterMotion.PoseOf (서버가 확정한 쓰러짐·사망)</param>
+        internal bool Show(in LanPlayerState from, in LanPlayerState to, float t, float seconds, float? aimYaw, CharacterMotion.Pose pose, bool quiet = false)
         {
             var before = State;
             State = to;
@@ -61,23 +59,27 @@ namespace N3.Client.Lan
             }
             if (to.Reloading != before.Reloading)
             {
-                if (to.Reloading) Weapons.Reload(Weapon.reloadSeconds);
+                if (to.Reloading && pose == CharacterMotion.Pose.Standing) Weapons.Reload(Weapon.reloadSeconds);
                 else Weapons.StopReload();
             }
-            if (to.Downed != (_shown && before.Downed)) ShowDowned(to.Downed);
-            if (_shown && to.Hp < before.Hp) BattleFx.Spark(Chest, Root.forward, 0.8f);
+            _motion.ShowPose(pose); // 장전 중 쓰러지면 여기서 장전 동작도 멈춤
+            if (_shown && to.Hp < before.Hp && !quiet)
+            {
+                BattleFx.Spark(Chest, Root.forward, 0.8f);
+                HitFlash.Play(Root.gameObject);
+                if (to.Downed) Splatter(Root.position);
+            }
             var attacked = _shown && to.AttackCount != before.AttackCount;
             _shown = true;
             if (attacked && Weapon.IsBlade) BattleFx.Slash(Chest, Root.forward, Weapon.radiusUnits);
             return attacked;
         }
 
-        // 무기 자세(팔 레이어·조준)를 끄고 쓰러진 자세로, 일어나면 되돌림
-        void ShowDowned(bool downed)
+        /// <summary>플레이어가 쓰러진 자리의 바닥 피 (1인 테스트도 같이 씀).</summary>
+        internal static void Splatter(Vector3 at)
         {
-            Weapons.enabled = !downed;
-            for (int layer = 1; layer < _animator.layerCount && downed; layer++) _animator.SetLayerWeight(layer, 0f);
-            _animator.CrossFadeInFixedTime(downed ? Animator.StringToHash("10_Down") : _standing, 0.15f, 0);
+            CombatFx.Blood(at, 3.6f, true, 20f);
+            CombatFx.Blood(at, 2.6f, false, 20f);
         }
 
         /// <summary>총 한 번 발사: 총구 화염과 반동.</summary>

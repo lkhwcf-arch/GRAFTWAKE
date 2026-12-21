@@ -247,6 +247,90 @@ namespace N3.Client.Tests
             Assert.AreEqual(Vector2.zero, _a.Combat.ShakePixels);
         }
 
+        // ── 내 쓰러짐 (팀은 계속) ──
+
+        [Test]
+        public void LocalDowned_ZoomsOnMeThenReturns_OverlayUntilRevive_TeammateIgnored()
+        {
+            var me = new Vector3(6f, 0f, 0f);
+            _a.Feed(S(1, P(1, at: me), P(2)), 1f);
+            _a.Feed(S(2, P(1, at: me), P(2, 0f)), 2f);
+            Assert.AreEqual(1f, _a.Combat.Zoom(2.05f), "동료 쓰러짐은 확대 없음");
+            Assert.IsFalse(_a.Combat.Downed(out _));
+
+            _a.Feed(S(3, P(1, 0f, at: me), P(2)), 3f);
+            _a.Combat.Apply(3f);
+            Assert.AreEqual(1.6f, _a.Combat.Zoom(3f), 1e-4f, "첫 프레임부터 1.6배");
+            Near(Center, _a.OnScreen(me), 0.5f, "나에게 초점");
+            Assert.AreEqual(Vector2.zero, _a.Combat.ShakePixels, "확대 중 흔들림 없음 (같은 스텝 HP 감소)");
+            Assert.IsTrue(_a.Combat.Downed(out _), "쓰러짐 안내");
+            Assert.AreEqual(1.3f, _a.Combat.Zoom(4.75f), 1e-3f, "1초 유지 뒤 1.5초 복귀의 절반");
+            _a.Combat.Apply(5.6f);
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "2.5초 뒤 원위치");
+            Assert.IsTrue(_a.Combat.Downed(out _), "쓰러져 있는 동안 안내 유지");
+
+            _a.Feed(S(4, P(1, 30f, at: me), P(2)), 8f);
+            Assert.IsFalse(_a.Combat.Downed(out _), "소생하면 사라짐");
+            _a.Feed(S(5, P(1, 20f, at: me), P(2)), 9f);
+            Assert.Greater(_a.Combat.ShakeAmount(9.03f), 0f, "소생 뒤 피격 흔들림 다시");
+        }
+
+        [Test]
+        public void LocalDowned_RejoinWhileDowned_NoZoom()
+        {
+            _a.Feed(S(1, P(1)), 1f);
+            _a.Combat.Rejoin(true, 1);
+            _a.Feed(S(5, P(1, 0f)), 2f);
+            Assert.AreEqual(1f, _a.Combat.Zoom(2.05f), "재접속 기준 스냅샷은 쓰러짐 연출 없음");
+            Assert.IsTrue(_a.Combat.Downed(out _), "안내는 실제 상태대로");
+        }
+
+        // ── 화면 피·흑백·명중 ──
+
+        [Test]
+        public void Blood_OnMyHpDropOnly_FadesOut()
+        {
+            _a.Feed(S(1, P(1), P(2)), 1f);
+            _a.Feed(S(2, P(1), P(2, 50f)), 2f);
+            Assert.AreEqual(0f, _a.Combat.BloodShare(2.01f), "동료 피격은 없음");
+            _a.Feed(S(3, P(1, 80f), P(2, 50f)), 3f);
+            Assert.AreEqual(1f, _a.Combat.BloodShare(3.03f));
+            Assert.That(_a.Combat.BloodShare(3.3f), Is.GreaterThan(0f).And.LessThan(1f));
+            Assert.AreEqual(0f, _a.Combat.BloodShare(3.6f), "0.51초 뒤 사라짐");
+            _a.Combat.Rejoin(false, 0);
+            _a.Feed(S(10, P(1, 10f), P(2)), 4f);
+            Assert.AreEqual(0f, _a.Combat.BloodShare(4.01f), "재접속 첫 스냅샷은 기준만");
+        }
+
+        [Test]
+        public void Gray_OnUltimateStart_AbruptThenSmoothReturn()
+        {
+            _a.Feed(S(1, 0, LanPhase.Waves, 3f, 1, P(1)), 1f);
+            Assert.AreEqual(0f, _a.Combat.GrayShare(1.01f), "처음 받은 상태가 이미 궁극기면 생략");
+            _a.Feed(S(2, 0, LanPhase.Waves, 0f, 1, P(1)), 2f);
+            _a.Feed(S(3, 0, LanPhase.Waves, 6f, 1, P(1)), 3f);
+            Assert.AreEqual(1f, _a.Combat.GrayShare(3f), "시작 순간 바로 흑백");
+            _a.Feed(S(4, 0, LanPhase.Waves, 5.9f, 1, P(1)), 3.1f);
+            Assert.AreEqual(1f, _a.Combat.GrayShare(3.1f), "이어지는 동안 다시 시작하지 않음");
+            Assert.That(_a.Combat.GrayShare(3.5f), Is.GreaterThan(0f).And.LessThan(1f), "천천히 돌아옴");
+            Assert.AreEqual(0f, _a.Combat.GrayShare(4.1f));
+            _a.Combat.Preview(3, 10f);
+            Assert.AreEqual(1f, _a.Combat.GrayShare(10f), "미리보기 3 = 흑백");
+        }
+
+        [Test]
+        public void Strike_LightHitShake_MinGap_HurtWins()
+        {
+            _a.Feed(S(1, P(1)), 1f);
+            _a.Combat.Strike(Vector3.forward, 2f);
+            Assert.AreEqual(0.0015f, _a.Combat.ShakeAmount(2.02f), 1e-4f, "명중 = 타격 흔들림");
+            _a.Combat.Strike(Vector3.forward, 2.05f);
+            Assert.AreEqual(0.0015f, _a.Combat.ShakeAmount(2.02f), 1e-4f, "0.10초 안의 명중은 겹치지 않음");
+            _a.Combat.Preview(1, 3f);
+            _a.Combat.Strike(Vector3.forward, 3.01f);
+            Assert.Greater(_a.Combat.ShakeAmount(3.02f), 0.002f, "피격 흔들림 중 명중 무시");
+        }
+
         // ── 재접속 ──
 
         [Test]

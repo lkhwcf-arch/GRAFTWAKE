@@ -66,6 +66,8 @@ namespace N3.Client.Testing
         // The 06_* clips hold one still pose, so there is no recoil motion to play.
         private static readonly (float back, float muzzle, float chest, float seconds) RifleKick = (0.08f, 4f, 3f, 0.06f), ShotgunKick = (0.15f, 12f, 9f, 0.13f);
         private const float LegTurnSpeed = 600f; // degrees per second
+        // Gun change (Equip with a switch time): the new gun does one full flip around the grip, drawn after the hands are placed so they stay put.
+        private const float SpinSeconds = 0.3f;
         // The 05_Blade clip keeps both hands close to the body: hold them this much further out (right, up, forward; character is 1 high).
         private static readonly Vector3 BladeExtend = new(0.035f, 0f, 0.06f), BladeGuardExtend = new(-0.01f, -0.03f, 0.085f);
 
@@ -103,6 +105,7 @@ namespace N3.Client.Testing
         private float _aim, _legTurn;
         private float _reloadTime, _reloadSeconds; // seconds 0: not reloading
         private float _kick; // 1 right after a shot, falls to 0
+        private float _spin; // seconds of the gun-change flip left; visual only
 
         public Kind Armed => _armed;
 
@@ -202,12 +205,29 @@ namespace N3.Client.Testing
                     _leftGrip.Reach(guard, guardAcross, _leftGrip.Forearm, _tip);
                 }
             }
-            if (_reachSlot == null) return;
-            Matrix4x4 handle = _reachSlot.twoHanded ? _reachSlot.item.localToWorldMatrix
-                : _reachSlot.stowParent.localToWorldMatrix * Matrix4x4.TRS(_reachSlot.stowPosition, _reachSlot.stowRotation, _reachSlot.stowScale);
-            _rightGrip.Reach(handle.MultiplyPoint3x4(_reachSlot.rightPoint), handle.MultiplyVector(_reachSlot.rightAcross), handle.MultiplyVector(_reachSlot.rightStraight), _rightReach);
-            if (_reachSlot.twoHanded)
-                _leftGrip.Reach(handle.MultiplyPoint3x4(_reachSlot.leftPoint), handle.MultiplyVector(_reachSlot.leftAcross), handle.MultiplyVector(_reachSlot.leftStraight), _leftReach);
+            if (_reachSlot != null)
+            {
+                Matrix4x4 handle = _reachSlot.twoHanded ? _reachSlot.item.localToWorldMatrix
+                    : _reachSlot.stowParent.localToWorldMatrix * Matrix4x4.TRS(_reachSlot.stowPosition, _reachSlot.stowRotation, _reachSlot.stowScale);
+                _rightGrip.Reach(handle.MultiplyPoint3x4(_reachSlot.rightPoint), handle.MultiplyVector(_reachSlot.rightAcross), handle.MultiplyVector(_reachSlot.rightStraight), _rightReach);
+                if (_reachSlot.twoHanded)
+                    _leftGrip.Reach(handle.MultiplyPoint3x4(_reachSlot.leftPoint), handle.MultiplyVector(_reachSlot.leftAcross), handle.MultiplyVector(_reachSlot.leftStraight), _leftReach);
+            }
+            Spin(Time.deltaTime);
+        }
+
+        // Guns only: Glide (while moving to the hand) or KickGun (once held) rewrite the local pose every frame, so the flip never accumulates.
+        private void Spin(float deltaTime)
+        {
+            if (_spin <= 0f) return;
+            _spin -= deltaTime;
+            if (_inHand == null || !_inHand.twoHanded || (_gliding != _inHand.item && !(_armed != Kind.None && _busy == null)))
+            {
+                _spin = 0f;
+                return;
+            }
+            float t = Mathf.SmoothStep(0f, 1f, 1f - Mathf.Max(0f, _spin) / SpinSeconds);
+            _inHand.item.RotateAround(_inHand.item.TransformPoint(_inHand.rightPoint), transform.right, -360f * t);
         }
 
         private (float back, float muzzle, float chest, float seconds) Kick => _inHand != null && _inHand.kind == Kind.Shotgun ? ShotgunKick : RifleKick;
@@ -309,6 +329,7 @@ namespace N3.Client.Testing
             if (next == null || (_armed == kind && _busy == null)) return;
             StopReload();
             _kick = 0f;
+            _spin = seconds > 0f ? SpinSeconds : 0f; // 0 = first equip / resync, no flip
             _busy = null;
             _pending = Kind.None;
             if (_inHand != null && _inHand != next)

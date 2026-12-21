@@ -63,7 +63,7 @@ namespace N3.Client.Battle
         }
 
         // 맵만 막음. 캐릭터·몬스터는 같은 레이어라 따로 계산
-        static int CoverMask => ~(LayerMask.GetMask("Character") | Physics.IgnoreRaycastLayer);
+        internal static int CoverMask => ~(LayerMask.GetMask("Character") | Physics.IgnoreRaycastLayer);
 
         /// <summary>from 에서 direction 으로 distance 까지 갈 때 벽에 막히기 전까지의 거리.</summary>
         internal static float ClearDistance(Vector3 from, Vector3 direction, float distance) =>

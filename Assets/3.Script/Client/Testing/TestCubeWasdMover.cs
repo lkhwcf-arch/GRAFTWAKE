@@ -33,6 +33,10 @@ namespace N3.Client.Testing
         /// <summary>Set by the solo test: turns the input direction into a velocity (balance data). Weapon keys are then its job too.</summary>
         internal System.Func<Vector3, Vector3> Drive { get; set; }
         internal float? CombatRunSpeed { get; set; }
+        /// <summary>Set by the solo test: false while downed, so the body stops turning toward the mouse.</summary>
+        internal System.Func<bool> CanAct { get; set; }
+        /// <summary>Set by the solo test: whole-body down/death pose (CharacterMotion.ShowPose, applied once per change).</summary>
+        internal CharacterMotion.Pose Pose { get; set; }
 
         /// <summary>The camera the player sees (not Camera.main). The LAN battle reads input through it.</summary>
         internal Camera ViewCamera => viewCamera;
@@ -99,7 +103,7 @@ namespace N3.Client.Testing
             _arenaPreview?.Advance(Time.deltaTime);
             _arenaPreview?.UpdateThemeExit(Time.deltaTime, transform.position);
             Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
-            FaceMouse();
+            if (CanAct?.Invoke() ?? true) FaceMouse();
             if (Drive == null) SwitchWeapon();
 
             Transform cam = viewCamera.transform;
@@ -124,6 +128,7 @@ namespace N3.Client.Testing
             Vector3 before = transform.position;
             Move(velocity * dt);
             Vector3 actualVelocity = dt > 0f ? BattleMath.Flat(transform.position - before) / dt : Vector3.zero;
+            _motion.ShowPose(Pose);
             _motion.Show(Vector3.ClampMagnitude(actualVelocity, CombatRunSpeed ?? moveSpeed), transform.forward);
         }
 

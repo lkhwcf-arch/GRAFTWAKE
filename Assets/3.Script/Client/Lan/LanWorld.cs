@@ -57,8 +57,9 @@ namespace N3.Client.Lan
         Mesh _ball;
         Material _playerShot, _monsterShot, _fleshBall;
         LanSnapshot _now;      // 지금 보여 주는 상태
-        uint _latestTick;
-        bool _received;
+        uint _latestTick, _rebaseTick;
+        bool _received, _localDown, _rebase, _rebaseOld, _areaOpened;
+        List<Renderer> _nextArea;
         LanInput _input;
         float _inputTimer;
         string _addresses = "";
@@ -97,16 +98,31 @@ namespace N3.Client.Lan
             _hud = BattleHud.Create(transform);
             // 카메라에 따로 붙여 결과 화면에서 이 화면이 꺼져도 사망 확대를 마치고 유지함
             _combat = _view.gameObject.AddComponent<CombatCamera>();
+            _nextArea = CombatFx.HideNextArea(gameObject.scene); // 1-1 동안 1-2 모습만 숨김
+            CombatFx.Haze(gameObject.scene);
         }
 
         /// <summary>전용 서버 재접속(BattleStart 다시 받음): 이미 받아 둔 스냅샷이 아닌 새 스냅샷부터 연출 기준으로 삼음.</summary>
         internal void Rejoin()
         {
             if (_combat) _combat.Rejoin(_received, _latestTick);
+            if (_hud) _hud.ResetKills();
+            _rebase = true;
+            _rebaseOld = _received;
+            _rebaseTick = _latestTick;
+        }
+
+        // 재접속: 받아 둔 옛 스냅샷과 그다음 첫 새 스냅샷은 HP 감소 연출(붉은 번쩍임·피) 없이 기준만 맞춤 (CombatCamera.Rejoin 과 같은 규칙)
+        bool Quiet(uint tick)
+        {
+            if (!_rebase) return false;
+            if (!_rebaseOld || unchecked((int)(tick - _rebaseTick)) > 0) _rebase = false;
+            return true;
         }
 
         void OnDestroy()
         {
+            CombatFx.ShowNextArea(_nextArea);
             if (_combat) Destroy(_combat);
             Destroy(_playerShot);
             Destroy(_monsterShot);
@@ -120,6 +136,7 @@ namespace N3.Client.Lan
         {
             if (_cursor) _cursor.enabled = on;
             if (_hud) _hud.gameObject.SetActive(on);
+            if (_combat) _combat.Overlay = on; // 결과 화면에서는 피·흑백·쓰러짐 안내 없음 (확대 복귀는 계속)
         }
 
         // ── 받기 ──
@@ -129,6 +146,7 @@ namespace N3.Client.Lan
             if (_received && unchecked((int)(snapshot.Tick - _latestTick)) <= 0) return; // 순서가 뒤바뀌어 늦게 온 것
             _received = true;
             _latestTick = snapshot.Tick;
+            _localDown = LocalDowned(snapshot.Players, LocalId); // 순서 지난 것은 위에서 버림: 가장 최근 받은 상태
             _playback.Add(snapshot, snapshot.Tick, Time.unscaledTimeAsDouble);
         }
 
@@ -150,20 +168,31 @@ namespace N3.Client.Lan
             if (!_playback.Step(Time.unscaledDeltaTime, out var from, out var to, out var t, out var seconds)) return;
             _now = to;
             var timeScale = to.UltimateSecondsLeft > 0f ? _playerData.ultimate.monsterTimeScale : 1f;
-            ShowPlayers(from, to, t, seconds);
-            ShowMonsters(from, to, t, seconds, timeScale);
+            var quiet = Quiet(to.Tick);
+            ShowPlayers(from, to, t, seconds, quiet);
+            ShowMonsters(from, to, t, seconds, timeScale, quiet);
             _combat.Read(to, LocalId, Time.unscaledTime); // HUD 와 같은 스냅샷이라 50킬 색 전환과 줌이 같은 프레임에 시작
             var done = to.Phase == LanPhase.Cleared || to.Phase == LanPhase.Complete;
             if (_door && to.Phase != LanPhase.Failed) // 1-2 에 들어간 뒤에는 1-1 문은 계속 풀린 상태
                 _door.Apply(to.Room >= 2 ? GimmickState.Solved : to.Phase < LanPhase.Objective ? GimmickState.Locked : to.Phase == LanPhase.Objective ? GimmickState.Active : GimmickState.Solved);
-            if (done || to.Room >= 2) _preview?.OpenConnector();
+            if (done || to.Room >= 2)
+            {
+                _preview?.OpenConnector();
+                CombatFx.ShowNextArea(_nextArea); // 연결문이 열리기 전에 되돌림
+                _areaOpened = true;
+            }
+            else if (_areaOpened && to.Phase == LanPhase.Waiting) // F5 다시 시작: 다시 숨김
+            {
+                _areaOpened = false;
+                _nextArea = CombatFx.HideNextArea(gameObject.scene);
+            }
             if (done && to.Room >= 2) _preview?.OpenExit();
             MoveTracers(timeScale);
             while (_events.Count > 0 && _playback.Reached(_events.Peek().Tick)) Show(_events.Dequeue());
             DrawFlesh();
         }
 
-        void ShowPlayers(in LanSnapshot from, in LanSnapshot to, float t, float seconds)
+        void ShowPlayers(in LanSnapshot from, in LanSnapshot to, float t, float seconds, bool quiet)
         {
             foreach (var state in to.Players)
             {
@@ -174,7 +203,8 @@ namespace N3.Client.Lan
                 }
                 var mine = state.Id == LocalId;
                 var index = Array.FindIndex(from.Players, p => p.Id == state.Id);
-                if (view.Show(index < 0 ? state : from.Players[index], state, t, seconds, mine ? _input.AimYaw : (float?)null) && mine && _cursor) _cursor.Kick();
+                if (view.Show(index < 0 ? state : from.Players[index], state, t, seconds, mine ? _input.AimYaw : (float?)null,
+                    CharacterMotion.PoseOf(state.Downed, state.ReviveSecondsLeft, to.Phase == LanPhase.Failed, to.FailReason), quiet) && mine && _cursor) _cursor.Kick();
                 if (mine) _cube.position = view.Root.position; // 카메라와 가림 처리가 큐브를 따라감
             }
             var players = to.Players;
@@ -185,7 +215,7 @@ namespace N3.Client.Lan
             }
         }
 
-        void ShowMonsters(in LanSnapshot from, in LanSnapshot to, float t, float seconds, float timeScale)
+        void ShowMonsters(in LanSnapshot from, in LanSnapshot to, float t, float seconds, float timeScale, bool quiet)
         {
             var before = new Dictionary<uint, LanMonsterState>();
             foreach (var state in from.Monsters) before[state.Id] = state;
@@ -203,7 +233,7 @@ namespace N3.Client.Lan
                     nearest = distance;
                     threat = player.Position;
                 }
-                view.Show(before.TryGetValue(state.Id, out var previous) ? previous : state, state, t, seconds, timeScale, threat);
+                view.Show(before.TryGetValue(state.Id, out var previous) ? previous : state, state, t, seconds, timeScale, threat, quiet);
             }
             foreach (var id in _monsters.Keys.Where(id => !alive.Contains(id)).ToList())
             {
@@ -283,7 +313,10 @@ namespace N3.Client.Lan
             var pressed = false;
             var move = Vector2.zero;
             _input.Fire = _input.Interact = false;
-            if (keys != null && Application.isFocused)
+            // 쓰러진 동안: 키·마우스를 안 읽음 (이동 0, 누름 횟수·무기·조준 그대로). 보내기·Sequence 는 계속해 연결 유지, 소생 스냅샷부터 다시 읽음
+            // 받은 최신(쓰러짐 즉시) 또는 화면 재생 중(쓰러짐 연출이 끝날 때까지) 어느 쪽이든 쓰러짐이면 막음
+            var down = _localDown || LocalDowned(_now.Players, LocalId);
+            if (!down && keys != null && Application.isFocused)
             {
                 static float Axis(bool plus, bool minus) => (plus ? 1f : 0f) - (minus ? 1f : 0f);
                 move = new Vector2(Axis(keys.dKey.isPressed || keys.rightArrowKey.isPressed, keys.aKey.isPressed || keys.leftArrowKey.isPressed),
@@ -295,7 +328,7 @@ namespace N3.Client.Lan
                 foreach (var weapon in _playerData.weapons)
                     if (weapon.slot >= 1 && weapon.slot <= 9 && keys[Key.Digit1 + (weapon.slot - 1)].wasPressedThisFrame) { _input.WeaponSlot = (byte)weapon.slot; pressed = true; }
             }
-            if (mouse != null && Application.isFocused)
+            if (!down && mouse != null && Application.isFocused)
             {
                 _input.Fire = mouse.leftButton.isPressed;
                 if (mouse.leftButton.wasPressedThisFrame) { _input.FireCount++; pressed = true; }
@@ -315,6 +348,9 @@ namespace N3.Client.Lan
             if (Lan) NetworkClient.Send(_input, Channels.Unreliable);
             else Send(_input);
         }
+
+        internal static bool LocalDowned(LanPlayerState[] players, int localId) =>
+            players != null && Array.Exists(players, p => p.Id == localId && p.Downed);
 
         // 발 높이의 바닥에서 마우스가 가리키는 곳을 봄
         void Aim(Vector2 pointer)

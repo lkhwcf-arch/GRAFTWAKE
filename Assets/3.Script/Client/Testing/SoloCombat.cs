@@ -30,7 +30,14 @@ namespace N3.Client.Testing
         internal float Stamina { get; private set; }
         internal float UltimatePoints { get; private set; }
         internal bool Downed => Hp <= 0f;
+        /// <summary>연출 미리보기 쓰러짐 (실제 HP 와 무관). 복귀 버튼이 끔.</summary>
+        internal bool Held { get; set; }
+        /// <summary>쓰러진 동안(실제·미리보기) 이동·조준·대시·공격·재장전·교체·궁극기·상호작용 모두 막음.</summary>
+        internal bool CanAct => !Downed && !Held;
         internal bool UltimateActive => Time.unscaledTime < _ultimateUntil;
+        internal float UltimateLeft => Mathf.Max(0f, _ultimateUntil - Time.unscaledTime);
+        /// <summary>내 공격이 몬스터에 실제로 맞은 횟수 (카메라 타격 흔들림).</summary>
+        internal uint HitsLanded { get; private set; }
         internal PlayerBalance.Weapon Weapon => Data.weapons[_weapon];
         internal int Ammo => _ammo[_weapon];
         internal bool Reloading => _reloadUntil > Time.time;
@@ -89,7 +96,7 @@ namespace N3.Client.Testing
         /// <summary>입력 방향(길이 0~1)을 이번 프레임 속도로. TestCubeWasdMover 가 부릅니다.</summary>
         internal Vector3 Velocity(Vector3 direction)
         {
-            if (Downed) return Vector3.zero;
+            if (!CanAct) return Vector3.zero;
             var keys = Keyboard.current;
             var dash = Data.dash;
             if (keys != null && keys.leftShiftKey.wasPressedThisFrame && Time.time >= _dashReadyAt && Time.time >= _stunUntil && Stamina >= dash.cost)
@@ -114,15 +121,26 @@ namespace N3.Client.Testing
             if (Time.unscaledTime - _staminaSpentAt >= Data.stamina.regenDelaySeconds)
                 Stamina = Mathf.Min(Data.stamina.maximum, Stamina + Data.stamina.regenPerRealSecond * Time.unscaledDeltaTime);
             SoloMonster.TimeScale = UltimateActive ? Data.ultimate.monsterTimeScale : 1f;
+            if (!CanAct) Freeze();
             if (_reloadUntil > 0f && Time.time >= _reloadUntil)
             {
                 _ammo[_weapon] = Weapon.magazineSize;
                 _reloadUntil = 0f;
             }
-            if (!Downed) ReadInput();
+            if (CanAct) ReadInput();
             Swing();
             MoveShots();
             CollectFlesh();
+        }
+
+        // 진행 중인 대시·베기·재장전을 끊음 (쓰러진 뒤 이어지지 않게)
+        void Freeze()
+        {
+            _dashUntil = 0f;
+            _swingAt = -100f;
+            if (_reloadUntil <= 0f) return;
+            _reloadUntil = 0f;
+            if (_visual) _visual.StopReload();
         }
 
         void ReadInput()
@@ -141,13 +159,13 @@ namespace N3.Client.Testing
             }
             if (mouse == null || Time.time < _stunUntil) return;
             var pointer = mouse.position.ReadValue();
-            if (pointer.x > Screen.width - 340f && pointer.y > Screen.height - 400f) return; // 테스트 패널 위 클릭
+            if (SoloTestRunner.PanelRect.Contains(new Vector2(pointer.x, Screen.height - pointer.y))) return; // 테스트 패널 위 클릭 (GUI 좌표는 위가 0)
             if (Weapon.Automatic ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame) Attack();
         }
 
         internal void Select(int index)
         {
-            if (index == _weapon) return;
+            if (!CanAct || index == _weapon) return;
             _weapon = index;
             _reloadUntil = 0f; // 바꾸면 재장전 취소 (JSON 에 규칙 없음)
             _swingAt = -100f;
@@ -162,21 +180,21 @@ namespace N3.Client.Testing
 
         internal void Reload()
         {
-            if (Weapon.IsBlade || Reloading || Ammo >= Weapon.magazineSize) return;
+            if (!CanAct || Weapon.IsBlade || Reloading || Ammo >= Weapon.magazineSize) return;
             _reloadUntil = Time.time + Weapon.reloadSeconds;
             if (_visual) _visual.Reload(Weapon.reloadSeconds);
         }
 
         internal void UseUltimate()
         {
-            if (UltimateActive || UltimatePoints < Data.ultimate.cost) return;
+            if (!CanAct || UltimateActive || UltimatePoints < Data.ultimate.cost) return;
             UltimatePoints -= Data.ultimate.cost;
             _ultimateUntil = Time.unscaledTime + Data.ultimate.durationRealSeconds;
         }
 
         internal void Attack()
         {
-            if (Time.time < _readyAt || Reloading) return;
+            if (!CanAct || Time.time < _readyAt || Reloading) return;
             if (!Weapon.IsBlade && Ammo <= 0)
             {
                 Reload(); // 빈 탄창에서 쏘면 재장전 (JSON 에 규칙 없음)
@@ -305,6 +323,7 @@ namespace N3.Client.Testing
         void Damage(SoloMonster monster, float amount, bool blade)
         {
             if (monster.Invulnerable) return;
+            HitsLanded++;
             monster.ShowHit(transform.position);
             DamageDealt += Mathf.Min(amount, monster.Hp);
             if (!monster.Hurt(amount)) return;
@@ -323,17 +342,19 @@ namespace N3.Client.Testing
             DamageTaken += amount;
             HitsTaken++;
             BattleFx.Spark(Chest(transform), transform.forward, 0.8f);
+            if (amount > 0f) HitFlash.Play(gameObject);
             _invulnerableUntil = Time.time + health.hitInvulnerabilitySeconds;
             _stunUntil = Time.time + health.hitStunSeconds;
             if (!Downed) return;
+            Lan.LanPlayerView.Splatter(transform.position);
             _flesh.Clear(); // discardIfOwnerDowned
-            _reloadUntil = 0f;
-            if (_visual) _visual.StopReload();
+            Freeze(); // 베기·대시·재장전을 이 순간 끊음
         }
 
         void CollectFlesh()
         {
             var pickup = Data.fleshPickup;
+            if (Downed) _flesh.Clear(); // 쓰러진 뒤 새로 생긴 살점도 회복하지 않음
             for (int i = _flesh.Count - 1; i >= 0; i--)
             {
                 var (from, born) = _flesh[i];
@@ -353,8 +374,12 @@ namespace N3.Client.Testing
             }
         }
 
+        /// <summary>전투 HUD 가 HP·탄·궁극기·처치를 보이면 이 화면 표시는 생략 (나머지 기록은 테스트 패널).</summary>
+        internal bool HudShown { get; set; }
+
         void OnGUI()
         {
+            if (HudShown) return;
             GUILayout.BeginArea(new Rect(10f, Screen.height - 150f, 300f, 140f), GUI.skin.box);
             GUILayout.Label(Downed ? "쓰러짐" : $"HP {Hp:0} / {Data.health.maxHp}   스태미나 {Stamina:0} / {Data.stamina.maximum:0}");
             GUILayout.Label($"{Weapon.slot}. {Weapon.id}   " + (Weapon.IsBlade ? "" : Reloading ? $"재장전 {_reloadUntil - Time.time:0.0}초" : $"탄 {Ammo} / {Weapon.magazineSize}"));

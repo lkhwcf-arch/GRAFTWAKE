@@ -66,7 +66,8 @@ namespace N3.Client.Lan
         /// <param name="seconds">두 상태 사이의 시간. 0 이면 멈춰 있음</param>
         /// <param name="timeScale">궁극기 동안의 몬스터 시간 배율</param>
         /// <param name="threat">맞은 쪽을 정할 때 쓰는 가장 가까운 플레이어 위치</param>
-        internal void Show(in LanMonsterState from, in LanMonsterState to, float t, float seconds, float timeScale, Vector3 threat)
+        /// <param name="quiet">재접속 기준 맞추기: HP 감소 연출 없음</param>
+        internal void Show(in LanMonsterState from, in LanMonsterState to, float t, float seconds, float timeScale, Vector3 threat, bool quiet = false)
         {
             _root.SetPositionAndRotation(Vector3.Lerp(from.Position, to.Position, t), Quaternion.Euler(0f, Mathf.LerpAngle(from.Yaw, to.Yaw, t), 0f));
             if (!_visible)
@@ -89,14 +90,16 @@ namespace N3.Client.Lan
             _animator.SetFloat(SpeedId, speed);
             _animator.speed = speed > 0f ? speed / (_ranged ? RangedStride : MeleeStride) : timeScale;
 
-            if (to.Hp < _hp)
+            if (to.Hp < _hp && !quiet)
             {
                 _animator.SetTrigger("Hit");
+                HitFlash.Play(_root.gameObject);
                 if (Time.time - _hitShownAt >= 0.05f)
                 {
                     _hitShownAt = Time.time;
                     var side = BattleMath.Flat(threat - _root.position).normalized;
                     BattleFx.Spark(Chest + side * Radius, side, 0.7f, 1f);
+                    CombatFx.Blood(_root.position + side * Radius, 1.4f, false, 4f);
                 }
             }
             _hp = to.Hp;
@@ -143,6 +146,7 @@ namespace N3.Client.Lan
         {
             _line.Hide();
             BattleFx.Burst(Chest, _root.forward, 0.9f, 3f);
+            CombatFx.Blood(_root.position, 3.2f, true, 8f);
             if (!_visible) SetVisible(true);
             _animator.speed = 1f;
             _animator.SetFloat(SpeedId, 0f);

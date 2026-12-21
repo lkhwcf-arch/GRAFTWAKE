@@ -20,6 +20,10 @@ namespace N3.Client.Battle
         const float FlashSeconds = 0.45f; // 50킬 줌과 같은 길이
         static readonly Color FlashColor = new Color(1f, 0.3f, 0.2f);
 
+        [Tooltip("킬 숫자 뒤 물결 (GWKillWaveV2). 비어 있으면 생략")]
+        [SerializeField] private GWKillWaveV2 wave;
+        bool _waveReady; // false: 다음 상태의 누적 처치 수로 물결을 다시 맞춤 (처음·재접속)
+
         readonly Image[] _health = new Image[LanSession.MaxPlayers], _weapons = new Image[WeaponCount], _dash = new Image[DashCount];
         readonly RectTransform[] _markers = new RectTransform[LanSession.MaxPlayers];
         readonly TMP_Text[] _keys = new TMP_Text[WeaponCount];
@@ -97,6 +101,9 @@ namespace N3.Client.Battle
 
         internal void SetInfo(string text) => _info.text = text;
 
+        /// <summary>재접속·미리보기 복귀: 다음 상태의 누적 처치 수로 킬 물결을 반동 없이 다시 맞춤.</summary>
+        internal void ResetKills() => _waveReady = false;
+
         /// <summary>서버(또는 방장)가 보낸 상태 그대로 표시합니다.</summary>
         internal void Show(in LanSnapshot state, int localId, PlayerBalance data, float now)
         {
@@ -112,6 +119,12 @@ namespace N3.Client.Battle
             _lastKills = state.TeamKills;
             _combo.fillAmount = (_comboUntil - now) / _comboSeconds;
             _kills.text = state.TeamKills.ToString();
+            if (wave)
+            {
+                if (!_waveReady) wave.ResetKills((int)state.TeamKills);
+                else wave.SetKills((int)state.TeamKills);
+            }
+            _waveReady = true;
             _elapsed.text = BattleResult.TimeLabel(state.Tick);
         }
 
