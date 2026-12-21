@@ -219,8 +219,15 @@ namespace N3.Client.Tests
             Assert.AreEqual(1.6f, _a.Combat.Zoom(4.13f), 1e-4f);
             Near(Center, _a.OnScreen(new Vector3(2f, 0f, 2f)), 0.5f, "피격 흔들림 중에도 중심 고정");
             Assert.AreEqual(Vector2.zero, _a.Combat.ShakePixels);
-            _a.Combat.Apply(60f); // 결과 화면: LanWorld 가 꺼져 더 받지 않아도 유지
-            Near(Center, _a.OnScreen(new Vector3(2f, 0f, 2f)), 0.5f, "실패 화면 동안 확대 유지");
+            _a.Combat.Apply(5.0f); // 결과 화면: LanWorld 가 꺼져 더 받지 않아도 유지
+            Assert.AreEqual(1.6f, _a.Combat.Zoom(5.0f), 1e-4f, "1초 동안 유지");
+            Near(Center, _a.OnScreen(new Vector3(2f, 0f, 2f)), 0.5f, "유지 중 초점 고정");
+            Assert.AreEqual(1.3f, _a.Combat.Zoom(5.8f), 1e-3f, "1.75초 = 복귀 절반 (1.5초 복귀)");
+            _a.Combat.Apply(6.6f);
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "2.5초 뒤 원위치");
+            Assert.AreEqual(Vector2.zero, _a.Combat.ShakePixels);
+            _a.Combat.Apply(60f);
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "실패 화면이 길어도 원위치 유지");
             Assert.AreEqual(new Vector3(0f, 10f, -6f), _a.Go.transform.position);
 
             _a.Feed(S(6, 0, LanPhase.Waiting, 0f, 1, P(1), P(2)), 61f);
