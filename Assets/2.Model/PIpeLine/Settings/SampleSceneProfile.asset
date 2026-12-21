@@ -71,7 +71,7 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.4
+    m_Value: 0.35
   smoothness:
     m_OverrideState: 1
     m_Value: 0.5
@@ -96,16 +96,16 @@ MonoBehaviour:
     m_Value: -0.7
   contrast:
     m_OverrideState: 1
-    m_Value: 15
+    m_Value: 20
   colorFilter:
     m_OverrideState: 0
     m_Value: {r: 1, g: 1, b: 1, a: 1}
   hueShift:
     m_OverrideState: 0
-    m_Value: -63
+    m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -15
+    m_Value: 0
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -180,10 +180,10 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: -15
+    m_Value: 0
   tint:
     m_OverrideState: 0
-    m_Value: 0
+    m_Value: 7
 --- !u!114 &7391319092446245454
 MonoBehaviour:
   m_ObjectHideFlags: 3
