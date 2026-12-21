@@ -1,4 +1,5 @@
 using N3.Client.Battle;
+using N3.Client.View;
 using N3.Shared.Maps;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -159,7 +160,9 @@ namespace N3.Client.Testing
             }
 
             var ground = new Plane(Vector3.up, new Vector3(0f, _body != null ? _body.bounds.min.y : transform.position.y, 0f));
-            Ray ray = viewCamera.ScreenPointToRay(mouse.position.ReadValue());
+            Vector2 pointer = mouse.position.ReadValue();
+            if (viewCamera.TryGetComponent(out CombatCamera shake)) pointer += shake.ShakePixels; // 흔들린 화면이 아니라 원래 화면 기준으로 조준
+            Ray ray = viewCamera.ScreenPointToRay(pointer);
             if (!ground.Raycast(ray, out float distance))
             {
                 return;

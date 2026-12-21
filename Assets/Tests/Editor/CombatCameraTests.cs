@@ -1,0 +1,319 @@
+using System.Collections.Generic;
+using N3.Client.Lan;
+using N3.Client.View;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace N3.Client.Tests
+{
+    /// <summary>
+    /// 전투 카메라 연출 v01: 확정 값(내 HP·내 Kills·TeamKills·Phase)에만 반응하고, 실제 Camera 투영이 바뀌는지 픽셀로 확인합니다.
+    /// 렌더 텍스처 1920 x 1080. 에디트 모드라 LateUpdate·OnDisable 대신 Apply·OnDisable 을 직접 부르고, 시간은 테스트가 정합니다.
+    /// </summary>
+    public sealed class CombatCameraTests
+    {
+        const float Px = 1080f;
+        static readonly Vector2 Center = new Vector2(960f, 540f);
+
+        sealed class Client
+        {
+            public GameObject Go;
+            public Camera Camera;
+            public CombatCamera Combat;
+            public RenderTexture Target;
+            public Matrix4x4 Default;
+            public int Me;
+
+            public void Feed(LanSnapshot s, float now) => Combat.Read(s, Me, now);
+            public Vector2 OnScreen(Vector3 world) => Camera.WorldToScreenPoint(world);
+        }
+
+        readonly List<Client> _clients = new List<Client>();
+        Client _a;
+
+        Client Make(int me)
+        {
+            var go = new GameObject("CombatCameraTests P" + me);
+            var client = new Client { Go = go, Camera = go.AddComponent<Camera>(), Target = new RenderTexture(1920, 1080, 0), Me = me };
+            client.Camera.targetTexture = client.Target;
+            client.Camera.fieldOfView = 45f;
+            go.transform.SetPositionAndRotation(new Vector3(0f, 10f, -6f), Quaternion.Euler(60f, 0f, 0f)); // 화면 위 = 월드 +z, 오른쪽 = +x
+            client.Default = client.Camera.projectionMatrix;
+            client.Combat = go.AddComponent<CombatCamera>();
+            _clients.Add(client);
+            return client;
+        }
+
+        [SetUp]
+        public void SetUp() => _a = Make(1);
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var c in _clients)
+            {
+                Object.DestroyImmediate(c.Go);
+                Object.DestroyImmediate(c.Target);
+            }
+            _clients.Clear();
+        }
+
+        [Test]
+        public void Preview_PlaysHitHurtAndMilestoneWithoutSnapshots()
+        {
+            _a.Combat.Preview(0, 1f);
+            Assert.Greater(_a.Combat.ShakeAmount(1.02f), 0f, "처치 미리보기 = 타격 흔들림");
+            _a.Combat.Preview(1, 2f);
+            Assert.Greater(_a.Combat.ShakeAmount(2.03f), 0.004f, "피격 미리보기 = 피격 흔들림");
+            _a.Combat.Preview(2, 3f);
+            Assert.Less(_a.Combat.Zoom(3.15f), 1f, "50킬 미리보기 = 시야 확대");
+            Assert.AreEqual(1f, _a.Combat.FlashShare(3f), 1e-4f);
+            Assert.AreEqual(0f, _a.Combat.FlashShare(3.5f));
+            _a.Combat.Rejoin(false, 0);
+            Assert.AreEqual(1f, _a.Combat.Zoom(3.15f), "복귀 = 줌 해제");
+        }
+
+        static LanPlayerState P(byte id, float hp = 100f, uint kills = 0, uint attacks = 0, float yaw = 0f, Vector3 at = default) =>
+            new LanPlayerState { Id = id, Position = at, Hp = hp, Kills = kills, AttackCount = attacks, Yaw = yaw };
+
+        static LanSnapshot S(uint tick, uint teamKills = 0, LanPhase phase = LanPhase.Waves, float ultimate = 0f, byte room = 1, params LanPlayerState[] players) =>
+            new LanSnapshot { Tick = tick, Players = players, TeamKills = teamKills, Phase = phase, UltimateSecondsLeft = ultimate, Room = room, Monsters = new LanMonsterState[0] };
+
+        static LanSnapshot S(uint tick, params LanPlayerState[] players) => S(tick, 0, LanPhase.Waves, 0f, 1, players);
+        static LanSnapshot K(uint tick, uint teamKills, params LanPlayerState[] players) => S(tick, teamKills, LanPhase.Waves, 0f, 1, players);
+
+        static void Near(Vector2 expected, Vector2 actual, float pixels, string message) =>
+            Assert.Less((expected - actual).magnitude, pixels, $"{message}: {expected} vs {actual}");
+
+        // ── 피격 ──
+
+        [Test]
+        public void Hurt_OnlyMyHpDrop_NeutralDownward_DesignedShape()
+        {
+            _a.Feed(S(1, P(1), P(2)), 1f);
+            _a.Feed(S(2, P(1), P(2, 40f)), 2f);
+            Assert.AreEqual(0f, _a.Combat.ShakeAmount(2.03f), "동료 피격·피해 0 은 생략");
+            _a.Feed(S(2, P(1, 50f), P(2, 40f)), 2f);
+            Assert.AreEqual(0f, _a.Combat.ShakeAmount(2.03f), "같은 스텝은 다시 보지 않음");
+
+            _a.Feed(S(3, P(1, 90f), P(2, 40f)), 3f);
+            Assert.AreEqual(0.0045f, _a.Combat.ShakeAmount(3.03f), 1e-4f, "0.03초에 최대 0.45%");
+            var lowest = 0f;
+            for (var t = 3.03f; t < 3.16f; t += 0.005f) lowest = Mathf.Min(lowest, _a.Combat.ShakeAmount(t));
+            Assert.That(lowest, Is.LessThan(0f).And.GreaterThan(-0.0045f * 0.5f), "반대로 한 번 작게 튕김");
+            Assert.AreEqual(0f, _a.Combat.ShakeAmount(3.17f), "0.16초 뒤 원위치");
+
+            var center = _a.OnScreen(Vector3.zero);
+            _a.Combat.Apply(3.03f);
+            Near(new Vector2(0f, -0.0045f * Px), _a.OnScreen(Vector3.zero) - center, 0.05f, "방향을 모르면 화면 아래로 약 4.9px");
+            Assert.AreEqual(new Vector3(0f, 10f, -6f), _a.Go.transform.position, "카메라 위치 그대로");
+            Assert.AreEqual(Quaternion.Euler(60f, 0f, 0f), _a.Go.transform.rotation, "회전 없음");
+        }
+
+        // ── 타격 ──
+
+        [Test]
+        public void Hit_OnlyMyKills_OncePerAttack_OppositeOfMyYaw_IgnoredDuringHurt()
+        {
+            _a.Feed(S(1, P(1, attacks: 4, yaw: 90f), P(2)), 1f);
+            _a.Feed(S(2, P(1, attacks: 4, yaw: 90f), P(2, kills: 3)), 2f);
+            Assert.AreEqual(0f, _a.Combat.ShakeAmount(2.02f), "동료 처치는 내 화면에 없음");
+
+            _a.Feed(S(3, P(1, kills: 3, attacks: 5, yaw: 90f), P(2, kills: 3)), 3f); // 샷건 여러 펠릿 처치
+            Assert.AreEqual(0.0015f, _a.Combat.ShakeAmount(3.02f), 1e-4f, "0.15%");
+            Assert.AreEqual(0f, _a.Combat.ShakeAmount(3.09f), "0.08초");
+            var center = _a.OnScreen(Vector3.zero);
+            _a.Combat.Apply(3.02f);
+            Near(new Vector2(-0.0015f * Px, 0f), _a.OnScreen(Vector3.zero) - center, 0.05f, "+x 를 보고 공격: 반대(-x, 화면 왼쪽)로 약 1.6px");
+
+            _a.Feed(S(4, P(1, kills: 5, attacks: 5, yaw: 90f), P(2, kills: 3)), 3.5f);
+            Assert.AreEqual(0f, _a.Combat.ShakeAmount(3.52f), "같은 공격의 늦은 처치는 한 번만");
+            _a.Feed(S(5, P(1, kills: 6, attacks: 6), P(2)), 4f);
+            _a.Feed(S(6, P(1, kills: 7, attacks: 7), P(2)), 4.05f);
+            Assert.AreEqual(0.0015f, _a.Combat.ShakeAmount(4.02f), 1e-4f, "연사 최소 간격 0.10초: 4.05 는 무시");
+
+            _a.Feed(S(7, P(1, 90f, 7, 7), P(2)), 5f);
+            _a.Feed(S(8, P(1, 90f, 8, 8), P(2)), 5.1f);
+            Assert.AreEqual(0.0045f, _a.Combat.ShakeAmount(5.03f), 1e-4f, "피격 중 타격 무시");
+            _a.Feed(S(9, P(1, 90f, 9, 9), P(2)), 5.3f);
+            _a.Feed(S(10, P(1, 80f, 9, 9), P(2)), 5.32f);
+            _a.Feed(S(11, P(1, 70f, 9, 9), P(2)), 5.36f);
+            Assert.AreEqual(0.0045f, _a.Combat.ShakeAmount(5.39f), 1e-4f, "피격이 타격을 교체, 연속 피격은 진폭을 더하지 않음");
+        }
+
+        // ── 50킬 ──
+
+        [Test]
+        public void Milestone_OncePerFifty_ZoomCurveAndWidth_NoRetriggerOnComboOrRoom()
+        {
+            _a.Feed(K(1, 0, P(1), P(2)), 1f);
+            _a.Feed(K(2, 49, P(1), P(2)), 2f);
+            _a.Feed(K(3, 50, P(1), P(2)), 3f);
+            _a.Feed(K(4, 51, P(1), P(2)), 4f);
+            Assert.AreEqual(3f, _a.Combat.MilestoneAt, "49→50→51 은 1회");
+            _a.Feed(K(5, 99, P(1), P(2)), 5f);
+            _a.Feed(K(6, 152, P(1), P(2)), 6f);
+            Assert.AreEqual(6f, _a.Combat.MilestoneAt, "99→152 도 1회");
+
+            Assert.AreEqual(1f / 1.08f, _a.Combat.Zoom(6.14f), 1e-4f, "0.10~0.18초 시야 108%");
+            Assert.That(_a.Combat.Zoom(6.05f), Is.LessThan(1f).And.GreaterThan(1f / 1.08f));
+            Assert.That(_a.Combat.Zoom(6.3f), Is.LessThan(1f).And.GreaterThan(1f / 1.08f));
+            Assert.AreEqual(1f, _a.Combat.Zoom(6.46f), "0.45초에 복귀");
+            _a.Combat.Apply(6.14f);
+            var wide = _a.OnScreen(new Vector3(3f, 0f, 3f)) - _a.OnScreen(Vector3.zero);
+            _a.Combat.Apply(7f);
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "끝나면 기본 투영");
+            var normal = _a.OnScreen(new Vector3(3f, 0f, 3f)) - _a.OnScreen(Vector3.zero);
+            Assert.AreEqual(normal.magnitude / 1.08f, wide.magnitude, 0.1f, "화면에 담기는 폭 108%");
+
+            _a.Feed(K(8, 152, P(1), P(2)), 20f);                          // 콤보가 끊길 만큼 지남
+            _a.Feed(S(9, 155, LanPhase.Waiting, 0f, 2, P(1), P(2)), 21f); // 1-2 방으로
+            Assert.AreEqual(6f, _a.Combat.MilestoneAt, "콤보 끊김·방 전환으로 다시 열지 않음");
+            _a.Feed(K(10, 200, P(1), P(2)), 22f);
+            Assert.AreEqual(22f, _a.Combat.MilestoneAt, "200 에서 반복");
+            _a.Feed(K(11, 250, P(1), P(2)), 23f);
+            Assert.AreEqual(23f, _a.Combat.MilestoneAt, "250 에서 반복");
+        }
+
+        [Test]
+        public void Milestone_SuppressedByDownedOrUltimate_HudOnly_NotReplayed_Cancelled()
+        {
+            _a.Feed(K(1, 99, P(1), P(2)), 1f);
+            _a.Feed(K(2, 100, P(1), P(2, 0f)), 2f);
+            Assert.AreEqual(2f, _a.Combat.MilestoneAt, "HUD 색 전환은 함");
+            Assert.AreEqual(1f, _a.Combat.Zoom(2.14f), "99→100 과 쓰러짐이 겹치면 줌 0회");
+            _a.Feed(K(3, 101, P(1), P(2)), 3f);
+            Assert.AreEqual(1f, _a.Combat.Zoom(3.14f), "생략된 50킬은 나중에 재생하지 않음");
+            _a.Feed(S(4, 150, LanPhase.Waves, 3f, 1, P(1), P(2)), 4f);
+            Assert.AreEqual((4f, 1f), (_a.Combat.MilestoneAt, _a.Combat.Zoom(4.14f)), "필살기 중 HUD 만");
+
+            _a.Feed(K(5, 200, P(1), P(2)), 5f);
+            Assert.Less(_a.Combat.Zoom(5.05f), 1f);
+            _a.Feed(K(6, 201, P(1), P(2, 0f)), 5.05f);
+            Assert.AreEqual(1f, _a.Combat.Zoom(5.1f), "쓰러지면 50킬 줌 해제, 기본 시야");
+        }
+
+        // ── 사망 확정 ──
+
+        [Test]
+        public void Death_CentersDownedMidpoint_HoldsWhenWorldStops_StartsFromCurrentZoom_RestartResets()
+        {
+            _a.Feed(K(1, 49, P(1, at: new Vector3(4f, 0f, 0f)), P(2, at: new Vector3(0f, 0f, 4f))), 1f);
+            _a.Feed(K(2, 50, P(1, at: new Vector3(4f, 0f, 0f)), P(2, 0f, at: new Vector3(0f, 0f, 4f))), 2f);
+            Assert.AreEqual(1f, _a.Combat.Zoom(2.05f), "구조 가능(쓰러짐)은 기본 시야");
+            _a.Feed(K(3, 99, P(1), P(2)), 3f);
+            _a.Feed(K(4, 100, P(1), P(2)), 4f);
+            var current = _a.Combat.Zoom(4.05f);
+            Assert.Less(current, 1f);
+            var downed = new[] { P(1, 0f, at: new Vector3(4f, 0f, 0f)), P(2, 0f, at: new Vector3(0f, 0f, 4f)) };
+            _a.Feed(S(5, 100, LanPhase.Failed, 0f, 1, downed), 4.05f);
+            Assert.AreEqual(current, _a.Combat.Zoom(4.05f), 1e-4f, "현재 줌에서 시작");
+            Assert.That(_a.Combat.Zoom(4.2f), Is.GreaterThan(current).And.LessThan(1.6f), "0.35초에 걸쳐 확대");
+
+            _a.Combat.Apply(4.4f);
+            Assert.AreEqual(1.6f, _a.Combat.Zoom(4.4f), 1e-4f);
+            Near(Center, _a.OnScreen(new Vector3(2f, 0f, 2f)), 0.5f, "동시 사망은 두 사람의 중점이 화면 가운데");
+            _a.Combat.Apply(60f); // 결과 화면: LanWorld 가 꺼져 더 받지 않아도 유지
+            Near(Center, _a.OnScreen(new Vector3(2f, 0f, 2f)), 0.5f, "실패 화면 동안 확대 유지");
+            Assert.AreEqual(new Vector3(0f, 10f, -6f), _a.Go.transform.position);
+
+            _a.Feed(S(6, 0, LanPhase.Waiting, 0f, 1, P(1), P(2)), 61f);
+            _a.Combat.Apply(61f);
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "다시 시작하면 기본값");
+        }
+
+        [Test]
+        public void Disable_RestoresDefaultProjection()
+        {
+            _a.Feed(S(1, P(1)), 1f);
+            _a.Feed(S(2, 0, LanPhase.Failed, 0f, 1, P(1, 0f, at: new Vector3(8f, 0f, 0f))), 2f);
+            _a.Combat.Apply(3f);
+            Near(Center, _a.OnScreen(new Vector3(8f, 0f, 0f)), 0.5f, "쓰러진 한 사람에게 초점");
+            _a.Combat.OnDisable();
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix);
+            Assert.AreEqual(Vector2.zero, _a.Combat.ShakePixels);
+        }
+
+        // ── 재접속 ──
+
+        [Test]
+        public void Rejoin_BaselinesOnTheNewSnapshot_OldBufferedOnesIgnored()
+        {
+            _a.Feed(K(10, 40, P(1), P(2)), 1f);
+            _a.Combat.Rejoin(true, 10);
+            _a.Feed(K(9, 45, P(1, 10f), P(2)), 2f);  // 버퍼에 남은 옛 스냅샷
+            _a.Feed(K(10, 45, P(1, 10f), P(2)), 2f);
+            _a.Feed(K(50, 120, P(1, 50f), P(2)), 3f); // 재접속 뒤 새 스냅샷 = 기준
+            Assert.AreEqual(0f, _a.Combat.ShakeAmount(3.03f), "끊긴 동안 줄어든 HP 는 피격이 아님");
+            Assert.AreEqual(float.NegativeInfinity, _a.Combat.MilestoneAt, "옛 스냅샷이 기준이었다면 45→120 으로 열렸을 것");
+            _a.Feed(K(51, 149, P(1, 50f), P(2)), 4f);
+            Assert.AreEqual(float.NegativeInfinity, _a.Combat.MilestoneAt);
+            _a.Feed(K(52, 150, P(1, 40f), P(2)), 5f);
+            Assert.AreEqual(5f, _a.Combat.MilestoneAt, "이후로는 이어서");
+            Assert.Greater(_a.Combat.ShakeAmount(5.03f), 0f);
+        }
+
+        // ── 조준·표시 보정 ──
+
+        [Test]
+        public void ShakePixels_AimAddsAndMarkerSubtracts()
+        {
+            var pointer = new Vector2(1200f, 300f);
+            var world = new Vector3(2f, 0f, 3f);
+            var aim = _a.Camera.ScreenPointToRay(pointer);
+            var marker = _a.OnScreen(world);
+            _a.Feed(S(1, P(1)), 1f);
+            _a.Feed(S(2, P(1, 90f)), 2f);
+            _a.Combat.Apply(2.03f);
+            var shake = _a.Combat.ShakePixels;
+            Assert.AreEqual(0.0045f * Px, shake.magnitude, 0.05f);
+            Near(marker + shake, _a.OnScreen(world), 0.01f, "화면은 +ShakePixels 로 그려짐");
+            Near(marker, _a.OnScreen(world) - shake, 0.01f, "머리 위 표시는 빼면 고정");
+            var kept = _a.Camera.ScreenPointToRay(pointer + shake);
+            Assert.Less((kept.direction - aim.direction).magnitude, 1e-4f, "조준은 더하면 흔들리기 전과 같은 방향");
+            Assert.Greater((_a.Camera.ScreenPointToRay(pointer - shake).direction - aim.direction).magnitude, 1e-3f, "빼면 틀림");
+        }
+
+        // ── 두 화면 ──
+
+        [Test]
+        public void TwoCameras_EachReactsToItsOwnPlayer_SharedDeathAndRestart()
+        {
+            var b = Make(2);
+            var center = _a.OnScreen(Vector3.zero);
+            LanPlayerState[] At(float hp1, float hp2, uint kills2) =>
+                new[] { P(1, hp1, at: new Vector3(-3f, 0f, 0f)), P(2, hp2, kills2, kills2, 90f, new Vector3(3f, 0f, 0f)) };
+
+            // 받은 스냅샷이 서로 다름: B 는 2 를 놓치고 늦게 받음
+            _a.Feed(S(1, At(100f, 100f, 0)), 1f);
+            b.Feed(S(1, At(100f, 100f, 0)), 1.02f);
+            _a.Feed(S(2, At(90f, 100f, 0)), 2f);
+            _a.Feed(S(3, At(90f, 100f, 1)), 2.5f);
+            b.Feed(S(3, At(90f, 100f, 1)), 2.52f);
+
+            _a.Combat.Apply(2.03f);
+            b.Combat.Apply(2.54f);
+            Near(new Vector2(0f, -0.0045f * Px), _a.OnScreen(Vector3.zero) - center, 0.05f, "P1 화면: 내 피격만 (P2 처치 무시, 피격 중)");
+            Near(new Vector2(-0.0015f * Px, 0f), b.OnScreen(Vector3.zero) - center, 0.05f, "P2 화면: 내 처치만 (P1 피격 무시)");
+            _a.Combat.Apply(2.6f);
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "흔들림 끝나면 기본");
+
+            var failed = S(4, 1, LanPhase.Failed, 0f, 1, At(0f, 0f, 1));
+            _a.Feed(failed, 3f);
+            b.Feed(failed, 3.1f);
+            _a.Combat.Apply(3.4f);
+            b.Combat.Apply(3.5f);
+            Near(Center, _a.OnScreen(Vector3.zero), 0.5f, "P1 화면: 두 사람의 중점");
+            Near(Center, b.OnScreen(Vector3.zero), 0.5f, "P2 화면: 두 사람의 중점");
+
+            var again = S(5, 0, LanPhase.Waiting, 0f, 1, At(100f, 100f, 0));
+            _a.Feed(again, 10f);
+            b.Feed(again, 10f);
+            _a.Combat.Apply(10f);
+            b.Combat.Apply(10f);
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "다시 시작: P1 기본값");
+            Assert.AreEqual(b.Default, b.Camera.projectionMatrix, "다시 시작: P2 기본값");
+        }
+    }
+}

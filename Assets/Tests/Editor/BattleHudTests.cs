@@ -53,5 +53,26 @@ namespace N3.Client.Tests
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
         }
+
+        [Test]
+        public void Flash_ChangesKillTextAndRingColor_ThenRestores()
+        {
+            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            try
+            {
+                hud.Prepare(8f);
+                var text = Panels.Child<TMP_Text>(hud, "Kills");
+                var ring = Panels.Child<Image>(hud, "Kills_Ring_Fill");
+                var (textColor, ringColor) = (text.color, ring.color);
+                hud.Flash(0f);
+                Assert.AreNotEqual(textColor, text.color, "50킬 순간 숫자 색이 바뀜");
+                Assert.AreNotEqual(ringColor, ring.color, "링 색도 같이");
+                hud.Flash(1f);
+                Assert.AreEqual((textColor, ringColor), (text.color, ring.color), "끝나면 원래 색");
+                hud.Flash(float.PositiveInfinity);
+                Assert.AreEqual((textColor, ringColor), (text.color, ring.color), "달성한 적 없음");
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
     }
 }

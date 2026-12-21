@@ -61,6 +61,7 @@ namespace N3.Client.Battle
             _roster.Clear();
             _roster.AddRange(start.PlayerIds);
             _world.LocalId = Id(PlayerSession.PlayerId);
+            _world.Rejoin(); // 재접속 BattleStart: 끊긴 동안 바뀐 HP·처치 수를 연출로 보지 않고 지금 단계부터
         }
 
         /// <summary>명단 순서 번호 (1부터). 명단에 없거나 비어 있으면 0 (몬스터 탄 등).</summary>

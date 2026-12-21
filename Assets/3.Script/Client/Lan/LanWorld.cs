@@ -51,6 +51,7 @@ namespace N3.Client.Lan
         WeaponCursor _cursor;
         BattleHud _hud;
         Camera _view;
+        CombatCamera _combat;
         Stage1ArenaPreview _preview;
         Gimmick _door;
         Mesh _ball;
@@ -94,10 +95,19 @@ namespace N3.Client.Lan
             LocalId = LanSession.LocalPlayerId;
             if (LanSession.IsHost) _addresses = LanSession.LocalAddresses();
             _hud = BattleHud.Create(transform);
+            // 카메라에 따로 붙여 결과 화면에서 이 화면이 꺼져도 사망 확대를 마치고 유지함
+            _combat = _view.gameObject.AddComponent<CombatCamera>();
+        }
+
+        /// <summary>전용 서버 재접속(BattleStart 다시 받음): 이미 받아 둔 스냅샷이 아닌 새 스냅샷부터 연출 기준으로 삼음.</summary>
+        internal void Rejoin()
+        {
+            if (_combat) _combat.Rejoin(_received, _latestTick);
         }
 
         void OnDestroy()
         {
+            if (_combat) Destroy(_combat);
             Destroy(_playerShot);
             Destroy(_monsterShot);
             Destroy(_fleshBall);
@@ -142,6 +152,7 @@ namespace N3.Client.Lan
             var timeScale = to.UltimateSecondsLeft > 0f ? _playerData.ultimate.monsterTimeScale : 1f;
             ShowPlayers(from, to, t, seconds);
             ShowMonsters(from, to, t, seconds, timeScale);
+            _combat.Read(to, LocalId, Time.unscaledTime); // HUD 와 같은 스냅샷이라 50킬 색 전환과 줌이 같은 프레임에 시작
             var done = to.Phase == LanPhase.Cleared || to.Phase == LanPhase.Complete;
             if (_door && to.Phase != LanPhase.Failed) // 1-2 에 들어간 뒤에는 1-1 문은 계속 풀린 상태
                 _door.Apply(to.Room >= 2 ? GimmickState.Solved : to.Phase < LanPhase.Objective ? GimmickState.Locked : to.Phase == LanPhase.Objective ? GimmickState.Active : GimmickState.Solved);
@@ -288,7 +299,7 @@ namespace N3.Client.Lan
             {
                 _input.Fire = mouse.leftButton.isPressed;
                 if (mouse.leftButton.wasPressedThisFrame) { _input.FireCount++; pressed = true; }
-                Aim(mouse.position.ReadValue());
+                Aim(mouse.position.ReadValue() + _combat.ShakePixels); // 화면이 +ShakePixels 만큼 옮겨져 그려짐: 원래 화면 기준으로 조준
             }
             var camera = _view.transform;
             var forward = BattleMath.Flat(camera.forward).normalized;
@@ -322,10 +333,11 @@ namespace N3.Client.Lan
             if (Lan) _hud.SetInfo((_players.Count < LanSession.MaxPlayers ? "상대를 기다리는 중\n" : "") + (LanSession.IsHost ? $"이 PC 의 IP: {_addresses}\nF5 다시 시작   " : "") + "F10 나가기");
             if (!_received || _now.Players == null) return;
             _hud.Show(_now, LocalId, _playerData, Time.time);
+            _hud.Flash(Time.unscaledTime - _combat.MilestoneAt);
             for (int id = 1; id <= LanSession.MaxPlayers; id++)
             {
                 var here = _players.TryGetValue(id, out var player);
-                _hud.PlaceMarker(id, here ? _view.WorldToScreenPoint(player.Root.position + Vector3.up * 1.6f) : Vector3.zero, here);
+                _hud.PlaceMarker(id, here ? _view.WorldToScreenPoint(player.Root.position + Vector3.up * 1.6f) - (Vector3)_combat.ShakePixels : Vector3.zero, here);
             }
         }
 

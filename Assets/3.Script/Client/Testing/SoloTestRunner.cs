@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using N3.Client.Battle;
 using N3.Client.Lan;
+using N3.Client.View;
 using N3.Shared.Content;
 using N3.Shared.Gimmicks;
 using N3.Shared.Maps;
@@ -44,6 +45,9 @@ namespace N3.Client.Testing
         float _timer, _spawnClock, _pressureClock;
         int _wave, _meleeLeft, _rangedLeft;
         string _note = "";
+        CombatCamera _camera;
+        uint _tick;
+        bool _previewFailed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -94,6 +98,7 @@ namespace N3.Client.Testing
                 return;
             }
             _player = mover.transform;
+            if (mover.ViewCamera) _camera = mover.ViewCamera.gameObject.AddComponent<CombatCamera>(); // 전투 화면(LanWorld)과 같은 연출
             if (_playerData != null && _monsterData != null)
             {
                 _combat = mover.gameObject.AddComponent<SoloPlayer>();
@@ -153,6 +158,42 @@ namespace N3.Client.Testing
                     UpdateObjective(dt);
                     break;
             }
+            FeedCamera();
+        }
+
+        // 1인 상태를 스냅샷 모양으로 넘겨 LAN 과 같은 규칙(처치·피격·50킬·궁극기·실패)으로 재생
+        void FeedCamera()
+        {
+            if (!_camera) return;
+            var me = new LanPlayerState
+            {
+                Id = 1, Position = SoloPlayer.Chest(_player), Yaw = _player.eulerAngles.y,
+                Hp = _combat ? _combat.Hp : 1f, Kills = _combat ? (uint)_combat.Kills : 0u, AttackCount = _combat ? _combat.Attacks : 0u,
+            };
+            _camera.Read(new LanSnapshot
+            {
+                Tick = ++_tick, Players = new[] { me }, TeamKills = me.Kills,
+                Phase = _phase == Phase.Failure || _previewFailed ? LanPhase.Failed : LanPhase.Waves,
+                UltimateSecondsLeft = _combat && _combat.UltimateActive ? 1f : 0f,
+            }, 1, Time.unscaledTime);
+        }
+
+        /// <summary>카메라 연출 미리보기 (패널 버튼·MCP): 0 처치, 1 피격, 2 50킬, 3 사망, 4 복귀. 처치 수·HP 와 무관합니다.</summary>
+        internal void PreviewCamera(int index)
+        {
+            if (!_camera) return;
+            if (index <= 2) _camera.Preview(index, Time.unscaledTime);
+            else if (index == 3) _previewFailed = true;
+            else
+            {
+                _previewFailed = false;
+                _camera.Rejoin(false, 0); // 흔들림·50킬 줌 해제, 다음 스냅샷부터 다시 기준
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (_camera) Destroy(_camera); // 꺼지며 기본 투영으로 복귀
         }
 
         string Record() => _combat == null ? "" : $"웨이브 {_wave + 1}, 처치 {_combat.Kills}, 준 피해 {_combat.DamageDealt:0}, 받은 피해 {_combat.DamageTaken:0}({_combat.HitsTaken}회), 가드 {_combat.Guarded}, 회복 {_combat.Healed:0}";
@@ -289,8 +330,17 @@ namespace N3.Client.Testing
         void OnGUI()
         {
             if (_map == null || _player == null) return;
-            GUILayout.BeginArea(new Rect(Screen.width - 330f, 10f, 320f, 380f), GUI.skin.box);
-            GUILayout.Label($"로컬 1인 테스트 ({_map.mapId})");
+            var flash = _camera ? _camera.FlashShare(Time.unscaledTime) : 0f;
+            GUI.backgroundColor = Color.Lerp(Color.white, new Color(1f, 0.3f, 0.2f), flash); // 50킬 HUD 색 전환
+            // 높이 390: SoloPlayer 가 클릭을 무시하는 오른쪽 위 영역(340×400) 안
+            GUILayout.BeginArea(new Rect(Screen.width - 330f, 10f, 320f, 390f), GUI.skin.box);
+            GUI.backgroundColor = Color.white;
+            GUILayout.Label(flash > 0f ? $"<color=#FF4D33>로컬 1인 테스트 ({_map.mapId}) · 50킬!</color>" : $"로컬 1인 테스트 ({_map.mapId})");
+            GUILayout.BeginHorizontal();
+            string[] previews = { "처치", "피격", "50킬", "사망", "복귀" };
+            for (int i = 0; i < previews.Length; i++)
+                if (GUILayout.Button(previews[i])) PreviewCamera(i);
+            GUILayout.EndHorizontal();
             var waves = _map.spawnPolicy.waves;
             var alive = _monsters.Where(m => !m.Dead).ToList();
             switch (_phase)

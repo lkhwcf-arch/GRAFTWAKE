@@ -36,6 +36,7 @@ namespace N3.Client.Testing
         internal bool Reloading => _reloadUntil > Time.time;
         // 시험 기록
         internal int Kills { get; private set; }
+        internal uint Attacks { get; private set; } // 카메라 타격 흔들림을 공격당 한 번으로 (산탄 여러 마리 처치)
         internal int HitsTaken { get; private set; }
         internal int Guarded { get; private set; }
         internal float DamageDealt { get; private set; }
@@ -183,6 +184,7 @@ namespace N3.Client.Testing
             }
             // 프레임 간격 때문에 연사가 느려지지 않게 직전 예정 시각에서 이어 셈
             _readyAt = Mathf.Max(_readyAt, Time.time - Time.deltaTime) + Weapon.attackIntervalSeconds;
+            Attacks++;
             if (_cursor) _cursor.Kick();
             if (Weapon.IsBlade)
             {

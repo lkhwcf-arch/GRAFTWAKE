@@ -17,6 +17,8 @@ namespace N3.Client.Battle
     {
         const float SpentAlpha = 0.25f, HolsteredAlpha = 0.4f;
         const int WeaponCount = 3, DashCount = 2;
+        const float FlashSeconds = 0.45f; // 50킬 줌과 같은 길이
+        static readonly Color FlashColor = new Color(1f, 0.3f, 0.2f);
 
         readonly Image[] _health = new Image[LanSession.MaxPlayers], _weapons = new Image[WeaponCount], _dash = new Image[DashCount];
         readonly RectTransform[] _markers = new RectTransform[LanSession.MaxPlayers];
@@ -26,6 +28,7 @@ namespace N3.Client.Battle
         TMP_Text _ammo, _kills, _elapsed;
         Text _ultimate, _message, _info;
         float _comboSeconds, _comboUntil;
+        Color _killsColor, _comboColor;
         uint _lastKills;
 
         internal static BattleHud Create(Transform parent)
@@ -68,6 +71,16 @@ namespace N3.Client.Battle
             SetMessage("");
             _info.text = _ammo.text = _ultimate.text = "";
             _combo.fillAmount = 0f;
+            _killsColor = _kills.color;
+            _comboColor = _combo.color;
+        }
+
+        /// <summary>50킬 달성 색 전환. since = 달성 뒤 지난 실시간(초). 줌이 생략돼도 부릅니다.</summary>
+        internal void Flash(float since)
+        {
+            var share = since >= 0f && since < FlashSeconds ? 1f - since / FlashSeconds : 0f;
+            _kills.color = Color.Lerp(_killsColor, FlashColor, share);
+            _combo.color = Color.Lerp(_comboColor, FlashColor, share);
         }
 
         void SetRage(float share)
