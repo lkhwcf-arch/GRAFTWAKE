@@ -3,9 +3,10 @@ using UnityEngine;
 namespace N3.Client.Audio
 {
     /// <summary>
-    /// 씬 BGM: clips를 순서대로 틀고, 마지막 곡 다음에는 처음 곡으로 돌아갑니다.
-    /// 씬 루트에 두고 DontDestroyOnLoad를 쓰지 않으므로, 다른 씬을 불러오면(Single) 같이 사라지며 멈춥니다.
-    /// 같은 씬 안의 패널 전환(SetActive)에는 영향을 받지 않습니다.
+    /// 씬 BGM (씬 루트의 TitleBgm·LobbyBgm): clips를 순서대로 틀고, 마지막 곡 다음에는 처음 곡으로 돌아갑니다.
+    /// 재생기(AudioSource)는 이 오브젝트가 가집니다. 전역 재생기를 두지 않으므로, 다른 씬을 불러오면(Single) 같이 사라지며 멈춥니다.
+    /// 같은 씬 안의 패널 전환(SetActive)에는 영향을 받지 않습니다. 목록이 없는 씬(전투)에서는 BGM이 나오지 않습니다.
+    /// 창이 포커스를 잃으면(알트탭) 소리만 끄고 재생 위치는 그대로 둡니다 (게임은 뒤에서도 계속 돎: runInBackground).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class BgmPlaylist : MonoBehaviour
@@ -20,7 +21,7 @@ namespace N3.Client.Audio
         bool[] _playable;
         int _current = -1;
         float _startedAt;
-        bool _paused; // 앱이 일시정지됨: 이때 멈춘 것은 곡이 끝난 것이 아님
+        bool _paused; // 앱이 일시정지됨(모바일): 이때 멈춘 것은 곡이 끝난 것이 아님
 
         void Awake()
         {
@@ -45,6 +46,12 @@ namespace N3.Client.Audio
             if (_paused || _current < 0) return;
             if (Time.unscaledTime - _startedAt < StartGraceSeconds) return;
             if (!_source.isPlaying) PlayNext();
+        }
+
+        // 음소거(mute)는 재생 위치·isPlaying을 바꾸지 않아, 돌아오면 이어서 들리고 곡이 끝난 것으로 잘못 보지 않습니다
+        void OnApplicationFocus(bool focused)
+        {
+            if (_source != null) _source.mute = !focused;
         }
 
         void OnApplicationPause(bool paused)

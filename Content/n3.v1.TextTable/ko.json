@@ -22,7 +22,10 @@
     "auth.register_result.IdTaken": "이미 사용 중인 아이디입니다.",
     "auth.register_result.InvalidId": "아이디는 4~20자의 영문, 숫자, 밑줄(_)만 쓸 수 있습니다.",
     "auth.register_result.InvalidPassword": "비밀번호는 8~64자여야 합니다.",
-    "auth.register_result.Unknown": "회원가입에 실패했습니다. ({0})",
+    "auth.register_result.Unknown": "알 수 없는 이유입니다. ({0})",
+    "auth.quit": "게임 종료",
+    "auth.register_done": "회원가입에 성공하였습니다.",
+    "auth.register_failed": "회원가입에 실패했습니다.\n{0}",
 
     "auth.offline_login": "서버 연결 안 됨: 같은 공유기에 있는 방만 쓸 수 있습니다.",
     "auth.offline_register": "서버 연결 안 됨: 가입 없이 로그인 화면에서 바로 로그인하세요.",
@@ -31,6 +34,8 @@
     "network.server_error": "서버 오류가 발생했습니다. ({0})",
     "network.too_many_requests": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
     "network.unauthorized": "로그인이 만료되었거나 다른 곳에서 로그인했습니다. 다시 로그인해 주세요.",
+    "network.invalid_response": "서버 응답을 읽을 수 없습니다. 게임을 최신 버전으로 업데이트해 주세요.",
+    "network.unexpected_error": "알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.",
 
     "lobby.create": "방 만들기",
     "lobby.empty": "열린 방이 없습니다. 방을 만들어 보세요.",
@@ -65,6 +70,14 @@
     "battle.sync_failed": "전투 서버와 동기화하지 못해 로비로 돌아왔습니다.\n{0}",
     "battle.sync_retrying": "전투 서버와 동기화하지 못해 다시 시도하고 있습니다.\n{0}초 안에 복구되지 않으면 전투를 종료합니다.",
     "battle.sync_leave": "나가기",
-    "battle.sync_confirm": "확인"
+    "battle.sync_confirm": "확인",
+
+    "result.cleared": "현재 구역을 클리어했습니다.",
+    "result.failed": "팀이 전투에 실패했습니다.",
+    "result.time": "플레이 시간 {0}",
+    "result.team_kills": "팀 총 처치: {0}",
+    "result.rescues": "동료 구조 {0}",
+
+    "ui.confirm": "확인"
   }
 }

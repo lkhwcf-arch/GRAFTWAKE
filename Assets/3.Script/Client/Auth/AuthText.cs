@@ -25,14 +25,13 @@ namespace N3.Client.Auth
         public static string OfflineLogin => Texts.Get("auth.offline_login");
         public static string OfflineRegister => Texts.Get("auth.offline_register");
         public static string PasswordMismatch => Texts.Get("auth.password_mismatch");
+        public static string Quit => Texts.Get("auth.quit");
+        public static string RegisterDone => Texts.Get("auth.register_done");
+        /// <summary>회원가입 실패 팝업 문구 (첫 줄 "실패했습니다", 둘째 줄 이유)</summary>
+        public static string RegisterFailed(string reason) => Texts.Get("auth.register_failed", reason);
 
         public static string Of(LoginError result) => Result("auth.login_result", result);
         public static string Of(RegisterError result) => Result("auth.register_result", result);
-
-        public static string Of(MainServerException e) =>
-            e.IsConnectionFailure ? Texts.Get("network.connection_failed")
-            : e.StatusCode == 429 ? Texts.Get("network.too_many_requests")
-            : Texts.Get("network.server_error", e.StatusCode);
 
         // 문구표에 없는 결과 코드는 <prefix>.Unknown 문구에 코드를 넣어 보여 줍니다.
         static string Result(string prefix, Enum result)

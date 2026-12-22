@@ -2,13 +2,16 @@ using N3.Client.Auth;
 using N3.Client.Flow;
 using N3.Client.Lan;
 using N3.Protocol.V1;
+using N3.Client.UI;
 using UnityEngine;
-using static N3.Client.UI.Panels;
 
 namespace N3.Client.Lobby
 {
-    /// <summary>방 화면의 조립 지점. 서버 세션과 Unity 오브젝트 표현은 별도 클래스가 담당합니다.</summary>
-    public sealed class RoomPanel : MonoBehaviour
+    /// <summary>
+    /// 방 화면 (Assets/2.Model/Prefabs/UI/RoomPanel.prefab, Lobby 씬). 서버 세션(RoomSessionController)과 화면 표시(RoomPanelView)를 잇습니다.
+    /// 방이 시작되면 전투로, 방이 사라지거나 나가면 LobbyPanel로 돌아갑니다.
+    /// </summary>
+    public sealed class RoomPanel : UiPanel
     {
         RoomPanelView _view;
         RoomSessionController _session;
@@ -105,7 +108,7 @@ namespace N3.Client.Lobby
 
         void BackToLobby(string notice)
         {
-            var lobby = Show<LobbyPanel>(this);
+            var lobby = Open<LobbyPanel>();
             if (lobby != null && notice != null) lobby.Notify(notice);
         }
 

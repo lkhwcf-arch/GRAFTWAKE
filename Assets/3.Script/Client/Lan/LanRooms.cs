@@ -117,7 +117,7 @@ namespace N3.Client.Lan
         // 로비 씬을 바로 실행하면 로그인한 아이디가 없음
         static string MyName()
         {
-            if (string.IsNullOrEmpty(PlayerSession.PlayerId)) PlayerSession.SetLoggedIn("player");
+            if (string.IsNullOrEmpty(PlayerSession.PlayerId)) PlayerSession.SetLoggedIn("player", null);
             return PlayerSession.PlayerId;
         }
 

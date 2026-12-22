@@ -178,7 +178,7 @@ namespace N3.Server
             using var cts = timeout is { } t ? new CancellationTokenSource(t) : new CancellationTokenSource();
             try
             {
-                var content = new ByteArrayContent(message.ToByteArray());
+                using var content = new ByteArrayContent(message.ToByteArray());
                 content.Headers.ContentType = new MediaTypeHeaderValue(ContentType);
                 using var response = await _http.PostAsync(path, content, cts.Token);
                 return (response.StatusCode, await response.Content.ReadAsByteArrayAsync());

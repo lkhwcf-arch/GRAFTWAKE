@@ -51,12 +51,19 @@ namespace N3.Client.Lobby
         public static RoomApiError FromException(string action, Exception exception)
         {
             if (exception is MainServerException server)
-                return new RoomApiError(action, server.IsConnectionFailure ? RoomApiErrorKind.Connection : RoomApiErrorKind.Http, server.StatusCode, server);
+                return new RoomApiError(action, Of(server.Kind), server.StatusCode, server);
             var kind = exception is InvalidProtocolBufferException ? RoomApiErrorKind.InvalidResponse
                 : exception is HttpRequestException || exception is IOException || exception is OperationCanceledException
                     ? RoomApiErrorKind.Connection : RoomApiErrorKind.Unexpected;
             return new RoomApiError(action, kind, cause: exception);
         }
+
+        static RoomApiErrorKind Of(MainServerErrorKind kind) => kind switch
+        {
+            MainServerErrorKind.Connection => RoomApiErrorKind.Connection,
+            MainServerErrorKind.InvalidResponse => RoomApiErrorKind.InvalidResponse,
+            _ => RoomApiErrorKind.Http,
+        };
 
         public override string ToString() => $"{Action} failed ({Kind}, {StatusCode}): {Cause?.Message}";
     }

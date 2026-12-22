@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using N3.Client.Network;
 using N3.Protocol.V1;
+using UnityEngine;
 
 namespace N3.Client.Auth
 {
@@ -24,7 +25,9 @@ namespace N3.Client.Auth
 
     /// <summary>
     /// 로그인한 플레이어 아이디 (화면 표시, 내 캐릭터 구분용).
-    /// 서버에 신원을 알리는 것은 액세스 토큰(MainServerClient.AccessToken)이며, 아이디를 요청에 넣지 않습니다.
+    /// 서버에 신원을 알리는 것은 액세스 토큰(MainServerClient)이며, 아이디를 요청에 넣지 않습니다.
+    /// 전역(static)인 이유: 로그인은 Login 씬에서, 쓰는 곳은 Lobby·전투 씬이라 씬을 넘어 남아야 합니다.
+    /// 로그아웃(SignOut)과 Play 시작 때 비웁니다.
     /// </summary>
     public static class PlayerSession
     {
@@ -33,10 +36,26 @@ namespace N3.Client.Auth
         /// <summary>로그인 성공 시 (인자: 아이디)</summary>
         public static event Action<string> LoggedIn;
 
-        internal static void SetLoggedIn(string playerId)
+        // 에디터는 Play마다 스크립트를 다시 읽지 않으므로, 이전 Play의 아이디·구독자를 직접 버립니다.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
         {
+            PlayerId = null;
+            LoggedIn = null;
+        }
+
+        internal static void SetLoggedIn(string playerId, string accessToken)
+        {
+            MainServerClient.SetAccessToken(accessToken);
             PlayerId = playerId;
             LoggedIn?.Invoke(playerId);
+        }
+
+        /// <summary>로그아웃: 아이디와 토큰을 지웁니다. 이후 요청은 토큰 없이 나가 서버가 401로 막습니다.</summary>
+        public static void SignOut()
+        {
+            MainServerClient.SetAccessToken(null);
+            PlayerId = null;
         }
     }
 
@@ -59,16 +78,12 @@ namespace N3.Client.Auth
             {
                 var res = await MainServerClient.PostAsync<LoginResponse>("auth/login", new LoginRequest { Id = id, Password = password });
                 var ok = res.Error == LoginError.Unspecified;
-                if (ok)
-                {
-                    MainServerClient.AccessToken = res.AccessToken;
-                    PlayerSession.SetLoggedIn(id);
-                }
+                if (ok) PlayerSession.SetLoggedIn(id, res.AccessToken);
                 return new AuthResult(ok, AuthText.Of(res.Error));
             }
-            catch (MainServerException e)
+            catch (Exception e)
             {
-                return new AuthResult(false, AuthText.Of(e), e.IsConnectionFailure);
+                return Failure(e);
             }
         }
 
@@ -77,8 +92,7 @@ namespace N3.Client.Auth
         {
             id = id.Trim();
             if (!IdPattern.IsMatch(id)) return new AuthResult(false, AuthText.InvalidId, true);
-            MainServerClient.AccessToken = null;
-            PlayerSession.SetLoggedIn(id);
+            PlayerSession.SetLoggedIn(id, null);
             return new AuthResult(true, AuthText.OfflineLogin, true);
         }
 
@@ -92,10 +106,18 @@ namespace N3.Client.Auth
                 var res = await MainServerClient.PostAsync<RegisterResponse>("auth/register", new RegisterRequest { Id = id, Password = password });
                 return new AuthResult(res.Error == RegisterError.Unspecified, AuthText.Of(res.Error));
             }
-            catch (MainServerException e)
+            catch (Exception e)
             {
-                return new AuthResult(false, AuthText.Of(e), e.IsConnectionFailure);
+                return Failure(e);
             }
+        }
+
+        // 전송 실패(MainServerException)는 문구로 바꾸고, 그 밖의 예외(설정 오류 등)도 화면이 멈추지 않게 실패로 돌려줍니다.
+        static AuthResult Failure(Exception e)
+        {
+            if (e is MainServerException server) return new AuthResult(false, NetworkText.Of(server), server.IsConnectionFailure);
+            Debug.LogException(e);
+            return new AuthResult(false, NetworkText.Unexpected);
         }
 
         // 서버와 같이 글자 수(코드 포인트) 기준 8~64자

@@ -1,50 +1,41 @@
-using UnityEngine;
-using UnityEngine.EventSystems;
+using N3.Client.Auth;
+using N3.Client.Flow;
+using N3.Client.UI;
 using UnityEngine.UI;
-using static N3.Client.UI.Panels;
 
 namespace N3.Client.Title
 {
-    public class TitleMenu : MonoBehaviour
+    /// <summary>
+    /// 타이틀 메뉴 (Assets/2.Model/Prefabs/UI/TitlePanel.prefab, Login 씬). 로그인에 성공하면 LoginPanel이 켭니다.
+    /// [작전 시작] → Lobby 씬, [로그아웃] → LoginPanel. 튜토리얼·설정 버튼(TutorialButton, SettingButton)은 기능이 정해지면 연결합니다.
+    /// 버튼에 마우스를 올리거나 선택하면 표시가 켜지는 것은 각 버튼의 ButtonHighlight(공용)가 합니다.
+    /// </summary>
+    public sealed class TitleMenu : UiPanel
     {
-        [Header("버튼")]
-        Button startButton, tutorialButton, settingsButton, logOutButton;
+        Button _start, _logout;
 
-        private void Awake()
+        void Awake()
         {
-            startButton = Child<Button>(this, "StartButton");
-            tutorialButton = Child<Button>(this, "TutorialButton");
-            settingsButton = Child<Button>(this, "SettingButton");
-            logOutButton = Child<Button>(this, "LogoutButton");
-
-            startButton.onClick.AddListener(OnStart);
-            logOutButton.onClick.AddListener(OnLogout);
+            _start = Find<Button>("StartButton");
+            _logout = Find<Button>("LogoutButton");
+            _start.onClick.AddListener(OnStart);
+            _logout.onClick.AddListener(OnLogout);
         }
 
-        private void OnDestroy()
+        void OnDestroy()
         {
-            startButton.onClick.RemoveListener(OnStart);
-            logOutButton.onClick.RemoveListener(OnLogout);
+            if (_start != null) _start.onClick.RemoveListener(OnStart);
+            if (_logout != null) _logout.onClick.RemoveListener(OnLogout);
         }
 
         // 로비 패널은 Lobby 씬에 있으므로 패널 전환이 아니라 씬을 옮깁니다.
-        private void OnStart() => Flow.SceneFlow.ToLobby();
+        void OnStart() => SceneFlow.ToLobby();
 
-        private void OnTutorial()
+        // 아이디·토큰을 지운 뒤 로그인 화면으로 (지우지 않으면 다른 아이디로 들어가도 이전 계정 토큰이 남음)
+        void OnLogout()
         {
-
-        }
-
-        private void OnSettings()
-        {
-
-        }
-
-        private void OnLogout()
-        {
-            Show<Auth.LoginPanel>(this);
-            gameObject.SetActive(false);
+            PlayerSession.SignOut();
+            Open<LoginPanel>();
         }
     }
-
 }

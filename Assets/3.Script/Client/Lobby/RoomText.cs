@@ -1,4 +1,5 @@
 using N3.Client.Localization;
+using N3.Client.Network;
 
 namespace N3.Client.Lobby
 {
@@ -31,16 +32,15 @@ namespace N3.Client.Lobby
         public static string Error(RoomApiError error)
         {
             if (error == null) return "";
-            if (error.IsConnectionFailure) return Texts.Get("network.connection_failed");
-            if (error.Kind == RoomApiErrorKind.InvalidResponse || error.Kind == RoomApiErrorKind.Unexpected)
+            switch (error.Kind)
             {
-                var kindKey = error.Kind == RoomApiErrorKind.InvalidResponse ? "network.invalid_response" : "network.unexpected_error";
-                return Texts.Has(kindKey) ? Texts.Get(kindKey) : Texts.Get("network.server_error", error.StatusCode);
+                case RoomApiErrorKind.Connection: return NetworkText.Of(MainServerErrorKind.Connection, 0);
+                case RoomApiErrorKind.InvalidResponse: return NetworkText.Of(MainServerErrorKind.InvalidResponse, 0);
+                case RoomApiErrorKind.Unexpected: return NetworkText.Unexpected;
             }
-            if (error.StatusCode == 401) return Texts.Get("network.unauthorized");
-            if (error.StatusCode == 429) return Texts.Get("network.too_many_requests");
+            // 방 화면만의 문구(예: room.join_error.409 방이 가득 참)가 있으면 그것을, 없으면 공통 문구를 씁니다.
             var key = $"room.{error.Action}_error.{error.StatusCode}";
-            return Texts.Has(key) ? Texts.Get(key) : Texts.Get("network.server_error", error.StatusCode);
+            return Texts.Has(key) ? Texts.Get(key) : NetworkText.Of(MainServerErrorKind.Http, error.StatusCode);
         }
     }
 }

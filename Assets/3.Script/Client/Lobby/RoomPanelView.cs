@@ -6,7 +6,7 @@ using static N3.Client.UI.Panels;
 
 namespace N3.Client.Lobby
 {
-    /// <summary>RoomPanel의 Unity 오브젝트·문구·표시 상태만 담당합니다.</summary>
+    /// <summary>RoomPanel의 Unity 오브젝트·문구·표시 상태만 담당합니다. 서버 세션은 RoomSessionController, 둘을 잇는 것은 RoomPanel. 이름 규칙: Docs/README.md</summary>
     public sealed class RoomPanelView : IDisposable
     {
         readonly Component _root;
@@ -35,7 +35,7 @@ namespace N3.Client.Lobby
             mate = Child<Transform>(_root, "Mate");
             hostDesig = Child<Text>(_root, "HostDesig");
             mateDesig = Child<Text>(_root, "MateDesig");
-            mateReadyLabel = Child<Transform>(_root, "ReadyLabel ");
+            mateReadyLabel = Child<Transform>(_root, "ReadyLabel");
             mateWaitingLabel = Child<Transform>(_root, "WaitingLabel");
 
             ready.onClick.AddListener(OnReadyClicked);

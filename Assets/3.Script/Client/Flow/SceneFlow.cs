@@ -49,6 +49,16 @@ namespace N3.Client.Flow
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void KeepRunningInBackground() => Application.runInBackground = true;
 
+        /// <summary>게임을 끕니다. 에디터에서는 Play를 멈춥니다 (Application.Quit은 에디터에서 아무 일도 하지 않음).</summary>
+        public static void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
         /// <summary>로비에 보여 줄 알림 (전투 종료 사유 등). 한 번 읽으면 비워집니다.</summary>
         public static string TakeNotice()
         {

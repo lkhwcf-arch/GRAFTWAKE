@@ -1,6 +1,6 @@
 # 로그인·로비·방 UI 수정 안내 (기획·아트)
 
-기준: 2026-12-15
+기준: 2026-12-22 (UI 구조 정리 반영. 구조·이유는 [UI_STRUCTURE.md](UI_STRUCTURE.md))
 
 로그인·회원가입 화면, 로비 화면, 방 안 화면을 바꿀 때 보는 문서입니다.
 코드는 기능(버튼 동작, 목록 채우기)만 맡고, **겉모습은 전부 프리팹에서 직접 바꿉니다.**
@@ -12,6 +12,9 @@
 | 회원가입 | `Assets/2.Model/Prefabs/UI/RegisterPanel.prefab` |
 | 로비 (방 목록, 방 만들기) | `Assets/2.Model/Prefabs/UI/LobbyPanel.prefab` |
 | 방 안 (참가자, 준비·시작·나가기) | `Assets/2.Model/Prefabs/UI/RoomPanel.prefab` |
+| 타이틀 메뉴 | `Assets/2.Model/Prefabs/UI/TitlePanel.prefab` |
+| 전투 결과 | `Assets/2.Model/Prefabs/UI/ResultPanel.prefab` |
+| 공용 안내 팝업 (회원가입 완료, 전투 동기화 실패 등) | `Assets/Resources/UI/MessagePopup.prefab` |
 
 ## 1. 지켜야 할 것은 하나: 오브젝트 이름
 
@@ -29,12 +32,17 @@
 | `Password` | InputField | 비밀번호 입력칸 |
 | `Submit` | Button | 로그인 / 가입하기 (Enter 키도 같은 동작) |
 | `RegisterButton` | Button | (LoginPanel) 회원가입 화면으로 |
+| `QuitButton` | Button | (LoginPanel) 게임 종료. 에디터에서는 Play를 멈춤 |
 | `BackToLoginButton` | Button | (RegisterPanel) 로그인 화면으로 |
 | `Message` | Text | 결과·오류 문구 |
 
+LoginPanel의 `RegisterButton`·`QuitButton`은 마우스를 올리면 글자 밑에 빨간 줄이 켜집니다. 줄은 버튼 `Label` 아래의 `Indicator` 이미지이고, 색·두께·위치는 그 이미지에서 바꾸면 됩니다 (너비는 글자 너비에 자동으로 맞춰짐). 버튼에 붙은 `ButtonHighlight`가 켜고 끕니다.
+
 Tab 키는 `Id` → `Password` 순서로 옮겨 갑니다. 두 버튼을 가로로 묶은 `Actions`는 배치용이라 이름을 바꾸거나 없애도 됩니다.
 
-Login 씬(`Assets/1.Scene/Login.unity`)에서 프리팹 값을 덮어쓴 부분(색, 위치)이 있습니다. 씬에서 바꾼 값은 씬에만 적용되므로, 다른 씬에서도 같게 보이게 하려면 프리팹에서 바꾸세요.
+회원가입 결과는 공용 팝업으로 알립니다. 성공하면 "회원가입에 성공하였습니다."가 뜨고 [확인](또는 Enter)을 누르면 로그인 화면으로 돌아가 가입한 아이디가 채워집니다. 실패하면 "회원가입에 실패했습니다."와 이유가 뜨고, 확인하면 회원가입 화면에 남습니다.
+
+화면 모습은 프리팹에서만 바꿉니다. 씬(`Assets/1.Scene/Login.unity`)에서 바꾼 값은 그 씬에만 적용되어 프리팹과 실제 화면이 달라지므로 씬에서는 바꾸지 마세요. (타이틀 이미지 `TitleLabel`의 크기·위치를 씬에서 덮어쓰던 것은 프리팹으로 옮겼습니다. 입력칸·버튼 위치처럼 Layout Group이 자동으로 정하는 값은 씬에 기록되어도 괜찮습니다.)
 
 ### LobbyPanel
 
@@ -77,8 +85,26 @@ Login 씬(`Assets/1.Scene/Login.unity`)에서 프리팹 값을 덮어쓴 부분(
 | `Mate` | 오브젝트 | 두 번째 플레이어 정보 묶음 (두 번째 플레이어가 있을 때만 보임, 프리팹에서는 꺼 둠) |
 | `HostDesig` | Text | 방장 아이디 |
 | `MateDesig` | Text | 두 번째 플레이어 아이디 |
-| `ReadyLabel`+공백 1칸 | 오브젝트 | 두 번째 플레이어 준비 완료 배지. **실제 이름 끝에 공백이 있습니다** (공백을 지우면 동작하지 않음) |
+| `ReadyLabel` | 오브젝트 | 두 번째 플레이어 준비 완료 배지 (예전 이름 끝에 있던 공백은 지웠습니다) |
 | `WaitingLabel` | 오브젝트 | 두 번째 플레이어 대기 중 배지 |
+
+### MessagePopup (공용 안내 팝업)
+
+`Assets/Resources/UI/MessagePopup.prefab` 하나를 여러 곳에서 같이 씁니다. 여기서 바꾼 모양이 모든 안내 팝업에 적용됩니다. 실행 중에 불러오므로 **`Resources/UI` 폴더와 파일 이름을 바꾸지 마세요.**
+
+| 이름 | 종류 | 역할 |
+| --- | --- | --- |
+| `Title` | Text | 제목. 제목이 없는 팝업(회원가입 완료)에서는 숨겨집니다 |
+| `Message` | Text | 안내 문구 |
+| `ConfirmButton` | Button | 확인·나가기 버튼. 아래 첫 Text가 버튼 글자입니다 |
+
+`Dim`(뒤 화면을 어둡게 하고 클릭을 막는 판)과 `Window`(창 틀)는 이름을 바꾸거나 모양을 자유롭게 바꿔도 됩니다.
+
+### 배치 기준점(Anchor) 규칙
+
+캔버스는 가로 1920 기준으로 크기를 맞추므로, 화면이 16:9보다 길거나 짧으면 **세로 길이만** 달라집니다.
+그래서 각 요소는 화면에서 붙어 있어야 할 가장자리를 기준점으로 잡아야 합니다. 예: 시작 버튼처럼 아래쪽에 있는 것은 아래 기준, 로고처럼 위쪽에 있는 것은 위 기준.
+아래쪽에 있는 것을 위 기준으로 두면 화면 비율이 바뀔 때 다른 요소와 겹치거나 화면 밖으로 나갑니다 (방 화면에서 참가자 글자가 시작 버튼과 겹치던 원인).
 
 ## 2. 자유롭게 바꿔도 되는 것
 

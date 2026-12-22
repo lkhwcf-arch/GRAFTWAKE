@@ -472,26 +472,6 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 1.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 1.8
-      objectReference: {fileID: 0}
-    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 1.25
-      objectReference: {fileID: 0}
-    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: -450
-      objectReference: {fileID: 0}
-    - target: {fileID: 5196381793915789118, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 240
-      objectReference: {fileID: 0}
     - target: {fileID: 8888121650669282230, guid: 7b5932bb24143764183d15ab366fe182, type: 3}
       propertyPath: m_SizeDelta.x
       value: 122
