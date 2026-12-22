@@ -67,8 +67,14 @@ namespace N3.Client.Battle
         /// <summary>몸 전체 상태. Down = Player.controller 10_Down (HP 0 제압), Death = 10_Death (사망 확정).</summary>
         public enum Pose { Standing, Down, Death }
 
-        internal static readonly int DownState = Animator.StringToHash("10_Down"), DeathState = Animator.StringToHash("10_Death");
+        internal static readonly int DownState = Animator.StringToHash("10_Down"), DeathState = Animator.StringToHash("10_Death"), HitState = Animator.StringToHash("09_Hit");
         public Pose Current { get; private set; }
+
+        /// <summary>피격 움찔 (09_Hit 0.4초, 끝나면 컨트롤러가 든 무기의 대기 자세로). 서 있을 때만, 무기를 든 팔 레이어는 그대로.</summary>
+        public void ShowHit()
+        {
+            if (_animator != null && Current == Pose.Standing) _animator.CrossFadeInFixedTime(HitState, 0.05f, 0, 0f);
+        }
         int _standing;
         bool _rootMotion;
         float[] _layers;

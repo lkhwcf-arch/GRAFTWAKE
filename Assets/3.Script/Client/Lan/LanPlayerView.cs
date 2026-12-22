@@ -68,6 +68,7 @@ namespace N3.Client.Lan
                 BattleFx.Spark(Chest, Root.forward, 0.8f);
                 HitFlash.Play(Root.gameObject);
                 if (to.Downed) Splatter(Root.position);
+                else _motion.ShowHit();
             }
             var attacked = _shown && to.AttackCount != before.AttackCount;
             _shown = true;
@@ -82,11 +83,17 @@ namespace N3.Client.Lan
             CombatFx.Blood(at, 2.6f, false, 20f);
         }
 
-        /// <summary>총 한 번 발사: 총구 화염과 반동.</summary>
-        internal void ShowShot()
+        /// <summary>총 한 번 발사: 총구 화염과 반동. 총구 위치를 돌려줘 보이는 탄이 거기서 나옴 (칼·맨손이면 null).</summary>
+        internal Vector3? ShowShot()
         {
-            if (Weapons.TryGetMuzzle(out var muzzle)) BattleFx.Shoot(muzzle, Root.forward, Weapon.Pellets > 1, Weapons.transform);
+            Vector3? at = null;
+            if (Weapons.TryGetMuzzle(out var muzzle))
+            {
+                at = muzzle;
+                BattleFx.Shoot(muzzle, Root.forward, Weapon.Pellets > 1, Weapons.transform);
+            }
             Weapons.Recoil();
+            return at;
         }
 
         internal void Remove() => Object.Destroy(Root.gameObject);

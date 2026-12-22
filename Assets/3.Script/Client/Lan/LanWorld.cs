@@ -34,8 +34,8 @@ namespace N3.Client.Lan
         sealed class Tracer
         {
             public uint Id;
-            public Vector3 Position, Direction;
-            public float Speed, Left;
+            public Vector3 Position, Direction, Offset; // Position: 받은 판정 탄도. Offset·Join: 보이는 탄만 총구에서 합류 (ShotTrail)
+            public float Speed, Left, Travelled, Join;
             public bool FromMonster;
         }
 
@@ -60,7 +60,9 @@ namespace N3.Client.Lan
         uint _latestTick, _rebaseTick;
         bool _received, _localDown, _rebase, _rebaseOld, _areaOpened;
         List<Renderer> _nextArea;
+        Transform[] _nextRoots;
         LanInput _input;
+        Vector3? _aim; // 마지막 조준점 (탄 높이)
         float _inputTimer;
         string _addresses = "";
 
@@ -81,7 +83,8 @@ namespace N3.Client.Lan
             _character.gameObject.SetActive(false);
             _preview = Stage1ArenaPreview.Create(_cube.gameObject); // 시작방 문을 엶
 
-            var trial = gameObject.scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>()).FirstOrDefault(t => t.name == TrialGroup);
+            var all = StageDressing.Walk(gameObject.scene); // 씬은 여기서 한 번만 훑음 (시범 몬스터·1-2 숨김·열기)
+            var trial = StageDressing.FindActive(all, TrialGroup);
             if (trial) trial.gameObject.SetActive(false);
             var kind = MapDesignJson.Load().GimmickKind;
             _door = Gimmick.All.FirstOrDefault(g => g.Kind == kind);
@@ -98,8 +101,9 @@ namespace N3.Client.Lan
             _hud = BattleHud.Create(transform);
             // 카메라에 따로 붙여 결과 화면에서 이 화면이 꺼져도 사망 확대를 마치고 유지함
             _combat = _view.gameObject.AddComponent<CombatCamera>();
-            _nextArea = CombatFx.HideNextArea(gameObject.scene); // 1-1 동안 1-2 모습만 숨김
-            CombatFx.Haze(gameObject.scene);
+            _nextRoots = StageDressing.NextAreaRoots(all);
+            _nextArea = StageDressing.Hide(_nextRoots); // 1-1 동안 1-2 모습만 숨김
+            StageDressing.Haze(all);
         }
 
         /// <summary>전용 서버 재접속(BattleStart 다시 받음): 이미 받아 둔 스냅샷이 아닌 새 스냅샷부터 연출 기준으로 삼음.</summary>
@@ -184,7 +188,7 @@ namespace N3.Client.Lan
             else if (_areaOpened && to.Phase == LanPhase.Waiting) // F5 다시 시작: 다시 숨김
             {
                 _areaOpened = false;
-                _nextArea = CombatFx.HideNextArea(gameObject.scene);
+                StageDressing.Hide(_nextRoots, _nextArea); // 처음 찾아 둔 1-2 뿌리 재사용 (씬을 다시 훑지 않음)
             }
             if (done && to.Room >= 2) _preview?.OpenExit();
             MoveTracers(timeScale);
@@ -246,14 +250,21 @@ namespace N3.Client.Lan
         {
             foreach (var shot in events.Shots)
             {
-                if (shot.PlayerId > 0 && _players.TryGetValue(shot.PlayerId, out var player)) player.ShowShot();
+                Vector3? muzzle = null;
+                if (shot.PlayerId > 0 && _players.TryGetValue(shot.PlayerId, out var player)) muzzle = player.ShowShot();
                 if (shot.PlayerId == 0 && _monsters.TryGetValue(shot.MonsterId, out var monster)) monster.ShowShot();
+                // 내 탄은 지금 커서 거리에서, 상대 탄은 기본 거리에서 판정 탄도에 합류
+                var aim = shot.PlayerId == LocalId && _aim.HasValue ? BattleMath.Flat(_aim.Value - shot.Origin).magnitude : ShotTrail.DefaultJoin;
                 for (int i = 0; i < shot.Yaws.Length; i++)
+                {
+                    var direction = BattleMath.Forward(shot.Yaws[i]);
+                    var (offset, join) = ShotTrail.Start(shot.Origin, direction, muzzle, aim);
                     _tracers.Add(new Tracer
                     {
-                        Id = shot.FirstId + (uint)i, Position = shot.Origin, Direction = BattleMath.Forward(shot.Yaws[i]),
+                        Id = shot.FirstId + (uint)i, Position = shot.Origin, Direction = direction, Offset = offset, Join = join,
                         Speed = shot.Speed, Left = shot.Range, FromMonster = shot.PlayerId == 0,
                     });
+                }
             }
             foreach (var end in events.ShotEnds)
             {
@@ -276,9 +287,10 @@ namespace N3.Client.Lan
                 var tracer = _tracers[i];
                 var step = tracer.Speed * Time.deltaTime * (tracer.FromMonster ? timeScale : 1f);
                 tracer.Position += tracer.Direction * step;
+                tracer.Travelled += step;
                 tracer.Left -= step;
                 if (tracer.Left <= 0f) _tracers.RemoveAt(i);
-                else Ball(tracer.Position, tracer.FromMonster ? 0.3f : 0.12f, tracer.FromMonster ? _monsterShot : _playerShot);
+                else Ball(ShotTrail.At(tracer.Position, tracer.Offset, tracer.Travelled, tracer.Join), tracer.FromMonster ? 0.3f : 0.12f, tracer.FromMonster ? _monsterShot : _playerShot);
             }
         }
 
@@ -332,7 +344,7 @@ namespace N3.Client.Lan
             {
                 _input.Fire = mouse.leftButton.isPressed;
                 if (mouse.leftButton.wasPressedThisFrame) { _input.FireCount++; pressed = true; }
-                Aim(mouse.position.ReadValue() + _combat.ShakePixels); // 화면이 +ShakePixels 만큼 옮겨져 그려짐: 원래 화면 기준으로 조준
+                Aim(mouse.position.ReadValue()); // 흔들림 보정은 BattleMath.AimPoint 가 함
             }
             var camera = _view.transform;
             var forward = BattleMath.Flat(camera.forward).normalized;
@@ -352,12 +364,13 @@ namespace N3.Client.Lan
         internal static bool LocalDowned(LanPlayerState[] players, int localId) =>
             players != null && Array.Exists(players, p => p.Id == localId && p.Downed);
 
-        // 발 높이의 바닥에서 마우스가 가리키는 곳을 봄
+        // 탄이 나는 높이(LanPlayer.Chest, 서버도 같음)에서 마우스가 가리키는 곳을 봄: 탄이 커서 아래를 지나감.
+        // 기준은 화면에 보이는 내 위치(_cube): 탄 이벤트도 같은 지연으로 재생돼 화면 위 커서와 맞음
         void Aim(Vector2 pointer)
         {
-            var ray = _view.ScreenPointToRay(pointer);
-            if (!new Plane(Vector3.up, _cube.position + Vector3.down * (LanPlayer.Height * 0.5f)).Raycast(ray, out var distance)) return;
-            var look = BattleMath.Flat(ray.GetPoint(distance) - _cube.position);
+            if (!BattleMath.AimPoint(_view, pointer, _cube.position.y + LanPlayer.ShotHeight - LanPlayer.Height * 0.5f, out var aim)) return;
+            _aim = aim;
+            var look = BattleMath.Flat(aim - _cube.position);
             if (look.sqrMagnitude > 0.01f) _input.AimYaw = Quaternion.LookRotation(look).eulerAngles.y;
         }
 

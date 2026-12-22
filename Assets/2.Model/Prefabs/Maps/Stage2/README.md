@@ -4,7 +4,7 @@
 
 ## 열기
 
-- 검수 씬: `Assets/1.Scene/Stage2_Perfusion_Hall_Modular.unity`
+- 플레이 씬은 `Assets/1.Scene/Stage2_Perfusion_Hall.unity`이며 원본 검수 씬은 `Assets/1.Scene/Review/Stage2_Perfusion_Hall_Preview.unity`에 보관한다.
 - 전체 프리팹: `GW_Stage2_PerfusionHall_Visual.prefab`
 - 원본 환경: `Assets/2.Model/Stage2_Perfusion_Hall/`
 - 원본 바닥: `Assets/2.Model/Stage2_Perfusion_Docking/`

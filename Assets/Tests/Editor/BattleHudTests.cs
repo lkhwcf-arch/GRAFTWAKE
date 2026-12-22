@@ -55,6 +55,67 @@ namespace N3.Client.Tests
         }
 
         [Test]
+        public void Dash_ShowsReady_Spent_Recharging_Waiting_AndDowned()
+        {
+            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            try
+            {
+                var data = BalanceJson.LoadPlayer();
+                var cost = data.dash.cost;
+                hud.Prepare(8f);
+                LanSnapshot At(float stamina, float hp) => new LanSnapshot { Players = new[] { new LanPlayerState { Id = 1, Hp = hp, Stamina = stamina, WeaponSlot = 1 } } };
+                Image Of(string name) => Panels.Child<Image>(hud, name);
+                var max = data.health.maxHp;
+
+                hud.Show(At(cost * 0.5f, max), 1, data, 1f);
+                Assert.Less(Of("Dash_1").color.a, 1f, "쓴 칸은 흐린 바탕");
+                Assert.AreEqual(0.5f, Of("Dash_1_Fill").fillAmount, 0.001f, "채워진 만큼 표시");
+                Assert.AreEqual(Image.Type.Filled, Of("Dash_1_Fill").type);
+                Assert.AreEqual(Of("Dash_1").sprite, Of("Dash_1_Fill").sprite, "기존 그림을 그대로 씀");
+                Assert.AreEqual(0f, Of("Dash_2_Fill").fillAmount);
+                var waiting = Of("Dash_1_Fill").color.a;
+
+                hud.Show(At(cost * 1.25f, max), 1, data, 2f);
+                Assert.AreEqual(1f, Of("Dash_1").color.a, "찬 칸은 사용 가능");
+                Assert.AreEqual(0f, Of("Dash_1_Fill").fillAmount);
+                Assert.AreEqual(0.25f, Of("Dash_2_Fill").fillAmount, 0.001f);
+                Assert.Greater(Of("Dash_2_Fill").color.a, waiting, "스태미나가 오르는 중: 회복 중으로 밝게");
+                hud.Show(At(cost * 1.25f, max), 1, data, 2.1f);
+                Assert.Greater(Of("Dash_2_Fill").color.a, waiting, "스냅샷 사이 같은 값은 회복 중 유지");
+                hud.Show(At(cost * 1.25f, max), 1, data, 3f);
+                Assert.AreEqual(waiting, Of("Dash_2_Fill").color.a, 0.001f, "멈춰 있으면 회복 대기");
+
+                hud.Show(At(cost * 2f, 0f), 1, data, 4f);
+                Assert.Less(Of("Dash_1").color.a, 1f, "쓰러짐(제압): 스태미나가 있어도 쓸 수 없음");
+                Assert.Less(Of("Dash_2").color.a, 1f);
+                Assert.AreEqual(0f, Of("Dash_1_Fill").fillAmount);
+                Assert.AreEqual(0f, Of("Dash_2_Fill").fillAmount);
+
+                hud.Show(At(cost * 2f, max), 1, data, 5f);
+                Assert.AreEqual(1f, Of("Dash_1").color.a, "소생 뒤 두 칸 다 사용 가능");
+                Assert.AreEqual(1f, Of("Dash_2").color.a);
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void Markers_SnapToWholePixels()
+        {
+            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            try
+            {
+                hud.Prepare(8f);
+                foreach (var name in new[] { "Marker_1P", "Marker_2P" })
+                {
+                    var canvas = Panels.Child<RectTransform>(hud, name).GetComponent<Canvas>();
+                    Assert.IsNotNull(canvas, name + ": 따로 캔버스 (움직여도 HUD 전체를 다시 만들지 않음)");
+                    Assert.IsTrue(canvas.overridePixelPerfect && canvas.pixelPerfect, name + ": 정수 픽셀 정렬");
+                }
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
         public void Flash_ChangesKillTextAndRingColor_ThenRestores()
         {
             var hud = Object.Instantiate(BattleAssets.Get.battleHud);

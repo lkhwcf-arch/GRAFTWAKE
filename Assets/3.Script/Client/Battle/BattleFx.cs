@@ -68,6 +68,43 @@ namespace N3.Client.Battle
         /// <summary>from 에서 direction 으로 distance 까지 갈 때 벽에 막히기 전까지의 거리.</summary>
         internal static float ClearDistance(Vector3 from, Vector3 direction, float distance) =>
             Physics.Raycast(from, direction, out var hit, distance, CoverMask, QueryTriggerInteraction.Ignore) ? hit.distance : distance;
+
+        /// <summary>
+        /// 마우스가 가리키는, 탄이 실제로 나는 높이(shotY) 수평면 위의 점. 발바닥 평면으로 보면 기울어진 쿼터뷰에서 탄이 커서 앞쪽을 지나갑니다.
+        /// 원근·정사영 모두 ScreenPointToRay 그대로이고, 흔들림(CombatCamera.ShakePixels)을 더해 흔들리기 전 화면 기준으로 봅니다.
+        /// </summary>
+        internal static bool AimPoint(Camera camera, Vector2 pointer, float shotY, out Vector3 point)
+        {
+            if (camera.TryGetComponent(out View.CombatCamera combat)) pointer += combat.ShakePixels;
+            var ray = camera.ScreenPointToRay(pointer);
+            var hit = new Plane(Vector3.up, new Vector3(0f, shotY, 0f)).Raycast(ray, out var distance);
+            point = hit ? ray.GetPoint(distance) : default;
+            return hit;
+        }
+    }
+
+    /// <summary>
+    /// 보이는 탄만: 총구에서 나와 판정 탄도(가슴 높이 출발점 + 방향 × 거리)로 조준점 거리에서 합류합니다. 판정·네트워크 값은 그대로.
+    /// </summary>
+    static class ShotTrail
+    {
+        /// <summary>조준점을 모를 때(상대 플레이어) 합류 거리, 총구 앞 최소 합류 거리 (미터).</summary>
+        internal const float DefaultJoin = 3f, MinJoin = 0.5f;
+
+        /// <summary>총구 - 출발점 차이와 합류 거리. 출발점과 총구 사이가 벽이면(벽에 붙어 쏨) 차이 없음: 벽 너머에서 탄이 나오지 않게.</summary>
+        internal static (Vector3 offset, float join) Start(Vector3 origin, Vector3 direction, Vector3? muzzle, float aimDistance)
+        {
+            if (!muzzle.HasValue) return (Vector3.zero, 0f);
+            var offset = muzzle.Value - origin;
+            var length = offset.magnitude;
+            if (length < 1e-4f || BattleMath.ClearDistance(origin, offset / length, length) < length) return (Vector3.zero, 0f);
+            // 조준점이 총구보다 가까우면(총구 뒤 조준) 총구 바로 앞에서 합류: 탄이 뒤로 가지 않게
+            return (offset, Mathf.Max(aimDistance, Vector3.Dot(offset, direction) + MinJoin));
+        }
+
+        /// <summary>판정 탄 위치(path)에서 지금 보일 위치.</summary>
+        internal static Vector3 At(Vector3 path, Vector3 offset, float travelled, float join) =>
+            travelled >= join ? path : path + offset * (1f - travelled / join);
     }
 
     /// <summary>선 표시(공격 범위·스폰 경고·레이저).</summary>
@@ -141,7 +178,20 @@ namespace N3.Client.Battle
 
         // lift: 큰 몸통에 가려지지 않게 카메라 쪽으로 당기는 거리. 화면 위치는 거의 그대로
         // Stage1 시험 카메라는 MainCamera 태그가 없어 Camera.main 을 못 씀
-        static Vector3 View => Camera.allCamerasCount > 0 ? Camera.allCameras[0].transform.forward : Vector3.down;
+        static Camera[] _cameras = new Camera[4]; // Camera.allCameras 는 부를 때마다 새 배열
+        static Vector3 View
+        {
+            get
+            {
+                var count = Camera.allCamerasCount;
+                if (count == 0) return Vector3.down;
+                if (_cameras.Length < count) _cameras = new Camera[count];
+                Camera.GetAllCameras(_cameras);
+                var view = _cameras[0].transform.forward;
+                System.Array.Clear(_cameras, 0, count); // 사라진 카메라를 붙잡아 두지 않음
+                return view;
+            }
+        }
 
         // 판은 카메라 쪽을 보되 +X 는 forward 로
         static Quaternion Along(Vector3 forward)

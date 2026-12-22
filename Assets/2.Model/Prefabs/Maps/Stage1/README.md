@@ -55,20 +55,16 @@
 - 이 프리팹은 시각 배치 자산. 별도 서버 프로젝트나 서버 권한 전투 구현을 대체하지 않음.
 - `Tools/Casting Cathedral/Assemble Stage 1`은 원본 배치를 새로 생성하는 도구. 기존 작업 결과 편집은 위 씬·프리팹에서 진행.
 
-## 플레이어 크기·쿼터뷰 테스트
+## 플레이어와 쿼터뷰 카메라
 
-- 씬 전용 그룹 `GW_Test_PlayerSizeCubes`: 중앙 아레나 바닥 위 임시 Cube 4종. 맵 프리팹에는 포함하지 않음.
-- 초록 S: 0.6 × 1.5 × 0.6 U / 파랑 M: 0.7 × 1.8 × 0.7 U / 노랑 L: 0.8 × 2.1 × 0.8 U / 빨강 XL: 1.0 × 2.4 × 1.0 U. 순서: 가로 × 높이 × 깊이.
-- 바닥 접점 확인 후 배치. 녹색 S에 `N3.Client.Testing.TestCubeWasdMover` 연결. 기존 `Assets/10.Input/InputSystem_Actions.inputactions`의 `Player/Move` 사용.
-- `GW_Test_QuarterViewCameras`: 01 표준 직교(35.264°, Size 11), 02 근접 직교(45°, Size 7.5), 03 높은 광역 직교(55°, Size 16), 04 원근(35.264°, FOV 45°).
-- 현재 4번 카메라: 사용자가 조정한 pitch 약 52.992°, yaw 225°, FOV 45° 유지. Position Constraint로 녹색 큐브 위치 추적. 몸체 중심 viewport (0.5, 0.5) 정렬 확인.
-- 현재 녹색 큐브만 활성화, 나머지 크기 비교용 큐브 3개 비활성화. 카메라는 하나만 켜서 비교. 기존 Main Camera 오브젝트의 AudioListener 유지.
-- 예시 카메라에 AudioListener 추가 없음. 자동 카메라 전환 코드 없음.
-- 씬 저장·재로딩 및 누락 참조 검사 통과.
+- `GW_Test_PlayerSizeCubes`의 S에 `TestCubeWasdMover`와 입력 액션 `Player/Move`를 연결한다. 로컬 1인과 LAN이 이 오브젝트를 사용한다.
+- `GW_Test_QuarterViewCameras`에는 추적 카메라 04만 남겼다. 기존 Main Camera 오브젝트의 AudioListener는 유지한다.
+- 2026-12-22 비교용 M·L·XL과 카메라 01~03을 정리했다. 이전 프리셋은 Git 이력 `f95d251`의 Stage1 씬에서 확인할 수 있다.
+- 런타임 스크립트는 Client/Stage와 Client/View로 옮겼다. 직렬화 호환을 위해 기존 클래스 이름, 네임스페이스와 GUID를 유지한다.
 
 ## New Input 로컬 이동 테스트
 
-- 소스: `Assets/3.Script/Client/Testing/TestCubeWasdMover.cs`. 기존 N3.Client 어셈블리 범위. 서버 코드 변경 없음.
+- 소스: `Assets/3.Script/Client/Stage/TestCubeWasdMover.cs`. 기존 N3.Client 어셈블리 범위. 서버 코드 변경 없음.
 - Play → Game 창 클릭 → WASD. 카메라 기준 XZ 이동, 기본 6 U/s, 대각 입력 정규화, Y 유지.
 - 입력 Asset은 실행 중 별도 복제·해제. 원본 입력 Asset 수정 없음.
 - 임시 로컬 시각 테스트. 서버 이동·충돌·중력·맵 경계 처리는 포함하지 않음.

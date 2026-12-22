@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using N3.Client.Battle;
 using N3.Shared.Content;
 using N3.Shared.Network;
@@ -125,18 +124,26 @@ namespace N3.Client.Lan
 
         public bool TryTakeEvents(out LanEvents events) => _pending.TryDequeue(out events);
 
-        public LanSnapshot Snapshot(uint tick) => new LanSnapshot
+        /// <summary>지금 상태. 배열은 매번 새로 만들어 보낸·보관 중인 이전 스냅샷과 공유하지 않습니다.</summary>
+        public LanSnapshot Snapshot(uint tick)
         {
-            Tick = tick,
-            Players = _players.Select(p => p.ToState()).ToArray(),
-            Monsters = _monsters.Select(m => m.ToState()).ToArray(),
-            Phase = Phase,
-            PhaseSecondsLeft = (Phase == LanPhase.StartDelay || Phase == LanPhase.Objective) && !float.IsInfinity(_phaseUntil) ? Mathf.Max(0f, _phaseUntil - Now) : 0f,
-            TeamKills = _teamKills,
-            UltimatePoints = _ultimatePoints,
-            UltimateSecondsLeft = Mathf.Max(0f, _ultimateUntil - Now),
-            FailReason = FailReason,
-        };
+            var players = new LanPlayerState[_players.Count];
+            for (int i = 0; i < players.Length; i++) players[i] = _players[i].ToState();
+            var monsters = new LanMonsterState[_monsters.Count];
+            for (int i = 0; i < monsters.Length; i++) monsters[i] = _monsters[i].ToState();
+            return new LanSnapshot
+            {
+                Tick = tick,
+                Players = players,
+                Monsters = monsters,
+                Phase = Phase,
+                PhaseSecondsLeft = (Phase == LanPhase.StartDelay || Phase == LanPhase.Objective) && !float.IsInfinity(_phaseUntil) ? Mathf.Max(0f, _phaseUntil - Now) : 0f,
+                TeamKills = _teamKills,
+                UltimatePoints = _ultimatePoints,
+                UltimateSecondsLeft = Mathf.Max(0f, _ultimateUntil - Now),
+                FailReason = FailReason,
+            };
+        }
 
         // ── 진행 ──
 
@@ -425,7 +432,13 @@ namespace N3.Client.Lan
                 return;
             }
             var apart = BattleMath.Flat(_players[0].Position - _players[1].Position).magnitude;
-            int Past(float[] thresholds) => Mathf.Min(thresholds.Count(t => apart >= t), distance.tiers.Length - 1);
+            int Past(float[] thresholds)
+            {
+                var past = 0;
+                foreach (var t in thresholds)
+                    if (apart >= t) past++;
+                return Mathf.Min(past, distance.tiers.Length - 1);
+            }
             if (_tier < 0)
             {
                 _tier = _nextTier = Past(distance.initialThresholdsUnits);

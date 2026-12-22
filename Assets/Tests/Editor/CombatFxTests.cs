@@ -36,6 +36,42 @@ namespace N3.Client.Tests
         }
 
         [Test]
+        public void StageDressing_RehidesFromCachedRoots_WithoutDuplicates_AndHazeOnce()
+        {
+            var area = new GameObject("GW_Stage1_1_2");
+            var mist = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            mist.name = "GW_Stage1_AbyssMist";
+            System.Collections.Generic.List<MeshRenderer> Hazes() =>
+                Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.name == "GW_Stage1_HeatHaze").ToList();
+            try
+            {
+                var floor = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<Renderer>();
+                floor.transform.SetParent(area.transform);
+                var all = StageDressing.Walk(area.scene);
+                var roots = StageDressing.NextAreaRoots(all);
+                var hidden = StageDressing.Hide(roots);
+                StageDressing.Show(hidden);
+                StageDressing.Hide(roots, hidden); // F5 다시 시작: 씬을 다시 훑지 않고 숨김
+                StageDressing.Hide(roots, hidden); // 두 번 불러도 중복 없음
+                Assert.IsTrue(floor.forceRenderingOff);
+                Assert.AreEqual(1, hidden.Count);
+                StageDressing.Show(hidden);
+                Assert.IsFalse(floor.forceRenderingOff);
+
+                if (!Shader.Find("GRAFTWAKE/Heat Haze")) return;
+                StageDressing.Haze(all);
+                StageDressing.Haze(StageDressing.Walk(area.scene)); // 재진입: 하나만
+                Assert.AreEqual(1, Hazes().Count);
+            }
+            finally
+            {
+                foreach (var r in Hazes()) Object.DestroyImmediate(r.gameObject);
+                Object.DestroyImmediate(area);
+                Object.DestroyImmediate(mist);
+            }
+        }
+
+        [Test]
         public void FloorBlood_DoesNotTouchUnityRandom()
         {
             Random.InitState(1234);
@@ -62,6 +98,75 @@ namespace N3.Client.Tests
                 foreach (var r in made) Object.DestroyImmediate(r.gameObject);
             }
             finally { Object.DestroyImmediate(floor); }
+        }
+
+        [Test]
+        public void FloorBlood_PoolCapsAtMax_ReusesExpiredFirst_AndSurvivesCleanup()
+        {
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = new Vector3(0f, 2000f, 0f);
+            floor.transform.localScale = new Vector3(40f, 1f, 40f);
+            Physics.SyncTransforms();
+            var top = new Vector3(0f, 2000.5f, 0f);
+            System.Collections.Generic.List<MeshRenderer> Here(bool inactive) =>
+                Object.FindObjectsByType<MeshRenderer>(inactive ? FindObjectsInactive.Include : FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                    .Where(r => r.name == "Blood" && Mathf.Abs(r.transform.position.y - top.y) < 0.1f).ToList();
+            try
+            {
+                for (int i = 0; i < 40; i++) CombatFx.Blood(top, 1f, true, 4f); // 160 개 요청
+                Assert.AreEqual(CombatFx.MaxDecals, Here(true).Count, "64 개를 넘지 않고 오래된 것을 옮겨 씀");
+                Assert.AreEqual(CombatFx.MaxDecals, CombatFx.DecalCount);
+
+                var expired = Here(false)[0];
+                expired.gameObject.SetActive(false); // 수명 끝 (BloodDecal.Update 가 끔)
+                CombatFx.Blood(top, 1f, false, 4f);
+                Assert.IsTrue(expired.gameObject.activeSelf, "꺼진 것을 먼저 재사용");
+                Assert.AreEqual(CombatFx.MaxDecals, Here(true).Count, "새로 만들지 않음");
+
+                foreach (var r in Here(true)) Object.DestroyImmediate(r.gameObject); // 씬 정리
+                CombatFx.Blood(top, 1f, false, 4f);
+                Assert.AreEqual(3, CombatFx.DecalCount, "사라진 것은 풀에서 빠지고 새로 만듦");
+            }
+            finally
+            {
+                foreach (var r in Here(true)) Object.DestroyImmediate(r.gameObject);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
+        [Test]
+        public void HitFlash_RestoresMaterials_KeepsOneOnRehit_FollowsMaterialChange()
+        {
+            Assume.That(Shader.Find("GRAFTWAKE/Hit Flash") != null, "Hit Flash 셰이더 없음");
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var a = new Material(Shader.Find("Sprites/Default"));
+            var b = new Material(Shader.Find("Sprites/Default"));
+            try
+            {
+                var r = body.GetComponent<Renderer>();
+                r.sharedMaterial = a;
+                HitFlash.Play(body);
+                Assert.AreEqual(2, r.sharedMaterials.Length, "끝에 붉은 재질 하나");
+                Assert.AreSame(a, r.sharedMaterials[0]);
+                HitFlash.Play(body); // 재피격: 겹쳐 붙지 않음
+                Assert.AreEqual(2, r.sharedMaterials.Length);
+                var flash = body.GetComponent<HitFlash>();
+                flash.End();
+                CollectionAssert.AreEqual(new[] { a }, r.sharedMaterials, "원래 재질로");
+                Assert.IsFalse(r.HasPropertyBlock(), "원래 블록이 없던 렌더러는 비움");
+
+                r.sharedMaterial = b; // 피격 사이에 재질이 바뀜: 재사용 배열을 쓰면 안 됨
+                HitFlash.Play(body);
+                Assert.AreSame(b, r.sharedMaterials[0]);
+                flash.End();
+                CollectionAssert.AreEqual(new[] { b }, r.sharedMaterials);
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(a);
+                Object.DestroyImmediate(b);
+            }
         }
 
         [Test]

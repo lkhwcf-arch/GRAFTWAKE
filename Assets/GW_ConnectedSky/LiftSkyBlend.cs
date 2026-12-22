@@ -28,8 +28,8 @@ namespace Graftwake.Art
             string arrival = scene.name switch
             {
                 "Stage1_Casting_Cathedral" => "GW_Stage2_ArrivalSky",
-                "Stage2_Perfusion_Hall" or "Stage2_Perfusion_Hall_Modular" => "GW_Stage3_ArrivalSky",
-                "Stage3_Neural_Severance" or "Stage3_Neural_Severance_Modular" => "GW_Stage4_ArrivalSky",
+                "Stage2_Perfusion_Hall" => "GW_Stage3_ArrivalSky",
+                "Stage3_Neural_Severance" => "GW_Stage4_ArrivalSky",
                 _ => null
             };
             if (arrival == null) return;

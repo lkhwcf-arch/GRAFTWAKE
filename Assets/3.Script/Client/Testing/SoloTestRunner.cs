@@ -124,10 +124,10 @@ namespace N3.Client.Testing
                 if (BattleAssets.Get && BattleAssets.Get.battleHud) _hud = BattleHud.Create(transform); // 전투 HUD 그대로 (킬 숫자·물결·50킬 색)
                 _combat.HudShown = _hud;
             }
-            _nextArea = CombatFx.HideNextArea(gameObject.scene); // 1-1 동안 1-2 모습만 숨김, 문이 열리면 되돌림
-            CombatFx.Haze(gameObject.scene);
+            var all = StageDressing.Walk(gameObject.scene); // 씬은 한 번만 훑음
+            _nextArea = StageDressing.Hide(StageDressing.NextAreaRoots(all)); // 1-1 동안 1-2 모습만 숨김, 문이 열리면 되돌림
+            StageDressing.Haze(all);
 
-            var all = gameObject.scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToArray();
             var trial = all.FirstOrDefault(t => t.name == TrialGroup);
             if (trial) trial.gameObject.SetActive(false); // 씬에 세워 둔 시범 몬스터는 테스트 중 숨김
             var deck = all.FirstOrDefault(t => t.name == ArenaDeck && t.gameObject.activeInHierarchy);
@@ -217,8 +217,10 @@ namespace N3.Client.Testing
             _camera.Read(state, 1, Time.unscaledTime);
             if (!_hud) return;
             state.Tick = (uint)(Time.timeSinceLevelLoad * BattleNetwork.SimulationHz); // HUD 경과 시간
-            _hud.Show(state, 1, _playerData, Time.time);
+            _hud.Show(state, 1, _playerData, Time.time, !_combat || !_combat.CanDash);
             _hud.Flash(Time.unscaledTime - _camera.MilestoneAt);
+            // 머리 위 1P: LanWorld 와 같은 높이·흔들림 보정. 쓰러짐(실제·미리보기 HP 0)이면 숨김
+            _hud.PlaceMarker(1, _mover.ViewCamera.WorldToScreenPoint(_player.position + Vector3.up * 1.6f) - (Vector3)_camera.ShakePixels, me.Hp > 0f);
         }
 
         // 50킬 단계가 오르면(미리보기 포함) 줌과 같은 길이 동안 게임 시간을 늦춤. 시계는 실시간이라 감속에 늘어나지 않음

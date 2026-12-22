@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -15,10 +14,8 @@ namespace N3.Client.Battle
         internal const int MaxDecals = 64;
         internal const float PoolScale = 1.35f;
         static readonly System.Random Rng = new System.Random(); // 연출 전용: UnityEngine.Random(1인 스폰·지연 판정)을 건드리지 않음
-        const string HazeName = "GW_Stage1_HeatHaze", MistName = "GW_Stage1_AbyssMist";
-        const float HazeLift = 0.9f; // 심연 안개 평면 위. 바닥(덱)보다 낮아 바닥이 있는 곳에서는 가려짐
-        static readonly string[] NextArea = { "GW_Stage1_1_2", "GW_Stage1_1_2_to_2_1_Lift" };
-        static readonly Queue<GameObject> Decals = new Queue<GameObject>();
+        // 피 자국 풀: 오래 쓴 것이 앞. 만료된 것은 꺼 두었다가 재사용하고, 다 쓰고 있으면 가장 오래된 것을 옮겨 씀 (모두 MaxDecals 개 이하)
+        static readonly List<BloodDecal> Decals = new List<BloodDecal>();
         static Material _splash, _drops, _screen;
         static Mesh _quad;
 
@@ -32,7 +29,7 @@ namespace N3.Client.Battle
             return material;
         }
 
-        /// <summary>바닥에만 피 자국 (벽·몸에는 없음): 크게 키운 본 자국 + 주변 진한 웅덩이(BloodSplash) 흩뿌림 (splash 3, 아니면 2 — 맞기만 해도 고인 피). 각자 바닥을 따로 찾고, 오래된 것부터 지워 MaxDecals 개까지.</summary>
+        /// <summary>바닥에만 피 자국 (벽·몸에는 없음): 크게 키운 본 자국 + 주변 진한 웅덩이(BloodSplash) 흩뿌림 (splash 3, 아니면 2 — 맞기만 해도 고인 피). 각자 바닥을 따로 찾고, MaxDecals 개를 넘으면 오래된 것부터 재사용.</summary>
         internal static void Blood(Vector3 at, float size, bool splash, float seconds)
         {
             Place(at, size * PoolScale, splash, seconds);
@@ -58,24 +55,35 @@ namespace N3.Client.Battle
                 _quad = quad.GetComponent<MeshFilter>().sharedMesh;
                 Object.DestroyImmediate(quad); // 방금 만든 임시 물체: 편집 모드 테스트에서도 지움
             }
-            var go = new GameObject("Blood", typeof(MeshFilter), typeof(MeshRenderer));
+            var decal = TakeDecal();
             var n = hit.normal;
-            go.transform.SetPositionAndRotation(hit.point + n * 0.02f,
+            decal.transform.SetPositionAndRotation(hit.point + n * 0.02f,
                 Quaternion.LookRotation(-n, Mathf.Abs(n.z) < 0.9f ? Vector3.forward : Vector3.right) * Quaternion.Euler(0f, 0f, (float)Rng.NextDouble() * 360f));
-            go.transform.localScale = Vector3.one * size;
-            go.GetComponent<MeshFilter>().sharedMesh = _quad;
-            var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            go.AddComponent<BloodDecal>().Seconds = seconds;
-            Decals.Enqueue(go);
-            while (Decals.Count > MaxDecals)
-            {
-                var old = Decals.Dequeue();
-                if (old) Object.Destroy(old);
-            }
+            decal.transform.localScale = Vector3.one * size;
+            decal.Restart(material, seconds);
         }
+
+        /// <summary>쓸 피 자국 하나 (풀 맨 뒤로 옮김). 씬 정리·직접 지운 것은 먼저 빼고, 꺼진 것 → 새로 → 가장 오래된 것 순.</summary>
+        static BloodDecal TakeDecal()
+        {
+            Decals.RemoveAll(d => !d);
+            var decal = Decals.Find(d => !d.gameObject.activeSelf);
+            if (!decal && Decals.Count >= MaxDecals) decal = Decals[0];
+            if (decal) Decals.Remove(decal);
+            else
+            {
+                var go = new GameObject("Blood", typeof(MeshFilter), typeof(MeshRenderer));
+                go.GetComponent<MeshFilter>().sharedMesh = _quad;
+                var renderer = go.GetComponent<MeshRenderer>();
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                decal = go.AddComponent<BloodDecal>();
+            }
+            Decals.Add(decal);
+            return decal;
+        }
+
+        internal static int DecalCount => Decals.Count;
 
         /// <summary>화면 가장자리 피 (OnGUI Repaint 에서). share 1 → 0.</summary>
         internal static void ScreenBlood(Rect screen, float share, bool flip)
@@ -90,42 +98,17 @@ namespace N3.Client.Battle
             Graphics.DrawTexture(screen, _screen.mainTexture, new Rect(flip ? 1f : 0f, 0f, flip ? -1f : 1f, 1f), 0, 0, 0, 0, new Color(1f, 1f, 1f, share), _screen);
         }
 
-        /// <summary>1-1 동안 다음 방(1-2)의 모습만 숨깁니다. 콜라이더·로직·enabled 는 그대로 (forceRenderingOff). 원래 숨겨 둔 것은 건드리지 않음.</summary>
-        internal static List<Renderer> HideNextArea(Scene scene) =>
-            scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
-                .Where(t => System.Array.IndexOf(NextArea, t.name) >= 0)
-                .SelectMany(t => t.GetComponentsInChildren<Renderer>(true))
-                .Where(r => !r.forceRenderingOff).Distinct()
-                .Select(r => { r.forceRenderingOff = true; return r; }).ToList();
+        /// <summary>1-1 동안 다음 방(1-2)의 모습만 숨깁니다. 콜라이더·로직·enabled 는 그대로 (forceRenderingOff). 원래 숨겨 둔 것은 건드리지 않음. (StageDressing)</summary>
+        internal static List<Renderer> HideNextArea(Scene scene) => StageDressing.Hide(StageDressing.NextAreaRoots(StageDressing.Walk(scene)));
 
         /// <summary>HideNextArea 로 숨긴 것을 되돌립니다. 여러 번 불러도 됨.</summary>
-        internal static void ShowNextArea(List<Renderer> hidden)
-        {
-            if (hidden == null) return;
-            foreach (var r in hidden)
-                if (r) r.forceRenderingOff = false;
-            hidden.Clear();
-        }
+        internal static void ShowNextArea(List<Renderer> hidden) => StageDressing.Show(hidden);
 
         /// <summary>심연 안개 평면 위에 열기 평면 하나 (씬에 하나만). 안개가 없는 씬이면 생략.</summary>
-        internal static void Haze(Scene scene)
-        {
-            var all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>()).ToArray();
-            var mist = System.Array.Find(all, t => t.name == MistName);
-            var shader = Shader.Find("GRAFTWAKE/Heat Haze");
-            if (System.Array.Exists(all, t => t.name == HazeName) || !mist || !shader || !mist.TryGetComponent(out MeshFilter filter)) return;
-            var go = new GameObject(HazeName, typeof(MeshFilter), typeof(MeshRenderer)) { layer = mist.gameObject.layer };
-            go.transform.SetPositionAndRotation(mist.position + Vector3.up * HazeLift, mist.rotation);
-            go.transform.localScale = mist.lossyScale;
-            go.GetComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-            var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = new Material(shader);
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-        }
+        internal static void Haze(Scene scene) => StageDressing.Haze(StageDressing.Walk(scene));
     }
 
-    /// <summary>바닥 피 자국: 절반 동안 그대로, 나머지 절반 동안 흐려지다 사라짐.</summary>
+    /// <summary>바닥 피 자국: 절반 동안 그대로, 나머지 절반 동안 흐려지다 꺼짐 (CombatFx 풀이 재사용).</summary>
     sealed class BloodDecal : MonoBehaviour
     {
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -134,20 +117,31 @@ namespace N3.Client.Battle
         MaterialPropertyBlock _block;
         Renderer _renderer;
 
+        /// <summary>처음부터 다시: 재질·수명을 바꾸고 흐림을 지운 뒤 켬.</summary>
+        internal void Restart(Material material, float seconds)
+        {
+            if (!_renderer) _renderer = GetComponent<Renderer>();
+            _renderer.sharedMaterial = material;
+            _renderer.SetPropertyBlock(null);
+            Seconds = seconds;
+            _age = 0f;
+            gameObject.SetActive(true);
+        }
+
         void Update()
         {
             _age += Time.deltaTime;
             var fade = 1f - Mathf.Clamp01((_age - Seconds * 0.5f) / (Seconds * 0.5f));
             if (fade <= 0f)
             {
-                Destroy(gameObject);
+                gameObject.SetActive(false);
                 return;
             }
             if (fade >= 1f) return;
             if (_block == null)
             {
                 _block = new MaterialPropertyBlock();
-                _renderer = GetComponent<Renderer>();
+                if (!_renderer) _renderer = GetComponent<Renderer>();
             }
             var color = _renderer.sharedMaterial.color;
             color.a *= fade;
@@ -165,9 +159,19 @@ namespace N3.Client.Battle
         internal const float Seconds = 0.2f, Peak = 1.6f;
         static readonly int AmountId = Shader.PropertyToID("_FlashAmount");
         static Material _flash;
-        Renderer[] _renderers;
-        Material[][] _original;
-        bool[] _had;
+        static readonly List<Renderer> Found = new List<Renderer>();
+        static readonly List<Material> Current = new List<Material>();
+
+        // 렌더러별 원래 재질과 끝에 붉은 재질을 붙인 배열. 다음 피격에 렌더러·재질이 그대로면 배열을 재사용
+        sealed class Entry
+        {
+            public Renderer Renderer;
+            public Material[] Original, Flashed;
+            public bool Had;
+        }
+
+        readonly List<Entry> _entries = new List<Entry>();
+        int _count;
         MaterialPropertyBlock _block;
         float _left;
         bool _on;
@@ -190,22 +194,41 @@ namespace N3.Client.Battle
             {
                 // 붙을 때마다 다시 찾음 (무기 교체로 바뀐 렌더러 포함). 몸의 다른 재질·공유 재질은 그대로
                 _block ??= new MaterialPropertyBlock();
-                _renderers = GetComponentsInChildren<Renderer>().Where(r => r is MeshRenderer || r is SkinnedMeshRenderer).ToArray();
-                _original = new Material[_renderers.Length][];
-                _had = new bool[_renderers.Length];
-                for (int i = 0; i < _renderers.Length; i++)
+                GetComponentsInChildren(Found);
+                _count = 0;
+                foreach (var r in Found)
                 {
-                    var r = _renderers[i];
+                    if (!(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
+                    if (_count == _entries.Count) _entries.Add(new Entry());
+                    var entry = _entries[_count++];
                     r.GetPropertyBlock(_block);
-                    _had[i] = !_block.isEmpty;
-                    _original[i] = r.sharedMaterials;
-                    r.sharedMaterials = _original[i].Append(_flash).ToArray();
+                    entry.Had = !_block.isEmpty;
+                    r.GetSharedMaterials(Current);
+                    if (entry.Renderer != r || !Same(entry.Original, Current) || entry.Flashed[Current.Count] != _flash)
+                    {
+                        entry.Renderer = r;
+                        entry.Original = Current.ToArray();
+                        entry.Flashed = new Material[Current.Count + 1];
+                        Current.CopyTo(entry.Flashed);
+                        entry.Flashed[Current.Count] = _flash;
+                    }
+                    r.sharedMaterials = entry.Flashed;
                 }
+                Found.Clear();
+                Current.Clear();
                 _on = true;
             }
             _left = Seconds;
             enabled = true;
             Paint();
+        }
+
+        static bool Same(Material[] cached, List<Material> current)
+        {
+            if (cached == null || cached.Length != current.Count) return false;
+            for (int i = 0; i < cached.Length; i++)
+                if (cached[i] != current[i]) return false;
+            return true;
         }
 
         void Update()
@@ -222,9 +245,9 @@ namespace N3.Client.Battle
         {
             var t = 1f - _left / Seconds;
             var amount = Peak * (1f - t) * (1f - t);
-            for (int i = 0; i < _renderers.Length; i++)
+            for (int i = 0; i < _count; i++)
             {
-                var r = _renderers[i];
+                var r = _entries[i].Renderer;
                 if (!r) continue;
                 r.GetPropertyBlock(_block);
                 _block.SetFloat(AmountId, amount);
@@ -232,17 +255,18 @@ namespace N3.Client.Battle
             }
         }
 
-        void End()
+        internal void End()
         {
             if (!_on) return;
             _on = false;
             enabled = false;
-            for (int i = 0; i < _renderers.Length; i++)
+            for (int i = 0; i < _count; i++)
             {
-                var r = _renderers[i];
+                var entry = _entries[i];
+                var r = entry.Renderer;
                 if (!r) continue;
-                r.sharedMaterials = _original[i];
-                if (_had[i])
+                r.sharedMaterials = entry.Original;
+                if (entry.Had)
                 {
                     r.GetPropertyBlock(_block);
                     _block.SetFloat(AmountId, 0f);

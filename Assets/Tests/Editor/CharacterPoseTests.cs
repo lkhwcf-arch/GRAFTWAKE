@@ -33,5 +33,15 @@ namespace N3.Client.Tests
             Assert.Contains(CharacterMotion.DownState, names);
             Assert.Contains(CharacterMotion.DeathState, names);
         }
+
+        [Test]
+        public void HitState_PlaysOnceThenReturnsToEveryWeaponIdle()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(Controller);
+            var hit = controller.layers[0].stateMachine.states.Select(s => s.state).First(s => s.nameHash == CharacterMotion.HitState);
+            Assert.IsFalse(((UnityEngine.AnimationClip)hit.motion).isLooping, "한 번 재생");
+            var back = hit.transitions.Where(t => t.hasExitTime).Select(t => t.destinationState.name).ToList();
+            CollectionAssert.IsSupersetOf(back, new[] { "05_Idle", "Hold_Blade", "Hold_Rifle", "Hold_Shotgun" }, "끝나면 든 무기 대기로");
+        }
     }
 }

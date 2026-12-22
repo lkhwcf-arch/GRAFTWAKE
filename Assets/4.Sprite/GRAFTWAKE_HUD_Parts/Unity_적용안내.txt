@@ -1,10 +1,10 @@
 GRAFTWAKE HUD 분리 리소스
 
-기준은 두 번째 수정본입니다. Alt_ 파일은 첫 번째 이미지의 대체 장식입니다.
+두 번째 수정본에서 추출해 프로젝트에 남긴 이미지 20개를 manifest.json에 기록했습니다. BattleHud의 Rage_Fill은 별도 이미지 fea72e0c-bcfe-4e99-93c5-10ed3690e206.png를 사용합니다.
 PNG는 RGBA 투명 배경이며 원본 화면에서 추출했습니다. 원본의 배경과 합성된 가장자리는 색상 마스크로 정리했으므로 미세한 질감 차이가 있습니다.
 Health 프레임과 Fill/Track은 동일한 캔버스입니다. Fill은 전체 길이로 복원한 레이어입니다. Kills 링도 전체 원으로 재구성했습니다.
 
-추천 위치 Assets/4.Sprite/UI/HUD/GRAFTWAKE
+현재 위치 Assets/4.Sprite/GRAFTWAKE_HUD_Parts
 PNG 전체 선택 후 Texture Type = Sprite (2D and UI), Sprite Mode = Single, Alpha Is Transparency 켜기, Compression = None, Filter Mode = Bilinear. Apply.
 Canvas Scaler는 Scale With Screen Size, Reference Resolution 1710 x 920을 시작값으로 사용합니다.
 체력은 Track → Fill → Frame 순서로 겹칩니다. Fill Image를 Filled / Horizontal / Left로 지정하고 fillAmount = 현재체력 / 최대체력으로 설정합니다.
