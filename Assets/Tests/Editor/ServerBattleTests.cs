@@ -191,6 +191,14 @@ namespace N3.Client.Tests
         // Resources/Balance/map.json 은 메인 서버 content 의 1-1 맵과 같은 파일
         static MapDefinition MainServerMap() => MapDefinition.Parser.ParseJson(Resources.Load<TextAsset>("Balance/map").text);
 
+        // 메인 서버가 BattleSetup 에 넣어 보내는 플레이어·몬스터 정의 (N3_Server content 와 같은 내용인 빌드 안 파일로 만듦)
+        static BattleSetup WithDefs(BattleSetup setup)
+        {
+            setup.PlayerInfo = PlayerDef.Parser.ParseJson(Resources.Load<TextAsset>("Balance/player").text);
+            setup.MonsterInfo = MonsterDef.Parser.ParseJson(Resources.Load<TextAsset>("Balance/monster").text);
+            return setup;
+        }
+
         [Test]
         public void Rage_GoesIntoTheSnapshot()
         {
@@ -339,7 +347,7 @@ namespace N3.Client.Tests
         [Test]
         public void Room_BeginsTheBattleAndSnapshotsEveryPlayer()
         {
-            var setup = new BattleSetup { RoomId = "room", RoomNo = 1, Seed = 7 };
+            var setup = WithDefs(new BattleSetup { RoomId = "room", RoomNo = 1, Seed = 7 });
             setup.PlayerIds.Add(A);
             setup.PlayerIds.Add(B);
             var room = new BattleRoom(setup, MainServerMap(), _scene);
@@ -354,10 +362,21 @@ namespace N3.Client.Tests
             Assert.AreEqual(_players.health.initialHp, snapshot.Players[0].Hp);
         }
 
+        // 메인 서버가 보낸 정의를 변환한 값 = 빌드 안 파일을 바로 읽은 값 (변환 중 값이 빠지거나 기본값으로 바뀌지 않음)
+        [Test]
+        public void Room_ReadsMainServerDefinitionsLikeTheBuildFiles()
+        {
+            var setup = WithDefs(new BattleSetup());
+            Assert.AreEqual(JsonUtility.ToJson(BalanceJson.LoadPlayer()), JsonUtility.ToJson(BattleRoom.ReadPlayer(setup.PlayerInfo)));
+            Assert.AreEqual(JsonUtility.ToJson(BalanceJson.LoadMonsters()), JsonUtility.ToJson(BattleRoom.ReadMonsters(setup.MonsterInfo)));
+            Assert.Throws<System.InvalidOperationException>(() => BattleRoom.ReadPlayer(null));
+            Assert.Throws<System.InvalidOperationException>(() => BattleRoom.ReadMonsters(null));
+        }
+
         [Test]
         public void ResultTime_DoesNotIncludeTheServerResultHold()
         {
-            var setup = new BattleSetup { RoomId = "timer", RoomNo = 1 };
+            var setup = WithDefs(new BattleSetup { RoomId = "timer", RoomNo = 1 });
             setup.PlayerIds.Add(new[] { A, B });
             var room = new BattleRoom(setup, MainServerMap(), _scene);
             room.Begin();

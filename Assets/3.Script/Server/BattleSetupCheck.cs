@@ -46,6 +46,18 @@ namespace N3.Server
                 map = null;
                 return false;
             }
+            // 플레이어·몬스터 정의도 받을 때 확인합니다. 여기서 거절하지 않으면 플레이어가 입장해 씬까지 불러온 뒤 Begin에서 실패합니다.
+            try
+            {
+                BattleRoom.ReadPlayer(setup.PlayerInfo);
+                BattleRoom.ReadMonsters(setup.MonsterInfo);
+            }
+            catch (System.InvalidOperationException e)
+            {
+                error = e.Message;
+                map = null;
+                return false;
+            }
             return true;
         }
 

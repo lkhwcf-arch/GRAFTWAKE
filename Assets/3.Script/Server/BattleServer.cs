@@ -573,7 +573,8 @@ namespace N3.Server
             _rooms[room.RoomId] = room;
             _presence[room.RoomId] = new BattlePresenceSchedule();
             Debug.Log($"[BattleServer] 방 생성({source}): {room.RoomId} #{setup.RoomNo}, 참가자 {string.Join(", ", setup.PlayerIds)}, " +
-                      $"시드 {setup.Seed}, 맵 {map.MapId} ({setup.MapData.Length}바이트, sha256 {Hex(setup.MapSha256, 8)}…), 진행 중인 방 {_rooms.Count}개");
+                      $"시드 {setup.Seed}, 맵 {map.MapId} ({setup.MapData.Length}바이트, sha256 {Hex(setup.MapSha256, 8)}…), " +
+                      $"플레이어 {setup.PlayerInfo?.SourceRevision ?? "없음"}, 몬스터 {setup.MonsterInfo?.SourceRevision ?? "없음"}, 진행 중인 방 {_rooms.Count}개");
             if (_rooms.Count > _settings.RoomWarn)
             {
                 Debug.LogWarning($"[BattleServer] 진행 중인 방이 {_rooms.Count}개로 운영 기준 {_settings.RoomWarn}개를 넘었습니다.");

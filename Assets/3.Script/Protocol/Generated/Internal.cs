@@ -24,29 +24,32 @@ namespace N3.Protocol.V1 {
     static InternalReflection() {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
-            "ChRuMy92MS9pbnRlcm5hbC5wcm90bxIFbjMudjEiJQoSQmF0dGxlU2V0dXBS",
-            "ZXF1ZXN0Eg8KB3Jvb21faWQYASABKAkimgEKC0JhdHRsZVNldHVwEg8KB3Jv",
-            "b21faWQYASABKAkSEgoKcGxheWVyX2lkcxgCIAMoCRIPCgdyb29tX25vGAUg",
-            "ASgNEgwKBHNlZWQYBiABKA0SEAoIbWFwX2RhdGEYByABKAwSEgoKbWFwX3No",
-            "YTI1NhgIIAEoDBIVCg1zdGFydGVkX2F0X21zGAkgASgDSgQIAxAESgQIBBAF",
-            "IjUKDkJhdHRsZVNldHVwQWNrEg8KB3Jvb21faWQYASABKAkSEgoKbWFwX3No",
-            "YTI1NhgCIAEoDCJMCg5CYXR0bGVQcmVzZW5jZRIPCgdyb29tX2lkGAEgASgJ",
-            "EikKBXBoYXNlGAIgASgOMhoubjMudjEuQmF0dGxlUHJlc2VuY2VQaGFzZSIz",
-            "CgxCYXR0bGVSZXN1bHQSDwoHcm9vbV9pZBgBIAEoCRISCgp3aW5uZXJfaWRz",
-            "GAIgAygJIlgKC0JhdHRsZUFib3J0Eg8KB3Jvb21faWQYASABKAkSKAoGcmVh",
-            "c29uGAIgASgOMhgubjMudjEuQmF0dGxlQWJvcnRSZWFzb24SDgoGZGV0YWls",
-            "GAMgASgJKoMBChNCYXR0bGVQcmVzZW5jZVBoYXNlEiUKIUJBVFRMRV9QUkVT",
-            "RU5DRV9QSEFTRV9VTlNQRUNJRklFRBAAEiIKHkJBVFRMRV9QUkVTRU5DRV9Q",
-            "SEFTRV9QUkVQQVJFRBABEiEKHUJBVFRMRV9QUkVTRU5DRV9QSEFTRV9SVU5O",
-            "SU5HEAIqfwoRQmF0dGxlQWJvcnRSZWFzb24SIwofQkFUVExFX0FCT1JUX1JF",
-            "QVNPTl9VTlNQRUNJRklFRBAAEiMKH0JBVFRMRV9BQk9SVF9SRUFTT05fTE9B",
-            "RF9GQUlMRUQQARIgChxCQVRUTEVfQUJPUlRfUkVBU09OX0FMTF9MRUZUEAJC",
-            "EaoCDk4zLlByb3RvY29sLlYxYgZwcm90bzM="));
+            "ChRuMy92MS9pbnRlcm5hbC5wcm90bxIFbjMudjEaE24zL3YxL21vbnN0ZXIu",
+            "cHJvdG8aEm4zL3YxL3BsYXllci5wcm90byIlChJCYXR0bGVTZXR1cFJlcXVl",
+            "c3QSDwoHcm9vbV9pZBgBIAEoCSLqAQoLQmF0dGxlU2V0dXASDwoHcm9vbV9p",
+            "ZBgBIAEoCRISCgpwbGF5ZXJfaWRzGAIgAygJEg8KB3Jvb21fbm8YBSABKA0S",
+            "DAoEc2VlZBgGIAEoDRIQCghtYXBfZGF0YRgHIAEoDBISCgptYXBfc2hhMjU2",
+            "GAggASgMEhUKDXN0YXJ0ZWRfYXRfbXMYCSABKAMSJQoLcGxheWVyX2luZm8Y",
+            "CiABKAsyEC5uMy52MS5QbGF5ZXJEZWYSJwoMbW9uc3Rlcl9pbmZvGAsgASgL",
+            "MhEubjMudjEuTW9uc3RlckRlZkoECAMQBEoECAQQBSI1Cg5CYXR0bGVTZXR1",
+            "cEFjaxIPCgdyb29tX2lkGAEgASgJEhIKCm1hcF9zaGEyNTYYAiABKAwiTAoO",
+            "QmF0dGxlUHJlc2VuY2USDwoHcm9vbV9pZBgBIAEoCRIpCgVwaGFzZRgCIAEo",
+            "DjIaLm4zLnYxLkJhdHRsZVByZXNlbmNlUGhhc2UiMwoMQmF0dGxlUmVzdWx0",
+            "Eg8KB3Jvb21faWQYASABKAkSEgoKd2lubmVyX2lkcxgCIAMoCSJYCgtCYXR0",
+            "bGVBYm9ydBIPCgdyb29tX2lkGAEgASgJEigKBnJlYXNvbhgCIAEoDjIYLm4z",
+            "LnYxLkJhdHRsZUFib3J0UmVhc29uEg4KBmRldGFpbBgDIAEoCSqDAQoTQmF0",
+            "dGxlUHJlc2VuY2VQaGFzZRIlCiFCQVRUTEVfUFJFU0VOQ0VfUEhBU0VfVU5T",
+            "UEVDSUZJRUQQABIiCh5CQVRUTEVfUFJFU0VOQ0VfUEhBU0VfUFJFUEFSRUQQ",
+            "ARIhCh1CQVRUTEVfUFJFU0VOQ0VfUEhBU0VfUlVOTklORxACKn8KEUJhdHRs",
+            "ZUFib3J0UmVhc29uEiMKH0JBVFRMRV9BQk9SVF9SRUFTT05fVU5TUEVDSUZJ",
+            "RUQQABIjCh9CQVRUTEVfQUJPUlRfUkVBU09OX0xPQURfRkFJTEVEEAESIAoc",
+            "QkFUVExFX0FCT1JUX1JFQVNPTl9BTExfTEVGVBACQhGqAg5OMy5Qcm90b2Nv",
+            "bC5WMWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
-          new pbr::FileDescriptor[] { },
+          new pbr::FileDescriptor[] { global::N3.Protocol.V1.MonsterReflection.Descriptor, global::N3.Protocol.V1.PlayerReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.BattlePresencePhase), typeof(global::N3.Protocol.V1.BattleAbortReason), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetupRequest), global::N3.Protocol.V1.BattleSetupRequest.Parser, new[]{ "RoomId" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetup), global::N3.Protocol.V1.BattleSetup.Parser, new[]{ "RoomId", "PlayerIds", "RoomNo", "Seed", "MapData", "MapSha256", "StartedAtMs" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetup), global::N3.Protocol.V1.BattleSetup.Parser, new[]{ "RoomId", "PlayerIds", "RoomNo", "Seed", "MapData", "MapSha256", "StartedAtMs", "PlayerInfo", "MonsterInfo" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetupAck), global::N3.Protocol.V1.BattleSetupAck.Parser, new[]{ "RoomId", "MapSha256" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattlePresence), global::N3.Protocol.V1.BattlePresence.Parser, new[]{ "RoomId", "Phase" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleResult), global::N3.Protocol.V1.BattleResult.Parser, new[]{ "RoomId", "WinnerIds" }, null, null, null, null),
@@ -330,6 +333,8 @@ namespace N3.Protocol.V1 {
       mapData_ = other.mapData_;
       mapSha256_ = other.mapSha256_;
       startedAtMs_ = other.startedAtMs_;
+      playerInfo_ = other.playerInfo_ != null ? other.playerInfo_.Clone() : null;
+      monsterInfo_ = other.monsterInfo_ != null ? other.monsterInfo_.Clone() : null;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -440,6 +445,34 @@ namespace N3.Protocol.V1 {
       }
     }
 
+    /// <summary>Field number for the "player_info" field.</summary>
+    public const int PlayerInfoFieldNumber = 10;
+    private global::N3.Protocol.V1.PlayerDef playerInfo_;
+    /// <summary>
+    /// 플레이어·몬스터 정의. 맵과 별도의 메시지로 보낸다 (map_sha256 은 map_data 만 확인한다).
+    /// 메인 서버에 해당 콘텐츠가 없거나, 이 필드가 생기기 전에 시작된 방이면 없음
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.PlayerDef PlayerInfo {
+      get { return playerInfo_; }
+      set {
+        playerInfo_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "monster_info" field.</summary>
+    public const int MonsterInfoFieldNumber = 11;
+    private global::N3.Protocol.V1.MonsterDef monsterInfo_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MonsterDef MonsterInfo {
+      get { return monsterInfo_; }
+      set {
+        monsterInfo_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -462,6 +495,8 @@ namespace N3.Protocol.V1 {
       if (MapData != other.MapData) return false;
       if (MapSha256 != other.MapSha256) return false;
       if (StartedAtMs != other.StartedAtMs) return false;
+      if (!object.Equals(PlayerInfo, other.PlayerInfo)) return false;
+      if (!object.Equals(MonsterInfo, other.MonsterInfo)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -476,6 +511,8 @@ namespace N3.Protocol.V1 {
       if (MapData.Length != 0) hash ^= MapData.GetHashCode();
       if (MapSha256.Length != 0) hash ^= MapSha256.GetHashCode();
       if (StartedAtMs != 0L) hash ^= StartedAtMs.GetHashCode();
+      if (playerInfo_ != null) hash ^= PlayerInfo.GetHashCode();
+      if (monsterInfo_ != null) hash ^= MonsterInfo.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -519,6 +556,14 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(72);
         output.WriteInt64(StartedAtMs);
       }
+      if (playerInfo_ != null) {
+        output.WriteRawTag(82);
+        output.WriteMessage(PlayerInfo);
+      }
+      if (monsterInfo_ != null) {
+        output.WriteRawTag(90);
+        output.WriteMessage(MonsterInfo);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -554,6 +599,14 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(72);
         output.WriteInt64(StartedAtMs);
       }
+      if (playerInfo_ != null) {
+        output.WriteRawTag(82);
+        output.WriteMessage(PlayerInfo);
+      }
+      if (monsterInfo_ != null) {
+        output.WriteRawTag(90);
+        output.WriteMessage(MonsterInfo);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -582,6 +635,12 @@ namespace N3.Protocol.V1 {
       }
       if (StartedAtMs != 0L) {
         size += 1 + pb::CodedOutputStream.ComputeInt64Size(StartedAtMs);
+      }
+      if (playerInfo_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(PlayerInfo);
+      }
+      if (monsterInfo_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(MonsterInfo);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -613,6 +672,18 @@ namespace N3.Protocol.V1 {
       }
       if (other.StartedAtMs != 0L) {
         StartedAtMs = other.StartedAtMs;
+      }
+      if (other.playerInfo_ != null) {
+        if (playerInfo_ == null) {
+          PlayerInfo = new global::N3.Protocol.V1.PlayerDef();
+        }
+        PlayerInfo.MergeFrom(other.PlayerInfo);
+      }
+      if (other.monsterInfo_ != null) {
+        if (monsterInfo_ == null) {
+          MonsterInfo = new global::N3.Protocol.V1.MonsterDef();
+        }
+        MonsterInfo.MergeFrom(other.MonsterInfo);
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -661,6 +732,20 @@ namespace N3.Protocol.V1 {
             StartedAtMs = input.ReadInt64();
             break;
           }
+          case 82: {
+            if (playerInfo_ == null) {
+              PlayerInfo = new global::N3.Protocol.V1.PlayerDef();
+            }
+            input.ReadMessage(PlayerInfo);
+            break;
+          }
+          case 90: {
+            if (monsterInfo_ == null) {
+              MonsterInfo = new global::N3.Protocol.V1.MonsterDef();
+            }
+            input.ReadMessage(MonsterInfo);
+            break;
+          }
         }
       }
     #endif
@@ -706,6 +791,20 @@ namespace N3.Protocol.V1 {
           }
           case 72: {
             StartedAtMs = input.ReadInt64();
+            break;
+          }
+          case 82: {
+            if (playerInfo_ == null) {
+              PlayerInfo = new global::N3.Protocol.V1.PlayerDef();
+            }
+            input.ReadMessage(PlayerInfo);
+            break;
+          }
+          case 90: {
+            if (monsterInfo_ == null) {
+              MonsterInfo = new global::N3.Protocol.V1.MonsterDef();
+            }
+            input.ReadMessage(MonsterInfo);
             break;
           }
         }

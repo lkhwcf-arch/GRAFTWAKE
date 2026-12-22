@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "monster-v0.24",
+  "sourceRevision": "monster-v0.24-spawn01",
   "common": {
     "contactDamage": 0,
     "targetCompareIntervalSeconds": 0.25,
@@ -10,6 +10,10 @@
     "knockbackOnHit": false,
     "preferredSeparationUnits": 0.8,
     "spawnWarningSeconds": 0.8,
+    "spawnPlayerClearanceUnits": 3.0,
+    "spawnFallbackRadiiUnits": [3.5, 5.5],
+    "spawnFallbackDirections": 8,
+    "spawnRetrySeconds": 0.2,
     "invulnerableDuringEmergence": true,
     "postEmergenceAttackDelaySeconds": 0.5
   },

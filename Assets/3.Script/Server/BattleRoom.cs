@@ -93,7 +93,8 @@ namespace N3.Server
         public float? FinishedAt;
 
         /// <summary>
-        /// 방 씬(Scene, 다 불러온 상태)에서 판정을 만들고 참가자를 명단 순서대로 시작방에 세웁니다. 웨이브·목표·소생 값은 메인 서버가 보낸 맵(Map)을 씁니다.
+        /// 방 씬(Scene, 다 불러온 상태)에서 판정을 만들고 참가자를 명단 순서대로 시작방에 세웁니다. 웨이브·목표·소생 값은 메인 서버가 보낸 맵(Map)을,
+        /// 플레이어·몬스터 수치는 메인 서버가 보낸 정의(Setup.PlayerInfo·MonsterInfo)를 씁니다.
         /// 맵을 전투에 쓸 수 없거나 씬에 필요한 물체·수치 데이터가 없으면 예외.
         /// </summary>
         public void Begin()
@@ -105,7 +106,7 @@ namespace N3.Server
             var stage = ServerStage.Prepare(Scene, map.GimmickKind, testGate);
             // shortcut: 메인 서버에는 1-1 맵만 있어 1-2 방 JSON 은 전투 서버 빌드(Resources/Balance)에서 읽음, 메인 서버가 다음 방을 보내게 되면 그 값
             var next = map.mapId == "stage_01_01" ? StageMapJson.Load("stage_01_02") : null;
-            Battle = new ServerBattle(map, BalanceJson.LoadPlayer(), BalanceJson.LoadMonsters(), stage, Random, next);
+            Battle = new ServerBattle(map, ReadPlayer(Setup.PlayerInfo), ReadMonsters(Setup.MonsterInfo), stage, Random, next);
             var index = 0;
             foreach (var id in Setup.PlayerIds) Battle.AddPlayer(id, ++index);
         }
@@ -116,6 +117,29 @@ namespace N3.Server
             if (map == null) throw new System.InvalidOperationException("맵 데이터 없음");
             return MapDesignJson.Parse(Google.Protobuf.JsonFormatter.Default.Format(map), out var error)
                    ?? throw new System.InvalidOperationException($"맵 {map.MapId}을 전투에 쓸 수 없음: {error}");
+        }
+
+        // 값이 0·false인 필드도 JSON에 남깁니다. 빠지면 PlayerBalance의 기본값(예: 배율 1)이 대신 들어가는 항목이 있습니다.
+        static readonly Google.Protobuf.JsonFormatter BalanceFormatter =
+            new Google.Protobuf.JsonFormatter(Google.Protobuf.JsonFormatter.Settings.Default.WithFormatDefaultValues(true));
+
+        /// <summary>
+        /// 메인 서버가 보낸 플레이어 정의를 판정이 읽는 형식으로 바꿉니다. ReadMap처럼 JSON으로 옮겨 빌드 안 파일과 같은 검사(BalanceJson)를 거칩니다.
+        /// 없거나 쓸 수 없으면 예외. 빌드 안 파일(BalanceJson.LoadPlayer)은 LAN·1인·에디터 테스트용으로 남겨 둡니다.
+        /// </summary>
+        internal static PlayerBalance ReadPlayer(PlayerDef def)
+        {
+            if (def == null) throw new System.InvalidOperationException("player_info 없음 (메인 서버가 플레이어 정의를 보내지 않음)");
+            return BalanceJson.ParsePlayer(BalanceFormatter.Format(def), out var error)
+                   ?? throw new System.InvalidOperationException($"player_info 오류 ({def.SourceRevision}): {error}");
+        }
+
+        /// <summary>메인 서버가 보낸 몬스터 정의를 판정이 읽는 형식으로 바꿉니다. 없거나 쓸 수 없으면 예외.</summary>
+        internal static MonsterBalance ReadMonsters(MonsterDef def)
+        {
+            if (def == null) throw new System.InvalidOperationException("monster_info 없음 (메인 서버가 몬스터 정의를 보내지 않음)");
+            return BalanceJson.ParseMonsters(BalanceFormatter.Format(def), out var error)
+                   ?? throw new System.InvalidOperationException($"monster_info 오류 ({def.SourceRevision}): {error}");
         }
 
         /// <summary>마지막으로 계산한 고정 스텝 번호 (전투 시작 후 0, 스텝마다 1 증가, uint32 순환). 스냅샷 tick은 이 값입니다</summary>
