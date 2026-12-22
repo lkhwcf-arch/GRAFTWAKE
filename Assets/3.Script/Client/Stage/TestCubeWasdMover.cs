@@ -24,6 +24,8 @@ namespace N3.Client.Testing
         private InputActionAsset _runtimeActions;
         private InputAction _moveAction;
         private CharacterMotion _motion;
+        /// <summary>피격 움찔 (1인 테스트, LAN 과 같은 09_Hit).</summary>
+        internal void ShowHit() => _motion?.ShowHit();
         private PlayerWeapons _weapons;
         private CharacterController _body;
         private float _fallSpeed;

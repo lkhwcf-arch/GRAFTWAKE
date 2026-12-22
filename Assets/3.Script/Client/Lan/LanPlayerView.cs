@@ -68,6 +68,7 @@ namespace N3.Client.Lan
                 BattleFx.Spark(Chest, Root.forward, 0.8f);
                 HitFlash.Play(Root.gameObject);
                 if (to.Downed) Splatter(Root.position);
+                else _motion.ShowHit();
             }
             var attacked = _shown && to.AttackCount != before.AttackCount;
             _shown = true;
