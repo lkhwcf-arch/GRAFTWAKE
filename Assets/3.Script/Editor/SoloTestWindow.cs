@@ -11,7 +11,8 @@ namespace N3.EditorTools
     /// <summary>
     /// N3 > 로컬 1인 테스트. 기획 맵 설계 JSON 을 내 PC 에 등록(UserSettings/N3SoloTest/map.json, git 제외)하고
     /// 플레이어·몬스터 수치 JSON 도 같은 폴더에 player.json, monster.json 으로 등록할 수 있으며, 둘 다 있으면 그 값으로 전투합니다.
-    /// Stage1 Play 때 서버 없이 클라이언트 혼자 그 JSON 대로 웨이브 → 목표 타이머 → 문 기믹 흐름을 돌립니다 (실행: N3.Client.Testing.SoloTestRunner).
+    /// Stage1 Play 때 서버 없이 클라이언트 혼자 그 JSON 대로 웨이브를 돌립니다 (실행: N3.Client.Testing.SoloTestRunner).
+    /// stage_01_01 은 마지막 웨이브 정리 후 문 자동 개방 → 1-2 진입 시 stage_01_02 웨이브 → 정리 시 출구 개방, 그 밖의 맵은 목표 타이머 → 문 기믹(E).
     /// </summary>
     sealed class SoloTestWindow : EditorWindow
     {
@@ -47,8 +48,10 @@ namespace N3.EditorTools
         void OnGUI()
         {
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            EditorGUILayout.HelpBox("맵 설계 JSON 을 등록하면 서버 없이 클라이언트 혼자 Stage1 1-1 흐름을 돌립니다.\n"
-                + "아레나 진입 → 시작 지연 → 일반 웨이브 → 목표 타이머·압박 스폰 → 문 기믹(E) 해결 시 성공, 시간 초과 시 실패.\n"
+            EditorGUILayout.HelpBox("맵 설계 JSON 을 등록하면 서버 없이 클라이언트 혼자 Stage1 1-1(→1-2) 흐름을 돌립니다.\n"
+                + "아레나 진입 → 시작 지연 → 일반 웨이브.\n"
+                + "stage_01_01: 마지막 일반 웨이브 정리 시 문 자동 개방 → 1-2 아레나에 들어가면 Resources/Balance/stage_01_02.json 웨이브(앵커·레이저 포함) → 정리 시 1-2 출구 자동 개방.\n"
+                + "그 밖의 맵: 목표 타이머·압박 스폰 → 문 기믹(E) 해결 시 성공, 시간 초과 시 실패.\n"
                 + "등록 파일은 UserSettings/N3SoloTest/map.json 으로 복사됩니다 (git 제외, 내 PC 전용).", MessageType.Info);
 
             var source = EditorPrefs.GetString(SourcePrefKey, "");
@@ -75,7 +78,7 @@ namespace N3.EditorTools
             using (new EditorGUI.DisabledScope(_map == null || EditorApplication.isPlayingOrWillChangePlaymode))
                 if (GUILayout.Button("1인 테스트 시작 (Stage1 열고 Play)", GUILayout.Height(28f))) StartTest();
 
-            EditorGUILayout.HelpBox("조작: WASD 이동, Space 6m 안 가장 가까운 몬스터 처치, E 문 기믹(목표 단계).\n"
+            EditorGUILayout.HelpBox("조작: WASD 이동, Space 6m 안 가장 가까운 몬스터 처치, E 문 기믹(목표 단계, stage_01_01 제외).\n"
                 + "수치 JSON 이 있으면: 왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기(JSON slot 번호).\n"
                 + "화면 오른쪽 위 패널: 진행 상태, 웨이브 건너뛰기, 전부 처치, 처음부터 다시.\n"
                 + "임시: 소생·팀 거리·분노는 팀원이 있어야 해서 빠짐, 스폰 위치는 아레나 바닥 위 임의 위치(JSON 에 좌표 없음), 레이저 몬스터는 원거리 모델을 붉게 표시.", MessageType.None);
@@ -141,10 +144,10 @@ namespace N3.EditorTools
                     $"{w.totalCount}마리 · 간격 {w.globalSpawnIntervalSeconds}초 · 동시 {w.maxConcurrentMonsters} (원거리 {w.maxConcurrentRanged})");
             EditorGUILayout.LabelField("근거리 : 원거리", $"{_map.validation.normalMeleeCount} : {_map.validation.normalRangedCount}  (원거리 {_map.RangedShare:P0})");
             var p = _map.objectivePressure;
-            EditorGUILayout.LabelField("목표 단계", p.enabled
+            EditorGUILayout.LabelField("목표 단계 (설정값)", p.enabled
                 ? $"{p.durationSeconds}초 · 압박 {p.spawnPointCount}지점 × {p.spawnIntervalSecondsPerPoint}초마다 {p.spawnCountPerPointPerTick}마리"
                 : "타이머 없음");
-            EditorGUILayout.LabelField("해결할 기믹", _map.GimmickKind.Length > 0 ? _map.GimmickKind : "(없음)");
+            EditorGUILayout.LabelField("해결할 기믹 (설정값)",_map.GimmickKind.Length > 0 ? _map.GimmickKind : "(없음)");
         }
 
         void Register(string path)

@@ -13,9 +13,34 @@ namespace N3.Client.Battle
     {
         const string HazeName = "GW_Stage1_HeatHaze", MistName = "GW_Stage1_AbyssMist";
         const float HazeLift = 0.9f; // 심연 안개 평면 위. 바닥(덱)보다 낮아 바닥이 있는 곳에서는 가려짐
-        static readonly string[] NextArea = { "GW_Stage1_1_2", "GW_Stage1_1_2_to_2_1_Lift" };
+        static readonly string[] NextArea = { "GW_Stage1_1_2", "GW_Stage1_1_2_to_2_1_Lift", "GW_FX_1_2" };
+        static readonly string[] PlayScenes = { "Stage1_Casting_Cathedral", "Stage2_Perfusion_Hall", "Stage3_Neural_Severance", "Stage4_Extraction_Field" };
+        const string EnvironmentFolder = "GW_Environment/";
         static readonly List<Transform> Buffer = new List<Transform>();
         static readonly List<Renderer> Renderers = new List<Renderer>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void HookEnvironment()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded; // 도메인 리로드 꺼짐에서도 한 번만
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Environment(scene);
+
+        /// <summary>플레이 씬에 Resources/GW_Environment/{씬 이름} 환경 효과를 원점에 하나만 둡니다. 이미 있거나 리소스가 없으면 그대로. 씬과 함께 사라짐.</summary>
+        internal static GameObject Environment(Scene scene)
+        {
+            if (!scene.IsValid() || System.Array.IndexOf(PlayScenes, scene.name) < 0) return null;
+            foreach (var root in scene.GetRootGameObjects())
+                if (root.name == scene.name) return root;
+            var prefab = Resources.Load<GameObject>(EnvironmentFolder + scene.name);
+            if (!prefab) return null;
+            var go = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            go.name = scene.name; // "(Clone)" 없이: 중복 검사 이름
+            SceneManager.MoveGameObjectToScene(go, scene);
+            return go;
+        }
 
         /// <summary>씬의 모든 Transform (inactive: 꺼진 것 포함).</summary>
         internal static Transform[] Walk(Scene scene, bool inactive = true)

@@ -37,6 +37,7 @@ namespace N3.Client.Lan
             public Vector3 Position, Direction, Offset; // Position: 받은 판정 탄도. Offset·Join: 보이는 탄만 총구에서 합류 (ShotTrail)
             public float Speed, Left, Travelled, Join;
             public bool FromMonster;
+            public GameObject Orb; // 몬스터 탄 모습 (OrbPool). 없으면 단색 구
         }
 
         readonly SnapshotPlayback<LanSnapshot> _playback = new SnapshotPlayback<LanSnapshot>();
@@ -56,7 +57,8 @@ namespace N3.Client.Lan
         Gimmick _door;
         Mesh _ball;
         Material _playerShot, _monsterShot, _fleshBall;
-        LanSnapshot _now;      // 지금 보여 주는 상태
+        OrbPool _orbs;
+        LanSnapshot _now;     // 지금 보여 주는 상태
         uint _latestTick, _rebaseTick;
         bool _received, _localDown, _rebase, _rebaseOld, _areaOpened;
         List<Renderer> _nextArea;
@@ -98,6 +100,7 @@ namespace N3.Client.Lan
             _playerShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.85f, 0.3f) };
             _monsterShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.2f, 0.15f) };
             _fleshBall = new Material(BattleAssets.Get.ball) { color = new Color(0.8f, 0.1f, 0.35f) };
+            _orbs = new OrbPool(transform, BattleAssets.Get.monsterOrb);
             _input.WeaponSlot = 1;
             LocalId = LanSession.LocalPlayerId;
             if (LanSession.IsHost) _addresses = LanSession.LocalAddresses();
@@ -134,6 +137,7 @@ namespace N3.Client.Lan
             Destroy(_playerShot);
             Destroy(_monsterShot);
             Destroy(_fleshBall);
+            _orbs?.Dispose();
         }
 
         void OnEnable() => Visible(true);
@@ -144,6 +148,7 @@ namespace N3.Client.Lan
             if (_cursor) _cursor.enabled = on;
             if (_hud) _hud.gameObject.SetActive(on);
             if (_combat) _combat.Overlay = on; // 결과 화면에서는 피·흑백·쓰러짐 안내 없음 (확대 복귀는 계속)
+            _orbs?.Visible(on); // 꺼진 동안 탄이 멈춘 채 보이지 않게
         }
 
         // ── 받기 ──
@@ -266,6 +271,7 @@ namespace N3.Client.Lan
                     {
                         Id = shot.FirstId + (uint)i, Position = shot.Origin, Direction = direction, Offset = offset, Join = join,
                         Speed = shot.Speed, Left = shot.Range, FromMonster = shot.PlayerId == 0,
+                        Orb = shot.PlayerId == 0 ? _orbs.Take(shot.Origin, direction) : null,
                     });
                 }
             }
@@ -274,6 +280,7 @@ namespace N3.Client.Lan
                 var index = _tracers.FindIndex(s => s.Id == end.ShotId);
                 if (index < 0) continue;
                 if (end.Guarded) BattleFx.Spark(end.Position, -_tracers[index].Direction);
+                _orbs.Give(_tracers[index].Orb);
                 _tracers.RemoveAt(index);
             }
             foreach (var flesh in events.Flesh)
@@ -292,8 +299,15 @@ namespace N3.Client.Lan
                 tracer.Position += tracer.Direction * step;
                 tracer.Travelled += step;
                 tracer.Left -= step;
-                if (tracer.Left <= 0f) _tracers.RemoveAt(i);
-                else Ball(ShotTrail.At(tracer.Position, tracer.Offset, tracer.Travelled, tracer.Join), tracer.FromMonster ? 0.3f : 0.12f, tracer.FromMonster ? _monsterShot : _playerShot);
+                if (tracer.Left <= 0f)
+                {
+                    _orbs.Give(tracer.Orb);
+                    _tracers.RemoveAt(i);
+                    continue;
+                }
+                var at = ShotTrail.At(tracer.Position, tracer.Offset, tracer.Travelled, tracer.Join);
+                if (tracer.Orb) tracer.Orb.transform.position = at;
+                else Ball(at, tracer.FromMonster ? 0.3f : 0.12f, tracer.FromMonster ? _monsterShot : _playerShot);
             }
         }
 

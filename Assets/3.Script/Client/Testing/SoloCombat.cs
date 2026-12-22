@@ -23,6 +23,7 @@ namespace N3.Client.Testing
             internal float Speed, Radius, Range, Travelled, Damage, Join;
             internal PlayerBalance.Weapon Weapon; // null 이면 몬스터 탄
             internal bool Blockable;
+            internal GameObject Orb; // 몬스터 탄 모습 (OrbPool). 없으면 단색 구
         }
 
         internal PlayerBalance Data { get; private set; }
@@ -61,6 +62,7 @@ namespace N3.Client.Testing
         TestCubeWasdMover _mover;
         Mesh _ball;
         Material _playerShot, _monsterShot, _fleshBall;
+        OrbPool _orbs;
         int[] _ammo;
         int _weapon;
         float _readyAt, _reloadUntil, _stunUntil, _invulnerableUntil, _staminaSpentAt = -100f, _dashUntil, _dashReadyAt, _ultimateUntil;
@@ -84,6 +86,7 @@ namespace N3.Client.Testing
             _playerShot = new Material(shader) { color = new Color(1f, 0.85f, 0.3f) };
             _monsterShot = new Material(shader) { color = new Color(1f, 0.2f, 0.15f) };
             _fleshBall = new Material(shader) { color = new Color(0.8f, 0.1f, 0.35f) };
+            _orbs = new OrbPool(null, BattleAssets.Get.monsterOrb); // 플레이어 몸 밖: 피격 점멸(HitFlash)이 붉게 칠하지 않게
             var first = System.Array.FindIndex(data.weapons, w => w.slot == 1);
             _weapon = Mathf.Max(0, first);
             Show(Weapon, 0f);
@@ -94,8 +97,12 @@ namespace N3.Client.Testing
             Destroy(_playerShot);
             Destroy(_monsterShot);
             Destroy(_fleshBall);
+            _orbs?.Dispose();
             SoloMonster.TimeScale = 1f;
         }
+
+        void OnEnable() => _orbs?.Visible(true);
+        void OnDisable() => _orbs?.Visible(false);
 
         /// <summary>입력 방향(길이 0~1)을 이번 프레임 속도로. TestCubeWasdMover 가 부릅니다.</summary>
         internal Vector3 Velocity(Vector3 direction)
@@ -111,6 +118,7 @@ namespace N3.Client.Testing
                 _dashUntil = Time.time + dash.durationSeconds;
                 _dashReadyAt = _dashUntil + dash.cooldownAfterEndSeconds;
                 _invulnerableUntil = Mathf.Max(_invulnerableUntil, Time.time + dash.invulnerabilitySeconds);
+                BattleFx.Dash(transform, Chest(transform) - Vector3.up * ShotHeight, _dash); // 받아들여진 대시만 (발 위치)
             }
             // 마지막 프레임은 남은 시간만큼만 움직여 프레임률과 상관없이 거리가 같음
             if (Time.time < _dashUntil) return _dash * Mathf.Min(1f, (_dashUntil - Time.time) / Time.deltaTime);
@@ -276,15 +284,25 @@ namespace N3.Client.Testing
         internal void AddMonsterShot(Vector3 origin, Vector3 direction, MonsterBalance.Attack attack) => _shots.Add(new Shot
         {
             Position = origin, Direction = direction, Speed = attack.speedUnitsPerSecond, Radius = attack.radiusUnits, Range = attack.rangeUnits,
-            Damage = attack.damagePerProjectile, Blockable = attack.blockableByBlade,
+            Damage = attack.damagePerProjectile, Blockable = attack.blockableByBlade, Orb = _orbs?.Take(origin, direction),
         });
 
         void MoveShots()
         {
             for (int i = _shots.Count - 1; i >= 0; i--)
-                if (!Advance(_shots[i])) _shots.RemoveAt(i);
-                else Graphics.DrawMesh(_ball, Matrix4x4.TRS(ShotTrail.At(_shots[i].Position, _shots[i].Offset, _shots[i].Travelled, _shots[i].Join), Quaternion.identity, Vector3.one * (_shots[i].Weapon == null ? 0.3f : 0.12f)),
-                    _shots[i].Weapon == null ? _monsterShot : _playerShot, 0);
+            {
+                var shot = _shots[i];
+                if (!Advance(shot))
+                {
+                    _orbs?.Give(shot.Orb);
+                    _shots.RemoveAt(i);
+                    continue;
+                }
+                var at = ShotTrail.At(shot.Position, shot.Offset, shot.Travelled, shot.Join);
+                if (shot.Orb) shot.Orb.transform.position = at;
+                else Graphics.DrawMesh(_ball, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * (shot.Weapon == null ? 0.3f : 0.12f)),
+                    shot.Weapon == null ? _monsterShot : _playerShot, 0);
+            }
         }
 
         bool Advance(Shot shot)
