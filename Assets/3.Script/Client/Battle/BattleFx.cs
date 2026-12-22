@@ -209,5 +209,98 @@ namespace N3.Client.Battle
             Object.Destroy(effect, Seconds);
             return effect;
         }
+
+        /// <summary>대시가 실제로 받아들여졌을 때 한 번 (Assets/GW_CombatFX/01_DashBurst). feet: 발 위치, direction: 이동 방향.</summary>
+        internal static GameObject Dash(Transform body, Vector3 feet, Vector3 direction) => Dash(BattleAssets.Get.dashBurst, body, feet, direction);
+
+        // 프리팹 +Z 가 앞 (잔상 판이 -Z 로 밀려남). 몸을 따라가야 꼬리(Trail)가 그려지고, 방향은 처음 그대로
+        internal static GameObject Dash(GameObject prefab, Transform body, Vector3 feet, Vector3 direction)
+        {
+            if (!prefab || !body) return null;
+            direction = BattleMath.Flat(direction);
+            if (direction.sqrMagnitude < 1e-4f) direction = BattleMath.Flat(body.forward);
+            if (direction.sqrMagnitude < 1e-4f) direction = Vector3.forward;
+            var effect = Object.Instantiate(prefab, feet, Quaternion.LookRotation(direction));
+            var follow = effect.AddComponent<DashFollow>();
+            follow.Body = body;
+            follow.Offset = feet - body.position;
+            return effect;
+        }
+    }
+
+    /// <summary>대시 잔상: 몸을 위치만 따라가다(조준으로 몸이 돌아도 방향 고정) 클립이 끝나면 지움. 몸이 먼저 사라지면 그 자리에서 마저 재생.</summary>
+    sealed class DashFollow : MonoBehaviour
+    {
+        internal const float Seconds = 0.65f; // 클립 0.59초 + 꼬리가 사라질 때까지
+        internal Transform Body;
+        internal Vector3 Offset;
+        float _age;
+
+        void LateUpdate()
+        {
+            if (Body) transform.position = Body.position + Offset;
+            _age += Time.deltaTime;
+            if (_age >= Seconds) Destroy(gameObject);
+        }
+    }
+
+    /// <summary>
+    /// 원거리 몬스터 탄 (Assets/GW_CombatFX/03_MonsterOrb, 반복) 재사용 풀. 판정 탄 하나에 하나를 빌려 위치만 맞추고, 탄이 끝나면 꺼서 돌려받습니다.
+    /// 프리팹이 없으면 Take 가 null: 부른 쪽이 기존 단색 구를 그림. 모두 Root 아래라 주인과 함께 사라짐.
+    /// </summary>
+    sealed class OrbPool
+    {
+        static readonly System.Collections.Generic.List<TrailRenderer> Trails = new System.Collections.Generic.List<TrailRenderer>();
+        static readonly System.Collections.Generic.List<UnityEngine.VFX.VisualEffect> Effects = new System.Collections.Generic.List<UnityEngine.VFX.VisualEffect>();
+        readonly System.Collections.Generic.Stack<GameObject> _free = new System.Collections.Generic.Stack<GameObject>();
+        readonly GameObject _prefab;
+        internal Transform Root { get; }
+
+        internal OrbPool(Transform parent, GameObject prefab)
+        {
+            _prefab = prefab;
+            if (!prefab) return;
+            Root = new GameObject("MonsterOrbs").transform;
+            Root.SetParent(parent, false);
+        }
+
+        internal GameObject Take(Vector3 at, Vector3 direction)
+        {
+            if (!_prefab || !Root) return null;
+            GameObject orb = null;
+            while (!orb && _free.Count > 0) orb = _free.Pop(); // 밖에서 지워진 것은 건너뜀
+            if (!orb) orb = Object.Instantiate(_prefab, Root);
+            orb.transform.SetPositionAndRotation(at, direction.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(direction) : Quaternion.identity);
+            orb.SetActive(true); // 애니메이터는 Keep State On Disable 꺼짐: 켜질 때 처음부터
+            orb.GetComponentsInChildren(true, Trails);
+            foreach (var trail in Trails) trail.Clear(); // 지난 탄 자리에서 끌려오는 꼬리 없음
+            orb.GetComponentsInChildren(true, Effects);
+            foreach (var effect in Effects) effect.Reinit();
+            Trails.Clear();
+            Effects.Clear();
+            return orb;
+        }
+
+        /// <summary>탄 끝 (명중·벽·가드·사거리). 두 번 불러도 한 번만 돌려받음.</summary>
+        internal void Give(GameObject orb)
+        {
+            if (!orb || !orb.activeSelf) return;
+            orb.SetActive(false);
+            _free.Push(orb);
+        }
+
+        /// <summary>주인 화면이 꺼진 동안 숨김.</summary>
+        internal void Visible(bool on)
+        {
+            if (Root) Root.gameObject.SetActive(on);
+        }
+
+        internal void Dispose()
+        {
+            _free.Clear();
+            if (!Root) return;
+            if (Application.isPlaying) Object.Destroy(Root.gameObject);
+            else Object.DestroyImmediate(Root.gameObject);
+        }
     }
 }

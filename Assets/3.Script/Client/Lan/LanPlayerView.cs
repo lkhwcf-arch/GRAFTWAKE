@@ -70,11 +70,20 @@ namespace N3.Client.Lan
                 if (to.Downed) Splatter(Root.position);
                 else _motion.ShowHit();
             }
+            if (Dashed(_shown, quiet, before, to, _data.dash.cost))
+                BattleFx.Dash(Root, Root.position + Vector3.down * (LanPlayer.Height * 0.5f), to.Position - from.Position);
             var attacked = _shown && to.AttackCount != before.AttackCount;
             _shown = true;
             if (attacked && Weapon.IsBlade) BattleFx.Slash(Chest, Root.forward, Weapon.radiusUnits);
             return attacked;
         }
+
+        /// <summary>
+        /// 스냅샷에 대시가 없어 스태미나로 봄: 스태미나는 대시로만 줄어듦(LanPlayer·ServerPlayer). 거부된 대시(경직·후딜·부족)는 안 줄어 연출 없음.
+        /// 처음 받은 상태·재접속 기준 맞추기·쓰러짐은 제외, 회복·소생·다시 시작은 늘기만 함. 같은 스냅샷이 이어지는 동안은 before == to 라 한 번만.
+        /// </summary>
+        internal static bool Dashed(bool shown, bool quiet, in LanPlayerState before, in LanPlayerState to, float cost) =>
+            shown && !quiet && !to.Downed && before.Id == to.Id && before.Stamina - to.Stamina >= cost * 0.5f;
 
         /// <summary>플레이어가 쓰러진 자리의 바닥 피 (1인 테스트도 같이 씀).</summary>
         internal static void Splatter(Vector3 at)

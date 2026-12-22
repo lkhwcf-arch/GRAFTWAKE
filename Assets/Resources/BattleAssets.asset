@@ -76,3 +76,5 @@ MonoBehaviour:
   brass: {fileID: 6285643735593907198, guid: 0a124facec99e2a4083db3e2daa859bd, type: 3}
   crescent: {fileID: 1253900422828790860, guid: a9603b8f047b91a43a206f861d5253c5, type: 3}
   ball: {fileID: -5540453291250642549}
+  dashBurst: {fileID: 6848702734374755121, guid: fa91151985690f44f9dc05b8cd0f49a1, type: 3}
+  monsterOrb: {fileID: 4425941075539524170, guid: e9c7ab73c0beff048ba0d710917e739a, type: 3}

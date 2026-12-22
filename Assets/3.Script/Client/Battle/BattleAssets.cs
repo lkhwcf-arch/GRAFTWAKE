@@ -14,6 +14,11 @@ namespace N3.Client.Battle
         public GameObject ember, furnace, afterlight, brass, crescent;
         [Tooltip("탄·살점 구슬에 쓰는 단색 재질")]
         public Material ball;
+        [Header("Assets/GW_CombatFX")]
+        [Tooltip("01_DashBurst: 대시 1회 (0.59초, +Z 가 대시 방향, 발 기준)")]
+        public GameObject dashBurst;
+        [Tooltip("03_MonsterOrb: 원거리 몬스터 탄 (반복). 비우면 단색 구")]
+        public GameObject monsterOrb;
 
         internal static BattleAssets Get => _loaded != null ? _loaded : _loaded = Resources.Load<BattleAssets>("BattleAssets");
     }

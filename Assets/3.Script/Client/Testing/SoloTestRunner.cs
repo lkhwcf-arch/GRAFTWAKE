@@ -17,9 +17,12 @@ namespace N3.Client.Testing
 {
     /// <summary>
     /// Temporary local test only (에디터 전용, 서버 없음). N3 > 로컬 1인 테스트 창에서 등록한 맵 설계 JSON 대로 Stage1 1-1 흐름을 클라이언트 혼자 돌립니다:
-    /// 플레이어가 아레나에 들어옴 → startDelaySeconds → 일반 웨이브(총수·간격·동시 수·원거리 상한) → 목표 타이머 + 압박 스폰 → 문 기믹 해결 시 성공, 시간 초과 시 실패.
+    /// 플레이어가 아레나에 들어옴 → startDelaySeconds → 일반 웨이브(총수·간격·동시 수·원거리 상한) → 이후는 맵에 따라 다름:
+    /// stage_01_01 은 마지막 일반 웨이브 정리 시 문이 자동으로 열리고(AutoOpens, Success), 1-2 아레나에 들어가면 한 번만 1-2(_room = 2) 로 넘어가
+    /// Resources/Balance/stage_01_02.json(StageMapJson) 웨이브를 앵커(MonsterSpawn_*)에서 스폰, 다 정리하면 S1_1_2_ExitGate 기믹 + Door_ExitGate 콜라이더를 엶 (ServerBattle 과 같은 흐름).
+    /// 그 밖의 맵은 목표 타이머 + 압박 스폰 → 문 기믹(E) 해결 시 성공, 시간 초과 시 실패.
     /// 플레이어·몬스터 수치 JSON 도 등록돼 있으면 그 값으로 전투합니다(SoloPlayer, SoloMonster). 없으면 전투 없이 Space 로 처치합니다.
-    /// shortcut: 스폰 앵커가 JSON 에 없어 아레나 바닥 위 임의 위치, 레이저 몬스터는 원거리 모델을 붉게 칠해 대신함.
+    /// shortcut: 1-1 스폰 앵커가 JSON 에 없어 아레나 바닥 위 임의 위치, 레이저 몬스터는 원거리 모델을 붉게 칠해 대신함.
     /// 서버 판정이 생기면 이 실행기는 지웁니다.
     /// </summary>
     public sealed class SoloTestRunner : MonoBehaviour
@@ -28,11 +31,28 @@ namespace N3.Client.Testing
         const string RangedPrefabPath = "Assets/2.Model/Prefabs/Monster_2/Monster_Ranged.prefab"; // 레이저 몬스터도 전용 모델이 올 때까지 같이 씀
         const string TrialGroup = "GW_Stage1_1_1_Monsters_Trial";
         const string ArenaDeck = "GW_S1_01_Arena_Deck";
+        const string ConnectorDoor = "Door_ConnectorGate"; // 1-1→1-2 통로 콜라이더 (ServerStage 와 같은 물체)
+        // 1-2 (ServerStage 와 같은 물체 이름)
+        const string SecondArea = "GW_Stage1_1_2", SecondDeck = "GW_S1_1_2_ArenaDeck", AnchorPrefix = "MonsterSpawn_";
+        const string ExitDoor = "Door_ExitGate", ExitGimmick = "S1_1_2_ExitGate";
+        const float AnchorSpread = 2f; // 스폰 앵커 둘레 반지름 (ServerBattle 과 같음)
         const float KillRange = 6f, InteractRange = 4f; // 몬스터 길이 4.5m 라 붙어 있어도 중심까지 3m 가까이 됨
 
         enum Phase { WaitingForPlayer, StartDelay, Waves, Objective, Success, Failure }
 
+        /// <summary>남은 스폰 한 줄 (ServerBattle.WaveEntry 와 같음). Anchor 가 null 이면 아레나 안 아무 곳.</summary>
+        internal sealed class WaveEntry
+        {
+            public string Kind, Anchor;
+            public int Left;
+        }
+
         MapDesignJson _map;
+        StageMapJson _next; // 1-2 방 데이터, 없으면 1-1 에서 끝
+        int _room = 1;      // 1 = 1-1(또는 등록 맵), 2 = 1-2
+        Bounds _secondArena;
+        readonly Dictionary<string, Vector3> _anchors = new Dictionary<string, Vector3>();
+        readonly List<WaveEntry> _left = new List<WaveEntry>();
         PlayerBalance _playerData;
         MonsterBalance _monsterData;
         SoloPlayer _combat;
@@ -44,12 +64,13 @@ namespace N3.Client.Testing
         readonly List<SoloMonster> _monsters = new List<SoloMonster>();
         Phase _phase;
         float _timer, _spawnClock, _pressureClock;
-        int _wave, _meleeLeft, _rangedLeft;
+        int _wave;
         string _note = "";
         const float SlowScale = 0.65f; // 50킬 감속 (기획서 v01). 1인 테스트만: 네트워크 전투는 시간을 바꾸지 않음
         CombatCamera _camera;
         BattleHud _hud;
         List<Renderer> _nextArea;
+        Transform[] _all;
         uint _tick, _hitsSeen;
         int _previewKills;
         bool _previewFailed, _previewDowned, _slow, _folded;
@@ -83,10 +104,26 @@ namespace N3.Client.Testing
             }
             var runner = new GameObject("N3 Solo Test").AddComponent<SoloTestRunner>();
             runner._map = map;
+            runner._next = NextRoom(map);
             runner._playerData = File.Exists(BalanceJson.PlayerPath)
                 ? Load(BalanceJson.PlayerPath, BalanceJson.ParsePlayer) : BalanceJson.LoadPlayer();
             runner._monsterData = File.Exists(BalanceJson.MonsterPath)
                 ? Load(BalanceJson.MonsterPath, BalanceJson.ParseMonsters) : BalanceJson.LoadMonsters();
+        }
+
+        /// <summary>1-1 다음 방(1-2) 데이터. BattleRoom 과 같은 조건(stage_01_01 → stage_01_02). 없거나 틀리면 null (1-1 성공에서 끝).</summary>
+        internal static StageMapJson NextRoom(MapDesignJson map)
+        {
+            if (!AutoOpens(map)) return null;
+            try
+            {
+                return StageMapJson.Load("stage_01_02");
+            }
+            catch (System.InvalidOperationException e)
+            {
+                Debug.LogError("[1인 테스트] " + e.Message + " → 1-2 없이 1-1 까지만 진행");
+                return null;
+            }
         }
 
         delegate T Parser<T>(string json, out string error);
@@ -127,21 +164,42 @@ namespace N3.Client.Testing
                 if (BattleAssets.Get && BattleAssets.Get.battleHud) _hud = BattleHud.Create(transform); // 전투 HUD 그대로 (킬 숫자·물결·50킬 색)
                 _combat.HudShown = _hud;
             }
-            var all = StageDressing.Walk(gameObject.scene); // 씬은 한 번만 훑음
+            var all = _all = StageDressing.Walk(gameObject.scene); // 씬은 한 번만 훑음
             _nextArea = StageDressing.Hide(StageDressing.NextAreaRoots(all)); // 1-1 동안 1-2 모습만 숨김, 문이 열리면 되돌림
             StageDressing.Haze(all);
 
             var trial = all.FirstOrDefault(t => t.name == TrialGroup);
             if (trial) trial.gameObject.SetActive(false); // 씬에 세워 둔 시범 몬스터는 테스트 중 숨김
-            var deck = all.FirstOrDefault(t => t.name == ArenaDeck && t.gameObject.activeInHierarchy);
-            var renderers = deck ? deck.GetComponentsInChildren<Renderer>() : new Renderer[0];
-            _arena = renderers.Length > 0 ? renderers[0].bounds : new Bounds(Vector3.zero, new Vector3(30f, 2f, 30f));
-            foreach (var r in renderers) _arena.Encapsulate(r.bounds);
+            if (!TryDeck(all, ArenaDeck, out _arena)) _arena = new Bounds(Vector3.zero, new Vector3(30f, 2f, 30f));
+            if (_next != null && !TryDeck(all, SecondDeck, out _secondArena))
+            {
+                Debug.LogError($"[1인 테스트] 1-2 바닥 '{SecondDeck}' 이 없어 1-2 없이 1-1 까지만 진행");
+                _next = null;
+            }
+            var second = all.FirstOrDefault(t => t && t.name == SecondArea);
+            if (_next != null && second)
+                foreach (var anchor in second.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith(AnchorPrefix, System.StringComparison.Ordinal)))
+                    _anchors[anchor.name] = anchor.position;
+            if (_next != null)
+                foreach (var missing in _next.map.waves.SelectMany(w => w.monsters).Select(s => s.anchorName).Distinct().Where(a => !_anchors.ContainsKey(a)))
+                    Debug.LogWarning($"[1인 테스트] 1-2 스폰 앵커 '{missing}' 이 {SecondArea} 아래에 없어 1-2 아레나 임의 위치에 스폰합니다.");
 
-            _gimmick = Gimmick.All.FirstOrDefault(g => g.Kind == _map.GimmickKind);
+            // 1-2 출구 기믹은 1-2 를 깰 때만 (1-1 문 기믹으로 잘못 잡지 않음)
+            _gimmick = Gimmick.All.FirstOrDefault(g => g.Kind == _map.GimmickKind && g.Id != ExitGimmick);
             if (_gimmick) _gimmick.Apply(GimmickState.Locked);
             _phase = Phase.WaitingForPlayer;
-            Debug.Log($"[1인 테스트] {_map.mapId} 시작 대기: 아레나에 들어가면 {_map.startDelaySeconds}초 뒤 웨이브 시작");
+            Debug.Log($"[1인 테스트] {_map.mapId} 시작 대기: 아레나에 들어가면 {_map.startDelaySeconds}초 뒤 웨이브 시작"
+                + (_next != null ? $". 1-1 정리 뒤 1-2({_next.map.mapId}, 웨이브 {_next.map.waves.Length}개)로 이어짐" : ""));
+        }
+
+        // 바닥 메시들의 범위 (모습을 숨긴 forceRenderingOff 렌더러도 bounds 는 그대로)
+        static bool TryDeck(Transform[] all, string name, out Bounds bounds)
+        {
+            var deck = all.FirstOrDefault(t => t && t.name == name && t.gameObject.activeInHierarchy);
+            var renderers = deck ? deck.GetComponentsInChildren<Renderer>() : new Renderer[0];
+            bounds = renderers.Length > 0 ? renderers[0].bounds : default;
+            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            return renderers.Length > 0;
         }
 
         void Update()
@@ -181,6 +239,10 @@ namespace N3.Client.Testing
                     break;
                 case Phase.Objective:
                     UpdateObjective(dt);
+                    break;
+                case Phase.Success:
+                    // 1-1 성공 뒤 1-2 바닥에 실제로 들어가야 한 번만 넘어감 (_room 이 2 가 되면 다시 안 옴)
+                    if (_room == 1 && _next != null && Inside(_secondArena, _player.position)) EnterSecondRoom();
                     break;
             }
             if (_phase == Phase.Success) CombatFx.ShowNextArea(_nextArea);
@@ -287,15 +349,37 @@ namespace N3.Client.Testing
             if (_camera) Destroy(_camera); // 꺼지며 기본 투영으로 복귀
         }
 
-        string Record() => _combat == null ? "" : $"웨이브 {_wave + 1}, 처치 {_combat.Kills}, 준 피해 {_combat.DamageDealt:0}, 받은 피해 {_combat.DamageTaken:0}({_combat.HitsTaken}회), 가드 {_combat.Guarded}, 회복 {_combat.Healed:0}";
+        string Record() => _combat == null ? "" : $"{RoomId} 웨이브 {_wave + 1}, 처치 {_combat.Kills}, 준 피해 {_combat.DamageDealt:0}, 받은 피해 {_combat.DamageTaken:0}({_combat.HitsTaken}회), 가드 {_combat.Guarded}, 회복 {_combat.Healed:0}";
+
+        string RoomId => _room == 2 ? _next.map.mapId : _map.mapId;
+        int WaveCount => _room == 2 ? _next.map.waves.Length : _map.spawnPolicy.waves.Length;
+        // shortcut: 1-2 방 JSON 에 스폰 간격·동시 수가 없어 1-1 의 같은 번호 웨이브 값(없으면 마지막)을 씀 (ServerBattle.Pace 와 같음), 값이 오면 그 값
+        MapDesignJson.Wave Pace => _map.spawnPolicy.waves[Mathf.Min(_wave, _map.spawnPolicy.waves.Length - 1)];
+        int Remaining(string kind) => _left.Where(e => e.Kind == kind).Sum(e => e.Left);
+
+        /// <summary>웨이브 index 의 스폰 목록. 1-1(room 1)은 총수를 원거리 비율로 나눔, 1-2(room 2)는 방 JSON 의 종류·수·앵커 그대로 (ServerBattle.BeginWave 와 같음).</summary>
+        internal static List<WaveEntry> WaveEntries(MapDesignJson map, StageMapJson next, int room, int index)
+        {
+            var entries = new List<WaveEntry>();
+            if (room == 2)
+            {
+                foreach (var spawn in next.map.waves[index].monsters)
+                    entries.Add(new WaveEntry { Kind = spawn.monsterType, Left = spawn.spawnCount, Anchor = spawn.anchorName });
+                return entries;
+            }
+            var wave = map.spawnPolicy.waves[index];
+            var ranged = Mathf.RoundToInt(wave.totalCount * map.RangedShare);
+            entries.Add(new WaveEntry { Kind = "melee", Left = wave.totalCount - ranged });
+            entries.Add(new WaveEntry { Kind = "ranged", Left = ranged });
+            return entries;
+        }
 
         void BeginWave(int index)
         {
-            Debug.Log($"[1인 테스트] 웨이브 {index + 1} 시작 ({Time.timeSinceLevelLoad:0.0}초). " + Record());
-            var wave = _map.spawnPolicy.waves[index];
+            Debug.Log($"[1인 테스트] {RoomId} 웨이브 {index + 1}/{WaveCount} 시작 ({Time.timeSinceLevelLoad:0.0}초). " + Record());
             _wave = index;
-            _rangedLeft = Mathf.RoundToInt(wave.totalCount * _map.RangedShare);
-            _meleeLeft = wave.totalCount - _rangedLeft;
+            _left.Clear();
+            _left.AddRange(WaveEntries(_map, _next, _room, index));
             _spawnClock = 0f;
             _timer = 0f;
             _phase = Phase.Waves;
@@ -303,29 +387,90 @@ namespace N3.Client.Testing
 
         void UpdateWave(float dt)
         {
-            var wave = _map.spawnPolicy.waves[_wave];
+            var wave = Pace;
             var normals = _monsters.Where(m => !m.Dead && !m.Pressure).ToList();
-            if (_meleeLeft + _rangedLeft > 0)
+            if (_left.Exists(e => e.Left > 0))
             {
                 // 막혀 있는 동안은 시계가 0 에 머물러, 자리가 나면 바로 하나 스폰 후 간격을 다시 셈 (onCapacityReleased)
                 _spawnClock = Mathf.Max(0f, _spawnClock - dt);
                 if (_spawnClock > 0f || normals.Count >= wave.maxConcurrentMonsters) return;
-                var rangedOpen = _rangedLeft > 0 && normals.Count(m => m.Ranged) < wave.maxConcurrentRanged;
-                if (_meleeLeft == 0 && !rangedOpen) return;
+                // 원거리 상한은 원거리만 (레이저는 데이터에 상한 없음, ServerBattle 과 같음)
+                var rangedAlive = normals.Count(m => m.Kind == "ranged");
+                var open = _left.FindAll(e => e.Left > 0 && (e.Kind != "ranged" || rangedAlive < wave.maxConcurrentRanged));
+                if (open.Count == 0) return;
                 // 남은 수에 비례해 고르되 상한에 걸린 종류는 뺌 (selectEntry: weighted_remaining_count_excluding_capped_types)
-                var ranged = rangedOpen && Random.Range(0, _meleeLeft + _rangedLeft) < _rangedLeft;
-                if (ranged) _rangedLeft--; else _meleeLeft--;
-                Spawn(NormalSpawnPoint(), ranged ? "ranged" : "melee", false);
+                var roll = Random.Range(0, open.Sum(e => e.Left));
+                var pick = open[0];
+                foreach (var entry in open)
+                {
+                    pick = entry;
+                    if ((roll -= entry.Left) < 0) break;
+                }
+                pick.Left--;
+                Spawn(pick.Anchor == null ? NormalSpawnPoint() : AnchorPoint(pick.Anchor), pick.Kind, false);
                 _spawnClock = wave.globalSpawnIntervalSeconds;
                 return;
             }
             if (normals.Count > 0) return;
-            if (_wave + 1 < _map.spawnPolicy.waves.Length)
+            if (_wave + 1 < WaveCount)
             {
                 if ((_timer += dt) >= _map.interWaveDelaySeconds) BeginWave(_wave + 1);
                 return;
             }
-            BeginObjective();
+            if (_room == 2) OpenExit();
+            else if (AutoOpens(_map)) OpenDoor(_next != null ? "웨이브 정리: 1-1 문 자동 개방, 1-2 아레나에 들어가면 1-2 시작" : "웨이브 정리: 1-1 문 자동 개방, 1-2 로 이동 가능");
+            else BeginObjective();
+        }
+
+        // 1-1 Success 에서 1-2 바닥에 들어왔을 때 한 번. 아레나를 1-2 로 바꿔 기존 대기 → 시작 지연 → 웨이브 흐름을 그대로 탐
+        void EnterSecondRoom()
+        {
+            _room = 2;
+            _arena = _secondArena;
+            _wave = 0;
+            _left.Clear();
+            _phase = Phase.WaitingForPlayer;
+            _note = "";
+            Debug.Log($"[1인 테스트] 1-2 진입: {_next.map.mapId} 웨이브 {_next.map.waves.Length}개, {_map.startDelaySeconds}초 뒤 시작. " + Record());
+        }
+
+        // 1-2 를 다 깨면: 출구 기믹 해결(석판문 연출) + 출구 콜라이더 끔 (ServerBattle 은 웨이브 정리 즉시 OpenExit)
+        void OpenExit()
+        {
+            var gimmick = Gimmick.Find(ExitGimmick);
+            if (gimmick) gimmick.Apply(GimmickState.Solved);
+            OpenExitDoor(_all);
+            _phase = Phase.Success;
+            _note = "1-2 웨이브 정리: 출구 자동 개방" + (gimmick ? "" : $" (기믹 '{ExitGimmick}' 을 씬에서 찾지 못해 콜라이더만 끔)");
+            Debug.Log("[1인 테스트] 성공: " + _note + ". " + Record());
+        }
+
+        Vector3 AnchorPoint(string anchor) =>
+            _anchors.TryGetValue(anchor, out var at) ? at + Flat(Random.insideUnitSphere).normalized * Random.Range(0f, AnchorSpread) : NormalSpawnPoint();
+
+        // shortcut: 서버 testGate(BattleRoom.Begin)와 같은 조건. 로컬 1-1 은 기믹 판정 없이 열림, 기믹 판정이 준비되면 서버와 함께 제거
+        internal static bool AutoOpens(MapDesignJson map) => map.mapId == "stage_01_01";
+
+        // 통로 콜라이더는 문 애니메이션과 따로 서 있어 끄지 않으면 문이 열려도 막힘 (ServerStage.OpenConnector 와 같음)
+        internal static void OpenConnector(Transform[] all) => OpenColliders(all, ConnectorDoor);
+
+        /// <summary>1-2 → 다리 출구 콜라이더 (ServerStage.OpenExit 와 같음). 1-2 웨이브를 다 깨기 전에는 부르지 않음.</summary>
+        internal static void OpenExitDoor(Transform[] all) => OpenColliders(all, ExitDoor);
+
+        static void OpenColliders(Transform[] all, string door)
+        {
+            foreach (var t in all)
+                if (t && t.name == door)
+                    foreach (var c in t.GetComponents<Collider>()) c.enabled = false;
+        }
+
+        void OpenDoor(string note)
+        {
+            if (_gimmick) _gimmick.Apply(GimmickState.Solved); // 씬 onSolved: 연결문 열림 애니메이션
+            OpenConnector(_all);
+            _phase = Phase.Success;
+            _note = note;
+            Debug.Log("[1인 테스트] 성공: " + note + ". " + Record());
         }
 
         void BeginObjective()
@@ -366,10 +511,7 @@ namespace N3.Client.Testing
                 _note = $"문에서 {InteractRange}m 안으로 가서 E";
                 return;
             }
-            _gimmick.Apply(GimmickState.Solved);
-            _phase = Phase.Success;
-            _note = "문 열림. 남은 압박 몬스터는 계속 쫓아옵니다";
-            Debug.Log("[1인 테스트] 성공: " + _map.GimmickKind + " 해결. " + Record());
+            OpenDoor(_map.GimmickKind + " 해결, 문 열림. 남은 압박 몬스터는 계속 쫓아옵니다");
         }
 
         void Spawn(Vector3 position, string kind, bool pressure)
@@ -395,7 +537,7 @@ namespace N3.Client.Testing
         {
             if (_phase != Phase.Waves && _phase != Phase.StartDelay) return;
             if (_phase == Phase.StartDelay) BeginWave(0);
-            _meleeLeft = _rangedLeft = 0;
+            foreach (var entry in _left) entry.Left = 0;
             foreach (var m in _monsters.Where(m => !m.Dead && !m.Pressure)) m.Kill();
         }
 
@@ -406,8 +548,10 @@ namespace N3.Client.Testing
             return _arena.center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius;
         }
 
-        bool InsideArena(Vector3 p) =>
-            Mathf.Abs(p.x - _arena.center.x) < _arena.extents.x * 0.9f && Mathf.Abs(p.z - _arena.center.z) < _arena.extents.z * 0.9f;
+        bool InsideArena(Vector3 p) => Inside(_arena, p);
+
+        static bool Inside(Bounds area, Vector3 p) =>
+            Mathf.Abs(p.x - area.center.x) < area.extents.x * 0.9f && Mathf.Abs(p.z - area.center.z) < area.extents.z * 0.9f;
 
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
@@ -429,7 +573,7 @@ namespace N3.Client.Testing
             GUILayout.BeginArea(area, GUI.skin.box);
             GUI.backgroundColor = Color.white;
             GUILayout.BeginHorizontal();
-            GUILayout.Label(flash > 0f ? $"<color=#FF4D33>1인 테스트 ({_map.mapId}) · 50킬!</color>" : $"1인 테스트 ({_map.mapId})");
+            GUILayout.Label(flash > 0f ? $"<color=#FF4D33>1인 테스트 ({RoomId}) · 50킬!</color>" : $"1인 테스트 ({RoomId})");
             if (GUILayout.Button(_folded ? "펼치기" : "접기", GUILayout.Width(60f))) _folded = !_folded;
             GUILayout.EndHorizontal();
             if (_folded)
@@ -448,30 +592,29 @@ namespace N3.Client.Testing
             for (int i = 0; i < more.Length; i++)
                 if (GUILayout.Button(more[i])) PreviewCamera(previews.Length + i);
             GUILayout.EndHorizontal();
-            var waves = _map.spawnPolicy.waves;
             var alive = _monsters.Where(m => !m.Dead).ToList();
             switch (_phase)
             {
-                case Phase.WaitingForPlayer: GUILayout.Label("대기: 아레나 안으로 들어가면 시작"); break;
-                case Phase.StartDelay: GUILayout.Label($"시작까지 {_timer:0.0}초"); break;
+                case Phase.WaitingForPlayer: GUILayout.Label($"대기: {RoomId} 아레나 안으로 들어가면 시작"); break;
+                case Phase.StartDelay: GUILayout.Label($"{RoomId} 시작까지 {_timer:0.0}초"); break;
                 case Phase.Waves:
-                    GUILayout.Label($"웨이브 {_wave + 1}/{waves.Length}  남은 스폰 근거리 {_meleeLeft} · 원거리 {_rangedLeft}");
-                    GUILayout.Label($"동시 상한 {waves[_wave].maxConcurrentMonsters} (원거리 {waves[_wave].maxConcurrentRanged}), 간격 {waves[_wave].globalSpawnIntervalSeconds}초");
+                    GUILayout.Label($"{RoomId} 웨이브 {_wave + 1}/{WaveCount}  남은 스폰 근거리 {Remaining("melee")} · 원거리 {Remaining("ranged")} · 레이저 {Remaining("laser")}");
+                    GUILayout.Label($"동시 상한 {Pace.maxConcurrentMonsters} (원거리 {Pace.maxConcurrentRanged}), 간격 {Pace.globalSpawnIntervalSeconds}초");
                     break;
                 case Phase.Objective:
                     GUILayout.Label(float.IsInfinity(_timer) ? "목표: 문 기믹을 해결하세요" : $"목표 남은 시간 {_timer:0.0}초 (압박 스폰 중)");
                     GUILayout.Label(_gimmick ? "문 근처에서 E: " + _map.GimmickKind : "기믹 '" + _map.GimmickKind + "' 을 씬에서 찾지 못함");
                     break;
-                case Phase.Success: GUILayout.Label("성공"); break;
-                case Phase.Failure: GUILayout.Label("실패"); break;
+                case Phase.Success: GUILayout.Label(_room == 1 && _next != null ? "1-1 성공: 1-2 아레나로 들어가면 1-2 시작" : $"{RoomId} 성공"); break;
+                case Phase.Failure: GUILayout.Label($"{RoomId} 실패"); break;
             }
-            GUILayout.Label($"생존 {alive.Count} (근거리 {alive.Count(m => !m.Ranged)}, 원거리 {alive.Count(m => m.Ranged)}, 압박 {alive.Count(m => m.Pressure)})");
+            GUILayout.Label($"생존 {alive.Count} (근거리 {alive.Count(m => m.Kind == "melee")}, 원거리 {alive.Count(m => m.Kind == "ranged")}, 레이저 {alive.Count(m => m.Kind == "laser")}, 압박 {alive.Count(m => m.Pressure)})");
             if (_note.Length > 0) GUILayout.Label(_note);
             // HUD 에 없는 시험 기록만 (HP·탄·궁극기·처치는 HUD). HUD 가 없으면 SoloPlayer 가 전부 그림
             if (_combat && _hud)
                 GUILayout.Label($"스태미나 {_combat.Stamina:0}  준 피해 {_combat.DamageDealt:0}  받은 피해 {_combat.DamageTaken:0}({_combat.HitsTaken}회)\n가드 {_combat.Guarded}  회복 {_combat.Healed:0}");
             GUILayout.Space(4f);
-            GUILayout.Label($"Space: {KillRange}m 안 가장 가까운 몬스터 처치\nE: 문 기믹 (목표 단계)");
+            GUILayout.Label($"Space: {KillRange}m 안 가장 가까운 몬스터 처치\nE: 문 기믹 (목표 단계, stage_01_01 은 웨이브 정리 후 문 자동 개방, 1-2 정리 후 출구 자동 개방)");
             if (_combat)
             {
                 GUILayout.Label("왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기");
@@ -511,6 +654,7 @@ namespace N3.Client.Testing
         /// <summary>궁극기 동안 몬스터와 몬스터 탄에만 걸리는 시간 배율.</summary>
         internal static float TimeScale = 1f;
 
+        internal string Kind { get; private set; } // melee·ranged·laser
         internal bool Ranged { get; private set; }
         internal bool Pressure { get; private set; }
         internal bool Dead { get; private set; }
@@ -541,6 +685,7 @@ namespace N3.Client.Testing
             _arrival = arrival;
             _target = target;
             var ranged = kind != "melee";
+            Kind = kind;
             Ranged = ranged;
             Pressure = pressure;
             _animator = GetComponentInChildren<Animator>();
