@@ -41,6 +41,14 @@ namespace N3.Client.Flow
             _failure = null;
         }
 
+        /// <summary>
+        /// 창이 포커스를 잃어도(알트탭, 다른 창 클릭) 게임을 멈추지 않습니다. 멈추면 방 생존 신호(rooms/mine, 10초)와
+        /// 전투 서버 연결(KCP, 재접속 대기 5초)이 끊겨 방에서 나가지거나 전투에서 이탈 처리됩니다.
+        /// Player Settings(runInBackground)도 켜 두었지만, 에디터가 설정 파일을 덮어써도 빌드에서 꺼지지 않도록 코드로도 켭니다.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void KeepRunningInBackground() => Application.runInBackground = true;
+
         /// <summary>로비에 보여 줄 알림 (전투 종료 사유 등). 한 번 읽으면 비워집니다.</summary>
         public static string TakeNotice()
         {

@@ -50,6 +50,10 @@ namespace N3.Server
         const int ReadyMaxBytes = 1024;
         const float ReadyTimeoutSeconds = 30f;
         const int ReadyReasonMaxLength = 200;
+        // 방을 만든 뒤 참가자 전원이 접속하기까지의 제한 시간. 넘기면 방을 무산 처리합니다.
+        // 이 제한이 없으면 한 명이 들어오지 않을 때 남은 사람이 메인 서버 BATTLE_TIMEOUT_MS(1시간)까지 기다립니다
+        // (전투 서버가 prepared 생존 신호를 계속 보내 메인 서버도 방을 정리하지 않음).
+        const float JoinTimeoutSeconds = 60f;
         // BattleEnd를 보낸 뒤 연결을 끊기까지 (메시지가 전송될 시간)
         const int EndCloseDelayMs = 1000;
         readonly Dictionary<int, (float WindowStart, int Count)> _inputRate = new();
@@ -385,6 +389,12 @@ namespace N3.Server
                     FailLoading(room, $"준비 응답 없음 ({ReadyTimeoutSeconds}초): {string.Join(", ", waiting)}");
                     continue;
                 }
+                if (room.State == BattleRoomState.WaitingPlayers && now - room.CreatedAt >= JoinTimeoutSeconds)
+                {
+                    var missing = room.Players.Values.Where(slot => !slot.Connected).Select(slot => slot.PlayerId);
+                    CancelWaiting(room, $"참가자 입장 시간 초과 ({JoinTimeoutSeconds}초): {string.Join(", ", missing)}");
+                    continue;
+                }
                 foreach (var slot in room.Players.Values)
                 {
                     if (slot.EverConnected && !slot.Connected && !slot.Left
@@ -497,6 +507,8 @@ namespace N3.Server
             slot.Left = true;
             room.Battle?.RemovePlayer(slot.PlayerId); // 남은 사람은 계속
             Debug.Log($"[BattleServer] 이탈 처리: 방 {room.RoomId}, {slot.PlayerId} ({reason})");
+            // 같은 프레임에 앞사람 이탈로 이미 닫기 시작한 방(CancelWaiting)이면 무산 보고를 두 번 보내지 않습니다
+            if (room.State == BattleRoomState.Finished) return;
             if (room.AllLeft)
             {
                 var stage = room.State == BattleRoomState.InBattle ? "전투 중" : "전투 시작 전";
@@ -504,6 +516,27 @@ namespace N3.Server
                                  $"참가자 {string.Join(", ", room.Players.Keys)}. 메인 서버에 무산을 알리고 방을 닫습니다 (협동 게임, 전적 없음).");
                 AbortRoom(room, BattleAbortReason.AllLeft, $"{stage}, 참가자 {string.Join(", ", room.Players.Keys)}", 0);
             }
+            else if (room.State == BattleRoomState.WaitingPlayers)
+            {
+                // 이탈한 사람은 다시 들어올 수 없으므로(JoinBattleResult.Left) 이 방은 전원이 모일 수 없습니다. 기다리지 않고 닫습니다.
+                CancelWaiting(room, $"{slot.PlayerId} 이탈 ({reason})");
+            }
+        }
+
+        /// <summary>
+        /// 전투 시작 전(WaitingPlayers)에 전원이 모일 수 없게 된 방: 접속해 있는 사람에게 BattleEnd(사유)를 보내고
+        /// 메인 서버에 무산을 알린 뒤 닫습니다. 사유가 있는 BattleEnd를 받은 클라이언트는 재접속하지 않고 로비로 돌아갑니다.
+        /// 무산 사유는 internal.proto에 "입장 안 함"이 따로 없어 AllLeft(전투 미성립)로 보내고, 자세한 이유는 detail에 남깁니다.
+        /// </summary>
+        void CancelWaiting(BattleRoom room, string reason)
+        {
+            if (room.State == BattleRoomState.Finished) return;
+            room.State = BattleRoomState.Finished;
+            Debug.LogWarning($"[BattleServer] 전투 취소(전원 미입장): 방 {room.RoomId} #{room.RoomNo}, 맵 {room.Map.MapId}, 사유 {reason}. " +
+                             "메인 서버에 무산을 알리고 방을 닫습니다 (전적 없음, 협동 게임).");
+            var packet = new BattleEndPacket { Data = BattleNetwork.Pack(new BattleEnd { Reason = "함께할 플레이어가 입장하지 않아 전투가 취소되었습니다" }) };
+            foreach (var each in room.Connections) each.Send(packet);
+            AbortRoom(room, BattleAbortReason.AllLeft, "전투 시작 전 " + reason, EndCloseDelayMs); // 최소 1초: BattleEnd가 전송될 시간
         }
 
         /// <summary>
@@ -535,7 +568,7 @@ namespace N3.Server
         BattleRoom CreateRoom(BattleSetup setup, MapDefinition map, string source)
         {
             // 방마다 전투 씬 사본을 물리 분리(LocalPhysicsMode)로 따로 불러와 그 콜라이더로 판정합니다. 다 불러오면 TryBegin이 판정을 만듭니다
-            var room = new BattleRoom(setup, map);
+            var room = new BattleRoom(setup, map) { CreatedAt = Time.realtimeSinceStartup };
             _stages.Request(room, BattleScene.For(map));
             _rooms[room.RoomId] = room;
             _presence[room.RoomId] = new BattlePresenceSchedule();

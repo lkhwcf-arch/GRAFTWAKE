@@ -162,6 +162,9 @@ namespace N3.Server
         /// <summary>Loading이 된 시각 (Time.realtimeSinceStartup). 준비 응답 제한 시간 계산용</summary>
         public float LoadingSince;
 
+        /// <summary>방을 만든 시각 (Time.realtimeSinceStartup). 참가자 입장 제한 시간(WaitingPlayers) 계산용</summary>
+        public float CreatedAt;
+
         public IEnumerable<NetworkConnectionToClient> Connections =>
             Players.Values.Where(slot => slot.Connected).Select(slot => slot.Connection);
 
