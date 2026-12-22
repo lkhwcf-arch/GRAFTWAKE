@@ -29,6 +29,7 @@ Material:
     - _Density: 6
     - _Drift: 0.35
     - _Height: 0.85
+    - _LightGlow: 0.4
     - _MaxOpacity: 0.95
     - _Puffiness: 0
     - _Scale: 0.2
