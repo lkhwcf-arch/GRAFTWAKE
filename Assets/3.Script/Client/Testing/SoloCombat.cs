@@ -173,7 +173,7 @@ namespace N3.Client.Testing
             _weapon = index;
             _reloadUntil = 0f; // 바꾸면 재장전 취소 (JSON 에 규칙 없음)
             _swingAt = -100f;
-            _readyAt = Time.time + Data.weaponSwitchSeconds;
+            _readyAt = Mathf.Max(_readyAt, Time.time + Data.weaponSwitchSeconds); // 바꿔도 남은 공격 대기는 줄지 않음 (쏘고 바꿔 다시 바꾸는 연사 방지)
             Show(Weapon, Data.weaponSwitchSeconds);
         }
 

@@ -101,6 +101,28 @@ namespace N3.Client.Tests
         }
 
         [Test]
+        public void WeaponSwap_DoesNotShortenTheAttackInterval()
+        {
+            Begin(Empty());
+            P1.Receive(new PlayerInput { WeaponSlot = 2 }); // 첫 입력은 누름 기준
+            Run(0.5f);
+            P1.Receive(new PlayerInput { WeaponSlot = 2, FireCount = 1 });
+            Run(0.05f);
+            Assert.AreEqual(1u, P1.AttackCount, "산탄 한 발 (간격 0.75초)");
+            P1.Receive(new PlayerInput { WeaponSlot = 3, FireCount = 1 }); // 칼로 바꿨다가
+            Run(0.05f);
+            P1.Receive(new PlayerInput { WeaponSlot = 2, FireCount = 1 }); // 바로 산탄으로
+            Run(0.2f); // 교체 0.15초는 지남
+            P1.Receive(new PlayerInput { WeaponSlot = 2, FireCount = 2 });
+            Run(0.05f);
+            Assert.AreEqual(1u, P1.AttackCount, "바꿔도 0.75초 전에는 다시 못 쏨 (전에는 교체 끝나면 발사)");
+            Run(0.5f);
+            P1.Receive(new PlayerInput { WeaponSlot = 2, FireCount = 3 });
+            Run(0.05f);
+            Assert.AreEqual(2u, P1.AttackCount, "간격이 지나면 발사");
+        }
+
+        [Test]
         public void Shots_KillMonstersAndGoIntoTheSnapshot()
         {
             _monsters.common.invulnerableDuringEmergence = false;
