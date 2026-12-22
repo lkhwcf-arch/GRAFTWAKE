@@ -139,20 +139,6 @@
       "method": "extracted"
     },
     {
-      "file": "Rage_Fill.png",
-      "size": [
-        406,
-        20
-      ],
-      "sourceRect": [
-        43,
-        718,
-        449,
-        738
-      ],
-      "method": "extracted"
-    },
-    {
       "file": "Rage_Marker.png",
       "size": [
         11,
@@ -209,62 +195,6 @@
       "method": "extracted"
     },
     {
-      "file": "Key_1.png",
-      "size": [
-        19,
-        31
-      ],
-      "sourceRect": [
-        50,
-        759,
-        69,
-        790
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Key_2.png",
-      "size": [
-        19,
-        31
-      ],
-      "sourceRect": [
-        50,
-        808,
-        69,
-        839
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Key_3.png",
-      "size": [
-        19,
-        31
-      ],
-      "sourceRect": [
-        50,
-        851,
-        69,
-        882
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Ammo_Sample_24_30.png",
-      "size": [
-        73,
-        40
-      ],
-      "sourceRect": [
-        279,
-        755,
-        352,
-        795
-      ],
-      "method": "extracted"
-    },
-    {
       "file": "Kills_Label.png",
       "size": [
         65,
@@ -275,20 +205,6 @@
         211,
         1613,
         244
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Kills_Sample_42.png",
-      "size": [
-        68,
-        83
-      ],
-      "sourceRect": [
-        1545,
-        127,
-        1613,
-        210
       ],
       "method": "extracted"
     },
@@ -321,20 +237,6 @@
       "method": "extracted"
     },
     {
-      "file": "Elapsed_Sample_03_18.png",
-      "size": [
-        59,
-        35
-      ],
-      "sourceRect": [
-        1614,
-        849,
-        1673,
-        884
-      ],
-      "method": "extracted"
-    },
-    {
       "file": "Kills_Ring_Fill.png",
       "size": [
         512,
@@ -351,132 +253,6 @@
       ],
       "sourceRect": null,
       "method": "reconstructed_full_circle"
-    },
-    {
-      "file": "Border_TopLeft.png",
-      "size": [
-        170,
-        44
-      ],
-      "sourceRect": [
-        0,
-        0,
-        170,
-        44
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Border_TopRight.png",
-      "size": [
-        175,
-        40
-      ],
-      "sourceRect": [
-        1535,
-        0,
-        1710,
-        40
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Border_BottomLeft.png",
-      "size": [
-        170,
-        39
-      ],
-      "sourceRect": [
-        0,
-        881,
-        170,
-        920
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Border_BottomRight.png",
-      "size": [
-        165,
-        34
-      ],
-      "sourceRect": [
-        1545,
-        886,
-        1710,
-        920
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Alt_Health_Emblem.png",
-      "size": [
-        73,
-        100
-      ],
-      "sourceRect": [
-        25,
-        20,
-        98,
-        120
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Alt_Health_Brush_1P.png",
-      "size": [
-        260,
-        24
-      ],
-      "sourceRect": [
-        130,
-        54,
-        390,
-        78
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Alt_Health_Brush_2P.png",
-      "size": [
-        260,
-        22
-      ],
-      "sourceRect": [
-        130,
-        83,
-        390,
-        105
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Alt_Dash_Outline.png",
-      "size": [
-        51,
-        29
-      ],
-      "sourceRect": [
-        50,
-        682,
-        101,
-        711
-      ],
-      "method": "extracted"
-    },
-    {
-      "file": "Alt_Ring_Spark.png",
-      "size": [
-        42,
-        41
-      ],
-      "sourceRect": [
-        1490,
-        113,
-        1532,
-        154
-      ],
-      "method": "extracted"
     }
   ]
 }

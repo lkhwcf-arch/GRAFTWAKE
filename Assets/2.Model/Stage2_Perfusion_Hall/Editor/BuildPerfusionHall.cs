@@ -15,7 +15,7 @@ public static class BuildPerfusionHall
     const string Folder="Assets/2.Model/Stage2_Perfusion_Hall";
     const string DeckPrefab="Assets/2.Model/Stage2_Perfusion_Docking/Stage2_Perfusion_Docking.prefab";
     const string HallPrefab=Folder+"/Stage2_Perfusion_Hall.prefab";
-    const string PreviewScene="Assets/1.Scene/Stage2_Perfusion_Hall.unity";
+    const string PreviewScene="Assets/1.Scene/Review/Stage2_Perfusion_Hall_Preview.unity";
 
     [MenuItem("Tools/GRAFTWAKE/Open Full Stage 2 Preview")]
     static void Open()

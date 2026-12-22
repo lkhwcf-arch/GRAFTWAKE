@@ -48,6 +48,47 @@ namespace N3.Client.Tests
         public void PlaybackMovesAtServerSpeed() => AssertSmooth(Play(0, _ => false));
 
         [Test]
+        public void Validation_RejectsBadSnapshots_WithoutCarryingState()
+        {
+            BattleSnapshot With(params string[] ids)
+            {
+                var snapshot = new BattleSnapshot();
+                foreach (var id in ids) snapshot.Players.Add(new PlayerState { PlayerId = id, Position = new Vec3() });
+                return snapshot;
+            }
+            var roster = new[] { "p1", "p2" };
+            Assert.IsNull(BattleValidation.FindSnapshotError(With("p1", "p2"), roster));
+            StringAssert.StartsWith("중복 player_id", BattleValidation.FindSnapshotError(With("p1", "p1"), roster));
+            Assert.IsNull(BattleValidation.FindSnapshotError(With("p1"), roster), "이전 검사의 id 가 남지 않음");
+            StringAssert.StartsWith("참가자가 아닌", BattleValidation.FindSnapshotError(With("p3"), roster));
+            Assert.IsNull(BattleValidation.FindSnapshotError(With("p3"), null), "명단 전: 명단 검사 생략");
+            var nan = With("p1");
+            nan.Players[0].Position.X = float.NaN;
+            StringAssert.StartsWith("유한하지 않은 위치", BattleValidation.FindSnapshotError(nan, roster));
+            var missing = new BattleSnapshot();
+            missing.Players.Add(new PlayerState { PlayerId = "p1" });
+            StringAssert.StartsWith("위치 없음", BattleValidation.FindSnapshotError(missing, roster));
+        }
+
+        [Test]
+        public void Validation_ReadStart_ChecksMapBytesAndHash()
+        {
+            string Read(BattleStart start, bool corrupt = false) =>
+                BattleValidation.ReadStart(Google.Protobuf.MessageExtensions.ToByteArray(start), corrupt, out _, out _);
+            var map = Google.Protobuf.MessageExtensions.ToByteArray(new MapDefinition { MapId = "m" });
+            byte[] hash;
+            using (var sha = System.Security.Cryptography.SHA256.Create()) hash = sha.ComputeHash(map);
+            BattleStart Start(byte[] sha256) => new BattleStart { MapData = Google.Protobuf.ByteString.CopyFrom(map), MapSha256 = Google.Protobuf.ByteString.CopyFrom(sha256) };
+
+            Assert.AreEqual("맵 데이터 없음", Read(new BattleStart()));
+            StringAssert.StartsWith("맵 해시 길이", Read(Start(new byte[4])));
+            StringAssert.StartsWith("맵 해시 불일치", Read(Start(new byte[32])));
+            StringAssert.StartsWith("맵 해시 불일치", Read(Start(hash), true), "스모크 맵 손상");
+            var passed = Read(Start(hash));
+            Assert.IsFalse(passed != null && passed.StartsWith("맵 해시"), "해시가 맞으면 맵 내용 검사로 넘어감: " + passed);
+        }
+
+        [Test]
         public void PlaybackHidesSingleLostSnapshots() => AssertSmooth(Play(0, n => n % 10 == 5));
 
         [Test]

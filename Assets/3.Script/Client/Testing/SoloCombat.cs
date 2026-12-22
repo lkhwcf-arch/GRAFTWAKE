@@ -19,8 +19,8 @@ namespace N3.Client.Testing
 
         sealed class Shot
         {
-            internal Vector3 Position, Direction;
-            internal float Speed, Radius, Range, Travelled, Damage;
+            internal Vector3 Position, Direction, Offset; // Offset: 보이는 탄만 총구에서 출발 (ShotTrail)
+            internal float Speed, Radius, Range, Travelled, Damage, Join;
             internal PlayerBalance.Weapon Weapon; // null 이면 몬스터 탄
             internal bool Blockable;
         }
@@ -34,6 +34,8 @@ namespace N3.Client.Testing
         internal bool Held { get; set; }
         /// <summary>쓰러진 동안(실제·미리보기) 이동·조준·대시·공격·재장전·교체·궁극기·상호작용 모두 막음.</summary>
         internal bool CanAct => !Downed && !Held;
+        /// <summary>스태미나를 빼고 지금 대시를 받는지 (Velocity 의 조건 그대로: 대시 중·후딜·경직이면 false). HUD 대시 칸 잠금.</summary>
+        internal bool CanDash => CanAct && Time.time >= _dashReadyAt && Time.time >= _stunUntil;
         internal bool UltimateActive => Time.unscaledTime < _ultimateUntil;
         internal float UltimateLeft => Mathf.Max(0f, _ultimateUntil - Time.unscaledTime);
         /// <summary>내 공격이 몬스터에 실제로 맞은 횟수 (카메라 타격 흔들림).</summary>
@@ -56,6 +58,7 @@ namespace N3.Client.Testing
         List<SoloMonster> _monsters;
         PlayerWeapons _visual;
         WeaponCursor _cursor;
+        TestCubeWasdMover _mover;
         Mesh _ball;
         Material _playerShot, _monsterShot, _fleshBall;
         int[] _ammo;
@@ -73,6 +76,7 @@ namespace N3.Client.Testing
             _ammo = System.Array.ConvertAll(data.weapons, w => w.magazineSize);
             _visual = GetComponentInChildren<PlayerWeapons>();
             _cursor = GetComponent<WeaponCursor>();
+            _mover = GetComponent<TestCubeWasdMover>();
             var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             _ball = sphere.GetComponent<MeshFilter>().sharedMesh;
             Destroy(sphere);
@@ -214,14 +218,22 @@ namespace N3.Client.Testing
             }
             _ammo[_weapon]--;
             var origin = Chest(transform);
-            if (_visual != null && _visual.TryGetMuzzle(out var muzzle)) BattleFx.Shoot(muzzle, transform.forward, Weapon.Pellets > 1, _visual.transform);
+            Vector3? muzzle = null;
+            if (_visual != null && _visual.TryGetMuzzle(out var tip))
+            {
+                muzzle = tip;
+                BattleFx.Shoot(tip, transform.forward, Weapon.Pellets > 1, _visual.transform);
+            }
             if (_visual) _visual.Recoil();
+            var aim = _mover && _mover.Aim.HasValue ? BattleMath.Flat(_mover.Aim.Value - origin).magnitude : ShotTrail.DefaultJoin;
             for (int i = 0; i < Weapon.Pellets; i++)
             {
                 var angle = Weapon.Pellets > 1 ? Mathf.Lerp(-0.5f, 0.5f, i / (Weapon.Pellets - 1f)) * Weapon.spreadFullAngleDegrees : 0f;
+                var direction = Quaternion.AngleAxis(angle, Vector3.up) * transform.forward;
+                var (offset, join) = ShotTrail.Start(origin, direction, muzzle, aim);
                 _shots.Add(new Shot
                 {
-                    Position = origin, Direction = Quaternion.AngleAxis(angle, Vector3.up) * transform.forward,
+                    Position = origin, Direction = direction, Offset = offset, Join = join,
                     Speed = Weapon.projectileSpeedUnitsPerSecond, Range = Weapon.rangeUnits, Weapon = Weapon,
                 });
             }
@@ -271,7 +283,7 @@ namespace N3.Client.Testing
         {
             for (int i = _shots.Count - 1; i >= 0; i--)
                 if (!Advance(_shots[i])) _shots.RemoveAt(i);
-                else Graphics.DrawMesh(_ball, Matrix4x4.TRS(_shots[i].Position, Quaternion.identity, Vector3.one * (_shots[i].Weapon == null ? 0.3f : 0.12f)),
+                else Graphics.DrawMesh(_ball, Matrix4x4.TRS(ShotTrail.At(_shots[i].Position, _shots[i].Offset, _shots[i].Travelled, _shots[i].Join), Quaternion.identity, Vector3.one * (_shots[i].Weapon == null ? 0.3f : 0.12f)),
                     _shots[i].Weapon == null ? _monsterShot : _playerShot, 0);
         }
 

@@ -4,7 +4,7 @@
 
 `Parts`에는 고정 바닥 프리팹 하나와 코너 발판 프리팹 네 개가 있다. 조립 프리팹이 이 부품 프리팹들을 참조하며, 모두 같은 FBX와 텍스처를 공유한다.
 
-`Assets/1.Scene/Stage2_Perfusion_Docking_Preview.unity`를 열고 Play를 누르면 3분 웨이브를 30초로 압축해 반복 재생한다. 검수 씬과 달리 재사용 프리팹은 자동 재생을 꺼둔 상태로 저장된다.
+`Assets/1.Scene/Review/Stage2_Perfusion_Docking_Preview.unity`를 열고 Play를 누르면 3분 웨이브를 30초로 압축해 반복 재생한다. 검수 씬과 달리 재사용 프리팹은 자동 재생을 꺼둔 상태로 저장된다.
 
 | 웨이브 시간 | 바닥 상태 |
 |---|---|

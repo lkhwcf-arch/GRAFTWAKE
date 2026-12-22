@@ -59,10 +59,17 @@ namespace N3.Client.View
         void LateUpdate()
         {
             if (target == null) return;
+            // 카메라→대상 선은 이 프레임 모든 물체에 같음: 한 번만 계산
+            var camera = transform.position;
+            var aim = target.position;
+            var line = aim - camera;
+            var length = line.magnitude;
+            var flat = new Vector2(line.x, line.z).magnitude / length;
+            var ray = new Ray(camera, line);
             foreach (var occluder in _occluders)
             {
                 if (occluder.Renderer == null) continue;
-                var goal = Hides(occluder.Renderer.bounds, transform.position, target.position) ? alpha : 1f;
+                var goal = Hides(occluder.Renderer.bounds, aim.y, ray, length, flat) ? alpha : 1f;
                 if (goal != occluder.Shown) Show(occluder, Mathf.MoveTowards(occluder.Shown, goal, Time.deltaTime / FadeSeconds));
             }
         }
@@ -70,13 +77,18 @@ namespace N3.Client.View
         /// <summary>bounds가 camera에서 target을 보는 선을 (Margin만큼 넓게) 가리면 true. target 뒤에 있는 물체는 붙어 있어도 false.</summary>
         internal static bool Hides(Bounds bounds, Vector3 camera, Vector3 target)
         {
-            if (bounds.max.y < target.y + TallerThan) return false;
             var line = target - camera;
             var length = line.magnitude;
-            var flat = new Vector2(line.x, line.z).magnitude / length;
+            return Hides(bounds, target.y, new Ray(camera, line), length, new Vector2(line.x, line.z).magnitude / length);
+        }
+
+        // ray·length·flat: 카메라→대상 선, 그 길이, 그중 수평 비율 (LateUpdate 가 프레임마다 한 번 계산)
+        static bool Hides(Bounds bounds, float targetY, Ray ray, float length, float flat)
+        {
+            if (bounds.max.y < targetY + TallerThan || !(flat > 0.01f)) return false; // 바로 위에서 보거나 겹치면(NaN) 가리지 않음
             bounds.Expand(Margin * 2f);
             // 넓힌 만큼은 target 앞에서 빼야 뒤에 있는 물체가 걸리지 않음
-            return flat > 0.01f && bounds.IntersectRay(new Ray(camera, line), out var distance) && distance < length - Margin / flat;
+            return bounds.IntersectRay(ray, out var distance) && distance < length - Margin / flat;
         }
 
         void Show(Occluder occluder, float shown)

@@ -4,7 +4,7 @@
 
 ## 열기
 
-- 검수 씬: `Assets/1.Scene/Stage4_Extraction_Field_Modular.unity`
+- 플레이 씬은 `Assets/1.Scene/Stage4_Extraction_Field.unity`이며 원본 검수 씬은 `Assets/1.Scene/Review/Stage4_Extraction_Field_Preview.unity`에 보관한다.
 - 전체 프리팹: `GW_Stage4_ExtractionField_Visual.prefab`
 - 원본: `Assets/2.Model/Stage4_Extraction_Field/Stage4_Extraction_Field.prefab`
 

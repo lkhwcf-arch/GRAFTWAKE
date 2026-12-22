@@ -215,7 +215,7 @@ namespace N3.Client.Battle
         internal static void HandleBattleStart(ClientNetworkManager owner, byte[] data)
         {
             if (!IsCurrentSession(owner)) return;
-            var error = ReadStart(data, out var start, out var map);
+            var error = BattleValidation.ReadStart(data, CorruptMapForSmoke, out var start, out var map);
             if (error != null)
             {
                 _battleActive = false;
@@ -235,57 +235,8 @@ namespace N3.Client.Battle
             BattleStarted?.Invoke(start);
         }
 
-        // 메인 서버 BattleSetupCheck와 같은 한도 (클라이언트는 서버 어셈블리를 참조하지 않으므로 값만 맞춤)
-        const int MaxMapBytes = 512 * 1024;
-        const int Sha256Bytes = 32;
-
         /// <summary>스모크 -n3SmokeBadMap 전용: 받은 맵의 첫 바이트를 바꿔 해시 불일치(맵 로드 실패) 경로를 실제 서버와 탑니다</summary>
         internal static bool CorruptMapForSmoke;
-
-        /// <summary>BattleStart와 그 맵을 읽고 확인합니다. 통과하면 null, 아니면 거절 사유.</summary>
-        static string ReadStart(byte[] data, out BattleStart start, out MapDefinition map)
-        {
-            start = null;
-            map = null;
-            BattleStart parsed;
-            try
-            {
-                parsed = BattleStart.Parser.ParseFrom(data);
-            }
-            catch (Exception e) when (e is InvalidProtocolBufferException || e is ArgumentNullException)
-            {
-                return "BattleStart를 읽을 수 없음: " + e.Message;
-            }
-            if (parsed.MapData.IsEmpty) return "맵 데이터 없음";
-            if (CorruptMapForSmoke)
-            {
-                var bytes = parsed.MapData.ToByteArray();
-                bytes[0] ^= 0xFF;
-                parsed.MapData = ByteString.CopyFrom(bytes);
-            }
-            if (parsed.MapData.Length > MaxMapBytes) return $"맵 데이터가 너무 큼 ({parsed.MapData.Length}바이트)";
-            if (parsed.MapSha256.Length != Sha256Bytes) return $"맵 해시 길이가 잘못됨 ({parsed.MapSha256.Length}바이트)";
-            using (var sha = System.Security.Cryptography.SHA256.Create())
-            {
-                if (!ByteString.CopyFrom(sha.ComputeHash(parsed.MapData.ToByteArray())).Equals(parsed.MapSha256))
-                    return $"맵 해시 불일치 ({parsed.MapData.Length}바이트)";
-            }
-            MapDefinition readMap;
-            try
-            {
-                readMap = MapDefinition.Parser.ParseFrom(parsed.MapData);
-            }
-            catch (InvalidProtocolBufferException e)
-            {
-                return "맵 데이터를 읽을 수 없음: " + e.Message;
-            }
-            if (string.IsNullOrWhiteSpace(readMap.MapId)) return "map_id 없음";
-            var mapErrors = MapCheck.FindErrors(readMap);
-            if (mapErrors != null) return "맵 내용 오류: " + mapErrors;
-            start = parsed;
-            map = readMap;
-            return null;
-        }
 
         internal static void HandleBattleEnd(ClientNetworkManager owner, byte[] data)
         {
@@ -325,7 +276,7 @@ namespace N3.Client.Battle
             }
             // 늦게 도착했거나 중복된 tick은 조용히 버립니다 (비신뢰 채널의 정상 상황).
             if (_latestSnapshot != null && !IsNewerTick(snapshot.Tick, _latestSnapshot.Tick)) return;
-            var invalid = FindSnapshotError(snapshot);
+            var invalid = BattleValidation.FindSnapshotError(snapshot, _latestStart?.PlayerIds);
             if (invalid != null)
             {
                 Debug.LogWarning($"[BattleClient] 스냅샷 무시 (tick {snapshot.Tick}): {invalid}");
@@ -355,37 +306,6 @@ namespace N3.Client.Battle
 
         /// <summary>uint32 순환을 고려해 tick이 last보다 뒤면 true (차이 2^31 미만을 앞으로 봄).</summary>
         internal static bool IsNewerTick(uint tick, uint last) => unchecked((int)(tick - last)) > 0;
-
-        static readonly System.Collections.Generic.HashSet<string> SeenIds = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
-        static readonly System.Collections.Generic.HashSet<uint> SeenMonsters = new System.Collections.Generic.HashSet<uint>();
-
-        /// <summary>스냅샷 전체를 검사합니다. 문제가 없으면 null, 있으면 첫 번째 사유.</summary>
-        static string FindSnapshotError(BattleSnapshot snapshot)
-        {
-            var roster = _latestStart?.PlayerIds;
-            SeenIds.Clear();
-            foreach (var state in snapshot.Players)
-            {
-                if (state == null) return "빈 플레이어 상태";
-                var id = state.PlayerId;
-                if (string.IsNullOrWhiteSpace(id)) return "빈 player_id";
-                if (!SeenIds.Add(id)) return "중복 player_id: " + id;
-                if (roster != null && roster.Count > 0 && !roster.Contains(id)) return "참가자가 아닌 player_id: " + id;
-                var p = state.Position;
-                if (p == null) return "위치 없음: " + id;
-                if (!float.IsFinite(p.X) || !float.IsFinite(p.Y) || !float.IsFinite(p.Z)) return "유한하지 않은 위치: " + id;
-                if (!float.IsFinite(state.Yaw) || !float.IsFinite(state.Hp)) return "유한하지 않은 상태: " + id;
-            }
-            SeenMonsters.Clear();
-            foreach (var monster in snapshot.Monsters)
-            {
-                if (monster == null || !SeenMonsters.Add(monster.Id)) return "빈 상태 또는 중복 몬스터: " + monster?.Id;
-                var p = monster.Position;
-                if (p == null || !float.IsFinite(p.X) || !float.IsFinite(p.Y) || !float.IsFinite(p.Z) || !float.IsFinite(monster.Yaw))
-                    return "몬스터 위치 오류: " + monster.Id;
-            }
-            return null;
-        }
 
         /// <summary>
         /// 입력 의도(이동·조준·공격·무기·누름 횟수)를 서버로 보냅니다 (전투 중·연결 중일 때만, 비신뢰 채널). 위치·판정은 서버가 합니다.

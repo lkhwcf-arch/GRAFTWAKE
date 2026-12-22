@@ -35,7 +35,7 @@ namespace N3.Client.Lan
         /// <summary>필요한 물체가 없으면 예외.</summary>
         public static LanStage Find(Scene scene, string gimmickKind)
         {
-            var all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>()).ToArray();
+            var all = N3.Client.Battle.StageDressing.Walk(scene, false);
             Transform Named(string name) => Array.Find(all, t => t.name == name) ?? throw new InvalidOperationException($"{scene.name} 씬에 '{name}' 이 없습니다.");
             Bounds Deck(string name)
             {

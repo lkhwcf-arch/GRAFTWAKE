@@ -93,6 +93,24 @@ namespace N3.Client.Tests
         }
 
         [Test]
+        public void Snapshot_OwnsItsArrays_PreviousSnapshotUnchanged()
+        {
+            Begin(Empty());
+            _battle.Spawn(_stage.Arena.center, MonsterKind.Melee, false);
+            var first = _battle.Snapshot(1);
+            var before = first.Players[0].Position;
+            P1.Place(_stage.Arena.center);
+            var second = _battle.Snapshot(2);
+            Assert.AreNotSame(first.Players, second.Players);
+            Assert.AreNotSame(first.Monsters, second.Monsters);
+            Assert.AreEqual(1, second.Monsters.Length);
+            Assert.AreEqual(before, first.Players[0].Position, "보낸 뒤 판정이 움직여도 이전 스냅샷은 그대로");
+            Assert.AreNotEqual(before, second.Players[0].Position);
+            second.Players[0].Hp = -1f;
+            Assert.AreNotEqual(-1f, first.Players[0].Hp, "새 스냅샷을 고쳐도 이전 것과 공유하지 않음");
+        }
+
+        [Test]
         public void Move_FollowsBalanceSpeedAndStopsAtWalls()
         {
             Begin();

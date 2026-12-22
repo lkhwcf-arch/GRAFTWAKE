@@ -1,3 +1,4 @@
+using N3.Client.Battle;
 using N3.Client.Testing;
 using N3.Client.View;
 using NUnit.Framework;
@@ -33,6 +34,124 @@ namespace N3.Client.Tests
                 for (int i = 0; i < 10; i++) b += SoloMonster.Overlap(Vector3.zero, Vector3.forward, b, Vector3.right);
                 Assert.That(SoloMonster.Overlap(Vector3.zero, Vector3.forward, b, Vector3.right).magnitude, Is.LessThan(0.01f), $"{start} 에서 시작");
                 Assert.That(b.y, Is.EqualTo(start.y), "위아래로는 밀지 않음");
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Aim_AtShotHeight_ShotPassesUnderTheCursor(bool orthographic)
+        {
+            var go = new GameObject("AimTest");
+            var target = new RenderTexture(1920, 1080, 0);
+            try
+            {
+                var view = go.AddComponent<UnityEngine.Camera>();
+                view.targetTexture = target;
+                view.orthographic = orthographic;
+                view.orthographicSize = 8f;
+                go.transform.position = Camera;
+                go.transform.LookAt(Player);
+                var shotY = Player.y + N3.Client.Lan.LanPlayer.ShotHeight; // 발 + 탄 높이 (Server·Solo 도 1.3)
+                var chest = new Vector3(Player.x, shotY, Player.z);
+                var wanted = new Vector3(4f, shotY, -3f);
+                Vector2 cursor = view.WorldToScreenPoint(wanted);
+
+                Assert.IsTrue(BattleMath.AimPoint(view, cursor, shotY, out var aim));
+                Assert.Less((aim - wanted).magnitude, 0.01f, "탄 높이 평면 위의 점");
+                // 몸통 가운데에서 그 방향으로 나는 탄은 조준점 거리에서 커서 바로 아래
+                var flat = BattleMath.Flat(aim - chest);
+                Assert.Less(((Vector2)view.WorldToScreenPoint(chest + flat) - cursor).magnitude, 0.5f);
+
+                // 예전 방식(발바닥 평면): 같은 커서에서 탄이 화면에서 한참 벗어남
+                Assert.IsTrue(BattleMath.AimPoint(view, cursor, Player.y, out var feet));
+                var old = chest + BattleMath.Flat(feet - chest);
+                Assert.Greater(((Vector2)view.WorldToScreenPoint(old) - cursor).magnitude, 10f, "발바닥 기준이면 커서와 어긋남");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(target);
+            }
+        }
+
+        [Test]
+        public void ShotTrail_LeavesTheMuzzle_JoinsTheShotPathAtTheAim()
+        {
+            var origin = new Vector3(5000f, 1.3f, 0f); // 씬 콜라이더와 떨어진 곳(X), 거리 검증 축(Z)은 0 주변이라 float 정밀도 유지
+            var direction = Vector3.forward;
+            var muzzle = origin + new Vector3(0.2f, -0.15f, 0.7f);
+            var (offset, join) = ShotTrail.Start(origin, direction, muzzle, 5f);
+            Assert.AreEqual(5f, join, "조준점 거리에서 합류");
+            Assert.Less((ShotTrail.At(origin, offset, 0f, join) - muzzle).magnitude, 1e-4f, "보이는 탄은 총구에서 출발");
+            Assert.AreEqual(origin + direction * 5f, ShotTrail.At(origin + direction * 5f, offset, 5f, join), "조준점부터는 판정 탄 그대로");
+            var last = float.NegativeInfinity;
+            for (var s = 0f; s <= 6f; s += 0.25f)
+            {
+                var z = ShotTrail.At(origin + direction * s, offset, s, join).z;
+                Assert.Greater(z, last, "뒤로 가지 않음");
+                last = z;
+            }
+
+            var (_, close) = ShotTrail.Start(origin, direction, muzzle, 0.2f);
+            Assert.AreEqual(0.7f + ShotTrail.MinJoin, close, 1e-4f, "총구 뒤 조준: 총구 바로 앞에서 합류");
+            var (none, _) = ShotTrail.Start(origin, direction, null, 5f);
+            Assert.AreEqual(Vector3.zero, none, "칼·맨손: 판정 탄 그대로");
+            Assert.AreEqual(origin, ShotTrail.At(origin, none, 0f, 0f));
+
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                wall.transform.position = origin + new Vector3(0f, 0f, 0.4f);
+                wall.transform.localScale = new Vector3(3f, 3f, 0.1f);
+                Physics.SyncTransforms();
+                var (blocked, _) = ShotTrail.Start(origin, direction, muzzle, 5f);
+                Assert.AreEqual(Vector3.zero, blocked, "총구가 벽 너머면 벽 너머에서 탄이 나오지 않음");
+            }
+            finally { Object.DestroyImmediate(wall); }
+        }
+
+        [Test]
+        public void Cursor_DrawsOnWholePixels_CenteredOnTheMouse()
+        {
+            Assert.AreEqual(2f, WeaponCursor.Scale(2f, 1080), "1080p 는 기존 크기");
+            Assert.AreEqual(3f, WeaponCursor.Scale(2f, 1440), "확대는 정수배");
+            Assert.AreEqual(4f, WeaponCursor.Scale(2f, 2160));
+            Assert.AreEqual(0.5f, WeaponCursor.Scale(1f, 540), 1e-5f, "축소는 비율 그대로");
+            var mouse = new Vector2(100.4f, 200.7f);
+            var center = new Vector2(15.5f, 15f);
+            var rect = WeaponCursor.Place(mouse, center, new Vector2(32f, 31f), Vector2.zero, 3f);
+            foreach (var v in new[] { rect.x, rect.y, rect.width, rect.height }) Assert.AreEqual(Mathf.Round(v), v, "정수 픽셀");
+            var aim = rect.position + center * 3f;
+            Assert.LessOrEqual(Mathf.Abs(aim.x - mouse.x), 0.5f, "조준점이 마우스 위");
+            Assert.LessOrEqual(Mathf.Abs(aim.y - mouse.y), 0.5f);
+            var kicked = WeaponCursor.Place(mouse, center, new Vector2(32f, 31f), new Vector2(4f, 0f), 3f);
+            Assert.AreEqual(rect.x + 12f, kicked.x, 1f, "벌어짐(kick)은 그림 픽셀 × 배율");
+            Assert.AreEqual(rect.size, kicked.size);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Muzzle_IsTheFrontOfTheGun_EvenWhenTheMeshIsNotReadable(bool readable)
+        {
+            var item = new GameObject("Gun");
+            var mesh = new Mesh();
+            try
+            {
+                var part = new GameObject("Body", typeof(MeshFilter));
+                part.transform.SetParent(item.transform, false);
+                var corners = new Vector3[8];
+                for (int i = 0; i < 8; i++) corners[i] = new Vector3((i & 1) == 0 ? -0.1f : 0.1f, (i & 2) == 0 ? -0.1f : 0.1f, (i & 4) == 0 ? 0f : 2f);
+                mesh.vertices = corners;
+                if (!readable) mesh.UploadMeshData(true);
+                part.GetComponent<MeshFilter>().sharedMesh = mesh;
+                var slot = new PlayerWeapons.Slot { item = item.transform, leftPoint = new Vector3(0f, 0f, 0.5f) }; // 총은 +z 로 잡힘
+                Assert.AreEqual(readable, mesh.isReadable);
+                Assert.Less((PlayerWeapons.FindMuzzle(slot) - new Vector3(0f, 0f, 2f)).magnitude, 0.01f, "총구 = 앞 끝 (왼손 자리 아님)");
+            }
+            finally
+            {
+                Object.DestroyImmediate(item);
+                Object.DestroyImmediate(mesh);
             }
         }
     }

@@ -13,7 +13,7 @@ public static class BuildPerfusionDock
     const string Art=Folder+"/Perfusion_Transfer_Deck.fbx";
     const string PrefabPath=Folder+"/Stage2_Perfusion_Docking.prefab";
     const string PartsPath=Folder+"/Parts";
-    const string ScenePath="Assets/1.Scene/Stage2_Perfusion_Docking_Preview.unity";
+    const string ScenePath="Assets/1.Scene/Review/Stage2_Perfusion_Docking_Preview.unity";
     static readonly string[] Fixed={"Spine","WestLanding","EastLanding"};
     static readonly string[] Moving={"Southwest","Southeast","Northwest","Northeast"};
 

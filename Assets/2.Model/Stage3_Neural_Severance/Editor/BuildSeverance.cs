@@ -15,7 +15,7 @@ public static class BuildSeverance
     const string Folder="Assets/2.Model/Stage3_Neural_Severance";
     const string DeckPrefab="Assets/2.Model/Stage2_Perfusion_Docking/Stage2_Perfusion_Docking.prefab";
     const string HallPrefab=Folder+"/Stage3_Neural_Severance.prefab";
-    const string PreviewScene="Assets/1.Scene/Stage3_Neural_Severance.unity";
+    const string PreviewScene="Assets/1.Scene/Review/Stage3_Neural_Severance_Preview.unity";
 
     [MenuItem("Tools/GRAFTWAKE/Open Full Stage 3 Preview")]
     static void Open()
