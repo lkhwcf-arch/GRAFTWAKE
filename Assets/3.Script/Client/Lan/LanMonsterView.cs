@@ -17,6 +17,7 @@ namespace N3.Client.Lan
 
         internal readonly uint Id;
 
+        MonsterArrival _arrival;
         readonly Transform _root, _mouth;
         readonly Animator _animator;
         readonly Renderer[] _renderers;
@@ -27,13 +28,13 @@ namespace N3.Client.Lan
         float _hp, _attackTime = float.PositiveInfinity, _hitShownAt = -1f, _beamUntil;
         uint _attacks;
 
-        internal LanMonsterView(in LanMonsterState state, MonsterBalance balance, Transform parent)
+        internal LanMonsterView(in LanMonsterState state, MonsterBalance balance, Transform parent, GWShadowPool shadows)
         {
             Id = state.Id;
             _ranged = state.Kind != MonsterKind.Melee;
             _laser = state.Kind == MonsterKind.Laser;
             _attack = balance.Find(_laser ? "laser" : _ranged ? "ranged" : "melee").attack;
-            _root = Object.Instantiate(_ranged ? BattleAssets.Get.rangedMonster : BattleAssets.Get.meleeMonster, state.Position, Quaternion.Euler(0f, state.Yaw, 0f), parent).transform;
+            _root = MonsterArrival.Model(_ranged ? BattleAssets.Get.rangedMonster : BattleAssets.Get.meleeMonster, state.Position, Quaternion.Euler(0f, state.Yaw, 0f), parent, shadows, _ranged, out _arrival);
             _root.name = $"{state.Kind} {Id}";
             _animator = _root.GetComponentInChildren<Animator>();
             _renderers = _root.GetComponentsInChildren<Renderer>();
@@ -72,10 +73,19 @@ namespace N3.Client.Lan
             _root.SetPositionAndRotation(Vector3.Lerp(from.Position, to.Position, t), Quaternion.Euler(0f, Mathf.LerpAngle(from.Yaw, to.Yaw, t), 0f));
             if (!_visible)
             {
-                if (!to.Emerged) return;
+                if (!to.Emerged)
+                {
+                    _arrival.Warn(Time.deltaTime * timeScale);
+                    return;
+                }
+                if (quiet || to.AttackCount != 0) _arrival.Stop();
                 SetVisible(true);
                 _line.Hide();
             }
+            if (to.AttackCount != _attacks || to.Hp < _hp ||
+                seconds > 0f && BattleMath.Flat(to.Position - from.Position).sqrMagnitude > 9f * seconds * seconds)
+                _arrival.Stop();
+            else _arrival.Advance(Time.deltaTime * timeScale);
             if (to.AttackCount != _attacks)
             {
                 _attacks = to.AttackCount;
@@ -144,6 +154,7 @@ namespace N3.Client.Lan
 
         internal void Die()
         {
+            _arrival.Stop();
             _line.Hide();
             BattleFx.Burst(Chest, _root.forward, 0.9f, 3f);
             CombatFx.Blood(_root.position, 3.2f, true, 8f);

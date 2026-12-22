@@ -66,10 +66,13 @@ namespace N3.Client.Lan
         float _inputTimer;
         string _addresses = "";
 
+        GWShadowPool _shadows;
+
         void Awake()
         {
             _playerData = BalanceJson.LoadPlayer();
             _monsterData = BalanceJson.LoadMonsters();
+            _shadows = GWShadowPool.Create(transform);
             var mover = FindAnyObjectByType<TestCubeWasdMover>();
             if (mover == null) throw new InvalidOperationException("전투 씬에 플레이어(TestCubeWasdMover)가 없습니다.");
             _cube = mover.transform;
@@ -227,7 +230,7 @@ namespace N3.Client.Lan
             foreach (var state in to.Monsters)
             {
                 alive.Add(state.Id);
-                if (!_monsters.TryGetValue(state.Id, out var view)) _monsters[state.Id] = view = new LanMonsterView(state, _monsterData, transform);
+                if (!_monsters.TryGetValue(state.Id, out var view)) _monsters[state.Id] = view = new LanMonsterView(state, _monsterData, transform, _shadows);
                 var threat = state.Position;
                 var nearest = float.PositiveInfinity;
                 foreach (var player in to.Players)

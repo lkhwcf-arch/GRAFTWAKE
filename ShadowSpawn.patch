@@ -1,0 +1,577 @@
+diff --git a/Assets/3.Script/Client/Battle/GWShadowPool.cs b/Assets/3.Script/Client/Battle/GWShadowPool.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..896b4943396866a8e021cf6c995ef5222d1c3709
+--- /dev/null
++++ b/Assets/3.Script/Client/Battle/GWShadowPool.cs
+@@ -0,0 +1,117 @@
++using UnityEngine;
++namespace N3.Client.Battle {
++public sealed class GWShadowPool : MonoBehaviour {
++    public Shader shadow;
++    [Range(1,64)] public int capacity=16;
++    [Min(.1f)] public float radius=1.5f;
++    internal sealed class Slot {
++        public MeshRenderer renderer;
++        public Transform owner;
++    }
++    Slot[] slots;
++    Material material;
++    Mesh mesh;
++    MaterialPropertyBlock props;
++    static readonly int Phase=Shader.PropertyToID("_Phase");
++    BoxCollider[] pylons;
++    [Range(0, 8)] public float pillarReach = 4f;
++
++    internal static GWShadowPool Create(Transform parent)
++    {
++        var prefab = Resources.Load<GameObject>("CombatFX/GWShadowPool");
++        return prefab ? Instantiate(prefab, parent, false).GetComponent<GWShadowPool>() : null;
++    }
++
++    internal Vector3 Approach(Vector3 position, float clearance)
++    {
++        float best = pillarReach;
++        Vector3 result = default;
++        if (pylons == null) return result;
++        foreach (var wall in pylons)
++        {
++            if (!wall || !wall.enabled || !wall.gameObject.activeInHierarchy) continue;
++            var delta = wall.ClosestPoint(position) - position;
++            if (Mathf.Abs(delta.y) > .2f) continue;
++            delta.y = 0;
++            float d = delta.magnitude;
++            if (d >= best || d < clearance) continue;
++            best = d;
++            result = delta * (1 - clearance / d);
++        }
++        return result;
++    }
++    void Awake() => Initialize();
++
++    internal void Initialize(){
++        if (slots != null) return;
++        if(!shadow || !shadow.isSupported){Debug.LogError("Missing or unsupported shadow shader",this);enabled=false;return;}
++        // Stage 1-2 collision prefab. Cache once, including rooms activated later.
++        pylons = System.Array.FindAll(FindObjectsByType<BoxCollider>(FindObjectsInactive.Include, FindObjectsSortMode.None),
++            c => c.gameObject.scene == gameObject.scene && c.name.StartsWith("Wall_Pylon_", System.StringComparison.Ordinal));
++        props=new MaterialPropertyBlock();
++        material=new Material(shadow);
++        mesh=new Mesh{name="Shadow planes"};
++        // Ground and two crossed vertical wisps
++        mesh.vertices=new Vector3[]{
++            new(-1,0,-1),new(1,0,-1),new(1,0,1),new(-1,0,1),
++            new(-1,0,0),new(1,0,0),new(1,1.4f,0),new(-1,1.4f,0),
++            new(0,0,-1),new(0,0,1),new(0,1.4f,1),new(0,1.4f,-1)};
++        mesh.uv=new Vector2[]{new(0,0),new(1,0),new(1,1),new(0,1),
++            new(2,0),new(3,0),new(3,1),new(2,1),new(2,0),new(3,0),new(3,1),new(2,1)};
++        mesh.triangles=new[]{0,1,2,0,2,3,4,5,6,4,6,7,8,9,10,8,10,11};
++        mesh.UploadMeshData(true);
++        slots=new Slot[Mathf.Clamp(capacity,1,64)];
++        for(int i=0;i<slots.Length;i++){
++            var go=new GameObject("Shadow "+i);
++            go.transform.SetParent(transform,false);
++            go.AddComponent<MeshFilter>().sharedMesh=mesh;
++            var r=go.AddComponent<MeshRenderer>();
++            r.sharedMaterial=material;
++            r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
++            r.receiveShadows=false;
++            r.enabled=false;
++            slots[i]=new Slot{renderer=r};
++        }
++    }
++    internal Slot Rent(Transform owner, float size)
++    {
++        if (slots == null || !isActiveAndEnabled) return null;
++        foreach (var slot in slots)
++        {
++            if (slot.owner) continue;
++            slot.owner = owner;
++            slot.renderer.transform.localScale = Vector3.one * (radius * size);
++            Draw(slot, 0f);
++            return slot;
++        }
++        return null;
++    }
++
++    internal void Draw(Slot slot, float phase)
++    {
++        slot.renderer.transform.position = slot.owner.position + Vector3.up * .04f;
++        props.SetFloat(Phase, phase);
++        slot.renderer.SetPropertyBlock(props);
++        slot.renderer.enabled = true;
++    }
++
++    void LateUpdate()
++    {
++        foreach (var s in slots)
++            if (s.renderer.enabled && (!s.owner || !s.owner.gameObject.activeInHierarchy))
++                Release(s);
++    }
++
++    internal static void Release(Slot slot)
++    {
++        slot.renderer.enabled = false;
++        slot.owner = null;
++    }
++
++    void OnDestroy()
++    {
++        if (mesh) { if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh); }
++        if (material) { if (Application.isPlaying) Destroy(material); else DestroyImmediate(material); }
++    }
++}
++}
+diff --git a/Assets/3.Script/Client/Battle/GWShadowPool.cs.meta b/Assets/3.Script/Client/Battle/GWShadowPool.cs.meta
+new file mode 100644
+index 0000000000000000000000000000000000000000..1702f59fac9760dc78aeb9f057002a7321e397fc
+--- /dev/null
++++ b/Assets/3.Script/Client/Battle/GWShadowPool.cs.meta
+@@ -0,0 +1,4 @@
++fileFormatVersion: 2
++guid: 69abde1c4028470a88bdf965381a3101
++MonoImporter:
++  externalObjects: {}
+diff --git a/Assets/3.Script/Client/Battle/MonsterArrival.cs b/Assets/3.Script/Client/Battle/MonsterArrival.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1e3f733516430bc573235a6f5417481ff6f7a6e9
+--- /dev/null
++++ b/Assets/3.Script/Client/Battle/MonsterArrival.cs
+@@ -0,0 +1,83 @@
++using UnityEngine;
++
++namespace N3.Client.Battle
++{
++    // One value per existing view. Only the model moves, never the authoritative position.
++    internal struct MonsterArrival
++    {
++        Transform _model;
++        GWShadowPool _pool;
++        GWShadowPool.Slot _slot;
++        Vector3 _approach;
++        Quaternion _rest;
++        float _elapsed, _warning;
++        bool _ranged;
++
++        internal static Transform Model(GameObject prefab, Vector3 position, Quaternion facing,
++            Transform parent, GWShadowPool pool, bool ranged, out MonsterArrival arrival)
++        {
++            var root = new GameObject("Monster").transform;
++            root.SetParent(parent, false);
++            root.SetPositionAndRotation(position, facing);
++            var model = Object.Instantiate(prefab, position, facing, root).transform;
++            var approach = pool ? pool.Approach(position, ranged ? .95f : 1.35f) : Vector3.zero;
++            arrival = new MonsterArrival
++            {
++                _model = model, _pool = pool, _rest = model.localRotation, _ranged = ranged,
++                _approach = root.InverseTransformDirection(approach),
++                _slot = pool ? pool.Rent(root, ranged ? 1.05f : 1.42f) : null
++            };
++            return root;
++        }
++
++        internal void Warn(float dt)
++        {
++            if (!_model) return;
++            _warning += dt;
++            Paint(Mathf.Min(.24f, _warning * .78f));
++        }
++
++        void Paint(float phase)
++        {
++            if (_pool && _slot != null && _slot.owner == _model.parent)
++                _pool.Draw(_slot, phase);
++        }
++
++        internal void Advance(float dt)
++        {
++            if (!_model) return;
++            _elapsed += dt;
++            if (_elapsed >= 1f) { Stop(); return; }
++            float start = Mathf.Min(.24f, _warning * .78f);
++            Paint(Mathf.Lerp(start, 1f, _elapsed));
++            Pose(_elapsed, _approach, _ranged, out var offset, out var rotation);
++            _model.SetLocalPositionAndRotation(offset, rotation * _rest);
++        }
++
++        // Two short pulls, then a landing. Keep the authored Spawn clip playing underneath.
++        internal static void Pose(float t, Vector3 approach, bool ranged, out Vector3 offset, out Quaternion rotation)
++        {
++            bool wall = approach.sqrMagnitude > .01f;
++            float u = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / .84f));
++            float beat = Mathf.Sin(t * 6 * Mathf.PI);
++            float lift = Mathf.Clamp01(u + .045f * beat * Mathf.Sin(u * Mathf.PI));
++            float reach = 1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.30f, .88f, t));
++            float land = Mathf.Sin(Mathf.PI * Mathf.InverseLerp(.74f, 1f, t));
++            float height = wall && ranged ? 3.4f : ranged ? -2.1f : -2.6f;
++            float pitch = wall ? (ranged ? 68f : -64f) : -24f;
++            offset = (wall ? approach : Vector3.back * .48f) * reach
++                + Vector3.up * (height * (1 - lift) - .09f * land);
++            rotation = Quaternion.Euler((pitch + 6 * beat) * (1 - lift) + 5 * land,
++                0, 7 * beat * reach);
++        }
++
++        internal void Stop()
++        {
++            if (!_model) return;
++            if (_pool && _slot != null && _slot.owner == _model.parent)
++                GWShadowPool.Release(_slot);
++            _model.SetLocalPositionAndRotation(Vector3.zero, _rest);
++            this = default;
++        }
++    }
++}
+diff --git a/Assets/3.Script/Client/Battle/MonsterArrival.cs.meta b/Assets/3.Script/Client/Battle/MonsterArrival.cs.meta
+new file mode 100644
+index 0000000000000000000000000000000000000000..615000b9783aa904469b8c977596435d2ab69078
+--- /dev/null
++++ b/Assets/3.Script/Client/Battle/MonsterArrival.cs.meta
+@@ -0,0 +1,4 @@
++fileFormatVersion: 2
++guid: 69abde1c4028470a88bdf965381a3115
++MonoImporter:
++  externalObjects: {}
+diff --git a/Assets/3.Script/Client/Lan/LanMonsterView.cs b/Assets/3.Script/Client/Lan/LanMonsterView.cs
+index 30f477af546e17cf1a66808e42223831918ff82a..d9e9334da14f083bde8c3facd27f244b8b9b63f1 100644
+--- a/Assets/3.Script/Client/Lan/LanMonsterView.cs
++++ b/Assets/3.Script/Client/Lan/LanMonsterView.cs
+@@ -17,6 +17,7 @@ namespace N3.Client.Lan
+ 
+         internal readonly uint Id;
+ 
++        MonsterArrival _arrival;
+         readonly Transform _root, _mouth;
+         readonly Animator _animator;
+         readonly Renderer[] _renderers;
+@@ -27,13 +28,13 @@ namespace N3.Client.Lan
+         float _hp, _attackTime = float.PositiveInfinity, _hitShownAt = -1f, _beamUntil;
+         uint _attacks;
+ 
+-        internal LanMonsterView(in LanMonsterState state, MonsterBalance balance, Transform parent)
++        internal LanMonsterView(in LanMonsterState state, MonsterBalance balance, Transform parent, GWShadowPool shadows)
+         {
+             Id = state.Id;
+             _ranged = state.Kind != MonsterKind.Melee;
+             _laser = state.Kind == MonsterKind.Laser;
+             _attack = balance.Find(_laser ? "laser" : _ranged ? "ranged" : "melee").attack;
+-            _root = Object.Instantiate(_ranged ? BattleAssets.Get.rangedMonster : BattleAssets.Get.meleeMonster, state.Position, Quaternion.Euler(0f, state.Yaw, 0f), parent).transform;
++            _root = MonsterArrival.Model(_ranged ? BattleAssets.Get.rangedMonster : BattleAssets.Get.meleeMonster, state.Position, Quaternion.Euler(0f, state.Yaw, 0f), parent, shadows, _ranged, out _arrival);
+             _root.name = $"{state.Kind} {Id}";
+             _animator = _root.GetComponentInChildren<Animator>();
+             _renderers = _root.GetComponentsInChildren<Renderer>();
+@@ -72,10 +73,19 @@ namespace N3.Client.Lan
+             _root.SetPositionAndRotation(Vector3.Lerp(from.Position, to.Position, t), Quaternion.Euler(0f, Mathf.LerpAngle(from.Yaw, to.Yaw, t), 0f));
+             if (!_visible)
+             {
+-                if (!to.Emerged) return;
++                if (!to.Emerged)
++                {
++                    _arrival.Warn(Time.deltaTime * timeScale);
++                    return;
++                }
++                if (quiet || to.AttackCount != 0) _arrival.Stop();
+                 SetVisible(true);
+                 _line.Hide();
+             }
++            if (to.AttackCount != _attacks || to.Hp < _hp ||
++                seconds > 0f && BattleMath.Flat(to.Position - from.Position).sqrMagnitude > 9f * seconds * seconds)
++                _arrival.Stop();
++            else _arrival.Advance(Time.deltaTime * timeScale);
+             if (to.AttackCount != _attacks)
+             {
+                 _attacks = to.AttackCount;
+@@ -144,6 +154,7 @@ namespace N3.Client.Lan
+ 
+         internal void Die()
+         {
++            _arrival.Stop();
+             _line.Hide();
+             BattleFx.Burst(Chest, _root.forward, 0.9f, 3f);
+             CombatFx.Blood(_root.position, 3.2f, true, 8f);
+diff --git a/Assets/3.Script/Client/Lan/LanWorld.cs b/Assets/3.Script/Client/Lan/LanWorld.cs
+index d71eff231577f209a5c345ed9b462b179d65b7f6..f491f3f847b3d24f5f48ad29b7283e73297fd339 100644
+--- a/Assets/3.Script/Client/Lan/LanWorld.cs
++++ b/Assets/3.Script/Client/Lan/LanWorld.cs
+@@ -64,10 +64,13 @@ namespace N3.Client.Lan
+         float _inputTimer;
+         string _addresses = "";
+ 
++        GWShadowPool _shadows;
++
+         void Awake()
+         {
+             _playerData = BalanceJson.LoadPlayer();
+             _monsterData = BalanceJson.LoadMonsters();
++            _shadows = GWShadowPool.Create(transform);
+             var mover = FindAnyObjectByType<TestCubeWasdMover>();
+             if (mover == null) throw new InvalidOperationException("전투 씬에 플레이어(TestCubeWasdMover)가 없습니다.");
+             _cube = mover.transform;
+@@ -223,7 +226,7 @@ namespace N3.Client.Lan
+             foreach (var state in to.Monsters)
+             {
+                 alive.Add(state.Id);
+-                if (!_monsters.TryGetValue(state.Id, out var view)) _monsters[state.Id] = view = new LanMonsterView(state, _monsterData, transform);
++                if (!_monsters.TryGetValue(state.Id, out var view)) _monsters[state.Id] = view = new LanMonsterView(state, _monsterData, transform, _shadows);
+                 var threat = state.Position;
+                 var nearest = float.PositiveInfinity;
+                 foreach (var player in to.Players)
+diff --git a/Assets/3.Script/Client/Testing/SoloTestRunner.cs b/Assets/3.Script/Client/Testing/SoloTestRunner.cs
+index c168d0344e837b0012e7d0b58167a22344ae23af..98cfbf4fc4b848048aa1cab9c74b106816bc579c 100644
+--- a/Assets/3.Script/Client/Testing/SoloTestRunner.cs
++++ b/Assets/3.Script/Client/Testing/SoloTestRunner.cs
+@@ -99,6 +99,8 @@ namespace N3.Client.Testing
+             return data;
+         }
+ 
++        GWShadowPool _shadows;
++
+         void Start()
+         {
+             var mover = FindAnyObjectByType<TestCubeWasdMover>();
+@@ -110,6 +112,7 @@ namespace N3.Client.Testing
+                 enabled = false;
+                 return;
+             }
++            _shadows = GWShadowPool.Create(transform);
+             _player = mover.transform;
+             _mover = mover;
+             if (mover.ViewCamera) _camera = mover.ViewCamera.gameObject.AddComponent<CombatCamera>(); // 전투 화면(LanWorld)과 같은 연출
+@@ -370,10 +373,11 @@ namespace N3.Client.Testing
+         void Spawn(Vector3 position, string kind, bool pressure)
+         {
+             position.y = _floorY;
+-            var go = Instantiate(kind == "melee" ? _meleePrefab : _rangedPrefab, position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f));
++            var go = MonsterArrival.Model(kind == "melee" ? _meleePrefab : _rangedPrefab, position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f),
++                null, _shadows, kind != "melee", out var arrival).gameObject;
+             go.name = "Solo_" + kind + (pressure ? "_Pressure" : "");
+             var monster = go.AddComponent<SoloMonster>();
+-            monster.Init(_player, kind, pressure);
++            monster.Init(_player, kind, pressure, arrival);
+             if (_combat) monster.Fight(_combat, _monsterData.Find(kind), _monsterData.common);
+             _monsters.Add(monster);
+         }
+@@ -528,8 +532,11 @@ namespace N3.Client.Testing
+         Transform _mouth;
+         float _hitShownAt = -1f;
+ 
+-        internal void Init(Transform target, string kind, bool pressure)
++        MonsterArrival _arrival;
++
++        internal void Init(Transform target, string kind, bool pressure, MonsterArrival arrival)
+         {
++            _arrival = arrival;
+             _target = target;
+             var ranged = kind != "melee";
+             Ranged = ranged;
+@@ -584,6 +591,7 @@ namespace N3.Client.Testing
+             }
+             var speed = 0f;
+             var step = Vector3.zero;
++            _arrival.Advance(Time.deltaTime);
+             if (Time.time - _born >= EmergeSeconds)
+             {
+                 var to = _target.position - transform.position;
+@@ -613,7 +621,12 @@ namespace N3.Client.Testing
+             var dt = Time.deltaTime * TimeScale;
+             _clock += dt;
+             _animator.speed = TimeScale;
+-            if (_clock < _common.spawnWarningSeconds) return;
++            if (_clock < _common.spawnWarningSeconds)
++            {
++                _arrival.Warn(dt);
++                return;
++            }
++            _arrival.Advance(dt);
+             if (!_warned)
+             {
+                 SetVisible(true);
+@@ -782,6 +795,7 @@ namespace N3.Client.Testing
+         internal void Kill()
+         {
+             if (Dead) return;
++            _arrival.Stop();
+             Dead = true;
+             _line?.Hide();
+             BattleFx.Burst(SoloPlayer.Chest(transform), transform.forward, 0.9f, 3f);
+diff --git a/Assets/Resources/CombatFX/GWShadowPool.prefab b/Assets/Resources/CombatFX/GWShadowPool.prefab
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e1d2cba415a4b58820988e39d992593b46ce027
+--- /dev/null
++++ b/Assets/Resources/CombatFX/GWShadowPool.prefab
+@@ -0,0 +1,35 @@
++%YAML 1.1
++%TAG !u! tag:unity3d.com,2011:
++--- !u!1 &1001
++GameObject:
++  m_ObjectHideFlags: 0
++  serializedVersion: 6
++  m_Component:
++  - component: {fileID: 1002}
++  - component: {fileID: 1003}
++  m_Layer: 0
++  m_Name: GWShadowPool
++  m_TagString: Untagged
++  m_IsActive: 1
++--- !u!4 &1002
++Transform:
++  m_ObjectHideFlags: 0
++  m_GameObject: {fileID: 1001}
++  serializedVersion: 2
++  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
++  m_LocalPosition: {x: 0, y: 0, z: 0}
++  m_LocalScale: {x: 1, y: 1, z: 1}
++  m_Children: []
++  m_Father: {fileID: 0}
++--- !u!114 &1003
++MonoBehaviour:
++  m_ObjectHideFlags: 0
++  m_GameObject: {fileID: 1001}
++  m_Enabled: 1
++  m_Script: {fileID: 11500000, guid: 69abde1c4028470a88bdf965381a3101, type: 3}
++  m_Name:
++  m_EditorClassIdentifier:
++  shadow: {fileID: 4800000, guid: 69abde1c4028470a88bdf965381a3102, type: 3}
++  capacity: 16
++  radius: 1.5
++  pillarReach: 4
+diff --git a/Assets/Resources/CombatFX/GWShadowPool.prefab.meta b/Assets/Resources/CombatFX/GWShadowPool.prefab.meta
+new file mode 100644
+index 0000000000000000000000000000000000000000..44b719e45f5698d03f8c57885a82181216019579
+--- /dev/null
++++ b/Assets/Resources/CombatFX/GWShadowPool.prefab.meta
+@@ -0,0 +1,4 @@
++fileFormatVersion: 2
++guid: 69abde1c4028470a88bdf965381a3104
++PrefabImporter:
++  externalObjects: {}
+diff --git a/Assets/Resources/CombatFX/Rift.shader b/Assets/Resources/CombatFX/Rift.shader
+new file mode 100644
+index 0000000000000000000000000000000000000000..370bd5a910a93591df6c78eed4fa20e2ed1eb936
+--- /dev/null
++++ b/Assets/Resources/CombatFX/Rift.shader
+@@ -0,0 +1,48 @@
++Shader "Graftwake/ShadowArrival" {
++Properties { _Phase("Phase",Range(0,1))=0 }
++SubShader {
++ Tags {"Queue"="Transparent" "RenderType"="Transparent"}
++ Pass {
++ Cull Off ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
++ CGPROGRAM
++ #pragma vertex vert
++ #pragma fragment frag
++ #include "UnityCG.cginc"
++ float _Phase;
++ struct Out {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;};
++ Out vert(appdata_base v){
++    Out o;o.pos=UnityObjectToClipPos(v.vertex);o.uv=v.texcoord.xy;return o;
++ }
++ float hash2(float2 p){
++    float3 q=frac(p.xyx*.1031);
++    q+=dot(q,q.yzx+33.33);
++    return frac((q.x+q.y)*q.z);
++ }
++ float fogNoise(float2 p){
++    float2 a=floor(p),b=frac(p);b=b*b*(3-2*b);
++    return lerp(lerp(hash2(a),hash2(a+float2(1,0)),b.x),
++                lerp(hash2(a+float2(0,1)),hash2(a+1),b.x),b.y);
++ }
++ float4 frag(Out i):SV_Target {
++    float t=_Phase;
++    float envelope=smoothstep(0,.12,t)*(1-smoothstep(.56,1,t));
++    float wall=step(1.5,i.uv.x);
++    float2 p=float2(i.uv.x-2*wall,i.uv.y)*2-1;
++    float h=i.uv.y;
++    float d=length(p);
++    float a=3*d-5*t;
++    float2 q=mul(float2x2(cos(a),-sin(a),sin(a),cos(a)),p);
++    q=lerp(q,float2(p.x+.2*sin(7*h-6*t),h-1.5*t),wall);
++    float n=.65*fogNoise(q*5)+.35*fogNoise(q*13+t);
++    float radius=.72*smoothstep(0,.22,t);
++    float ring=(1-wall)*(1-smoothstep(.004,.024,abs(d-radius+.03*(n-.5))));
++    float smoke=lerp(1-smoothstep(radius*.3,radius+.16,d+.22*(n-.5)),
++       (1-smoothstep(.08,.78,abs(q.x)))*(1-smoothstep(.03,.95,h))*smoothstep(.07,.44,t),wall);
++    float coal=smoothstep(.63,.86,n)*smoke;
++    float3 col=float3(.026,.008,.043)+float3(.91,.048,.095)*(ring*.85+coal);
++    return float4(col,envelope*saturate(.88*ring+smoke*(.16+.78*smoothstep(.21,.72,n))));
++ }
++ ENDCG
++ }
++}
++}
+diff --git a/Assets/Resources/CombatFX/Rift.shader.meta b/Assets/Resources/CombatFX/Rift.shader.meta
+new file mode 100644
+index 0000000000000000000000000000000000000000..3999d358d3fde3f12f08dd9b25f86cc70da51e9b
+--- /dev/null
++++ b/Assets/Resources/CombatFX/Rift.shader.meta
+@@ -0,0 +1,4 @@
++fileFormatVersion: 2
++guid: 69abde1c4028470a88bdf965381a3102
++ShaderImporter:
++  externalObjects: {}
+diff --git a/Assets/Tests/Editor/MonsterArrivalTests.cs b/Assets/Tests/Editor/MonsterArrivalTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c3845eaac4c69f699b322da077140f2e01f5f7b2
+--- /dev/null
++++ b/Assets/Tests/Editor/MonsterArrivalTests.cs
+@@ -0,0 +1,52 @@
++using N3.Client.Battle;
++using NUnit.Framework;
++using UnityEngine;
++
++namespace N3.Client.Tests
++{
++    public sealed class MonsterArrivalTests
++    {
++        [TestCase(false, false, -2.6f)]
++        [TestCase(false, true, -2.1f)]
++        [TestCase(true, false, -2.6f)]
++        [TestCase(true, true, 3.4f)]
++        public void RouteEndsAtRest(bool wall, bool ranged, float height)
++        {
++            var side = wall ? Vector3.right : Vector3.zero;
++            MonsterArrival.Pose(0, side, ranged, out var start, out _);
++            Assert.AreEqual(height, start.y, .001f);
++            MonsterArrival.Pose(1, side, ranged, out var end, out var rotation);
++            Assert.Less(end.magnitude, .001f);
++            Assert.Less(Quaternion.Angle(rotation, Quaternion.identity), .01f);
++        }
++
++        [Test]
++        public void PoolIsBoundedAndCancellationReturnsSlot()
++        {
++            var parent = new GameObject("Arrival test");
++            try
++            {
++                var pool = GWShadowPool.Create(parent.transform);
++                Assert.IsNotNull(pool);
++                Assert.IsNotNull(pool.shadow);
++                if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
++                    Assert.Ignore("Requires a graphics device");
++                pool.Initialize();
++                var p = new Vector3(40, 0, 0);
++                var root = MonsterArrival.Model(BattleAssets.Get.meleeMonster, p, Quaternion.identity,
++                    parent.transform, pool, false, out var arrival);
++                arrival.Warn(.1f);
++                for (int i = 1; i < pool.capacity; i++)
++                    Assert.IsNotNull(pool.Rent(parent.transform, 1f));
++                Assert.IsNull(pool.Rent(parent.transform, 1f));
++                arrival.Stop();
++                arrival.Advance(.1f);
++                Assert.AreEqual(p, root.position);
++                Assert.AreEqual(Vector3.zero, root.GetChild(0).localPosition);
++                Assert.IsNotNull(pool.Rent(parent.transform, 1f));
++                Assert.IsNull(pool.Rent(parent.transform, 1f));
++            }
++            finally { Object.DestroyImmediate(parent); }
++        }
++    }
++}
+diff --git a/Assets/Tests/Editor/MonsterArrivalTests.cs.meta b/Assets/Tests/Editor/MonsterArrivalTests.cs.meta
+new file mode 100644
+index 0000000000000000000000000000000000000000..106a192c91eeccd877036ee1fa59ed424baa31f8
+--- /dev/null
++++ b/Assets/Tests/Editor/MonsterArrivalTests.cs.meta
+@@ -0,0 +1,4 @@
++fileFormatVersion: 2
++guid: 69abde1c4028470a88bdf965381a2016
++MonoImporter:
++  externalObjects: {}

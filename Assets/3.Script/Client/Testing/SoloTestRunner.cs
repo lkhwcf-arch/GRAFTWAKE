@@ -99,6 +99,8 @@ namespace N3.Client.Testing
             return data;
         }
 
+        GWShadowPool _shadows;
+
         void Start()
         {
             var mover = FindAnyObjectByType<TestCubeWasdMover>();
@@ -110,6 +112,7 @@ namespace N3.Client.Testing
                 enabled = false;
                 return;
             }
+            _shadows = GWShadowPool.Create(transform);
             _player = mover.transform;
             _mover = mover;
             if (mover.ViewCamera) _camera = mover.ViewCamera.gameObject.AddComponent<CombatCamera>(); // 전투 화면(LanWorld)과 같은 연출
@@ -372,10 +375,11 @@ namespace N3.Client.Testing
         void Spawn(Vector3 position, string kind, bool pressure)
         {
             position.y = _floorY;
-            var go = Instantiate(kind == "melee" ? _meleePrefab : _rangedPrefab, position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f));
+            var go = MonsterArrival.Model(kind == "melee" ? _meleePrefab : _rangedPrefab, position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f),
+                null, _shadows, kind != "melee", out var arrival).gameObject;
             go.name = "Solo_" + kind + (pressure ? "_Pressure" : "");
             var monster = go.AddComponent<SoloMonster>();
-            monster.Init(_player, kind, pressure);
+            monster.Init(_player, kind, pressure, arrival);
             if (_combat) monster.Fight(_combat, _monsterData.Find(kind), _monsterData.common);
             _monsters.Add(monster);
         }
@@ -530,8 +534,11 @@ namespace N3.Client.Testing
         Transform _mouth;
         float _hitShownAt = -1f;
 
-        internal void Init(Transform target, string kind, bool pressure)
+        MonsterArrival _arrival;
+
+        internal void Init(Transform target, string kind, bool pressure, MonsterArrival arrival)
         {
+            _arrival = arrival;
             _target = target;
             var ranged = kind != "melee";
             Ranged = ranged;
@@ -586,6 +593,7 @@ namespace N3.Client.Testing
             }
             var speed = 0f;
             var step = Vector3.zero;
+            _arrival.Advance(Time.deltaTime);
             if (Time.time - _born >= EmergeSeconds)
             {
                 var to = _target.position - transform.position;
@@ -615,7 +623,12 @@ namespace N3.Client.Testing
             var dt = Time.deltaTime * TimeScale;
             _clock += dt;
             _animator.speed = TimeScale;
-            if (_clock < _common.spawnWarningSeconds) return;
+            if (_clock < _common.spawnWarningSeconds)
+            {
+                _arrival.Warn(dt);
+                return;
+            }
+            _arrival.Advance(dt);
             if (!_warned)
             {
                 SetVisible(true);
@@ -784,6 +797,7 @@ namespace N3.Client.Testing
         internal void Kill()
         {
             if (Dead) return;
+            _arrival.Stop();
             Dead = true;
             _line?.Hide();
             BattleFx.Burst(SoloPlayer.Chest(transform), transform.forward, 0.9f, 3f);
