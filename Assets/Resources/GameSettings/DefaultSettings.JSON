@@ -1,0 +1,18 @@
+
+{
+  "defaults": {
+    "display": {
+      "brightness": 0
+    },
+   "audio": {
+  "master": { "volume": 50, "muted": false },
+  "bgm":    { "volume": 50, "muted": false },
+  "sfx":    { "volume": 50, "muted": false }
+}
+  },
+  "tuning": {
+    "maxBoostDecibel": 6,
+    "brightnessMin": -0.5,
+    "brightnessMax": 1.5
+  }
+}
