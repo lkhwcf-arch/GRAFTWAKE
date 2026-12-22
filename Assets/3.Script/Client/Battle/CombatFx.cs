@@ -199,6 +199,7 @@ namespace N3.Client.Battle
                 foreach (var r in Found)
                 {
                     if (!(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
+                    if (r.GetComponentInParent<Light>(true)) continue; // 조명에 딸린 것(플레이어 스포트라이트 빛기둥)은 몸이 아님
                     if (_count == _entries.Count) _entries.Add(new Entry());
                     var entry = _entries[_count++];
                     r.GetPropertyBlock(_block);

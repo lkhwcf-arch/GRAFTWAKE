@@ -13,6 +13,7 @@ Shader "GRAFTWAKE/Floor Fog"
         _Drift ("Drift (m/s)", Range(0, 2)) = 0.35
         _AbyssOpacity ("Over abyss (x)", Range(0, 1)) = 0.35 // 바닥이 없는 곳(심연)은 옅게: 아래 Abyss Mist 가 보이도록
         _Puffiness ("Puff amount", Range(0, 1)) = 1 // 0: 결 없이 고른 안개
+        _LightGlow ("Light glow", Range(0, 5)) = 1 // 스포트라이트 등 추가 조명이 안개를 비추는 세기
     }
     SubShader
     {
@@ -24,12 +25,15 @@ Shader "GRAFTWAKE/Floor Fog"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color, _HazeColor;
-                float _Height, _Density, _MaxOpacity, _Scale, _Drift, _AbyssOpacity, _Puffiness;
+                float _Height, _Density, _MaxOpacity, _Scale, _Drift, _AbyssOpacity, _Puffiness, _LightGlow;
             CBUFFER_END
 
             struct Varyings
@@ -82,8 +86,20 @@ Shader "GRAFTWAKE/Floor Fog"
                 float amount = lerp(1.0, lerp(0.45, 1.3, puff), _Puffiness);
                 float haze = smoothstep(0.35, 0.85, puff) * _Puffiness;
 
+                half3 glow = 0;
+                #if defined(_ADDITIONAL_LIGHTS)
+                    InputData inputData = (InputData)0; // LIGHT_LOOP_BEGIN(Forward+)이 읽음
+                    inputData.normalizedScreenSpaceUV = uv;
+                    inputData.positionWS = input.positionWS;
+                    uint lightCount = GetAdditionalLightsCount();
+                    LIGHT_LOOP_BEGIN(lightCount)
+                        Light light = GetAdditionalLight(lightIndex, input.positionWS);
+                        glow += light.color * light.distanceAttenuation;
+                    LIGHT_LOOP_END
+                #endif
+
                 float opacity = (1.0 - exp(-thickness * _Density * amount)) * _MaxOpacity * abyss;
-                return half4(lerp(_Color.rgb, _HazeColor.rgb, haze), opacity);
+                return half4(lerp(_Color.rgb, _HazeColor.rgb, haze) + glow * _LightGlow, opacity);
             }
             ENDHLSL
         }

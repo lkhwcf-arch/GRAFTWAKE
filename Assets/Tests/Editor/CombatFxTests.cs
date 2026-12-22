@@ -160,6 +160,16 @@ namespace N3.Client.Tests
                 Assert.AreSame(b, r.sharedMaterials[0]);
                 flash.End();
                 CollectionAssert.AreEqual(new[] { b }, r.sharedMaterials);
+
+                var spot = new GameObject("Spot", typeof(Light)); // 몸에 붙은 스포트라이트의 빛기둥은 붉어지지 않음
+                spot.transform.SetParent(body.transform, false);
+                var beam = GameObject.CreatePrimitive(PrimitiveType.Quad).GetComponent<Renderer>();
+                beam.transform.SetParent(spot.transform, false);
+                beam.sharedMaterial = a;
+                HitFlash.Play(body);
+                Assert.AreEqual(2, r.sharedMaterials.Length, "몸은 붉어짐");
+                CollectionAssert.AreEqual(new[] { a }, beam.sharedMaterials, "빛기둥은 그대로");
+                flash.End();
             }
             finally
             {
