@@ -24,8 +24,9 @@ internal static class GWModuleBake
         "ModulePart_Handoff_Lamp_lens_1_02",
         "ModulePart_Handoff_Lamp_lens_1_01"
     };
-    static Color Tint(int i) => i<2 ? new Color(1,.105f,.035f) :
-        i<4 ? new Color(.055f,.36f,1) : new Color(1,.78f,.19f);
+    const string LensPrefix = "ModulePart_Handoff_Lamp_lens_1_";
+    static readonly Color ModuleRed = new Color(1f, .105f, .035f);
+    static bool IsLens(string name) => name.StartsWith(LensPrefix, StringComparison.Ordinal);
 
     [MenuItem("Tools/GRAFTWAKE/Bake Module Lights")]
     static void Run()
@@ -36,12 +37,12 @@ internal static class GWModuleBake
         { Problem("재생과 베이크를 멈추고 저장된 대상 씬 하나만 열어 주세요."); return; }
         var roots = scene.GetRootGameObjects();
         var all = roots.SelectMany(g=>g.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
-        var found = all.Where(r=>Targets.Contains(r.name)).ToArray();
+        var found = all.Where(r=>Targets.Contains(r.name) || IsLens(r.name)).ToArray();
         var missing = Targets.Where(n=>!found.Any(r=>r.name==n && Active(r))).ToArray();
         if (missing.Length>0)
         { Problem("활성 MeshRenderer를 찾지 못해 변경하지 않았습니다. 대상 씬과 이름을 확인하세요.\n"+string.Join("\n",missing)); return; }
         found=found.Where(Active).ToArray();
-        if (roots.Any(g=>g.name==RootName && g.GetComponentsInChildren<Transform>(true).Skip(1).Any(t=>!t.GetComponent<Light>() || !Targets.Any(n=>t.name.StartsWith(n+"_")))))
+        if (roots.Any(g=>g.name==RootName && g.GetComponentsInChildren<Transform>(true).Skip(1).Any(t=>!t.GetComponent<Light>() || (!IsLens(t.name) && !Targets.Any(n=>t.name.StartsWith(n+"_"))))))
         { Problem("기존 광원 그룹에 별도 오브젝트가 있어 중단했습니다."); return; }
         if (found.Any(r=>r.sharedMaterials.Length==0 || r.sharedMaterials.Any(m=>!m)))
         { Problem("대상에 빠진 재질이 있습니다. Console을 확인하세요."); return; }
@@ -69,8 +70,8 @@ internal static class GWModuleBake
             var points=new List<Vector3>();
             foreach(var r in found)
             {
-                int id=Array.IndexOf(Targets,r.name);
-                Color color=Tint(id);
+                int id=IsLens(r.name) ? 4 : Array.IndexOf(Targets,r.name);
+                Color color=ModuleRed;
                 var materials=r.sharedMaterials;
                 for(int j=0;j<materials.Length;j++)
                 {
@@ -89,6 +90,11 @@ internal static class GWModuleBake
                     }
                     Undo.RecordObject(mat,"GW emission");
                     mat.EnableKeyword("_EMISSION");
+                    if(id >= 2)
+                    {
+                        if(mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor",color);
+                        if(mat.HasProperty("_Color")) mat.SetColor("_Color",color);
+                    }
                     if(mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap",null);
                     mat.SetColor("_EmissionColor",color.linear*(id<2?4.56f:id<4?3.36f:5.28f)); // +20%
                     mat.globalIlluminationFlags=MaterialGlobalIlluminationFlags.BakedEmissive;
