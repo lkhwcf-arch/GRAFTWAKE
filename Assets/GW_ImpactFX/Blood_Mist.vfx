@@ -197,7 +197,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
-      m_SerializableObject: 10
+      m_SerializableObject: 12
     m_Space: -1
   m_Property:
     name: Count
@@ -393,7 +393,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
-      m_SerializableObject: 0.2976
+      m_SerializableObject: 0.24
     m_Space: -1
   m_Property:
     name: A
@@ -427,7 +427,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
-      m_SerializableObject: 0.48
+      m_SerializableObject: 0.44
     m_Space: -1
   m_Property:
     name: B
@@ -738,7 +738,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: UnityEngine.Gradient, UnityEngine.CoreModule, Version=0.0.0.0,
           Culture=neutral, PublicKeyToken=null
-      m_SerializableObject: '{"colorKeys":[{"time":0.0,"color":{"r":0.7,"g":0.058,"b":0.05,"a":1}},{"time":0.5,"color":{"r":0.39,"g":0.028,"b":0.035,"a":1}},{"time":1.0,"color":{"r":0.17,"g":0.014,"b":0.028,"a":1}}],"alphaKeys":[{"time":0,"alpha":0.65},{"time":0.28,"alpha":0.5525},{"time":1,"alpha":0}],"gradientMode":0}'
+      m_SerializableObject: '{"colorKeys":[{"time":0.0,"color":{"r":1.25,"g":0.025,"b":0.05,"a":1}},{"time":0.5,"color":{"r":0.72,"g":0.014,"b":0.03,"a":1}},{"time":1.0,"color":{"r":0.24,"g":0.004,"b":0.018,"a":1}}],"alphaKeys":[{"time":0,"alpha":0.62},{"time":0.3,"alpha":0.50},{"time":1,"alpha":0}],"gradientMode":0}'
     m_Space: -1
   m_Property:
     name: Color
@@ -1277,7 +1277,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: UnityEditor.VFX.DirectionType, Unity.VisualEffectGraph.Editor,
           Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-      m_SerializableObject: '{"direction":{"x":0.0,"y":1.0,"z":0.0}}'
+      m_SerializableObject: '{"direction":{"x":0.0,"y":0.6,"z":0.8}}'
     m_Space: 0
   m_Property:
     name: Direction
@@ -1446,7 +1446,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
-      m_SerializableObject: 0.5599999999999999
+      m_SerializableObject: 1.2
     m_Space: -1
   m_Property:
     name: MinSpeed
@@ -1480,7 +1480,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
-      m_SerializableObject: 1.6
+      m_SerializableObject: 3.7
     m_Space: -1
   m_Property:
     name: MaxSpeed
@@ -1514,7 +1514,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
-      m_SerializableObject: 0
+      m_SerializableObject: 0.28
     m_Space: -1
   m_Property:
     name: DirectionBlend
@@ -1931,7 +1931,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: UnityEngine.AnimationCurve, UnityEngine.CoreModule, Version=0.0.0.0,
           Culture=neutral, PublicKeyToken=null
-      m_SerializableObject: '{"frames":[{"time":0,"value":2.835,"inTangent":0,"outTangent":0,"tangentMode":0,"leftTangentMode":0,"rightTangentMode":0,"broken":false},{"time":0.26,"value":7.875,"inTangent":0,"outTangent":0,"tangentMode":0,"leftTangentMode":0,"rightTangentMode":0,"broken":false},{"time":1,"value":12.600000000000001,"inTangent":0,"outTangent":0,"tangentMode":0,"leftTangentMode":1,"rightTangentMode":1,"broken":false}],"preWrapMode":8,"postWrapMode":8,"version":1}'
+      m_SerializableObject: '{"frames":[{"time":0,"value":4.5,"inTangent":0,"outTangent":0,"tangentMode":0,"leftTangentMode":0,"rightTangentMode":0,"broken":false},{"time":0.26,"value":13.5,"inTangent":0,"outTangent":0,"tangentMode":0,"leftTangentMode":0,"rightTangentMode":0,"broken":false},{"time":1,"value":16.0,"inTangent":0,"outTangent":0,"tangentMode":0,"leftTangentMode":1,"rightTangentMode":1,"broken":false}],"preWrapMode":8,"postWrapMode":8,"version":1}'
     m_Space: -1
   m_Property:
     name: Size

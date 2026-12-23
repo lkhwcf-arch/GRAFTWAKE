@@ -160,6 +160,28 @@ namespace N3.Client.Battle
         /// <summary>작은 불꽃: 맞은 자리, 원거리 몬스터 발사.</summary>
         internal static void Spark(Vector3 at, Vector3 forward, float size = 0.55f, float lift = 0f) => Play(BattleAssets.Get.ember, at - View * lift, Along(forward), size);
 
+        /// <summary>실제 피해 때 몸에서 direction 쪽(맞은 면 바깥)으로 한 줄기 왈칵 튀어 바닥에 떨어지는 피. 수평 성분이 없으면 아무 쪽. 바닥 피·화면 연출과 별개로 더함.</summary>
+        internal static GameObject CreatureHit(Vector3 at, Vector3 direction, float lift = 0f)
+        {
+            var gush = BattleAssets.Get.bloodGush;
+            if (gush == null || gush.Length == 0) return null;
+            var prefab = gush[Random.Range(0, gush.Length)];
+            if (!prefab) return null;
+            at -= View * lift;
+            var flat = BattleMath.Flat(direction);
+            // 피 메시는 로컬 +X 로 흐름 (KriptoFX Readme 의 Euler(0, atan2 + 270) 와 같음)
+            var yaw = flat.sqrMagnitude > 1e-6f ? Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg - 90f : Random.Range(0f, 360f);
+            var effect = Object.Instantiate(prefab, at, Quaternion.Euler(0f, yaw, 0f));
+            effect.transform.localScale *= GushSize;
+            // 떨어진 피가 바닥 높이에서 번지게 (바닥이 안 맞으면 1m 아래)
+            if (effect.TryGetComponent(out BFX_BloodSettings blood))
+                blood.GroundHeight = Physics.Raycast(at, Vector3.down, out var floor, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? floor.point.y : at.y - 1f;
+            if (Application.isPlaying) Object.Destroy(effect, GushSeconds); // 편집 모드(테스트)는 부른 쪽이 지움
+            return effect;
+        }
+
+        const float GushSeconds = 16f, GushSize = 2.5f; // 데칼이 15초에 걸쳐 사라짐. 에셋은 사람 키 기준이라 몸(2.55배)에 맞춤
+
         /// <summary>큰 폭발: 사망, 레이저 발사.</summary>
         internal static void Burst(Vector3 at, Vector3 forward, float size, float lift = 0f) => Play(BattleAssets.Get.furnace, at - View * lift, Along(forward), size);
 

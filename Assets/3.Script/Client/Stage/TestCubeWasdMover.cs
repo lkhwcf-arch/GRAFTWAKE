@@ -42,6 +42,12 @@ namespace N3.Client.Testing
         /// <summary>The camera the player sees (not Camera.main). The LAN battle reads input through it.</summary>
         internal Camera ViewCamera => viewCamera;
 
+        // Awake runs even when LanWorld disables this mover, so standalone preview, solo test and LAN all get the same follow.
+        private void Awake()
+        {
+            if (viewCamera != null && !viewCamera.TryGetComponent(out View.CameraFollow _)) viewCamera.gameObject.AddComponent<View.CameraFollow>();
+        }
+
         private void OnEnable()
         {
             if (!TryInitialize())

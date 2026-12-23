@@ -211,7 +211,7 @@ namespace N3.Client.Tests
                 Assert.AreEqual(150, Kills());
                 hud.ResetKills();
                 hud.Show(At(40), 1, data, 3f);
-                Assert.AreEqual(40, Kills(), "재접속·복귀: 다시 맞춤");
+                Assert.AreEqual(0, Kills(), "재접속·복귀: 누적 처치를 새 콤보로 보지 않고 0 에서 다시");
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
         }

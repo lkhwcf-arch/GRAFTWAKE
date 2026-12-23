@@ -354,7 +354,7 @@ namespace N3.Client.Testing
         {
             if (monster.Invulnerable) return;
             HitsLanded++;
-            monster.ShowHit(transform.position);
+            monster.ShowHit(transform.position, amount > 0f);
             DamageDealt += Mathf.Min(amount, monster.Hp);
             if (!monster.Hurt(amount)) return;
             Kills++;
@@ -372,7 +372,11 @@ namespace N3.Client.Testing
             DamageTaken += amount;
             HitsTaken++;
             BattleFx.Spark(Chest(transform), transform.forward, 0.8f);
-            if (amount > 0f) HitFlash.Play(gameObject);
+            if (amount > 0f)
+            {
+                HitFlash.Play(gameObject);
+                BattleFx.CreatureHit(Chest(transform), transform.forward, 0.5f); // 쓰러진 피해도 이 한 번만
+            }
             _invulnerableUntil = Time.time + health.hitInvulnerabilitySeconds;
             _stunUntil = Time.time + health.hitStunSeconds;
             if (!Downed)

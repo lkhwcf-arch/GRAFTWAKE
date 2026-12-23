@@ -109,6 +109,7 @@ namespace N3.Client.Lan
                     _hitShownAt = Time.time;
                     var side = BattleMath.Flat(threat - _root.position).normalized;
                     BattleFx.Spark(Chest + side * Radius, side, 0.7f, 1f);
+                    BattleFx.CreatureHit(Chest + side * Radius, side, 1f);
                     CombatFx.Blood(_root.position + side * Radius, 1.4f, false, 4f);
                 }
             }
@@ -152,11 +153,14 @@ namespace N3.Client.Lan
             BattleFx.Spark(end, (origin - end).normalized, 0.9f);
         }
 
-        internal void Die()
+        /// <param name="quiet">재접속 기준 맞추기: 몸에서 튀는 피 없음 (바닥 피·사망 연출은 그대로)</param>
+        internal void Die(bool quiet = false)
         {
             _arrival.Stop();
             _line.Hide();
             BattleFx.Burst(Chest, _root.forward, 0.9f, 3f);
+            // 죽인 피해는 HP 감소 상태 없이 사라짐으로만 옴: 여기서 한 번. 같은 산탄에 이미 튀었거나 나오기 전이면 생략
+            if (!quiet && _visible && Time.time - _hitShownAt >= 0.05f) BattleFx.CreatureHit(Chest, Vector3.up, 1f);
             CombatFx.Blood(_root.position, 3.2f, true, 8f);
             if (!_visible) SetVisible(true);
             _animator.speed = 1f;
