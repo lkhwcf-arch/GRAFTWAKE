@@ -1,5 +1,6 @@
 using System.Linq;
 using N3.Client.Battle;
+using N3.Client.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -196,7 +197,7 @@ namespace N3.Client.Tests
             try
             {
                 hud.Prepare(8f);
-                var wave = hud.GetComponentInChildren<GWKillWaveV2>(true);
+                var wave = hud.GetComponentInChildren<KillWave>(true);
                 Assert.IsNotNull(wave, "BattleHud 프리팹에 킬 물결이 있어야 함");
                 int Kills() => wave.Kills;
                 var data = N3.Shared.Content.BalanceJson.LoadPlayer();
