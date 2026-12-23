@@ -1,8 +1,6 @@
 using N3.Client.Auth;
 using N3.Client.Flow;
 using N3.Client.UI;
-using N3.Client.Settings;
-using UnityEngine;
 using UnityEngine.UI;
 
 namespace N3.Client.Title
@@ -14,26 +12,19 @@ namespace N3.Client.Title
     /// </summary>
     public sealed class TitleMenu : UiPanel
     {
-        Button _start, _settings, _logout;
-        SettingsPages _settingsPages;
+        Button _start, _logout;
 
         void Awake()
         {
             _start = Find<Button>("StartButton");
-            _settings = Find<Button>("SettingButton");
             _logout = Find<Button>("LogoutButton");
             _start.onClick.AddListener(OnStart);
-            _settings.onClick.AddListener(OnSettings);
             _logout.onClick.AddListener(OnLogout);
-
-            _settingsPages = FindAnyObjectByType<SettingsPages>(FindObjectsInactive.Include);
-            if (_settingsPages == null) Debug.LogError("[Title] 씬에 SettingsPanels(SettingsPages)가 없습니다.", this);
         }
 
         void OnDestroy()
         {
             if (_start != null) _start.onClick.RemoveListener(OnStart);
-            if (_settings != null) _settings.onClick.RemoveListener(OnSettings);
             if (_logout != null) _logout.onClick.RemoveListener(OnLogout);
         }
 
@@ -45,11 +36,6 @@ namespace N3.Client.Title
         {
             PlayerSession.SignOut();
             Open<LoginPanel>();
-        }
-
-        void OnSettings()
-        {
-            if (_settingsPages != null) _settingsPages.Open();
         }
     }
 }
