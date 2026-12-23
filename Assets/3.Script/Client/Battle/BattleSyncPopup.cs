@@ -30,6 +30,7 @@ namespace N3.Client.Battle
             var gameObject = new GameObject("N3 BattleSyncPopup");
             DontDestroyOnLoad(gameObject);
             _instance = gameObject.AddComponent<BattleSyncPopup>();
+            _instance.Prepare();
         }
 
         /// <summary>전투가 동기화 실패로 끝났음을 알립니다.</summary>
@@ -42,7 +43,8 @@ namespace N3.Client.Battle
 
         static bool Retrying => BattleClient.SyncLostSeconds >= BattleClient.SyncRetrySeconds;
 
-        void Awake()
+        // 만든 곳(Create)이 바로 부릅니다. Awake 순서에 기대지 않습니다
+        void Prepare()
         {
             _popup = MessagePopup.Create();
             if (_popup == null) return;
@@ -52,7 +54,7 @@ namespace N3.Client.Battle
             _popup.Confirmed += OnConfirmed;
         }
 
-        // 수명: Awake에서 맺은 구독을 끊고 만든 팝업을 지웁니다
+        // 수명: Prepare에서 맺은 구독을 끊고 만든 팝업을 지웁니다
         void OnDestroy()
         {
             if (_popup != null)

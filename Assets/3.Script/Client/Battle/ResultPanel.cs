@@ -21,12 +21,10 @@ namespace N3.Client.Battle
         /// <summary>전투 씬 위에 결과 화면을 띄웁니다. 프리팹이 연결되지 않았으면 false (호출한 쪽이 바로 로비로 감).</summary>
         public static bool Show(BattleResult result)
         {
-            var prefab = Panels.LoadPrefab<GameObject>(nameof(ResultPanel));
-            if (!prefab) return false;
-            var root = Instantiate(prefab);
-            root.name = "ResultPanel";
-            root.transform.localScale = Vector3.one;
-            var panel = root.GetComponent<ResultPanel>() ?? root.AddComponent<ResultPanel>();
+            var prefab = Panels.LoadPrefab<ResultPanel>(nameof(ResultPanel));
+            if (prefab == null) return false;
+            var panel = Instantiate(prefab); // 화면 맨 위 순서(sortingOrder)는 프리팹 Canvas에 있음
+            panel.name = prefab.name;
             panel.Display(result);
             panel._eventSystem = Panels.EnsureEventSystem();
             Cursor.lockState = CursorLockMode.None;
@@ -38,8 +36,7 @@ namespace N3.Client.Battle
 
         internal void Display(BattleResult result)
         {
-            Prepare(); // 보통은 만들며 켜질 때 이미 준비됨 (아무것도 안 함)
-            GetComponent<Canvas>().sortingOrder = 1000;
+            Prepare(); // 보통은 만들며 켜질 때 이미 준비됨 (아무것도 안 함). 에디터 테스트는 켜짐 처리가 없어 여기서 준비
             Set("Progress", result.Cleared ? Texts.Get("result.cleared")
                 : string.IsNullOrEmpty(result.Reason) ? Texts.Get("result.failed") : result.Reason);
             Set("ClearTime", Texts.Get("result.time", result.TimeText));
