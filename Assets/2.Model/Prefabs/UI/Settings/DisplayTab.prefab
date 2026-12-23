@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &100
+--- !u!1 &6311218052381910679
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,236 +8,244 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 101}
+  - component: {fileID: 4083100268498980224}
+  - component: {fileID: 1864407836284551364}
   m_Layer: 5
   m_Name: DisplayTab
   m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!224 &101
+--- !u!224 &4083100268498980224
 RectTransform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 100}
+  m_GameObject: {fileID: 6311218052381910679}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 103}
-  - {fileID: 105}
-  - {fileID: 107}
-  - {fileID: 109}
-  - {fileID: 111}
+  - {fileID: 1733018636304389593}
+  - {fileID: 4426133114160369165}
+  - {fileID: 6622717430958736308}
+  - {fileID: 8553521509712713577}
+  - {fileID: 6548438491154927590}
   m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 680, y: 250}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1001 &102
+--- !u!114 &1864407836284551364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6311218052381910679}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 1
+    m_Bottom: 0
+  m_ChildAlignment: 1
+  m_Spacing: 2
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
+--- !u!1001 &2249935266289059969
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 101}
+    m_TransformParent: {fileID: 4083100268498980224}
     m_Modifications:
-    - target: {fileID: 100, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+    - target: {fileID: 6400543606421516639, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uC804\uCCB4 \uD654\uBA74"
+      objectReference: {fileID: 0}
+    - target: {fileID: 8830612970834224051, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uD654\uBA74 \uBAA8\uB4DC"
+      objectReference: {fileID: 0}
+    - target: {fileID: 9060478436031700811, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
       propertyPath: m_Name
-      value: "ScreenMode"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: "100"
-      objectReference: {fileID: 0}
-    - target: {fileID: 105, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "화면 모드"
-      objectReference: {fileID: 0}
-    - target: {fileID: 113, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "전체 화면"
+      value: ScreenMode
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
---- !u!224 &103 stripped
+--- !u!224 &1733018636304389593 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-  m_PrefabInstance: {fileID: 102}
+  m_CorrespondingSourceObject: {fileID: 519474648216673624, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+  m_PrefabInstance: {fileID: 2249935266289059969}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &104
+--- !u!1001 &4204466414106039125
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 101}
+    m_TransformParent: {fileID: 4083100268498980224}
     m_Modifications:
-    - target: {fileID: 100, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+    - target: {fileID: 6400543606421516639, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: 1920 x 1080
+      objectReference: {fileID: 0}
+    - target: {fileID: 8830612970834224051, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uD574\uC0C1\uB3C4"
+      objectReference: {fileID: 0}
+    - target: {fileID: 9060478436031700811, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
       propertyPath: m_Name
-      value: "Resolution"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: "50"
-      objectReference: {fileID: 0}
-    - target: {fileID: 105, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "해상도"
-      objectReference: {fileID: 0}
-    - target: {fileID: 113, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "1920 x 1080"
+      value: Resolution
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
---- !u!224 &105 stripped
+--- !u!224 &4426133114160369165 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-  m_PrefabInstance: {fileID: 104}
+  m_CorrespondingSourceObject: {fileID: 519474648216673624, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+  m_PrefabInstance: {fileID: 4204466414106039125}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &106
+--- !u!1001 &6477235550966610234
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 101}
+    m_TransformParent: {fileID: 4083100268498980224}
     m_Modifications:
-    - target: {fileID: 100, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Name
-      value: "Quality"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 105, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+    - target: {fileID: 1061786445893451746, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_Text
-      value: "그래픽 품질"
+      value: "\uBC1D\uAE30"
       objectReference: {fileID: 0}
-    - target: {fileID: 113, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "높음"
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
---- !u!224 &107 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-  m_PrefabInstance: {fileID: 106}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &108
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 101}
-    m_Modifications:
-    - target: {fileID: 100, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Name
-      value: "Brightness"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: "-50"
-      objectReference: {fileID: 0}
-    - target: {fileID: 105, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Text
-      value: "밝기"
-      objectReference: {fileID: 0}
-    - target: {fileID: 126, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Text
-      value: "50"
-      objectReference: {fileID: 0}
-    - target: {fileID: 122, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Value
-      value: "50"
-      objectReference: {fileID: 0}
-    - target: {fileID: 115, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_AnchorMax.x
-      value: "0.5"
+      value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_AnchorMin.x
-      value: "0.5"
+      value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2059902866774796078, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Name
+      value: Brightness
+      objectReference: {fileID: 0}
+    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_AnchorMax.x
-      value: "0.5"
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8149261448906291620, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Value
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 9116727500330074367, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Text
+      value: 50
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
---- !u!224 &109 stripped
+--- !u!224 &8553521509712713577 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-  m_PrefabInstance: {fileID: 108}
+  m_CorrespondingSourceObject: {fileID: 3411464713047092819, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+  m_PrefabInstance: {fileID: 6477235550966610234}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &110
+--- !u!1001 &6691527824984235756
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 101}
+    m_TransformParent: {fileID: 4083100268498980224}
     m_Modifications:
-    - target: {fileID: 100, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+    - target: {fileID: 6400543606421516639, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uB192\uC74C"
+      objectReference: {fileID: 0}
+    - target: {fileID: 8830612970834224051, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uADF8\uB798\uD53D \uD488\uC9C8"
+      objectReference: {fileID: 0}
+    - target: {fileID: 9060478436031700811, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
       propertyPath: m_Name
-      value: "VSync"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: "-100"
-      objectReference: {fileID: 0}
-    - target: {fileID: 105, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "수직 동기화"
-      objectReference: {fileID: 0}
-    - target: {fileID: 113, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "켜짐"
+      value: Quality
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
---- !u!224 &111 stripped
+--- !u!224 &6622717430958736308 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-  m_PrefabInstance: {fileID: 110}
+  m_CorrespondingSourceObject: {fileID: 519474648216673624, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+  m_PrefabInstance: {fileID: 6691527824984235756}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6761364757205111486
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4083100268498980224}
+    m_Modifications:
+    - target: {fileID: 6400543606421516639, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uCF1C\uC9D0"
+      objectReference: {fileID: 0}
+    - target: {fileID: 8830612970834224051, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uC218\uC9C1 \uB3D9\uAE30\uD654"
+      objectReference: {fileID: 0}
+    - target: {fileID: 9060478436031700811, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Name
+      value: VSync
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+--- !u!224 &6548438491154927590 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 519474648216673624, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+  m_PrefabInstance: {fileID: 6761364757205111486}
   m_PrefabAsset: {fileID: 0}
