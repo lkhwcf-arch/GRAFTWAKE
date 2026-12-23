@@ -1,3 +1,4 @@
+using N3.Client.Settings;
 using UnityEngine;
 
 namespace N3.Client.Audio
@@ -7,6 +8,7 @@ namespace N3.Client.Audio
     /// 재생기(AudioSource)는 이 오브젝트가 가집니다. 전역 재생기를 두지 않으므로, 다른 씬을 불러오면(Single) 같이 사라지며 멈춥니다.
     /// 같은 씬 안의 패널 전환(SetActive)에는 영향을 받지 않습니다. 목록이 없는 씬(전투)에서는 BGM이 나오지 않습니다.
     /// 창이 포커스를 잃으면(알트탭) 소리만 끄고 재생 위치는 그대로 둡니다 (게임은 뒤에서도 계속 돎: runInBackground).
+    /// 실제 음량 = volume(곡 기본 음량) × 설정 창의 전체·배경 음악 음량(SoundSettings.MusicScale). 설정을 바꾸면 바로 따라갑니다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class BgmPlaylist : MonoBehaviour
@@ -29,7 +31,7 @@ namespace N3.Client.Audio
             _source.playOnAwake = false;
             _source.loop = false;
             _source.spatialBlend = 0f; // 2D
-            _source.volume = volume;
+            ApplyVolume();
 
             _playable = new bool[clips.Length];
             for (var i = 0; i < clips.Length; i++)
@@ -40,6 +42,20 @@ namespace N3.Client.Audio
         }
 
         void Start() => PlayNext();
+
+        // 설정 음량 구독: 켜져 있는 동안만 (꺼지거나 지워지면 끊음)
+        void OnEnable()
+        {
+            SoundSettings.Changed += ApplyVolume;
+            ApplyVolume();
+        }
+
+        void OnDisable() => SoundSettings.Changed -= ApplyVolume;
+
+        void ApplyVolume()
+        {
+            if (_source != null) _source.volume = volume * SoundSettings.MusicScale;
+        }
 
         void Update()
         {
