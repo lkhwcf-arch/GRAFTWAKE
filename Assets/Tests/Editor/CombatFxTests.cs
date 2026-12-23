@@ -196,12 +196,9 @@ namespace N3.Client.Tests
             try
             {
                 hud.Prepare(8f);
-                var wave = new GameObject("Wave", typeof(RectTransform)).AddComponent<GWKillWaveV2>();
-                wave.transform.SetParent(hud.transform, false);
-                var link = new SerializedObject(hud);
-                link.FindProperty("wave").objectReferenceValue = wave;
-                link.ApplyModifiedPropertiesWithoutUndo();
-                int Kills() => new SerializedObject(wave).FindProperty("kills").intValue;
+                var wave = hud.GetComponentInChildren<GWKillWaveV2>(true);
+                Assert.IsNotNull(wave, "BattleHud 프리팹에 킬 물결이 있어야 함");
+                int Kills() => wave.Kills;
                 var data = N3.Shared.Content.BalanceJson.LoadPlayer();
                 Lan.LanSnapshot At(uint kills) => new Lan.LanSnapshot { TeamKills = kills, Players = new Lan.LanPlayerState[0] };
 

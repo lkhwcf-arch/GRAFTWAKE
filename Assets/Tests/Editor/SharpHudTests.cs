@@ -136,7 +136,7 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void PlayerLabels_AreFontText_InTheSameBoxes_ArrowKept()
+        public void PlayerLabels_AreFontText_ArrowIsCrisp_MarkersHaveOwnCanvas()
         {
             var hud = Object.Instantiate(BattleAssets.Get.battleHud);
             try
@@ -146,39 +146,23 @@ namespace N3.Client.Tests
                 for (int i = 1; i <= 2; i++)
                 {
                     var marker = Panels.Child<RectTransform>(hud, $"Marker_{i}P");
-                    foreach (var box in new[] { marker.Find("Label").GetComponent<Image>(), Panels.Child<Image>(hud, $"Label_{i}P") })
+                    var canvas = marker.GetComponent<Canvas>();
+                    Assert.IsNotNull(canvas, "머리 위 표시는 따로 캔버스");
+                    Assert.IsTrue(canvas.overridePixelPerfect && canvas.pixelPerfect, "정수 픽셀에 맞춤");
+                    foreach (var label in new[] { marker.Find("Label").GetComponent<Text>(), Panels.Child<Text>(hud, $"Label_{i}P") })
                     {
-                        Assert.IsFalse(box.enabled, "흐린 그림은 숨김");
-                        Assert.IsTrue(box.gameObject.activeSelf, "자리(배치)는 그대로");
-                        var text = box.GetComponentInChildren<Text>(true);
-                        Assert.AreEqual($"{i}P", text.text);
-                        Assert.AreEqual(font, text.font, "HUD 폰트");
-                        Assert.AreEqual(box.rectTransform.rect.size, text.rectTransform.rect.size, "같은 크기");
-                        Assert.IsNotNull(text.GetComponent<Shadow>(), "얇은 그림자");
+                        Assert.AreEqual($"{i}P", label.text);
+                        Assert.AreEqual(font, label.font, "HUD 폰트");
+                        Assert.IsNull(label.GetComponent<Image>(), "흐린 1P/2P 그림은 쓰지 않음");
+                        Assert.IsNotNull(label.GetComponent<Shadow>(), "얇은 그림자");
                     }
                     var chevron = marker.Find("Chevron").GetComponent<Image>();
-                    Assert.IsTrue(chevron.enabled, "화살표 유지");
-                    Assert.AreEqual(BattleHud.CrispChevron, chevron.sprite, "또렷한 화살표로 교체");
+                    Assert.AreEqual("Player_Chevron_Crisp", chevron.sprite.texture.name, "또렷한 화살표 그림");
                     Assert.AreEqual(new Vector2(25f, 19f), chevron.rectTransform.rect.size, "칸 크기 그대로");
                 }
-                Assert.AreNotEqual(Panels.Child<Image>(hud, "Label_1P").GetComponentInChildren<Text>().color,
-                    Panels.Child<Image>(hud, "Label_2P").GetComponentInChildren<Text>().color, "1P/2P 색 구분");
+                Assert.AreNotEqual(Panels.Child<Text>(hud, "Label_1P").color, Panels.Child<Text>(hud, "Label_2P").color, "1P/2P 색 구분");
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
-        }
-
-        [Test]
-        public void CrispChevron_IsADownTriangle_WithAClearBackground()
-        {
-            var texture = BattleHud.CrispChevron.texture;
-            Assert.AreEqual((100, 76), (texture.width, texture.height), "25x19 의 4배");
-            byte Alpha(float x, float y) => texture.GetPixel(Mathf.FloorToInt(x * 4f), texture.height - 1 - Mathf.FloorToInt(y * 4f)).a > 0.5f ? (byte)1 : (byte)0;
-            Assert.AreEqual(0, Alpha(1f, 1f), "모서리 비어 있음 (네모 배경 없음)");
-            Assert.AreEqual(0, Alpha(12.5f, 17f), "꼭짓점 아래 비어 있음");
-            Assert.AreEqual(1, Alpha(12.5f, 6f), "위쪽 가운데 채움");
-            Assert.AreEqual(1, Alpha(7.5f, 5f), "위 변 왼쪽 끝 근처 채움");
-            Assert.AreEqual(0, Alpha(7.5f, 11f), "아래로 갈수록 좁아짐");
-            Assert.AreSame(texture, BattleHud.CrispChevron.texture, "한 번만 만듦");
         }
 
         [Test]

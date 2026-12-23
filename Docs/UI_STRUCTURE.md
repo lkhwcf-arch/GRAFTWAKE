@@ -258,15 +258,15 @@ sequenceDiagram
 
 **왜:** 회원가입처럼 배경이 투명한 글자 버튼은 마우스를 올려도 버튼인지 알기 어렵습니다. 게임을 끄는 방법도 로그인 화면에 없었습니다.
 
-**방식:** 타이틀 메뉴에 있던 강조 부품을 공용 `ButtonHighlight`로 바꿔 두 화면이 같이 씁니다. 새 부품을 만들지 않고 고르는 값 두 개로 화면 차이를 냅니다.
+**방식:** 타이틀 메뉴에 있던 강조 부품을 공용 `ButtonHighlight`로 바꿔 두 화면이 같이 씁니다. 새 부품을 만들지 않고, 로그인 화면만 `LoginPanel.OnAwake`가 두 글자 버튼(`RegisterButton`, `QuitButton`)에 `UseAsTextLink()`를 직접 불러 동작 두 가지를 바꿉니다. 인스펙터에서 고르는 값은 없습니다 (화면마다 정해진 동작이라 프리팹마다 맞출 필요가 없음).
 
 ```mermaid
 flowchart LR
-    H[ButtonHighlight] -->|selectOnHover 켬| T[TitlePanel 메뉴<br/>마우스를 올리면 그 버튼을 선택<br/>표시 하나만 켜짐]
-    H -->|selectOnHover 끔<br/>fitIndicatorToLabel 켬| L[LoginPanel 글자 버튼<br/>마우스를 올리면 밑줄만 켬<br/>입력칸 선택은 그대로]
+    H[ButtonHighlight] -->|기본| T[TitlePanel 메뉴<br/>마우스를 올리면 그 버튼을 선택<br/>표시 하나만 켜짐]
+    H -->|UseAsTextLink| L[LoginPanel 글자 버튼<br/>마우스를 올리면 밑줄만 켬<br/>입력칸 선택은 그대로]
 ```
 
-| 값 | TitlePanel | LoginPanel | 이유 |
+| 동작 (코드 안 값) | TitlePanel | LoginPanel | 이유 |
 | --- | --- | --- | --- |
 | `selectOnHover` | 켬 | 끔 | 로그인 화면에서 켜 두면 마우스만 지나가도 입력칸 선택이 풀려 글자가 안 들어감 |
 | `fitIndicatorToLabel` | 끔 | 켬 | 밑줄 너비를 글자 너비에 맞춤 (문구표에서 글자가 바뀌어도 맞음) |
@@ -298,7 +298,7 @@ TitlePanel                 [Canvas, CanvasScaler, TitleMenu.cs]
 | 파일 | 하는 일 |
 | --- | --- |
 | [TitleMenu.cs](../Assets/3.Script/Client/Title/TitleMenu.cs) | 작전 시작(`SceneFlow.ToLobby`), 로그아웃(`Open<LoginPanel>`) |
-| [ButtonHighlight.cs](../Assets/3.Script/Client/UI/ButtonHighlight.cs) (공용) | 버튼마다 붙음. 마우스를 올리면 그 버튼을 선택하고(`selectOnHover`), 선택된 버튼의 Indicator만 켬 → 마우스·방향키 어느 쪽이든 표시가 하나만 켜짐. 아래 5.1a 참고 |
+| [ButtonHighlight.cs](../Assets/3.Script/Client/UI/ButtonHighlight.cs) (공용) | 버튼마다 붙음. 마우스를 올리면 그 버튼을 선택하고(기본, 로그인 화면은 `UseAsTextLink()`로 끔), 선택된 버튼의 Indicator만 켬 → 마우스·방향키 어느 쪽이든 표시가 하나만 켜짐. 아래 5.1a 참고 |
 
 **바꾼 것과 이유**
 
@@ -528,7 +528,6 @@ flowchart LR
 | 앱 전체가 같이 쓰는 읽기 데이터 | `Texts` (문구표 캐시) |
 | 씬을 넘어 유지해야 하는 상태 | `PlayerSession`(로그인한 아이디), `SceneFlow`(씬 이동 흐름), `BattleSyncPopup` 인스턴스(실패 안내가 전투 씬이 내려간 뒤 로비 위에 떠야 함) |
 | 만들기 함수 (상태 없음) | `MessagePopup.Show`·`Create`, `ResultPanel.Show` |
-| 한 번 만들어 계속 같이 쓰는 바뀌지 않는 자원 | `BattleHud.CrispChevron` (실행 중 그린 화살표 그림. HUD마다 다시 그리지 않음) |
 
 이번 점검 결과:
 
@@ -617,5 +616,40 @@ flowchart LR
 ### 남은 일
 
 - 서버 통신부 정리 (요청됨, 다음 작업).
-- 전투 HUD(`BattleHud`)는 점검만 했습니다: 구독이 없고, 실행 중 만드는 오브젝트는 모두 HUD의 자식이라 HUD와 함께 지워지며, 전역은 바뀌지 않는 화살표 그림 캐시 하나뿐이라 고칠 것이 없었습니다. 전투 판정·연결(BattleClient·BattleWorld) 쪽은 다른 작업자 범위라 건드리지 않았습니다.
+- 전투 HUD(`BattleHud`)는 구독이 없고 전역도 없습니다. 예전에 실행 중 코드로 만들던 모양(1P/2P 글자, 머리 위 화살표 그림, 대시 채움 칸, 머리 위 표시 캔버스)은 모두 프리팹으로 옮겼습니다 (아래 "전투 HUD 모양은 프리팹에" 참고). 전투 판정·연결(BattleClient·BattleWorld) 쪽은 다른 작업자 범위라 건드리지 않았습니다.
 - 튜토리얼·설정 버튼은 기능이 정해지면 `TitleMenu`에 연결합니다.
+
+## 전투 HUD 모양은 프리팹에
+
+**왜:** UI는 이미지와 프리팹으로 모양을 짜는 것이 원칙인데, `BattleHud`가 실행 중에 글자 오브젝트·그림·채움 칸을 코드로 만들고 색과 크기까지 정하고 있었습니다. 프리팹을 열어도 실제 화면과 달라 고치기 어려웠습니다.
+
+**방식:** 코드가 만들던 것을 같은 값 그대로 `BattleHud.prefab`에 넣고, 코드는 이름으로 찾아 값(채움 양·투명도)만 바꿉니다.
+
+```mermaid
+flowchart LR
+    subgraph 전[예전: Prepare에서 코드로 만듦]
+        L1[Letter: 1P/2P 그림 숨기고 글자 생성]
+        C1[CrispChevron: 화살표를 픽셀로 그림]
+        R1[Recharge: 대시 채움 이미지 생성]
+        V1[머리 위 표시에 Canvas 추가]
+    end
+    subgraph 후[지금: 프리팹에 있음]
+        L2[Label · Label_1P/2P = Text + Shadow]
+        C2[Chevron = Player_Chevron_Crisp.png]
+        R2[Dash_1_Fill · Dash_2_Fill]
+        V2[Marker_1P/2P의 Canvas]
+    end
+    L1 --> L2
+    C1 --> C2
+    R1 --> R2
+    V1 --> V2
+```
+
+| 프리팹 오브젝트 | 내용 (예전 코드 값 그대로) |
+| --- | --- |
+| `Marker_nP/Label`, `Label_nP` | Image 대신 Text: HUD 폰트(Info와 같음), 굵게 18(칸 높이 26의 70%), 가운데, 넘침 허용, 1P 베이지(0.93, 0.85, 0.69)·2P 청록(0.31, 0.85, 0.80). Shadow (0, 0, 0, 0.6), 거리 (1, -1) |
+| `Marker_nP/Chevron` | 그림을 `4.Sprite/GRAFTWAKE_HUD_Parts/Player_Chevron_Crisp.png`(100×76, 원본 25×19의 4배, 색 162, 220, 232를 그림에 넣음)로 교체. 밉맵·Trilinear, Pixels Per Unit 400 |
+| `Dash_n/Dash_n_Fill` | 부모 칸을 꽉 채우는 Image. 부모와 같은 그림, 가로 채우기(Filled·Horizontal), 처음 채움 0 |
+| `Marker_nP` | Canvas (Pixel Perfect 켬). 매 프레임 움직여도 HUD 전체를 다시 그리지 않고, 정수 픽셀에 맞춰 글자가 흐리지 않게 |
+
+- 예전 1P/2P 그림(24px 추출본 `Label_1P.png`·`Label_2P.png`·`Player_Label_1P.png`)과 `Player_Chevron.png`는 쓰는 곳이 없어 지웠습니다.

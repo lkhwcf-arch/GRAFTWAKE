@@ -275,7 +275,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b3c4f84b26c23a439266471a377c30a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: N3.Client::N3.Client.Lobby.LobbyPanel
-  cardsPerPage: 8
 --- !u!1 &1700668007033999628
 GameObject:
   m_ObjectHideFlags: 0

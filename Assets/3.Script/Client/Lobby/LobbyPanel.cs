@@ -12,7 +12,7 @@ using static N3.Client.UI.Panels;
 namespace N3.Client.Lobby
 {
     /// <summary>
-    /// 로비 프리팹 (Assets/2.Model/Prefabs/UI/LobbyPanel.prefab). 들어갈 수 있는 방을 카드 격자로 보여 주고(2초마다 갱신, 한 쪽에 cardsPerPage개),
+    /// 로비 프리팹 (Assets/2.Model/Prefabs/UI/LobbyPanel.prefab). 들어갈 수 있는 방을 카드 격자로 보여 주고(2초마다 갱신, 한 쪽에 CardsPerPage개),
     /// [이전]/[다음]으로 쪽을 넘깁니다. 제목을 적고 [방 만들기]를 누르면 방을 만듭니다.
     /// 방을 고르거나 만들면 이 패널을 끄고 RoomPanel을 켭니다.
     /// </summary>
@@ -21,9 +21,7 @@ namespace N3.Client.Lobby
         const int MaxTitleLength = 20; // 서버 MAX_TITLE_LENGTH와 같게
         const int RoomSize = 2; // 서버 ROOM_SIZE (2인 전용)
         const float RefreshSeconds = 2f;
-
-        [Tooltip("한 쪽에 보이는 카드 수. RoomList 격자의 열 × 행과 맞추세요")]
-        [SerializeField, Min(1)] int cardsPerPage = 8;
+        const int CardsPerPage = 8; // 한 쪽 카드 수. 프리팹 RoomList 격자(2열 × 4행)와 같게
 
         // 프리팹 안 오브젝트는 이름으로 찾습니다 (Awake). 이름 규칙: Docs/README.md
         RectTransform roomList;
@@ -118,12 +116,12 @@ namespace N3.Client.Lobby
         /// <summary>page 쪽의 방을 카드에 채웁니다. 카드는 한 번 만들어 계속 다시 씁니다 (갱신 때 깜빡임·선택 풀림 방지).</summary>
         void ShowPage(int target)
         {
-            var pages = Math.Max(1, (_rooms.Count + cardsPerPage - 1) / cardsPerPage);
+            var pages = Math.Max(1, (_rooms.Count + CardsPerPage - 1) / CardsPerPage);
             _page = Mathf.Clamp(target, 0, pages - 1);
 
-            for (var i = 0; i < cardsPerPage; i++)
+            for (var i = 0; i < CardsPerPage; i++)
             {
-                var index = _page * cardsPerPage + i;
+                var index = _page * CardsPerPage + i;
                 if (index >= _rooms.Count)
                 {
                     if (i >= _cards.Count) continue; // 아직 만든 적 없는 카드

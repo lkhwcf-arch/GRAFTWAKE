@@ -14,6 +14,7 @@ namespace N3.Client.View
         const float TallerThan = 1.75f;  // 대상 중심에서 물체 윗면까지 (미터). 다리 난간은 빼고 문·기둥은 넣는 값
         const float Margin = 0.75f;      // 대상 둘레로 이만큼 더 트이게 함 (미터)
         const float FadeSeconds = 0.2f;
+        const float ClearAlpha = 0.25f;  // 가리는 물체의 반투명 정도 (0 투명 ~ 1 불투명)
 
         static readonly int Surface = Shader.PropertyToID("_Surface");
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -21,7 +22,6 @@ namespace N3.Client.View
         [SerializeField] Transform target;
         [Tooltip("반투명해진 물체의 안쪽 면이 겹쳐 보이지 않게 깊이만 먼저 그리는 재질")]
         [SerializeField] Material depthOnly;
-        [SerializeField, Range(0.05f, 1f)] float alpha = 0.25f;
 
         sealed class Occluder
         {
@@ -69,7 +69,7 @@ namespace N3.Client.View
             foreach (var occluder in _occluders)
             {
                 if (occluder.Renderer == null) continue;
-                var goal = Hides(occluder.Renderer.bounds, aim.y, ray, length, flat) ? alpha : 1f;
+                var goal = Hides(occluder.Renderer.bounds, aim.y, ray, length, flat) ? ClearAlpha : 1f;
                 if (goal != occluder.Shown) Show(occluder, Mathf.MoveTowards(occluder.Shown, goal, Time.deltaTime / FadeSeconds));
             }
         }
