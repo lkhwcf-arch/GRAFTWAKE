@@ -896,8 +896,8 @@ namespace N3.Client.Testing
             _hitShownAt = Time.time;
             var side = BattleMath.Flat(from - transform.position).normalized;
             BattleFx.Spark(SoloPlayer.Chest(transform) + side * Radius, side, 0.7f, 1f);
-            if (bleed && !Dead) BattleFx.CreatureHit(SoloPlayer.Chest(transform) + side * Radius, side, 1f);
-            CombatFx.Blood(transform.position + side * Radius, 1.4f, false, 4f);
+            if (bleed && !Dead) BattleFx.MonsterHit(SoloPlayer.Chest(transform) + side * Radius, side, 1f);
+            CombatFx.Blood(transform.position + side * Radius, 1.4f, false, 4f, BattleAssets.Get.monsterFloorBloodColor);
         }
 
         /// <summary>피해를 주고, 이번에 죽었으면 true.</summary>
@@ -951,7 +951,7 @@ namespace N3.Client.Testing
             Dead = true;
             _line?.Hide();
             BattleFx.Burst(SoloPlayer.Chest(transform), transform.forward, 0.9f, 3f);
-            CombatFx.Blood(transform.position, 3.2f, true, 8f);
+            CombatFx.Blood(transform.position, 3.2f, true, 8f, BattleAssets.Get.monsterFloorBloodColor);
             if (!_animator.enabled) SetVisible(true); // 스폰 경고 중에 처치(Space·패널)
             _animator.speed = 1f;
             _animator.SetFloat(SpeedId, 0f);

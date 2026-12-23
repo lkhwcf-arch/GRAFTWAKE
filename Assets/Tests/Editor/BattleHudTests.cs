@@ -145,6 +145,45 @@ namespace N3.Client.Tests
         }
 
         [Test]
+        public void MonsterHit_TintsOnlyTheStream_AndLeavesPlayerBloodUnchanged()
+        {
+            var assets = BattleAssets.Get;
+            var original = assets.monsterBloodBrightness;
+            var props = new MaterialPropertyBlock();
+            GameObject monster = null, player = null;
+            try
+            {
+                assets.monsterBloodBrightness = 1.25f;
+                monster = BattleFx.MonsterHit(Vector3.up, Vector3.right, 0f);
+                player = BattleFx.CreatureHit(Vector3.up, Vector3.right);
+                var stream = monster.GetComponentInChildren<BFX_ManualAnimationUpdate>(true).GetComponent<Renderer>();
+                stream.GetPropertyBlock(props);
+                var tint = props.GetVector("_MonsterBlood");
+                Assert.AreEqual(1.25f, tint.w);
+                var expected = assets.monsterBloodColor;
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear) expected = expected.linear;
+                Assert.AreEqual(new Vector3(expected.r, expected.g, expected.b), (Vector3)tint);
+                foreach (var effect in new[] { monster, player })
+                {
+                    foreach (var decal in effect.GetComponentsInChildren<BFX_DecalSettings>(true))
+                        Assert.AreEqual(effect == monster, decal.GetComponent<Renderer>().forceRenderingOff);
+                    foreach (var renderer in effect.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (renderer == stream) continue;
+                        renderer.GetPropertyBlock(props);
+                        Assert.AreEqual(Vector4.zero, props.GetVector("_MonsterBlood"));
+                    }
+                }
+            }
+            finally
+            {
+                assets.monsterBloodBrightness = original;
+                Object.DestroyImmediate(monster);
+                Object.DestroyImmediate(player);
+            }
+        }
+
+        [Test]
         public void Dash_ShowsReady_Spent_Recharging_Waiting_AndDowned()
         {
             var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
