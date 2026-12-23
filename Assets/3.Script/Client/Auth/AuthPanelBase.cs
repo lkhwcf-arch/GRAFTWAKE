@@ -34,23 +34,20 @@ namespace N3.Client.Auth
         protected abstract void OnSuccess(AuthResult result);
         /// <summary>요청이 실패했을 때. 기본은 아래 Message 칸에 문구만 보여 줍니다.</summary>
         protected virtual void OnFailure(AuthResult result) { }
-        /// <summary>공통 준비(이름으로 찾기·리스너)가 끝난 뒤 화면마다 더 맺을 것. 맺은 것은 OnDestroy를 덮어써서 끊습니다.</summary>
-        protected virtual void OnAwake() { }
+        /// <summary>공통 준비(이름으로 찾기·리스너)가 끝난 뒤 화면마다 더 준비할 것. Bind로 연결한 버튼은 UiPanel이 끊습니다.</summary>
+        protected virtual void OnPrepareMore() { }
         protected abstract void OnSwitch();
 
         /// <summary>Tab 순서대로의 입력칸</summary>
         InputField[] Fields => new[] { id, password };
 
-        void Awake()
+        protected sealed override void OnPrepare()
         {
             id = Find<InputField>("Id");
             password = Find<InputField>("Password");
-            submit = Find<Button>("Submit");
-            switchPanel = Find<Button>(SwitchButtonName);
             message = Find<Text>("Message");
-
-            submit.onClick.AddListener(Submit);
-            switchPanel.onClick.AddListener(OnSwitch);
+            submit = Bind("Submit", Submit);
+            switchPanel = Bind(SwitchButtonName, OnSwitch);
             _submitKey = new InputAction("Submit", InputActionType.Button);
             _submitKey.AddBinding("<Keyboard>/enter");
             _submitKey.AddBinding("<Keyboard>/numpadEnter");
@@ -58,10 +55,10 @@ namespace N3.Client.Auth
             _nextFieldKey = new InputAction("NextField", InputActionType.Button, "<Keyboard>/tab");
             _nextFieldKey.performed += OnNextFieldKey;
             ApplyTexts();
-            OnAwake();
+            OnPrepareMore();
         }
 
-        void OnEnable()
+        protected sealed override void OnShown()
         {
             message.text = "";
             foreach (var field in Fields)
@@ -78,19 +75,17 @@ namespace N3.Client.Auth
             _nextFieldKey.Enable();
         }
 
-        void OnDisable()
+        protected sealed override void OnHidden()
         {
             _submitKey.Disable();
             _nextFieldKey.Disable();
         }
 
-        // 수명: Awake에서 맺은 것을 여기서 모두 끊습니다 (버튼 리스너, 키 동작 구독, 키 동작 자체)
-        protected virtual void OnDestroy()
+        // 수명: OnPrepare에서 맺은 키 동작과 띄운 팝업을 끊고 지웁니다 (버튼 연결은 UiPanel이 끊음)
+        protected sealed override void OnRelease()
         {
             if (_popup != null) Destroy(_popup.gameObject);
             _popup = null;
-            if (submit != null) submit.onClick.RemoveListener(Submit);
-            if (switchPanel != null) switchPanel.onClick.RemoveListener(OnSwitch);
             if (_submitKey != null)
             {
                 _submitKey.performed -= OnSubmitKey;
@@ -148,7 +143,7 @@ namespace N3.Client.Auth
             });
         }
 
-        // 제출 버튼과 Enter 동작을 같이 막거나 풉니다. 패널이 꺼져 있으면 동작은 OnEnable이 켭니다.
+        // 제출 버튼과 Enter 동작을 같이 막거나 풉니다. 패널이 꺼져 있으면 동작은 OnShown이 켭니다.
         void SetSubmitEnabled(bool enabled)
         {
             submit.interactable = enabled;

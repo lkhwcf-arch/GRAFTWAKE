@@ -24,7 +24,7 @@ namespace N3.Client.Lobby
             BackToLobby(reason == null ? null : RoomText.Error(reason));
         }
 
-        void Awake()
+        protected override void OnPrepare()
         {
             _view = new RoomPanelView(this);
             _session = new RoomSessionController(PlayerSession.PlayerId, LanRooms.Enabled ? new LanRooms() : null);
@@ -38,7 +38,7 @@ namespace N3.Client.Lobby
             _session.Left += OnLeft;
         }
 
-        void OnEnable()
+        protected override void OnShown()
         {
             _entering = false;
             _showingError = false;
@@ -48,11 +48,10 @@ namespace N3.Client.Lobby
 
         void Update() => _session.Tick(Time.unscaledDeltaTime);
 
-        void OnDisable() => _session.StopSession();
+        protected override void OnHidden() => _session.StopSession();
 
-        void OnDestroy()
+        protected override void OnRelease()
         {
-            if (_session == null) return;
             _view.ReadyClicked -= OnReadyClicked;
             _view.StartClicked -= OnStartClicked;
             _view.LeaveClicked -= OnLeaveClicked;
