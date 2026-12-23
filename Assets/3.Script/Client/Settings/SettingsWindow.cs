@@ -16,7 +16,7 @@ namespace N3.Client.Settings
     /// - 탭 버튼(GameplayButton·DisplayButton·SoundButton·ControlsButton)은 Toggle이고, TabBar의 ToggleGroup이 하나만 켜 둡니다.
     /// - 내용 페이지는 Content 아래 GameplayTab·DisplayTab·SoundTab·ControlsTab입니다. 같은 순서로 짝지어집니다.
     /// - 처음에는 프리팹에서 켜 둔 탭(게임플레이)의 페이지를 보여 줍니다.
-    /// 수명: 탭·돌아가기·적용 리스너, Esc 키 동작, SoundPage는 Prepare(Awake)에서 맺고 OnDestroy에서 끊습니다. Esc는 창이 켜져 있는 동안만 켭니다.
+    /// 수명: 탭 리스너, 돌아가기·적용 버튼(Bind), Esc 키 동작, SoundPage는 OnPrepare에서 맺고 OnRelease에서 끊습니다. Esc는 창이 켜져 있는 동안만 켭니다.
     /// </summary>
     public sealed class SettingsWindow : UiPanel
     {
@@ -30,11 +30,10 @@ namespace N3.Client.Settings
 
         readonly Toggle[] _tabs = new Toggle[Names.Length];
         readonly GameObject[] _pages = new GameObject[Names.Length];
-        readonly UnityAction<bool>[] _changed = new UnityAction<bool>[Names.Length]; // 탭 i에 맺은 리스너 (OnDestroy에서 끊음)
-        Button _back, _apply;
+        readonly UnityAction<bool>[] _changed = new UnityAction<bool>[Names.Length]; // 탭 i에 맺은 리스너 (OnRelease에서 끊음)
         SoundPage _sound;
         InputAction _cancelKey;
-        bool _prepared, _closed;
+        bool _closed;
 
         /// <summary>parent(보통 화면의 Canvas) 맨 위에 창을 만듭니다. 프리팹이 없으면 null.</summary>
         public static SettingsWindow Open(Transform parent)
@@ -45,18 +44,14 @@ namespace N3.Client.Settings
                 Debug.LogError($"[UI] 설정 창 프리팹이 없습니다: Resources/{PrefabPath}");
                 return null;
             }
-            var window = Instantiate(prefab, parent, false);
+            var window = Instantiate(prefab, parent, false); // 켜진 채로 만들어지며 UiPanel이 준비시킴
             window.name = prefab.name;
             return window;
         }
 
-        void Awake() => Prepare();
-
-        /// <summary>탭·페이지·돌아가기를 찾아 잇습니다. Awake가 부르고, 에디터 테스트는 직접 부릅니다 (한 번만 실행).</summary>
-        internal void Prepare()
+        // 탭·페이지·돌아가기·적용을 찾아 잇습니다 (한 번만). 에디터 테스트는 Prepare()를 직접 부릅니다
+        protected override void OnPrepare()
         {
-            if (_prepared) return;
-            _prepared = true;
             var shown = 0;
             for (var i = 0; i < Names.Length; i++)
             {
@@ -70,24 +65,21 @@ namespace N3.Client.Settings
             ShowPage(shown);
 
             _sound = new SoundPage(_pages[(int)Page.Sound].transform);
-            _back = Find<Button>("Back");
-            if (_back != null) _back.onClick.AddListener(Cancel);
-            _apply = Find<Button>("Apply");
-            if (_apply != null) _apply.onClick.AddListener(Apply);
+            Bind("Back", Cancel);
+            Bind("Apply", Apply);
             _cancelKey = new InputAction("SettingsCancel", InputActionType.Button, "<Keyboard>/escape");
             _cancelKey.performed += OnCancelKey;
         }
 
         // Esc는 창이 보이는 동안만: 버튼형 동작은 켜진 뒤 새로 누른 키에만 반응해, 창을 연 키 입력으로 바로 닫히지 않습니다
-        void OnEnable() => _cancelKey?.Enable();
-        void OnDisable() => _cancelKey?.Disable();
+        protected override void OnShown() => _cancelKey.Enable();
+        protected override void OnHidden() => _cancelKey.Disable();
 
-        void OnDestroy()
+        // 버튼 연결은 UiPanel이 끊습니다. 탭 리스너·사운드 탭·Esc 키 동작을 끊습니다
+        protected override void OnRelease()
         {
             for (var i = 0; i < _tabs.Length; i++)
                 if (_tabs[i] != null) _tabs[i].onValueChanged.RemoveListener(_changed[i]);
-            if (_back != null) _back.onClick.RemoveListener(Cancel);
-            if (_apply != null) _apply.onClick.RemoveListener(Apply);
             _sound?.Dispose();
             if (_cancelKey != null)
             {
