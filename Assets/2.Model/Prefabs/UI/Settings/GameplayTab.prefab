@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &100
+--- !u!1 &1510446028142015682
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,197 +8,213 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 101}
+  - component: {fileID: 1660245145548373161}
+  - component: {fileID: 2009247990598283050}
   m_Layer: 5
   m_Name: GameplayTab
   m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!224 &101
+--- !u!224 &1660245145548373161
 RectTransform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 100}
+  m_GameObject: {fileID: 1510446028142015682}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 103}
-  - {fileID: 105}
-  - {fileID: 107}
-  - {fileID: 109}
+  - {fileID: 6759970706445285678}
+  - {fileID: 1251281689518294870}
+  - {fileID: 5768073000426352526}
+  - {fileID: 8752455362667166261}
   m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 680, y: 250}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1001 &102
+--- !u!114 &2009247990598283050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1510446028142015682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 1
+    m_Bottom: 0
+  m_ChildAlignment: 1
+  m_Spacing: 2
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
+--- !u!1001 &1614814664061278734
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 101}
+    m_TransformParent: {fileID: 1660245145548373161}
     m_Modifications:
-    - target: {fileID: 100, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 6400543606421516639, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uCF1C\uC9D0"
+      objectReference: {fileID: 0}
+    - target: {fileID: 8830612970834224051, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uD53C\uACA9 \uD6A8\uACFC"
+      objectReference: {fileID: 0}
+    - target: {fileID: 9060478436031700811, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
       propertyPath: m_Name
-      value: "CameraShake"
+      value: HitEffect
       objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: "100"
-      objectReference: {fileID: 0}
-    - target: {fileID: 105, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+--- !u!224 &1251281689518294870 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 519474648216673624, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+  m_PrefabInstance: {fileID: 1614814664061278734}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6285270971681714902
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1660245145548373161}
+    m_Modifications:
+    - target: {fileID: 6400543606421516639, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
       propertyPath: m_Text
-      value: "카메라 흔들림"
+      value: "\uCF1C\uC9D0"
       objectReference: {fileID: 0}
-    - target: {fileID: 126, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 8830612970834224051, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
       propertyPath: m_Text
-      value: "50"
+      value: "HUD \uD45C\uC2DC"
       objectReference: {fileID: 0}
-    - target: {fileID: 122, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Value
-      value: "50"
+    - target: {fileID: 9060478436031700811, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Name
+      value: Hud
       objectReference: {fileID: 0}
-    - target: {fileID: 115, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+--- !u!224 &5768073000426352526 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 519474648216673624, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+  m_PrefabInstance: {fileID: 6285270971681714902}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8252785424607745917
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1660245145548373161}
+    m_Modifications:
+    - target: {fileID: 1061786445893451746, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Text
+      value: "\uCE74\uBA54\uB77C \uD754\uB4E4\uB9BC"
+      objectReference: {fileID: 0}
+    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_AnchorMax.x
-      value: "0.5"
+      value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_AnchorMin.x
-      value: "0.5"
+      value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2059902866774796078, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Name
+      value: CameraShake
+      objectReference: {fileID: 0}
+    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_AnchorMax.x
-      value: "0.5"
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8149261448906291620, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Value
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 9116727500330074367, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Text
+      value: 50
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
---- !u!224 &103 stripped
+--- !u!224 &6759970706445285678 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-  m_PrefabInstance: {fileID: 102}
+  m_CorrespondingSourceObject: {fileID: 3411464713047092819, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+  m_PrefabInstance: {fileID: 8252785424607745917}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &104
+--- !u!1001 &9098252797924321133
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 101}
+    m_TransformParent: {fileID: 1660245145548373161}
     m_Modifications:
-    - target: {fileID: 100, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+    - target: {fileID: 6400543606421516639, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uCF1C\uC9D0"
+      objectReference: {fileID: 0}
+    - target: {fileID: 8830612970834224051, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+      propertyPath: m_Text
+      value: "\uC790\uB9C9"
+      objectReference: {fileID: 0}
+    - target: {fileID: 9060478436031700811, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
       propertyPath: m_Name
-      value: "HitEffect"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: "50"
-      objectReference: {fileID: 0}
-    - target: {fileID: 105, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "피격 효과"
-      objectReference: {fileID: 0}
-    - target: {fileID: 113, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "켜짐"
+      value: Subtitles
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
---- !u!224 &105 stripped
+--- !u!224 &8752455362667166261 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-  m_PrefabInstance: {fileID: 104}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &106
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 101}
-    m_Modifications:
-    - target: {fileID: 100, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Name
-      value: "Hud"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 105, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "HUD 표시"
-      objectReference: {fileID: 0}
-    - target: {fileID: 113, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "켜짐"
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
---- !u!224 &107 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-  m_PrefabInstance: {fileID: 106}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &108
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 101}
-    m_Modifications:
-    - target: {fileID: 100, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Name
-      value: "Subtitles"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: "0"
-      objectReference: {fileID: 0}
-    - target: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: "-50"
-      objectReference: {fileID: 0}
-    - target: {fileID: 105, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "자막"
-      objectReference: {fileID: 0}
-    - target: {fileID: 113, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-      propertyPath: m_Text
-      value: "켜짐"
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
---- !u!224 &109 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 101, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
-  m_PrefabInstance: {fileID: 108}
+  m_CorrespondingSourceObject: {fileID: 519474648216673624, guid: 609f9d0708810994c59443fb7cdbca99, type: 3}
+  m_PrefabInstance: {fileID: 9098252797924321133}
   m_PrefabAsset: {fileID: 0}
