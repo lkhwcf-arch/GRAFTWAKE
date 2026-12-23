@@ -350,7 +350,7 @@ TitlePanel                 [Canvas, CanvasScaler, TitleMenu.cs]
 **바꾼 것과 이유**
 
 - `TitleMenu`를 `UiPanel` 상속으로. 쓰지 않는 튜토리얼·설정 버튼 찾기와 빈 함수, 직렬화되지 않는 필드에 붙은 `[Header]`를 지웠습니다. 기능이 정해지면 그때 연결합니다.
-- `MenuButtonHighlight`가 네임스페이스 없이(전역) 있던 것을 옮겼고, 로그인 화면도 쓰게 되어 공용 `N3.Client.UI.ButtonHighlight`(Client/UI 폴더)로 이름을 바꿨습니다. 스크립트 guid를 그대로 두어 TitlePanel의 연결은 유지됩니다. Indicator가 없으면 오류 로그를 남깁니다 (전에는 NullReferenceException).
+- `MenuButtonHighlight`가 네임스페이스 없이(전역) 있던 것을 옮겼고, 로그인 화면도 쓰게 되어 공용 `N3.Client.UI.ButtonHighlight`(Client/UI 폴더)로 이름을 바꿨습니다. 스크립트 guid를 그대로 두어 TitlePanel의 연결은 유지됩니다. Indicator가 없으면 오류 로그를 남깁니다 (전에는 NullReferenceException). 글자와 Indicator는 Awake가 아니라 처음 쓸 때 찾습니다: 로그인 화면은 꺼진 채 준비되며 Awake보다 먼저 `UseAsTextLink()`를 부르기 때문입니다.
 - 버튼 글자 오브젝트 `Text (Legacy)`(유니티 자동 이름) 4개를 `Label`로 바꿨습니다. 코드는 이름이 아니라 "버튼 아래 첫 Text"로 찾으므로 동작은 같고, 다른 프리팹과 이름이 같아집니다.
 - `TitleLabel`의 크기(1.2, 1.8, 1.25)·위치(-450, 240)를 Login 씬이 덮어쓰고 있어서, 프리팹을 열면 실제 화면과 다르게 보였습니다. 값을 프리팹으로 옮기고 씬 덮어쓰기를 지웠습니다. 실제 화면은 같습니다.
 
@@ -387,7 +387,7 @@ RoomPanel                  [Canvas, CanvasScaler, RoomPanel.cs]
 | 파일 | 하는 일 |
 | --- | --- |
 | [RoomPanel.cs](../Assets/3.Script/Client/Lobby/RoomPanel.cs) | 잇는 곳. 버튼 이벤트를 세션에 넘기고, 세션 상태를 화면에 넘김. 시작되면 전투로, 방이 사라지면 `Open<LobbyPanel>()` |
-| [RoomPanelView.cs](../Assets/3.Script/Client/Lobby/RoomPanelView.cs) | 화면만: 이름으로 찾기, 방 상태를 글자·이미지·버튼 표시로 |
+| [RoomPanelView.cs](../Assets/3.Script/Client/Lobby/RoomPanelView.cs) | 화면만: 이름으로 찾기, 방 상태를 글자·이미지·버튼 표시로. 버튼 연결은 RoomPanel이 `Bind`로 함 |
 | [RoomSessionController.cs](../Assets/3.Script/Client/Lobby/RoomSessionController.cs) | 서버 세션만: 1초마다 `rooms/mine`, 준비·시작·나가기 요청, 오래된 응답 버리기 |
 
 **바꾼 것과 이유**
@@ -679,13 +679,13 @@ flowchart LR
 | LobbyPanel | OnPrepare | 만들기·이전·다음 버튼(`Bind`) | UiPanel |
 | | 카드를 만들 때 | 카드 클릭(`Bind(카드, 람다)`) | UiPanel |
 | | OnShown / OnHidden | 2초 목록 갱신 (InvokeRepeating) | CancelInvoke |
-| RoomPanel | OnPrepare | 화면(RoomPanelView)·세션(RoomSessionController) 이벤트 8개 | OnRelease: 8개 해제 후 둘 다 Dispose |
+| RoomPanel | OnPrepare | 준비·시작·나가기 버튼 `Bind`(View가 찾은 버튼), 세션(RoomSessionController) 이벤트 5개 | 버튼은 UiPanel이 끊음. OnRelease: 세션 이벤트 해제 후 Dispose |
 | | OnShown / OnHidden | 방 세션 시작 | 세션 멈춤 |
-| RoomPanelView | 생성자 | 준비·시작·나가기 버튼 리스너 | Dispose |
+| RoomPanelView | 생성자 | 이름으로 찾기만 함 (맺는 것 없음) | 없음 |
 | MessagePopup | OnPrepare | 확인 버튼(`Bind`), 확인 키 동작(보일 때만 Enable) | OnRelease (키 동작은 OnHidden에서 Disable, OnRelease에서 Dispose) |
 | | 밖에서 | `Confirmed` 구독 | OnRelease에서 비움 (구독한 쪽이 먼저 끊어도 됨) |
 | | 켤 때 | EventSystem (씬에 없을 때만 만듦) | 끌 때(Hide)와 OnRelease에서 지움 |
-| BattleSyncPopup | Awake | 공용 팝업 만들기, `Confirmed` 구독 | OnDestroy: 구독 해제, 팝업 지움, 전역 인스턴스 비움 |
+| BattleSyncPopup | Create가 부르는 Prepare | 공용 팝업 만들기, `Confirmed` 구독 | OnDestroy: 구독 해제, 팝업 지움, 전역 인스턴스 비움 |
 | ResultPanel | OnPrepare | 돌아가기 버튼(`Bind`) | UiPanel |
 | | Show | EventSystem (`_eventSystem`) | OnRelease에서 지움 |
 | BgmPlaylist | Awake | AudioSource (자기 오브젝트에 붙임) | 오브젝트와 함께 지워짐 |

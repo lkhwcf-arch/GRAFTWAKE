@@ -18,9 +18,12 @@ namespace N3.Client.Lobby
         bool _entering;
         bool _showingError;
 
+        // 세션 알림은 비동기로 늦게 올 수 있어, 화면이 꺼졌거나 지워진 뒤면 무시합니다
+        bool Showing => this != null && isActiveAndEnabled;
+
         void OnLeft(RoomApiError reason)
         {
-            if (this == null || !isActiveAndEnabled) return;
+            if (!Showing) return;
             BackToLobby(reason == null ? null : RoomText.Error(reason));
         }
 
@@ -28,9 +31,9 @@ namespace N3.Client.Lobby
         {
             _view = new RoomPanelView(this);
             _session = new RoomSessionController(PlayerSession.PlayerId, LanRooms.Enabled ? new LanRooms() : null);
-            _view.ReadyClicked += OnReadyClicked;
-            _view.StartClicked += OnStartClicked;
-            _view.LeaveClicked += OnLeaveClicked;
+            Bind(_view.Ready, OnReadyClicked);
+            Bind(_view.Start, OnStartClicked);
+            Bind(_view.Leave, OnLeaveClicked);
             _session.StateChanged += OnStateChanged;
             _session.BusyChanged += OnBusyChanged;
             _session.Error += OnError;
@@ -52,15 +55,11 @@ namespace N3.Client.Lobby
 
         protected override void OnRelease()
         {
-            _view.ReadyClicked -= OnReadyClicked;
-            _view.StartClicked -= OnStartClicked;
-            _view.LeaveClicked -= OnLeaveClicked;
             _session.StateChanged -= OnStateChanged;
             _session.BusyChanged -= OnBusyChanged;
             _session.Error -= OnError;
             _session.Started -= OnStarted;
             _session.Left -= OnLeft;
-            _view.Dispose();
             _session.Dispose();
         }
 
@@ -72,7 +71,7 @@ namespace N3.Client.Lobby
 
         void OnStateChanged(RoomSnapshot state)
         {
-            if (this == null || !isActiveAndEnabled) return;
+            if (!Showing) return;
             if (state != null && _showingError && !_entering)
             {
                 _view.SetMessage("");
@@ -83,13 +82,13 @@ namespace N3.Client.Lobby
 
         void OnBusyChanged(bool busy)
         {
-            if (this == null || !isActiveAndEnabled) return;
+            if (!Showing) return;
             _view.SetInteractionState(_session.Current, busy || !_session.Active, _entering);
         }
 
         void OnError(RoomApiError error)
         {
-            if (this == null || !isActiveAndEnabled || _entering) return;
+            if (!Showing || _entering) return;
             _showingError = true;
             _view.SetMessage(RoomText.Error(error));
             _view.SetInteractionState(_session.Current, _session.Busy || !_session.Active, _entering);
@@ -97,7 +96,7 @@ namespace N3.Client.Lobby
 
         void OnStarted(string roomId)
         {
-            if (this == null || !isActiveAndEnabled || _entering) return;
+            if (!Showing || _entering) return;
             _entering = true;
             _showingError = false;
             _view.SetMessage(RoomText.EnteringBattle);

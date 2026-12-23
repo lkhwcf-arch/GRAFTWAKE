@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,7 +6,7 @@ using static N3.Client.UI.Panels;
 namespace N3.Client.Lobby
 {
     /// <summary>RoomPanel의 Unity 오브젝트·문구·표시 상태만 담당합니다. 서버 세션은 RoomSessionController, 둘을 잇는 것은 RoomPanel. 이름 규칙: Docs/README.md</summary>
-    public sealed class RoomPanelView : IDisposable
+    public sealed class RoomPanelView
     {
         readonly Component _root;
         Text roomTitle, members, message;
@@ -16,9 +15,10 @@ namespace N3.Client.Lobby
         Transform host, mate, mateReadyLabel, mateWaitingLabel;
         Text hostDesig, mateDesig;
 
-        public event Action ReadyClicked;
-        public event Action StartClicked;
-        public event Action LeaveClicked;
+        // 버튼 연결은 RoomPanel이 Bind로 합니다 (UiPanel이 끊음). 여기서는 보이기·누를 수 있는지·글자만 정합니다
+        internal Button Ready => ready;
+        internal Button Start => start;
+        internal Button Leave => leave;
 
         public RoomPanelView(Component root)
         {
@@ -37,25 +37,7 @@ namespace N3.Client.Lobby
             mateDesig = Child<Text>(_root, "MateDesig");
             mateReadyLabel = Child<Transform>(_root, "ReadyLabel");
             mateWaitingLabel = Child<Transform>(_root, "WaitingLabel");
-
-            ready.onClick.AddListener(OnReadyClicked);
-            start.onClick.AddListener(OnStartClicked);
-            leave.onClick.AddListener(OnLeaveClicked);
             ApplyTexts();
-        }
-
-        void OnReadyClicked() => ReadyClicked?.Invoke();
-        void OnStartClicked() => StartClicked?.Invoke();
-        void OnLeaveClicked() => LeaveClicked?.Invoke();
-
-        public void Dispose()
-        {
-            if (ready != null) ready.onClick.RemoveListener(OnReadyClicked);
-            if (start != null) start.onClick.RemoveListener(OnStartClicked);
-            if (leave != null) leave.onClick.RemoveListener(OnLeaveClicked);
-            ReadyClicked = null;
-            StartClicked = null;
-            LeaveClicked = null;
         }
 
         public void Render(RoomSnapshot state, bool busy, bool entering)

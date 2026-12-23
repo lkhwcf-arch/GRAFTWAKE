@@ -21,6 +21,7 @@ namespace N3.Client.UI
 
         Text _label;
         Image _indicator;
+        bool _found; // 글자·표시를 찾았는지 (처음 쓸 때 한 번)
         bool _hovered, _selected;
 
         /// <summary>입력칸이 있는 화면의 글자 버튼: 마우스를 올려도 선택하지 않고, 표시를 글자 밑줄로 맞춥니다.</summary>
@@ -31,11 +32,15 @@ namespace N3.Client.UI
             Refresh();
         }
 
-        void Awake()
+        // 글자와 표시는 처음 쓸 때 찾습니다. 패널이 꺼진 채 준비되며 Awake보다 먼저 UseAsTextLink()를 부를 수 있어서입니다
+        bool FindParts()
         {
+            if (_found) return _indicator != null;
+            _found = true;
             _label = GetComponentInChildren<Text>(true);
             _indicator = _label != null ? _label.GetComponentInChildren<Image>(true) : null;
             if (_indicator == null) Debug.LogError($"[UI] {name}: 버튼 글자 아래에 표시 Image(Indicator)가 없습니다.", this);
+            return _indicator != null;
         }
 
         void OnEnable()
@@ -75,7 +80,7 @@ namespace N3.Client.UI
 
         void Refresh()
         {
-            if (_indicator == null) return;
+            if (!FindParts()) return;
             var shown = _hovered || _selected;
             if (shown && fitIndicatorToLabel)
             {
