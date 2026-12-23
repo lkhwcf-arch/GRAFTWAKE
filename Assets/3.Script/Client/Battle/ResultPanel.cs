@@ -16,7 +16,6 @@ namespace N3.Client.Battle
     {
         const string Missing = "—";
 
-        Button _back;
         GameObject _eventSystem; // 전투 씬에는 EventSystem이 없어 이 화면이 만든 것
 
         /// <summary>전투 씬 위에 결과 화면을 띄웁니다. 프리팹이 연결되지 않았으면 false (호출한 쪽이 바로 로비로 감).</summary>
@@ -39,13 +38,11 @@ namespace N3.Client.Battle
             return true;
         }
 
+        protected override void OnPrepare() => Bind("ReturnButton", Return);
+
         internal void Display(BattleResult result)
         {
-            if (!_back)
-            {
-                _back = Find<Button>("ReturnButton");
-                if (_back) _back.onClick.AddListener(Return);
-            }
+            Prepare(); // 보통은 만들며 켜질 때 이미 준비됨 (아무것도 안 함)
             GetComponent<Canvas>().sortingOrder = 1000;
             Set("Progress", result.Cleared ? Texts.Get("result.cleared")
                 : string.IsNullOrEmpty(result.Reason) ? Texts.Get("result.failed") : result.Reason);
@@ -75,10 +72,9 @@ namespace N3.Client.Battle
             SceneFlow.ToLobby();
         }
 
-        // 수명: Display에서 맺은 버튼 리스너를 끊고, 이 화면이 만든 EventSystem을 지웁니다
-        void OnDestroy()
+        // 수명: 이 화면이 만든 EventSystem을 지웁니다 (버튼 연결은 UiPanel이 끊음)
+        protected override void OnRelease()
         {
-            if (_back) _back.onClick.RemoveListener(Return);
             if (_eventSystem != null) Destroy(_eventSystem);
             _eventSystem = null;
         }

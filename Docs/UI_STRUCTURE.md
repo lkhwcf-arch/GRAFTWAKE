@@ -115,12 +115,37 @@ flowchart TB
 
 ### 3.1 UiPanel (화면 공통 부모)
 
-모든 화면 코드가 상속합니다: `AuthPanelBase`(LoginPanel·RegisterPanel), `TitleMenu`, `LobbyPanel`, `RoomPanel`, `ResultPanel`, `MessagePopup`.
+모든 화면 코드가 상속합니다: `AuthPanelBase`(LoginPanel·RegisterPanel), `TitleMenu`, `LobbyPanel`, `RoomPanel`, `ResultPanel`, `MessagePopup`, `SettingsWindow`.
 
 | 함수 | 하는 일 |
 | --- | --- |
 | `Find<T>(이름)` | 이 화면 아래(꺼진 것 포함)에서 이름과 컴포넌트가 맞는 오브젝트를 찾습니다. 없으면 어느 프리팹에 무슨 이름이 없는지 오류 로그를 남깁니다 |
-| `Open<T>()` | 같은 씬의 T 화면을 켜고 이 화면을 끕니다 |
+| `Open<T>()` | 같은 씬의 T 화면을 준비시킨 뒤 켜고 이 화면을 끕니다 |
+| `Prepare()` | 화면을 준비합니다 (한 번만). 여는 쪽이 켜기 전에 부릅니다 |
+| `Bind(이름, 함수)` / `Bind(버튼, 함수)` | 버튼을 찾아 클릭을 연결합니다. 해제는 화면이 지워질 때 UiPanel이 합니다 |
+
+**명시적 준비 (Unity의 Awake 순서에 기대지 않음).** 화면 코드는 `Awake`·`OnEnable`·`OnDisable`·`OnDestroy`를 직접 쓰지 않고 아래 단계만 덮어씁니다.
+
+| 단계 | 언제 | 하는 일 |
+| --- | --- | --- |
+| `OnPrepare` | 한 번, 켜지기 전 | 자기 자식 찾기, `Bind`로 버튼 연결, 자기 키 동작 만들기. **다른 화면·오브젝트의 상태는 읽지 않음** |
+| `OnShown` | 켜질 때마다 | 목록 갱신 시작, 키 동작 켜기, 입력칸 비우기 등 |
+| `OnHidden` | 꺼질 때마다 | `OnShown`에서 켠 것 끄기 |
+| `OnRelease` | 지워질 때 | `Bind` 밖에서 맺은 것만 끊기 (키 동작 Dispose, 이벤트 해제, 만든 오브젝트 지우기) |
+
+```mermaid
+flowchart LR
+    O[여는 쪽<br/>Open·Show·Create] -->|1. Prepare| P[OnPrepare<br/>한 번]
+    O -->|2. SetActive true| S[OnShown]
+    S --> H[OnHidden<br/>꺼질 때]
+    H --> S
+    H --> R[OnRelease<br/>지워질 때<br/>Bind 해제는 UiPanel]
+    F[씬에 처음부터 켜진 화면<br/>만들자마자 켜지는 화면] -.->|켜질 때 준비 전이면<br/>UiPanel이 Prepare| P
+```
+
+- **누가 Prepare를 부르나:** 화면을 여는 쪽입니다 (`Panels.Show`/`Open<T>`). 씬에 처음부터 켜져 있는 화면(LoginPanel·LobbyPanel)과, 만들자마자 켜지는 화면(공용 팝업·설정 창·결과 화면)은 여는 쪽이 부를 틈이 없어서, 켜질 때 아직 준비 전이면 UiPanel이 부릅니다. 어느 쪽이든 `OnShown` 전에 꼭 한 번 준비됩니다.
+- **왜:** Unity는 오브젝트끼리 `Awake` 순서를 보장하지 않습니다. 준비 시점을 여는 쪽이 정하게 해서, 켜자마자 함수를 불러도(예: 회원가입 뒤 `Open<LoginPanel>()` → `Prefill`) 항상 준비가 끝나 있습니다. 버튼 해제를 UiPanel이 모아 하므로 화면마다 반복하던 해제 코드와 빠뜨릴 위험도 없어졌습니다.
+- **실수 막기:** UiPanel의 `OnEnable`·`OnDisable`·`OnDestroy`는 protected라, 화면 코드가 같은 이름을 다시 쓰면 컴파일 경고(숨김)가 납니다.
 
 **왜:** 전에는 화면마다 `Panels.Child<T>(this, ...)`, `Show<T>(this)`, `Show` 뒤에 `gameObject.SetActive(false)`를 한 번 더 부르는 코드 등이 섞여 있었습니다. 같은 일을 같은 이름으로 하게 해서, 새 화면을 만들 때 `UiPanel`만 상속하면 되게 했습니다.
 
@@ -218,7 +243,7 @@ LoginPanel            [Canvas, CanvasScaler, LoginPanel.cs]
 | 파일 | 하는 일 |
 | --- | --- |
 | [AuthPanelBase.cs](../Assets/3.Script/Client/Auth/AuthPanelBase.cs) | 두 화면 공통: 이름으로 찾기, 제출(버튼·Enter, 중복 제출 방지), Tab으로 다음 칸, 결과 문구. `ShowPopup`으로 결과 팝업을 띄우고, 떠 있는 동안 제출 버튼과 Enter 동작을 끔. 실패 처리는 `OnFailure`를 덮어써서 바꿈 |
-| [LoginPanel.cs](../Assets/3.Script/Client/Auth/LoginPanel.cs) | 로그인 요청(같은 공유기 방 모드면 3초 뒤 오프라인 로그인), 성공 시 TitlePanel. `Prefill`: 가입한 아이디를 채우고 비밀번호 칸으로 이동. `OnAwake`에서 [게임 종료]를 `SceneFlow.QuitGame`에 맺고 `OnDestroy`에서 끊음 |
+| [LoginPanel.cs](../Assets/3.Script/Client/Auth/LoginPanel.cs) | 로그인 요청(같은 공유기 방 모드면 3초 뒤 오프라인 로그인), 성공 시 TitlePanel. `Prefill`: 가입한 아이디를 채우고 비밀번호 칸으로 이동. `OnPrepareMore`에서 [게임 종료]를 `Bind`로 `SceneFlow.QuitGame`에 연결 (해제는 UiPanel) |
 | [RegisterPanel.cs](../Assets/3.Script/Client/Auth/RegisterPanel.cs) | 가입 요청, 성공 시 공용 팝업 |
 | [AuthApi.cs](../Assets/3.Script/Client/Auth/AuthApi.cs) | 메인 서버 `auth/login`, `auth/register` 호출과 입력 검사 |
 
@@ -258,7 +283,7 @@ sequenceDiagram
 
 **왜:** 회원가입처럼 배경이 투명한 글자 버튼은 마우스를 올려도 버튼인지 알기 어렵습니다. 게임을 끄는 방법도 로그인 화면에 없었습니다.
 
-**방식:** 타이틀 메뉴에 있던 강조 부품을 공용 `ButtonHighlight`로 바꿔 두 화면이 같이 씁니다. 새 부품을 만들지 않고, 로그인 화면만 `LoginPanel.OnAwake`가 두 글자 버튼(`RegisterButton`, `QuitButton`)에 `UseAsTextLink()`를 직접 불러 동작 두 가지를 바꿉니다. 인스펙터에서 고르는 값은 없습니다 (화면마다 정해진 동작이라 프리팹마다 맞출 필요가 없음).
+**방식:** 타이틀 메뉴에 있던 강조 부품을 공용 `ButtonHighlight`로 바꿔 두 화면이 같이 씁니다. 새 부품을 만들지 않고, 로그인 화면만 `LoginPanel.OnPrepareMore`가 두 글자 버튼(`RegisterButton`, `QuitButton`)에 `UseAsTextLink()`를 직접 불러 동작 두 가지를 바꿉니다. 인스펙터에서 고르는 값은 없습니다 (화면마다 정해진 동작이라 프리팹마다 맞출 필요가 없음).
 
 ```mermaid
 flowchart LR
@@ -274,7 +299,7 @@ flowchart LR
 - 표시 = 마우스가 올라가 있음 **또는** 선택됨. 꺼질 때(`OnDisable`) 마우스 상태를 지워 다시 켰을 때 밑줄이 남지 않습니다.
 - 밑줄(`Indicator`)은 처음에 꺼진 Image입니다 (색 0.58, 0.02, 0.02, 두께 2, 글자 아래 5). 타이틀 메뉴 표시와 같은 빨간색입니다.
 - **게임 종료:** `QuitButton`은 `RegisterButton`과 같은 모양의 글자 버튼입니다. 누르면 `SceneFlow.QuitGame()`이 게임을 끕니다. 에디터에서는 `Application.Quit`이 아무 일도 하지 않으므로 Play를 멈춥니다. 다른 화면에서도 같은 함수를 쓰면 됩니다.
-- **수명:** 버튼 리스너는 `LoginPanel.OnAwake`에서 맺고 `OnDestroy`에서 끊습니다. `OnAwake`는 AuthPanelBase가 공통 준비를 끝낸 뒤 부르는 확장 지점입니다.
+- **수명:** 버튼은 `LoginPanel.OnPrepareMore`에서 `Bind`로 연결하고 해제는 UiPanel이 합니다. `OnPrepareMore`는 AuthPanelBase가 공통 준비를 끝낸 뒤 부르는 확장 지점입니다.
 - 버튼이 하나 늘어 Window가 아래로 한 줄(버튼 40 + 간격 20) 길어집니다. 나머지 배치는 같습니다.
 
 ### 5.2 타이틀 메뉴
@@ -500,7 +525,7 @@ sequenceDiagram
 ```
 
 - 버튼형 동작(`InputActionType.Button`)은 켜진 뒤에 새로 누른 키에만 반응합니다. 그래서 켜고 끄는 시점만 지키면 "이번 프레임에 눌렸나"를 따로 검사하지 않아도 두 번 처리되지 않습니다.
-- 수명: 동작은 `Awake`에서 만들고, `OnEnable`·`OnDisable`에서 켜고 끄며, `OnDestroy`에서 구독 해제 후 `Dispose`합니다. 로그인·회원가입 화면(AuthPanelBase)과 같은 방식입니다.
+- 수명: 동작은 `OnPrepare`에서 만들고, `OnShown`·`OnHidden`에서 켜고 끄며, `OnRelease`에서 구독 해제 후 `Dispose`합니다. 로그인·회원가입 화면(AuthPanelBase)과 같은 방식입니다.
 - `KeyboardConfirm`을 false로 하면 보이는 동안에도 동작을 켜지 않습니다 (전투 동기화 팝업).
 - 버튼 클릭과 Enter가 같은 프레임에 와도 한 번만 확인합니다 (`Confirm`은 보일 때만 동작).
 - 팝업이 뜨면 선택을 확인 버튼으로 옮겨, 뒤 화면 입력칸에 글자가 들어가지 않게 합니다.
@@ -611,41 +636,42 @@ flowchart LR
 
 ## 10. 오브젝트 수명 관리 (맺고 끊기)
 
-**원칙: 맺은 쪽이 끊는다. 켤 때(OnEnable) 맺은 것은 끌 때(OnDisable), 만들 때(Awake) 맺은 것은 지울 때(OnDestroy) 끊는다. 직접 만든 오브젝트는 만든 쪽이 지운다.**
+**원칙: 맺은 쪽이 끊는다. 켤 때(OnShown) 맺은 것은 끌 때(OnHidden), 준비할 때(OnPrepare) 맺은 것은 지울 때(OnRelease) 끊는다. `Bind`로 연결한 버튼은 UiPanel이 끊는다. 직접 만든 오브젝트는 만든 쪽이 지운다.** (UiPanel이 아닌 코드는 Unity의 Awake/OnEnable/OnDisable/OnDestroy로 같은 짝을 지킵니다.)
 
 이렇게 해야 화면이 지워진 뒤에 남은 구독이 지워진 화면을 부르거나(MissingReferenceException), 같은 화면이 다시 켜질 때 구독이 두 번 걸리거나, 만든 오브젝트가 씬에 남아 다음 화면에 영향을 주지 않습니다.
 
 ### 10.1 람다 대신 이름 있는 메서드
 
 람다(`() => ...`)로 맺으면 같은 람다를 다시 가리킬 수 없어 끊을 수 없습니다. 그래서 버튼·키 동작은 이름 있는 메서드로 맺습니다.
-방 카드처럼 카드마다 다른 값이 필요하면, 맺은 람다를 목록에 보관했다가 그것으로 끊습니다 (`LobbyPanel._cardClicks`).
+방 카드처럼 카드마다 다른 값이 필요하면 람다로 맺되 `Bind(카드, 람다)`를 써서, UiPanel이 보관했다가 그것으로 끊게 합니다.
 
 ### 10.2 화면별 맺고 끊기 표
 
 | 코드 | 맺는 곳 | 맺는 것 | 끊는 곳 |
 | --- | --- | --- | --- |
-| AuthPanelBase (로그인·회원가입) | Awake | Submit·전환 버튼 리스너, Enter·Tab 키 동작과 그 구독 | OnDestroy: 리스너 제거, 구독 해제, 키 동작 Dispose |
-| | OnEnable / OnDisable | 키 동작 켜기 | 키 동작 끄기 |
-| AuthPanelBase | 결과 팝업을 띄울 때 (`ShowPopup`) | 결과 팝업 (`_popup`), 제출 Enter 동작 끔 | 확인하면 팝업이 스스로 지워지고 제출을 다시 켬. 그 전에 패널이 지워지면 OnDestroy에서 팝업을 지움 |
-| TitleMenu | Awake | 시작·세팅·로그아웃 버튼 리스너 | OnDestroy |
-| LobbyPanel | Awake | 만들기·이전·다음 버튼 리스너 | OnDestroy |
-| | 카드를 만들 때 | 카드 클릭 리스너 (`_cardClicks`에 보관) | OnDestroy: 보관한 리스너로 하나씩 제거 |
-| | OnEnable / OnDisable | 2초 목록 갱신 (InvokeRepeating) | CancelInvoke |
-| RoomPanel | Awake | 화면(RoomPanelView)·세션(RoomSessionController) 이벤트 8개 | OnDestroy: 8개 해제 후 둘 다 Dispose |
-| | OnEnable / OnDisable | 방 세션 시작 | 세션 멈춤 |
+| UiPanel (모든 화면 공통) | `Bind` | 버튼 클릭 | 화면이 지워질 때 UiPanel이 모두 제거 |
+| AuthPanelBase (로그인·회원가입) | OnPrepare | Submit·전환 버튼(`Bind`), Enter·Tab 키 동작과 그 구독 | OnRelease: 구독 해제, 키 동작 Dispose |
+| | OnShown / OnHidden | 키 동작 켜기 | 키 동작 끄기 |
+| AuthPanelBase | 결과 팝업을 띄울 때 (`ShowPopup`) | 결과 팝업 (`_popup`), 제출 Enter 동작 끔 | 확인하면 팝업이 스스로 지워지고 제출을 다시 켬. 그 전에 패널이 지워지면 OnRelease에서 팝업을 지움 |
+| TitleMenu | OnPrepare | 시작·세팅·로그아웃 버튼(`Bind`) | UiPanel |
+| LobbyPanel | OnPrepare | 만들기·이전·다음 버튼(`Bind`) | UiPanel |
+| | 카드를 만들 때 | 카드 클릭(`Bind(카드, 람다)`) | UiPanel |
+| | OnShown / OnHidden | 2초 목록 갱신 (InvokeRepeating) | CancelInvoke |
+| RoomPanel | OnPrepare | 화면(RoomPanelView)·세션(RoomSessionController) 이벤트 8개 | OnRelease: 8개 해제 후 둘 다 Dispose |
+| | OnShown / OnHidden | 방 세션 시작 | 세션 멈춤 |
 | RoomPanelView | 생성자 | 준비·시작·나가기 버튼 리스너 | Dispose |
-| MessagePopup | Awake | 확인 버튼 리스너, 확인 키 동작(보일 때만 Enable) | OnDestroy (키 동작은 OnDisable에서 Disable, OnDestroy에서 Dispose) |
-| | 밖에서 | `Confirmed` 구독 | OnDestroy에서 비움 (구독한 쪽이 먼저 끊어도 됨) |
-| | 켤 때 | EventSystem (씬에 없을 때만 만듦) | 끌 때(Hide)와 OnDestroy에서 지움 |
+| MessagePopup | OnPrepare | 확인 버튼(`Bind`), 확인 키 동작(보일 때만 Enable) | OnRelease (키 동작은 OnHidden에서 Disable, OnRelease에서 Dispose) |
+| | 밖에서 | `Confirmed` 구독 | OnRelease에서 비움 (구독한 쪽이 먼저 끊어도 됨) |
+| | 켤 때 | EventSystem (씬에 없을 때만 만듦) | 끌 때(Hide)와 OnRelease에서 지움 |
 | BattleSyncPopup | Awake | 공용 팝업 만들기, `Confirmed` 구독 | OnDestroy: 구독 해제, 팝업 지움, 전역 인스턴스 비움 |
-| ResultPanel | Display | 돌아가기 버튼 리스너 | OnDestroy |
-| | Show | EventSystem (`_eventSystem`) | OnDestroy에서 지움 |
+| ResultPanel | OnPrepare | 돌아가기 버튼(`Bind`) | UiPanel |
+| | Show | EventSystem (`_eventSystem`) | OnRelease에서 지움 |
 | BgmPlaylist | Awake | AudioSource (자기 오브젝트에 붙임) | 오브젝트와 함께 지워짐 |
-| SettingsWindow | Awake (`Prepare`) | 탭 Toggle 4개 리스너(`_changed`에 보관), 돌아가기 버튼 리스너, Esc 키 동작 | OnDestroy: 리스너 제거, 키 동작 Dispose, `Closed` 비움 |
-| | OnEnable / OnDisable | Esc 키 동작 켜기 | 끄기 |
-| SoundPage | 생성자 (SettingsWindow.Prepare) | 사운드 슬라이더 4개 리스너 | Dispose (SettingsWindow.OnDestroy) |
+| SettingsWindow | OnPrepare | 탭 Toggle 4개 리스너(`_changed`에 보관), 돌아가기·적용 버튼(`Bind`), Esc 키 동작 | OnRelease: 탭 리스너 제거, 키 동작 Dispose, `Closed` 비움 |
+| | OnShown / OnHidden | Esc 키 동작 켜기 | 끄기 |
+| SoundPage | 생성자 (SettingsWindow.OnPrepare) | 사운드 슬라이더 4개 리스너 | Dispose (SettingsWindow.OnRelease) |
 | BgmPlaylist | OnEnable / OnDisable | `SoundSettings.Changed` 구독 | 해제 |
-| TitleMenu | 세팅을 누를 때 | 설정 창 (`_settings`), `Closed` 구독 | 창이 닫히면 비움. 그 전에 타이틀이 지워지면 OnDestroy에서 구독 해제 후 창을 지움 |
+| TitleMenu | 세팅을 누를 때 | 설정 창 (`_settings`), `Closed` 구독 | 창이 닫히면 비움. 그 전에 타이틀이 지워지면 OnRelease에서 구독 해제 후 창을 지움 |
 
 ### 10.3 기다리는 동안 화면이 사라질 때
 
