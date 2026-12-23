@@ -321,7 +321,10 @@ namespace N3.Client.Tests
             Assert.AreEqual(0.10f, rifle.attackIntervalSeconds, 0.0001f, "소총 0.125초에서 25% 빨라짐");
             Assert.AreEqual(0.60f, shotgun.attackIntervalSeconds, 0.0001f, "산탄총 0.75초에서 25% 빨라짐");
             Assert.AreEqual(36f, rifle.projectileSpeedUnitsPerSecond, 0.0001f);
-            Assert.AreEqual(30f, shotgun.projectileSpeedUnitsPerSecond, 0.0001f);
+            Assert.AreEqual(36f, shotgun.projectileSpeedUnitsPerSecond, 0.0001f);
+            Assert.AreEqual(24f, rifle.rangeUnits, 0.0001f);
+            Assert.AreEqual(12f, shotgun.rangeUnits, 0.0001f);
+            Assert.AreEqual(4f, shotgun.DamageAt(12f), 0.0001f, "최대 사거리에서 8의 50%");
         }
 
         void SetUpAgain()
