@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<<< HEAD:GW_LightBackups/20261223_141646_275/Lightmaps/Lightmap-1_comp_light.exr.meta
 guid: a841cc22448d2fe4180cb3cbd1987fa4
+========
+guid: b819184d474f4f147904892ff1dfa56c
+>>>>>>>> 3b2aff1365b25b67ae91cafb002b0baa9c43c18f:GW_LightBackups/20261223_141646_275/Lightmaps/Lightmap-0_comp_light.exr.meta
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
