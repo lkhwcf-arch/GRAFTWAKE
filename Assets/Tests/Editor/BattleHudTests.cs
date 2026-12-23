@@ -148,36 +148,35 @@ namespace N3.Client.Tests
         public void MonsterHit_TintsOnlyTheStream_AndLeavesPlayerBloodUnchanged()
         {
             var assets = BattleAssets.Get;
-            var original = assets.monsterBloodBrightness;
+            var original = assets.monsterBlood;
             var props = new MaterialPropertyBlock();
             GameObject monster = null, player = null;
             try
             {
-                assets.monsterBloodBrightness = 1.25f;
-                monster = BattleFx.MonsterHit(Vector3.up, Vector3.right, 0f);
+                assets.monsterBlood = new Color32(200, 20, 30, 128);
+                monster = BattleFx.MonsterHit(Vector3.up, Vector3.right);
                 player = BattleFx.CreatureHit(Vector3.up, Vector3.right);
                 var stream = monster.GetComponentInChildren<BFX_ManualAnimationUpdate>(true).GetComponent<Renderer>();
                 stream.GetPropertyBlock(props);
-                var tint = props.GetVector("_MonsterBlood");
-                Assert.AreEqual(1.25f, tint.w);
-                var expected = assets.monsterBloodColor;
-                if (QualitySettings.activeColorSpace == ColorSpace.Linear) expected = expected.linear;
-                Assert.AreEqual(new Vector3(expected.r, expected.g, expected.b), (Vector3)tint);
-                foreach (var effect in new[] { monster, player })
+                Assert.AreEqual(assets.monsterBlood, (Color32)props.GetColor("_MonsterBlood"), "rgb = 색, 알파 = 밝기");
+                var effects = new[] { monster, player };
+                for (int e = 0; e < effects.Length; e++)
                 {
-                    foreach (var decal in effect.GetComponentsInChildren<BFX_DecalSettings>(true))
-                        Assert.AreEqual(effect == monster, decal.GetComponent<Renderer>().forceRenderingOff);
-                    foreach (var renderer in effect.GetComponentsInChildren<Renderer>(true))
+                    var decals = effects[e].GetComponentsInChildren<BFX_DecalSettings>(true);
+                    for (int i = 0; i < decals.Length; i++)
+                        Assert.AreEqual(e == 0, decals[i].GetComponent<Renderer>().forceRenderingOff, "몬스터만 프리팹 바닥 데칼 끔");
+                    var renderers = effects[e].GetComponentsInChildren<Renderer>(true);
+                    for (int i = 0; i < renderers.Length; i++)
                     {
-                        if (renderer == stream) continue;
-                        renderer.GetPropertyBlock(props);
-                        Assert.AreEqual(Vector4.zero, props.GetVector("_MonsterBlood"));
+                        if (renderers[i] == stream) continue;
+                        renderers[i].GetPropertyBlock(props);
+                        Assert.IsFalse(props.HasColor("_MonsterBlood"), "줄기 말고는 색 없음");
                     }
                 }
             }
             finally
             {
-                assets.monsterBloodBrightness = original;
+                assets.monsterBlood = original;
                 Object.DestroyImmediate(monster);
                 Object.DestroyImmediate(player);
             }

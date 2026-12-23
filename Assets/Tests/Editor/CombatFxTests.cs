@@ -91,16 +91,16 @@ namespace N3.Client.Tests
             var top = new Vector3(0f, 1000.5f, 0f);
             try
             {
-                var tint = BattleAssets.Get.monsterFloorBloodColor;
+                var tint = BattleAssets.Get.monsterFloorBlood;
                 CombatFx.Blood(top, 1.4f, false, 4f, tint);
                 var made = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
                     .Where(r => r.name == "Blood" && Mathf.Abs(r.transform.position.y - top.y) < 0.1f).ToList();
                 Assert.AreEqual(3, made.Count, "본 자국 + 웅덩이 2");
                 var props = new MaterialPropertyBlock();
-                foreach (var r in made)
+                for (int i = 0; i < made.Count; i++)
                 {
-                    r.GetPropertyBlock(props);
-                    Assert.AreEqual(tint.r, props.GetColor("_Color").r, 0.001f);
+                    made[i].GetPropertyBlock(props);
+                    Assert.AreEqual(tint, (Color32)props.GetColor("_Color"), "몬스터 혈흔 색");
                 }
                 Assert.GreaterOrEqual(made.Count(r => r.sharedMaterial.mainTexture.name == "BloodSplash"), 2, "흩뿌림은 진한 웅덩이");
                 foreach (var r in made) Object.DestroyImmediate(r.gameObject);
