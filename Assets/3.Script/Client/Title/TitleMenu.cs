@@ -18,22 +18,17 @@ namespace N3.Client.Title
         Button _start, _tutorial, _setting, _logout;
         SettingsWindow _settings; // 열려 있는 설정 창 (닫히면 null)
 
-        void Awake()
+        protected override void OnPrepare()
         {
-            _start = Find<Button>("StartButton");
+            _start = Bind("StartButton", OnStart);
             _tutorial = Find<Button>("TutorialButton");
-            _setting = Find<Button>("SettingButton");
-            _logout = Find<Button>("LogoutButton");
-            _start.onClick.AddListener(OnStart);
-            _setting.onClick.AddListener(OnSetting);
-            _logout.onClick.AddListener(OnLogout);
+            _setting = Bind("SettingButton", OnSetting);
+            _logout = Bind("LogoutButton", OnLogout);
         }
 
-        void OnDestroy()
+        // 버튼 연결은 UiPanel이 끊습니다. 열려 있는 설정 창만 정리합니다
+        protected override void OnRelease()
         {
-            if (_start != null) _start.onClick.RemoveListener(OnStart);
-            if (_setting != null) _setting.onClick.RemoveListener(OnSetting);
-            if (_logout != null) _logout.onClick.RemoveListener(OnLogout);
             if (_settings != null)
             {
                 _settings.Closed -= OnSettingsClosed;

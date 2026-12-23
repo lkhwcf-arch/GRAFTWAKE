@@ -13,17 +13,6 @@ namespace N3.Client.UI
     /// </summary>
     public static class Panels
     {
-        /// <summary>코드가 실행 중에 만드는 화면 프리팹이 있는 곳 (Assets/Resources/UI). 씬에 놓는 화면과 부품은 Assets/2.Model/Prefabs/UI.</summary>
-        const string PrefabFolder = "UI/";
-
-        /// <summary>Resources/UI/{name} 프리팹을 불러옵니다. 없으면 오류 로그를 남기고 null.</summary>
-        public static T LoadPrefab<T>(string name) where T : Object
-        {
-            var prefab = Resources.Load<T>(PrefabFolder + name);
-            if (prefab == null) Debug.LogError($"[UI] 프리팹이 없습니다: Assets/Resources/{PrefabFolder}{name}.prefab");
-            return prefab;
-        }
-
         /// <summary>씬에 있는 T 패널(꺼져 있어도 찾음)을 준비시킨 뒤 켜고 from 패널을 끕니다.</summary>
         public static T Show<T>(Component from) where T : Component
         {
