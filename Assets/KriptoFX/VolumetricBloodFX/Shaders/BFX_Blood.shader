@@ -3,6 +3,7 @@
     Properties
     {
         _Color("Color", Color) = (1,1,1,1)
+        [PerRendererData] _MonsterBlood("Monster RGB and brightness", Vector) = (0,0,0,0)
  	_SpecColor("SpecularColor", Color) = (1,1,1,1)
         _boundingMax("Bounding Max", Float) = 1.0
         _boundingMin("Bounding Min", Float) = 1.0
@@ -76,6 +77,7 @@ half4 _SpecColor;
                 UNITY_DEFINE_INSTANCED_PROP(float, _UseCustomTime)
                 UNITY_DEFINE_INSTANCED_PROP(float, _TimeInFrames)
                 UNITY_DEFINE_INSTANCED_PROP(float, _LightIntencity)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _MonsterBlood)
             UNITY_INSTANCING_BUFFER_END(Props)
 
             v2f vert (appdata v)
@@ -139,6 +141,14 @@ half4 _SpecColor;
                 grabColor *= _Color.rgb;
                 grabColor = lerp(grabColor * 0.15, grabColor, fresnel);
                 grabColor = min(grabColor, _Color.rgb * 0.55);
+
+                half4 monster = UNITY_ACCESS_INSTANCED_PROP(Props, _MonsterBlood);
+                if (monster.w > 0)
+                {
+                    // Keep the highlight in the blood hue instead of adding white specular.
+                    half shade = lerp(0.45, 0.85, fresnel) + 0.12 * saturate(light);
+                    return half4(monster.rgb * monster.w * intencity * shade, 1);
+                }
 
                 half3 color = grabColor.xyz + saturate(light) * intencity * _SpecColor.xyz * _SpecColor.a;
                 return half4(color, 1);

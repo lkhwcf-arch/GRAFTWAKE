@@ -20,6 +20,12 @@ namespace N3.Client.Battle
         [Header("Assets/KriptoFX/VolumetricBloodFX/Prefabs")]
         [Tooltip("실제 피해 때 몸에서 한쪽으로 왈칵 튀는 피 (줄기 하나짜리). 매번 하나를 골라 씀. 비우면 생략")]
         public GameObject[] bloodGush;
+        [Header("몬스터 피격 시 튀는 피")]
+        [ColorUsage(false)] public Color monsterBloodColor = new Color32(226, 11, 22, 255);
+        [Tooltip("0이면 원본 혈액 재질을 그대로 사용합니다.")]
+        [Range(0f, 2f)] public float monsterBloodBrightness = 1f;
+        [Tooltip("바닥에 남는 몬스터 혈흔의 색과 불투명도")]
+        public Color monsterFloorBloodColor = new Color32(196, 8, 18, 245);
 
         internal static BattleAssets Get => _loaded != null ? _loaded : _loaded = Resources.Load<BattleAssets>("BattleAssets");
     }

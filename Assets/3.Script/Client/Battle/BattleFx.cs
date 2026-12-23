@@ -160,6 +160,30 @@ namespace N3.Client.Battle
         /// <summary>작은 불꽃: 맞은 자리, 원거리 몬스터 발사.</summary>
         internal static void Spark(Vector3 at, Vector3 forward, float size = 0.55f, float lift = 0f) => Play(BattleAssets.Get.ember, at - View * lift, Along(forward), size);
 
+        static readonly int MonsterBloodId = Shader.PropertyToID("_MonsterBlood");
+        static MaterialPropertyBlock _bloodProps;
+
+        internal static GameObject MonsterHit(Vector3 at, Vector3 direction, float lift)
+        {
+            var effect = CreatureHit(at, direction, lift);
+            var assets = BattleAssets.Get;
+            if (!effect) return effect;
+
+            // 바닥은 CombatFx의 혈흔만 사용한다. 프리팹의 곱셈 데칼이 겹치면 검게 보인다.
+            var decal = effect.GetComponentInChildren<BFX_DecalSettings>(true);
+            if (decal && decal.TryGetComponent(out Renderer floor)) floor.forceRenderingOff = true;
+            if (assets.monsterBloodBrightness <= 0f) return effect;
+            var stream = effect.GetComponentInChildren<BFX_ManualAnimationUpdate>(true);
+            if (!stream || !stream.TryGetComponent(out Renderer renderer)) return effect;
+            var color = assets.monsterBloodColor;
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear) color = color.linear;
+            _bloodProps ??= new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(_bloodProps);
+            _bloodProps.SetVector(MonsterBloodId, new Vector4(color.r, color.g, color.b, assets.monsterBloodBrightness));
+            renderer.SetPropertyBlock(_bloodProps);
+            return effect;
+        }
+
         /// <summary>실제 피해 때 몸에서 direction 쪽(맞은 면 바깥)으로 한 줄기 왈칵 튀어 바닥에 떨어지는 피. 수평 성분이 없으면 아무 쪽. 바닥 피·화면 연출과 별개로 더함.</summary>
         internal static GameObject CreatureHit(Vector3 at, Vector3 direction, float lift = 0f)
         {

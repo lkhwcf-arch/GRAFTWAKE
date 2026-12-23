@@ -86,3 +86,6 @@ MonoBehaviour:
   - {fileID: 4152240900433254336, guid: 6d3629f845b40e24fb51d381e84bbc77, type: 3}
   - {fileID: 6463355840203370170, guid: 70ead61ff20b23b4e97b90d8e8997ecd, type: 3}
   - {fileID: 3034872428933141512, guid: 52d94bfe44b09ff4b9e9788e9a86a778, type: 3}
+  monsterBloodColor: {r: 0.8862745, g: 0.043137256, b: 0.08627451, a: 1}
+  monsterBloodBrightness: 1
+  monsterFloorBloodColor: {r: 0.76862746, g: 0.03137255, b: 0.07058824, a: 0.9607843}
