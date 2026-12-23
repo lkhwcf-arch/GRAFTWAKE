@@ -289,7 +289,7 @@ TitlePanel                 [Canvas, CanvasScaler, TitleMenu.cs]
    │  └─ Label             버튼 글자
    │     └─ Indicator      선택 표시 (선택된 버튼만 켜짐)
    ├─ TutorialButton       (기능 미정)
-   ├─ SettingButton        (기능 미정)
+   ├─ SettingButton        → 설정 창 (5.6)
    └─ LogoutButton         로그아웃 → LoginPanel
 ```
 
@@ -360,6 +360,77 @@ RoomPanel                  [Canvas, CanvasScaler, RoomPanel.cs]
 - 코드에 박혀 있던 한글 문구를 문구표 `result.*`로 (3.3). 다른 화면과 같이 문구표만 고치면 되게.
 - EventSystem 만들기를 `Panels.EnsureEventSystem()`으로.
 - 없는 글자 오브젝트가 있으면 NullReferenceException 대신 오류 로그만 남기고 나머지를 채웁니다.
+
+### 5.6 설정 창 (만드는 중)
+
+프리팹: 창은 `Resources/UI/SettingsWindow.prefab`(공용 팝업처럼 코드가 불러 만듦), 부품은 `Prefabs/UI/Settings/`. 아트 그림은 아직 없고 기능부터 짭니다. 전투 중에는 열지 않습니다 (전투는 2인이라 멈출 수 없어서). 탭별로 따로 부르지 않고 창 전체를 하나로 씁니다.
+
+**구조:** 작은 프리팹을 조립합니다. 여러 번 쓰는 것만 프리팹으로 두고, 한 번만 쓰는 머리·탭 바·푸터는 창 안 오브젝트입니다.
+
+```mermaid
+flowchart TB
+    W[SettingsWindow<br/>SettingsWindow.cs] --> H[Header: Title, HeaderRule]
+    W --> B[TabBar<br/>ToggleGroup + Horizontal Layout]
+    W --> C[Content]
+    W --> F[Footer: FooterRule, Back, Apply]
+    B --> T[SettingsTab × 4<br/>Toggle + Indicator + Label]
+    C --> P[GameplayTab · DisplayTab · SoundTab · ControlsTab<br/>Vertical Layout]
+    P --> CR[ChoiceRow: Label, ValuePlate/Value, ◀ ▶]
+    P --> RR[RangeRow: Label, Slider, Value]
+    CR --> SB[SettingsButton]
+    F --> SB
+```
+
+| 프리팹 | 쓰는 곳 | 내용 |
+| --- | --- | --- |
+| `SettingsButton` | ◀ ▶, 돌아가기, 적용 | Button + Label(버튼 크기에 맞춰 늘어남). 기본 배경은 투명이고 적용만 빨간 배경(붓질 그림 자리) |
+| `SettingsTab` | 탭 4개 | Toggle. 켜지면 `Indicator`(붓질 그림 자리)가 보임 |
+| `ChoiceRow` | 목록에서 고르는 설정 | 이름, 값 칸(`ValuePlate` 안 `Value`), ◀ ▶ |
+| `RangeRow` | 0~100 설정 | 이름, Slider, 값 숫자 |
+| `GameplayTab` 등 4개 | `Content` | 행 묶음. Vertical Layout이 첫 행 y=100부터 50 간격으로 놓음 |
+
+**탭 전환:** [SettingsWindow.cs](../Assets/3.Script/Client/Settings/SettingsWindow.cs)가 이름으로 탭 버튼(`GameplayButton`…)과 페이지(`GameplayTab`…)를 같은 순서로 짝짓습니다. 탭 Toggle이 켜지면 그 페이지만 켭니다. 하나만 켜 두는 것은 ToggleGroup이 맡아 코드가 하지 않습니다. 처음에는 프리팹에서 켜 둔 탭(게임플레이)을 보여 줍니다. 코드에서 특정 탭으로 열 때는 `Select(Page)`를 부릅니다.
+
+**왜 Toggle인가:** 탭은 누른 뒤에도 켜진 채 남아야 하고 하나만 켜져야 합니다. Unity 기본 Toggle·ToggleGroup이 정확히 그 동작이라 따로 상태 코드를 만들지 않았습니다.
+
+**열고 닫기:** 타이틀 [세팅]을 누르면 `TitleMenu`가 `SettingsWindow.Open(자기 Canvas)`로 창을 만들고, 메뉴 버튼 4개만 숨깁니다 (배경·로고는 그대로, 뒤 메뉴를 못 누르게). [ESC] 돌아가기 버튼이나 Esc 키로 닫으면 창이 스스로 지워지며 `Closed`를 알리고, 타이틀은 메뉴를 다시 보이고 [세팅]을 선택합니다. 씬과 TitlePanel 프리팹에 창을 미리 넣어 두지 않아, 열 때만 만들어지고 닫으면 사라집니다.
+
+```mermaid
+sequenceDiagram
+    participant T as TitleMenu
+    participant W as SettingsWindow
+    T->>W: Open(Canvas) — Resources/UI에서 만듦
+    T->>T: 메뉴 버튼 숨김, Closed 구독
+    Note over W: 탭 Toggle → 페이지 전환
+    W->>W: Back 버튼 / Esc → Close(): 스스로 지움
+    W-->>T: Closed
+    T->>T: 메뉴 버튼 다시 보임, [세팅] 선택
+```
+
+**지금은 사운드 탭만:** `SettingsWindow` 프리팹에서 게임플레이·화면·조작 탭 버튼과 게임플레이 페이지를 꺼 두고, 사운드 탭을 켠 채로 시작합니다. 프리팹과 코드는 그대로라 나중에 탭 버튼을 다시 켜면 바로 씁니다 (TabBar의 Horizontal Layout이 보이는 탭만 가운데로 모음).
+
+**사운드 탭 → 실제 소리:** 슬라이더를 움직이면 바로 소리에 반영합니다. [적용]은 저장, [ESC] 돌아가기(버튼·Esc 키)는 저장하지 않은 변경을 되돌리고 닫습니다.
+
+```mermaid
+flowchart LR
+    S[사운드 탭 슬라이더<br/>Master·Music·Effects·UIVolume] -->|움직임| P[SoundPage]
+    P -->|Set: 바로 반영| SS[(SoundSettings<br/>0~100, PlayerPrefs)]
+    A[적용] -->|Save| SS
+    B[ESC 돌아가기] -->|Revert 후 닫기| SS
+    SS -->|Changed| BGM[BgmPlaylist<br/>음량 = 0.6 × 전체 × 배경 음악]
+    SS -.->|아직 소리 없음| FX[효과음·UI 소리: 값만 저장]
+```
+
+| 코드 | 하는 일 |
+| --- | --- |
+| [SoundSettings.cs](../Assets/3.Script/Client/Settings/SoundSettings.cs) | 음량 4개(처음 값 100). `Set`은 반영만, `Save`는 PlayerPrefs 저장, `Revert`는 저장값으로. 바뀌면 `Changed`. 소리 쪽은 `MusicScale`(전체 × 배경 음악) 같은 배율을 곱함 |
+| [SoundPage.cs](../Assets/3.Script/Client/Settings/SoundPage.cs) | SoundTab의 행 이름(Master·Music·Effects·UIVolume)으로 Slider와 숫자를 찾아 SoundSettings에 이음. 열 때 저장값을 넣음 (프리팹의 90·65 등은 자리값) |
+| [BgmPlaylist.cs](../Assets/3.Script/Client/Audio/BgmPlaylist.cs) | 곡 기본 음량(0.6) × `MusicScale`. 켜져 있는 동안 `Changed`를 구독해 바로 따라감 |
+
+- 처음 값을 100으로 둔 이유: 설정을 한 번도 안 바꾼 사람은 지금까지와 같은 크기로 들립니다.
+- 효과음·UI 소리는 아직 없어 값만 저장합니다. 나중에 소리를 낼 때 `SoundSettings.EffectsScale`·`UiScale`을 곱하고 `Changed`를 구독하면 됩니다.
+
+**남은 일:** 다른 탭의 설정 연결, 조작 탭 방식, 아트 그림.
 
 ---
 
@@ -525,7 +596,7 @@ flowchart LR
 | 전역이 맞는 경우 | 예 |
 | --- | --- |
 | 상태 없는 도움 함수 (같은 입력 → 같은 결과) | `Panels`, `AuthText`, `RoomText`, `BgmOrder`, `RoomApi`·`AuthApi` 호출 함수 |
-| 앱 전체가 같이 쓰는 읽기 데이터 | `Texts` (문구표 캐시) |
+| 앱 전체가 같이 쓰는 읽기 데이터 | `Texts` (문구표 캐시), `SoundSettings` (음량 설정. 씬·화면과 수명이 같지 않고 소리 내는 쪽 모두가 읽음) |
 | 씬을 넘어 유지해야 하는 상태 | `PlayerSession`(로그인한 아이디), `SceneFlow`(씬 이동 흐름), `BattleSyncPopup` 인스턴스(실패 안내가 전투 씬이 내려간 뒤 로비 위에 떠야 함) |
 | 만들기 함수 (상태 없음) | `MessagePopup.Show`·`Create`, `ResultPanel.Show` |
 
@@ -556,7 +627,7 @@ flowchart LR
 | AuthPanelBase (로그인·회원가입) | Awake | Submit·전환 버튼 리스너, Enter·Tab 키 동작과 그 구독 | OnDestroy: 리스너 제거, 구독 해제, 키 동작 Dispose |
 | | OnEnable / OnDisable | 키 동작 켜기 | 키 동작 끄기 |
 | AuthPanelBase | 결과 팝업을 띄울 때 (`ShowPopup`) | 결과 팝업 (`_popup`), 제출 Enter 동작 끔 | 확인하면 팝업이 스스로 지워지고 제출을 다시 켬. 그 전에 패널이 지워지면 OnDestroy에서 팝업을 지움 |
-| TitleMenu | Awake | 시작·로그아웃 버튼 리스너 | OnDestroy |
+| TitleMenu | Awake | 시작·세팅·로그아웃 버튼 리스너 | OnDestroy |
 | LobbyPanel | Awake | 만들기·이전·다음 버튼 리스너 | OnDestroy |
 | | 카드를 만들 때 | 카드 클릭 리스너 (`_cardClicks`에 보관) | OnDestroy: 보관한 리스너로 하나씩 제거 |
 | | OnEnable / OnDisable | 2초 목록 갱신 (InvokeRepeating) | CancelInvoke |
@@ -570,6 +641,11 @@ flowchart LR
 | ResultPanel | Display | 돌아가기 버튼 리스너 | OnDestroy |
 | | Show | EventSystem (`_eventSystem`) | OnDestroy에서 지움 |
 | BgmPlaylist | Awake | AudioSource (자기 오브젝트에 붙임) | 오브젝트와 함께 지워짐 |
+| SettingsWindow | Awake (`Prepare`) | 탭 Toggle 4개 리스너(`_changed`에 보관), 돌아가기 버튼 리스너, Esc 키 동작 | OnDestroy: 리스너 제거, 키 동작 Dispose, `Closed` 비움 |
+| | OnEnable / OnDisable | Esc 키 동작 켜기 | 끄기 |
+| SoundPage | 생성자 (SettingsWindow.Prepare) | 사운드 슬라이더 4개 리스너 | Dispose (SettingsWindow.OnDestroy) |
+| BgmPlaylist | OnEnable / OnDisable | `SoundSettings.Changed` 구독 | 해제 |
+| TitleMenu | 세팅을 누를 때 | 설정 창 (`_settings`), `Closed` 구독 | 창이 닫히면 비움. 그 전에 타이틀이 지워지면 OnDestroy에서 구독 해제 후 창을 지움 |
 
 ### 10.3 기다리는 동안 화면이 사라질 때
 
