@@ -5,7 +5,7 @@ Shader "GRAFTWAKE/Blood Mask"
     Properties
     {
         _MainTex ("Blood (R = amount)", 2D) = "black" {}
-        _Color ("Color", Color) = (0.32, 0.01, 0.015, 0.9)
+        _Color ("Color", Color) = (0.6, 0.02, 0.03, 0.95)
         _Edge ("Clear center", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("ZTest", Float) = 4
     }
@@ -62,8 +62,10 @@ Shader "GRAFTWAKE/Blood Mask"
                 half rim = smoothstep(0.55, 1.0, max(d.x, d.y));           // 사각 테두리 띠
                 half reach = smoothstep(0.25, 0.75, length(d) * 0.75);     // 무늬는 가운데 25% 밖부터
                 half screenAlpha = saturate(rim * 0.55 + amount * reach * 0.9);
-                half alpha = lerp(amount, screenAlpha, _Edge) * _Color.a * input.color.a;
-                half shade = lerp(0.65 + 0.35 * amount, 0.85 + 0.15 * amount, _Edge);
+                // 바닥용: 베이크 후 어두운 금속 바닥에서도 보이게 중간 농도를 끌어올리고(옅은 바탕 잡음은 잘라냄), 사각 테두리는 부드럽게 지움
+                half floorAlpha = smoothstep(0.06, 0.5, amount) * (1.0 - smoothstep(0.85, 1.0, max(d.x, d.y)));
+                half alpha = lerp(floorAlpha, screenAlpha, _Edge) * _Color.a * input.color.a;
+                half shade = lerp(0.8 + 0.2 * amount, 0.85 + 0.15 * amount, _Edge);
                 return half4(_Color.rgb * input.color.rgb * shade, alpha);
             }
             ENDHLSL

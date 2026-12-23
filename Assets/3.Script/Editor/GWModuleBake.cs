@@ -90,7 +90,7 @@ internal static class GWModuleBake
                     Undo.RecordObject(mat,"GW emission");
                     mat.EnableKeyword("_EMISSION");
                     if(mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap",null);
-                    mat.SetColor("_EmissionColor",color.linear*(id<2?3.8f:id<4?2.8f:4.4f));
+                    mat.SetColor("_EmissionColor",color.linear*(id<2?4.56f:id<4?3.36f:5.28f)); // +20%
                     mat.globalIlluminationFlags=MaterialGlobalIlluminationFlags.BakedEmissive;
                     mat.doubleSidedGI=true;
                     EditorUtility.SetDirty(mat);
@@ -109,8 +109,8 @@ internal static class GWModuleBake
                     light.type=LightType.Point;
                     light.lightmapBakeType=LightmapBakeType.Baked;
                     light.color=color;
-                    light.intensity=id<2?3.2f:id<4?2.5f:3.6f;
-                    light.range=id<4?4.5f:3.6f;
+                    light.intensity=id<2?3.75f:id<4?2.95f:4.2f; // 약 +17~18%
+                    light.range=id<4?5.04f:4.03f; // +12% (수신 반경 6m 안)
                     light.shadows=LightShadows.Soft;
                     points.Add(pos);
                 }

@@ -12,7 +12,7 @@ namespace N3.Client.Battle
     static class CombatFx
     {
         internal const int MaxDecals = 64;
-        internal const float PoolScale = 1.35f;
+        internal const float PoolScale = 1.5f;
         static readonly System.Random Rng = new System.Random(); // 연출 전용: UnityEngine.Random(1인 스폰·지연 판정)을 건드리지 않음
         // 피 자국 풀: 오래 쓴 것이 앞. 만료된 것은 꺼 두었다가 재사용하고, 다 쓰고 있으면 가장 오래된 것을 옮겨 씀 (모두 MaxDecals 개 이하)
         static readonly List<BloodDecal> Decals = new List<BloodDecal>();
@@ -57,7 +57,8 @@ namespace N3.Client.Battle
             }
             var decal = TakeDecal();
             var n = hit.normal;
-            decal.transform.SetPositionAndRotation(hit.point + n * 0.02f,
+            // 0.04: 바닥 콜라이더가 보이는 바닥 메시보다 살짝 낮아도 깊이 테스트에 묻히지 않게 (테스트 허용 0.1 안)
+            decal.transform.SetPositionAndRotation(hit.point + n * 0.04f,
                 Quaternion.LookRotation(-n, Mathf.Abs(n.z) < 0.9f ? Vector3.forward : Vector3.right) * Quaternion.Euler(0f, 0f, (float)Rng.NextDouble() * 360f));
             decal.transform.localScale = Vector3.one * size;
             decal.Restart(material, seconds);

@@ -299,11 +299,29 @@ namespace N3.Client.Tests
                 P2.Place(_stage.Arena.center + Vector3.right * 10f);
                 Run(0.5f);
                 var before = P1.AttackCount;
-                Run(3f, () => { P1.Rage = gauge; P1.Receive(new LanInput { WeaponSlot = 1, Fire = true }); });
+                Run(2f, () => { P1.Rage = gauge; P1.Receive(new LanInput { WeaponSlot = 1, Fire = true }); }); // 2초면 탄창(30발) 안에서 끝남
                 return P1.AttackCount - before;
             }
-            Assert.That(Shots(0f), Is.InRange(24u, 25u), "초당 8발");
-            Assert.That(Shots(100f), Is.InRange(27u, 28u), "초당 9.2발");
+            Assert.AreEqual(0.15f, rage.AtStage(100f, rage.attackSpeedBonusFractions), "최대 단계 공속 +15%");
+            var rifle = _players.weapons.First(w => w.id == "rifle");
+            // 2초 동안 기대 발수, 첫 발 타이밍 때문에 +1발까지 허용
+            uint Expected(float gauge) => (uint)Mathf.RoundToInt(2f * (1f + rage.AtStage(gauge, rage.attackSpeedBonusFractions)) / rifle.attackIntervalSeconds);
+            var normal = Shots(0f);
+            var raged = Shots(100f);
+            Assert.That(normal, Is.InRange(Expected(0f), Expected(0f) + 1), "기본 연사");
+            Assert.That(raged, Is.InRange(Expected(100f), Expected(100f) + 1), "분노 최대 연사");
+            Assert.That(raged, Is.GreaterThan(normal), "분노가 연사를 올림");
+        }
+
+        [Test]
+        public void GunBalance_MatchesTunedRateAndProjectileSpeed()
+        {
+            var rifle = _players.weapons.First(w => w.id == "rifle");
+            var shotgun = _players.weapons.First(w => w.id == "shotgun");
+            Assert.AreEqual(0.10f, rifle.attackIntervalSeconds, 0.0001f, "소총 0.125초에서 25% 빨라짐");
+            Assert.AreEqual(0.60f, shotgun.attackIntervalSeconds, 0.0001f, "산탄총 0.75초에서 25% 빨라짐");
+            Assert.AreEqual(36f, rifle.projectileSpeedUnitsPerSecond, 0.0001f);
+            Assert.AreEqual(30f, shotgun.projectileSpeedUnitsPerSecond, 0.0001f);
         }
 
         void SetUpAgain()
