@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Graftwake.Art
+namespace N3.Client.Stage
 {
     /// <summary>승강기 하늘 전환 공용: 셰이더 속성 ID와 "지금 하늘 → 도착 하늘" 섞기 재질 만들기.</summary>
     internal static class SkyTravel

@@ -147,7 +147,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dddc1209aaafa12468e397bd63a9009f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Graftwake.Art.ImpactReview
+  m_EditorClassIdentifier: N3.Client::N3.Client.Testing.ImpactReview
 --- !u!4 &297574487
 Transform:
   m_ObjectHideFlags: 0

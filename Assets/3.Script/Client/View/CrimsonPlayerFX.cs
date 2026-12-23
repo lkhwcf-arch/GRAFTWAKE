@@ -1,5 +1,5 @@
 using UnityEngine;
-namespace Graftwake.Crimson
+namespace N3.Client.View
 {
     [DisallowMultipleComponent]
     public sealed class CrimsonPlayerFX : MonoBehaviour

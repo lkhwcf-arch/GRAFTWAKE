@@ -1,3 +1,4 @@
+using N3.Client.View;
 using UnityEngine;
 
 namespace N3.Client.Battle
@@ -20,6 +21,9 @@ namespace N3.Client.Battle
         [Header("Assets/KriptoFX/VolumetricBloodFX/Prefabs")]
         [Tooltip("실제 피해 때 몸에서 한쪽으로 왈칵 튀는 피 (줄기 하나짜리). 매번 하나를 골라 씀. 비우면 생략")]
         public GameObject[] bloodGush;
+        [Header("Assets/GW_Link")]
+        [Tooltip("GW_GraftLink: 1P·2P 가슴 사이 생체 연결선 (거리 3단계). 비우면 생략")]
+        public GraftLink graftLink;
         [Header("몬스터 피격 피")]
         [Tooltip("몬스터 몸에서 튀는 피 색. 알파 = 밝기, 0이면 원본 혈액 재질 그대로")]
         public Color32 monsterBlood = new Color32(226, 11, 22, 255);

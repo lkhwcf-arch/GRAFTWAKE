@@ -86,6 +86,7 @@ MonoBehaviour:
   - {fileID: 4152240900433254336, guid: 6d3629f845b40e24fb51d381e84bbc77, type: 3}
   - {fileID: 6463355840203370170, guid: 70ead61ff20b23b4e97b90d8e8997ecd, type: 3}
   - {fileID: 3034872428933141512, guid: 52d94bfe44b09ff4b9e9788e9a86a778, type: 3}
+  graftLink: {fileID: 4101345471922553910, guid: a1ed6b573d2da3e4abf39a05fe38ed74, type: 3}
   monsterBlood:
     serializedVersion: 2
     rgba: 4279634914

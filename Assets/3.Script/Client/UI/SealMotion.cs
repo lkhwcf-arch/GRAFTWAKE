@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Graftwake.Art
+namespace N3.Client.UI
 {
     public sealed class SealMotion : MonoBehaviour
     {

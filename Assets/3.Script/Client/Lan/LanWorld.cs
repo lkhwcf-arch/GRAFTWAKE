@@ -69,6 +69,7 @@ namespace N3.Client.Lan
         string _addresses = "";
 
         GWShadowPool _shadows;
+        GraftLink _link;
 
         void Awake()
         {
@@ -105,6 +106,7 @@ namespace N3.Client.Lan
             LocalId = LanSession.LocalPlayerId;
             if (LanSession.IsHost) _addresses = LanSession.LocalAddresses();
             _hud = BattleHud.Create(transform);
+            _link = GraftLink.Create(transform);
             // 카메라에 따로 붙여 결과 화면에서 이 화면이 꺼져도 사망 확대를 마치고 유지함
             _combat = _view.gameObject.AddComponent<CombatCamera>();
             _nextRoots = StageDressing.NextAreaRoots(all);
@@ -225,6 +227,9 @@ namespace N3.Client.Lan
                 _players[id].Remove();
                 _players.Remove(id);
             }
+            if (!_link) return;
+            if (_players.TryGetValue(1, out var p1) && _players.TryGetValue(2, out var p2)) _link.Show(p1.Chest, p2.Chest, Time.unscaledDeltaTime);
+            else _link.Hide();
         }
 
         void ShowMonsters(in LanSnapshot from, in LanSnapshot to, float t, float seconds, float timeScale, bool quiet)

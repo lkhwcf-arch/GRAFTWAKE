@@ -1,12 +1,13 @@
 using N3.Client.Battle;
 using N3.Client.Lan;
+using N3.Client.View;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace N3.Client.Tests
 {
-    /// <summary>Assets/GW_CombatFX 연결: 대시 잔상(01_DashBurst) 1회 판정·생성, 원거리 몬스터 탄(03_MonsterOrb) 재사용 풀·폴백.</summary>
+    /// <summary>Assets/GW_CombatFX 연결: 대시 잔상(01_DashBurst) 1회 판정·생성, 원거리 몬스터 탄(03_MonsterOrb) 재사용 풀·폴백. GW_Link 1P·2P 연결선.</summary>
     public sealed class CombatFxLinkTests
     {
         [Test]
@@ -19,6 +20,49 @@ namespace N3.Client.Tests
             Assert.IsNotNull(assets.monsterOrb, "BattleAssets.monsterOrb 에 03_MonsterOrb 연결 필요");
             Assert.AreEqual("03_MonsterOrb", assets.monsterOrb.name);
             Assert.IsEmpty(assets.monsterOrb.GetComponentsInChildren<Collider>(true), "보이기만: 판정에 끼지 않음");
+        }
+
+        [Test]
+        public void GraftLink_TierHoldsNearBorders()
+        {
+            Assert.AreEqual(0, GraftLink.TierAt(4.4f, 0), "가까움은 4.5 까지 버팀");
+            Assert.AreEqual(1, GraftLink.TierAt(4.6f, 0));
+            Assert.AreEqual(1, GraftLink.TierAt(3.6f, 1), "중간은 3.5 까지 버팀");
+            Assert.AreEqual(0, GraftLink.TierAt(3.4f, 1));
+            Assert.AreEqual(1, GraftLink.TierAt(8.4f, 1), "중간은 8.5 까지 버팀");
+            Assert.AreEqual(2, GraftLink.TierAt(8.6f, 1));
+            Assert.AreEqual(2, GraftLink.TierAt(7.6f, 2), "멀어짐은 7.5 까지 버팀");
+            Assert.AreEqual(1, GraftLink.TierAt(7.4f, 2));
+        }
+
+        [Test]
+        public void GraftLink_CreatedHidden_SwitchesTierAfterHold_AndHides()
+        {
+            var link = GraftLink.Create(null);
+            try
+            {
+                Assert.IsNotNull(link, "BattleAssets.graftLink 에 GW_GraftLink 연결 필요");
+                var line = link.GetComponent<LineRenderer>();
+                Assert.IsNotNull(line.sharedMaterial, "GraftLink.mat");
+                Assert.IsFalse(line.enabled, "만들 때는 숨김");
+                link.Show(Vector3.zero, Vector3.right * 10, 0.1f);
+                Assert.AreEqual(2, link.Tier, "처음은 그 거리 단계에서 바로");
+                Assert.IsTrue(line.enabled);
+                Assert.AreEqual(Vector3.right * 10, line.GetPosition(1));
+                link.Show(Vector3.zero, Vector3.right, 0.1f);
+                Assert.AreEqual(2, link.Tier, "0.2초 머물기 전에는 그대로");
+                link.Show(Vector3.zero, Vector3.right, 0.1f);
+                Assert.AreEqual(0, link.Tier);
+                var props = new MaterialPropertyBlock();
+                line.GetPropertyBlock(props);
+                Assert.AreEqual(1, props.GetVector("_Pulse").z, 0.001f, "z = 거리");
+                link.Hide();
+                Assert.IsFalse(line.enabled);
+            }
+            finally
+            {
+                if (link) Object.DestroyImmediate(link.gameObject);
+            }
         }
 
         static LanPlayerState P(byte id, float hp, float stamina) => new LanPlayerState { Id = id, Hp = hp, Stamina = stamina };

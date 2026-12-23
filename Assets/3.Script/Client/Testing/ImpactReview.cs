@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.VFX;
 using UnityEngine.SceneManagement;
 
-namespace Graftwake.Art
+namespace N3.Client.Testing
 {
     public sealed class ImpactReview : MonoBehaviour
     {

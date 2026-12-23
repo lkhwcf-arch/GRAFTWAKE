@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 
-namespace Graftwake.Art
+namespace N3.Client.Stage
 {
     public sealed class StageLiftRoute : MonoBehaviour
     {

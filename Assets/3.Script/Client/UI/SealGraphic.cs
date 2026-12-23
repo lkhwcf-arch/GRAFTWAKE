@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using static UnityEngine.Mathf;
 
-namespace Graftwake.Art
+namespace N3.Client.UI
 {
     public sealed class SealGraphic : MaskableGraphic
     {

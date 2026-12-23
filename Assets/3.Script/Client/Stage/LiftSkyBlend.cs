@@ -2,7 +2,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Graftwake.Art
+namespace N3.Client.Stage
 {
     public sealed class LiftSkyBlend : MonoBehaviour
     {
