@@ -32,8 +32,11 @@ namespace N3.Client.Auth
 
         protected override void OnAwake()
         {
+            // 입력칸이 있는 화면의 글자 버튼 두 개: 마우스를 올려도 입력칸 선택을 뺏지 않고, 표시는 글자 밑줄
+            switchPanel.GetComponent<UI.ButtonHighlight>().UseAsTextLink();
             _quit = Find<Button>("QuitButton");
             if (_quit == null) return;
+            _quit.GetComponent<UI.ButtonHighlight>().UseAsTextLink();
             SetLabel(_quit, AuthText.Quit);
             _quit.onClick.AddListener(SceneFlow.QuitGame);
         }
