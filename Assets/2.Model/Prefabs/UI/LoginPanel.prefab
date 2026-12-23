@@ -1970,8 +1970,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a69ab7bc81a9c84c86bfc04cdfa288a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::N3.Client.UI.ButtonHighlight
-  selectOnHover: 0
-  fitIndicatorToLabel: 1
 --- !u!1 &1369887407792950327
 GameObject:
   m_ObjectHideFlags: 0
@@ -2059,8 +2057,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a69ab7bc81a9c84c86bfc04cdfa288a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::N3.Client.UI.ButtonHighlight
-  selectOnHover: 0
-  fitIndicatorToLabel: 1
 --- !u!1 &3548987202854817773
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
@@ -11,7 +13,7 @@ namespace N3.Client.UI
     /// </summary>
     public static class Panels
     {
-        /// <summary>씬에 있는 T 패널(꺼져 있어도 찾음)을 켜고 from 패널을 끕니다.</summary>
+        /// <summary>씬에 있는 T 패널(꺼져 있어도 찾음)을 준비시킨 뒤 켜고 from 패널을 끕니다.</summary>
         public static T Show<T>(Component from) where T : Component
         {
             var panel = Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
@@ -20,6 +22,7 @@ namespace N3.Client.UI
                 Debug.LogWarning($"[UI] 씬에 {typeof(T).Name} 프리팹이 없습니다.");
                 return null;
             }
+            if (panel is UiPanel ui) ui.Prepare(); // 켜기 전에 준비 (켜짐 처리 OnShown이 준비된 값을 씀)
             panel.gameObject.SetActive(true);
             from.gameObject.SetActive(false);
             return panel;
@@ -61,12 +64,69 @@ namespace N3.Client.UI
     /// <summary>
     /// 화면(패널) 공통 부모. 프리팹 안 오브젝트는 Find(이름)로 찾고, 같은 씬의 다른 패널로는 Open&lt;T&gt;()로 넘어갑니다.
     /// 겉모습(색·글꼴·크기·배치)은 프리팹이 정하고 코드는 값과 동작만 다룹니다. 화면 글자는 문구표(Content/n3.v1.TextTable)에서 넣습니다.
+    ///
+    /// 준비는 명시적으로: 화면 코드는 Awake·OnEnable·OnDisable·OnDestroy를 직접 쓰지 않고 아래 단계만 덮어씁니다.
+    /// - OnPrepare: 한 번만. 자기 자식 찾기, 버튼 연결(Bind), 자기 키 동작 만들기. 다른 화면·오브젝트 상태는 읽지 않습니다.
+    /// - OnShown / OnHidden: 켜질 때마다 / 꺼질 때마다.
+    /// - OnRelease: 지워질 때. Bind로 연결한 버튼은 여기 오기 전에 부모가 끊습니다. 그 밖에 맺은 것만 끊습니다.
+    /// 누가 Prepare를 부르나: 화면을 여는 쪽이 켜기 전에 부릅니다 (Panels.Show, SettingsWindow.Open 등).
+    /// 씬에 처음부터 켜져 있는 화면(LoginPanel·LobbyPanel)이나 만들자마자 켜지는 화면은 여는 쪽이 부를 틈이 없어,
+    /// 켜질 때(OnEnable) 아직 준비 전이면 부모가 부릅니다. 어느 쪽이든 OnShown 전에 꼭 한 번 준비됩니다.
     /// </summary>
     public abstract class UiPanel : MonoBehaviour
     {
+        readonly List<(Button button, UnityAction action)> _bound = new List<(Button, UnityAction)>();
+        bool _prepared;
+
         protected T Find<T>(string name) where T : Component => Panels.Child<T>(this, name);
 
         /// <summary>같은 씬의 T 패널을 켜고 이 패널을 끕니다. 없으면 null.</summary>
         protected T Open<T>() where T : Component => Panels.Show<T>(this);
+
+        /// <summary>화면을 준비합니다 (자식 찾기·버튼 연결). 켜기 전에 여는 쪽이 부릅니다. 두 번째부터는 아무것도 안 함.</summary>
+        public void Prepare()
+        {
+            if (_prepared) return;
+            _prepared = true;
+            OnPrepare();
+        }
+
+        protected virtual void OnPrepare() { }
+        protected virtual void OnShown() { }
+        protected virtual void OnHidden() { }
+        protected virtual void OnRelease() { }
+
+        /// <summary>이름이 name인 버튼을 찾아 onClick을 연결합니다. 해제는 지워질 때 부모가 합니다. 없으면 null (오류 로그).</summary>
+        protected Button Bind(string name, UnityAction onClick)
+        {
+            var button = Find<Button>(name);
+            Bind(button, onClick);
+            return button;
+        }
+
+        /// <summary>button에 onClick을 연결합니다 (실행 중에 만든 버튼도). 해제는 지워질 때 부모가 합니다.</summary>
+        protected void Bind(Button button, UnityAction onClick)
+        {
+            if (button == null) return;
+            button.onClick.AddListener(onClick);
+            _bound.Add((button, onClick));
+        }
+
+        // 아래 셋은 화면 코드가 같은 이름으로 다시 쓰면 컴파일 경고(숨김)가 나도록 protected로 둡니다. 덮어쓰지 말고 On… 단계를 쓰세요.
+        protected void OnEnable()
+        {
+            Prepare(); // 여는 쪽이 이미 불렀으면 아무것도 안 함
+            OnShown();
+        }
+
+        protected void OnDisable() => OnHidden();
+
+        protected void OnDestroy()
+        {
+            foreach (var (button, action) in _bound)
+                if (button != null) button.onClick.RemoveListener(action);
+            _bound.Clear();
+            if (_prepared) OnRelease();
+        }
     }
 }

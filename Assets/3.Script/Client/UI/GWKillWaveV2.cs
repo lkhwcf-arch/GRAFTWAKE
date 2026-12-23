@@ -4,22 +4,20 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class GWKillWaveV2 : MaskableGraphic
 {
-    [SerializeField, Min(0)] int kills;
-    [SerializeField] Color start = new Color32(226,39,61,255);
-    [SerializeField] Color at50 = new Color32(255,98,32,255);
-    [SerializeField] Color at100 = new Color32(255,182,48,255);
-    [SerializeField] Color at150 = new Color32(219,69,255,255);
-    [SerializeField] Color at200 = new Color32(255,36,109,255);
-    [SerializeField, Range(0,.12f)] float growth = .048f;
-    [SerializeField, Range(0,.15f)] float kick = .074f;
-    [SerializeField, Min(.01f)] float blendSeconds = .333f;
+    // 킬 단계별 색(0·50·100·150·200킬)과 연출 값. 디자인 고정값이라 인스펙터에 꺼내지 않습니다.
+    static readonly Color[] TierColors = {
+        new Color32(226,39,61,255), new Color32(255,98,32,255), new Color32(255,182,48,255),
+        new Color32(219,69,255,255), new Color32(255,36,109,255) };
+    const float growth=.048f, kick=.074f, blendSeconds=.333f;
     const int N=160;
+    int kills;
+    internal int Kills => kills;
     readonly Vector2[] points=new Vector2[N];
     int previous;
     float stage,phase,hit,intensity;
     Color tint;
     int Tier => Mathf.Clamp(kills/50,0,4);
-    Color Target => Tier==0?start:Tier==1?at50:Tier==2?at100:Tier==3?at150:at200;
+    Color Target => TierColors[Tier];
 
     public void SetKills(int total)
     {
@@ -43,7 +41,7 @@ public sealed class GWKillWaveV2 : MaskableGraphic
         if(!Application.isPlaying) return;
         if(previous!=kills) {hit=kills>previous?1:0; previous=kills;}
         float dt=Time.deltaTime;
-        float f=1-Mathf.Exp(-dt/Mathf.Max(.01f,blendSeconds));
+        float f=1-Mathf.Exp(-dt/blendSeconds);
         stage=Mathf.Lerp(stage,Tier,f);
         tint=Color.Lerp(tint,Target,f);
         intensity=Mathf.Clamp01(kills/200f);

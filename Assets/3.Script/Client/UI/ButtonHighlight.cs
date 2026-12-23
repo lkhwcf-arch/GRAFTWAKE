@@ -8,20 +8,28 @@ namespace N3.Client.UI
     /// 버튼에 마우스를 올리거나 키보드로 선택하면 강조 표시(버튼 글자 아래 첫 Image, 프리팹의 Indicator)를 켭니다.
     /// 타이틀 메뉴(TitlePanel)와 로그인 화면(LoginPanel)의 글자 버튼이 같이 씁니다.
     ///
-    /// 프리팹에서 고르는 값
-    /// - selectOnHover (기본 켬): 마우스를 올리면 그 버튼을 선택합니다. 메뉴처럼 방향키와 마우스를 섞어 써도 표시가 하나만 켜집니다.
-    ///   입력칸이 있는 화면(로그인)에서는 끕니다. 켜 두면 마우스만 지나가도 입력칸 선택이 풀려 글자가 안 들어갑니다.
-    /// - fitIndicatorToLabel: 표시 너비를 버튼 글자 너비에 맞춥니다 (글자 밑줄). 문구가 바뀌어도 맞춰집니다.
+    /// 기본(타이틀 메뉴): 마우스를 올리면 그 버튼을 선택합니다. 방향키와 마우스를 섞어 써도 표시가 하나만 켜집니다.
+    /// 입력칸이 있는 화면(로그인)은 패널이 UseAsTextLink()를 부릅니다.
+    /// - 마우스를 올려도 선택하지 않습니다. 선택하면 마우스만 지나가도 입력칸 선택이 풀려 글자가 안 들어갑니다.
+    /// - 표시 너비를 버튼 글자 너비에 맞춥니다 (글자 밑줄). 문구가 바뀌어도 맞춰집니다.
     /// </summary>
     public sealed class ButtonHighlight : MonoBehaviour,
         IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
     {
-        [SerializeField] bool selectOnHover = true;
-        [SerializeField] bool fitIndicatorToLabel;
+        bool selectOnHover = true;
+        bool fitIndicatorToLabel;
 
         Text _label;
         Image _indicator;
         bool _hovered, _selected;
+
+        /// <summary>입력칸이 있는 화면의 글자 버튼: 마우스를 올려도 선택하지 않고, 표시를 글자 밑줄로 맞춥니다.</summary>
+        internal void UseAsTextLink()
+        {
+            selectOnHover = false;
+            fitIndicatorToLabel = true;
+            Refresh();
+        }
 
         void Awake()
         {

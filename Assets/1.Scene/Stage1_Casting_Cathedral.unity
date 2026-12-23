@@ -3206,7 +3206,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: N3.Client::N3.Client.View.SeeThrough
   target: {fileID: 1707798261}
   depthOnly: {fileID: 2100000, guid: b9598e5a9f9399b4b87868d4eb4692ae, type: 2}
-  alpha: 0.25
 --- !u!1 &817857616
 GameObject:
   m_ObjectHideFlags: 0

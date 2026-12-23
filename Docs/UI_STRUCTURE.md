@@ -115,12 +115,37 @@ flowchart TB
 
 ### 3.1 UiPanel (화면 공통 부모)
 
-모든 화면 코드가 상속합니다: `AuthPanelBase`(LoginPanel·RegisterPanel), `TitleMenu`, `LobbyPanel`, `RoomPanel`, `ResultPanel`, `MessagePopup`.
+모든 화면 코드가 상속합니다: `AuthPanelBase`(LoginPanel·RegisterPanel), `TitleMenu`, `LobbyPanel`, `RoomPanel`, `ResultPanel`, `MessagePopup`, `SettingsWindow`.
 
 | 함수 | 하는 일 |
 | --- | --- |
 | `Find<T>(이름)` | 이 화면 아래(꺼진 것 포함)에서 이름과 컴포넌트가 맞는 오브젝트를 찾습니다. 없으면 어느 프리팹에 무슨 이름이 없는지 오류 로그를 남깁니다 |
-| `Open<T>()` | 같은 씬의 T 화면을 켜고 이 화면을 끕니다 |
+| `Open<T>()` | 같은 씬의 T 화면을 준비시킨 뒤 켜고 이 화면을 끕니다 |
+| `Prepare()` | 화면을 준비합니다 (한 번만). 여는 쪽이 켜기 전에 부릅니다 |
+| `Bind(이름, 함수)` / `Bind(버튼, 함수)` | 버튼을 찾아 클릭을 연결합니다. 해제는 화면이 지워질 때 UiPanel이 합니다 |
+
+**명시적 준비 (Unity의 Awake 순서에 기대지 않음).** 화면 코드는 `Awake`·`OnEnable`·`OnDisable`·`OnDestroy`를 직접 쓰지 않고 아래 단계만 덮어씁니다.
+
+| 단계 | 언제 | 하는 일 |
+| --- | --- | --- |
+| `OnPrepare` | 한 번, 켜지기 전 | 자기 자식 찾기, `Bind`로 버튼 연결, 자기 키 동작 만들기. **다른 화면·오브젝트의 상태는 읽지 않음** |
+| `OnShown` | 켜질 때마다 | 목록 갱신 시작, 키 동작 켜기, 입력칸 비우기 등 |
+| `OnHidden` | 꺼질 때마다 | `OnShown`에서 켠 것 끄기 |
+| `OnRelease` | 지워질 때 | `Bind` 밖에서 맺은 것만 끊기 (키 동작 Dispose, 이벤트 해제, 만든 오브젝트 지우기) |
+
+```mermaid
+flowchart LR
+    O[여는 쪽<br/>Open·Show·Create] -->|1. Prepare| P[OnPrepare<br/>한 번]
+    O -->|2. SetActive true| S[OnShown]
+    S --> H[OnHidden<br/>꺼질 때]
+    H --> S
+    H --> R[OnRelease<br/>지워질 때<br/>Bind 해제는 UiPanel]
+    F[씬에 처음부터 켜진 화면<br/>만들자마자 켜지는 화면] -.->|켜질 때 준비 전이면<br/>UiPanel이 Prepare| P
+```
+
+- **누가 Prepare를 부르나:** 화면을 여는 쪽입니다 (`Panels.Show`/`Open<T>`). 씬에 처음부터 켜져 있는 화면(LoginPanel·LobbyPanel)과, 만들자마자 켜지는 화면(공용 팝업·설정 창·결과 화면)은 여는 쪽이 부를 틈이 없어서, 켜질 때 아직 준비 전이면 UiPanel이 부릅니다. 어느 쪽이든 `OnShown` 전에 꼭 한 번 준비됩니다.
+- **왜:** Unity는 오브젝트끼리 `Awake` 순서를 보장하지 않습니다. 준비 시점을 여는 쪽이 정하게 해서, 켜자마자 함수를 불러도(예: 회원가입 뒤 `Open<LoginPanel>()` → `Prefill`) 항상 준비가 끝나 있습니다. 버튼 해제를 UiPanel이 모아 하므로 화면마다 반복하던 해제 코드와 빠뜨릴 위험도 없어졌습니다.
+- **실수 막기:** UiPanel의 `OnEnable`·`OnDisable`·`OnDestroy`는 protected라, 화면 코드가 같은 이름을 다시 쓰면 컴파일 경고(숨김)가 납니다.
 
 **왜:** 전에는 화면마다 `Panels.Child<T>(this, ...)`, `Show<T>(this)`, `Show` 뒤에 `gameObject.SetActive(false)`를 한 번 더 부르는 코드 등이 섞여 있었습니다. 같은 일을 같은 이름으로 하게 해서, 새 화면을 만들 때 `UiPanel`만 상속하면 되게 했습니다.
 
@@ -218,7 +243,7 @@ LoginPanel            [Canvas, CanvasScaler, LoginPanel.cs]
 | 파일 | 하는 일 |
 | --- | --- |
 | [AuthPanelBase.cs](../Assets/3.Script/Client/Auth/AuthPanelBase.cs) | 두 화면 공통: 이름으로 찾기, 제출(버튼·Enter, 중복 제출 방지), Tab으로 다음 칸, 결과 문구. `ShowPopup`으로 결과 팝업을 띄우고, 떠 있는 동안 제출 버튼과 Enter 동작을 끔. 실패 처리는 `OnFailure`를 덮어써서 바꿈 |
-| [LoginPanel.cs](../Assets/3.Script/Client/Auth/LoginPanel.cs) | 로그인 요청(같은 공유기 방 모드면 3초 뒤 오프라인 로그인), 성공 시 TitlePanel. `Prefill`: 가입한 아이디를 채우고 비밀번호 칸으로 이동. `OnAwake`에서 [게임 종료]를 `SceneFlow.QuitGame`에 맺고 `OnDestroy`에서 끊음 |
+| [LoginPanel.cs](../Assets/3.Script/Client/Auth/LoginPanel.cs) | 로그인 요청(같은 공유기 방 모드면 3초 뒤 오프라인 로그인), 성공 시 TitlePanel. `Prefill`: 가입한 아이디를 채우고 비밀번호 칸으로 이동. `OnPrepareMore`에서 [게임 종료]를 `Bind`로 `SceneFlow.QuitGame`에 연결 (해제는 UiPanel) |
 | [RegisterPanel.cs](../Assets/3.Script/Client/Auth/RegisterPanel.cs) | 가입 요청, 성공 시 공용 팝업 |
 | [AuthApi.cs](../Assets/3.Script/Client/Auth/AuthApi.cs) | 메인 서버 `auth/login`, `auth/register` 호출과 입력 검사 |
 
@@ -258,15 +283,15 @@ sequenceDiagram
 
 **왜:** 회원가입처럼 배경이 투명한 글자 버튼은 마우스를 올려도 버튼인지 알기 어렵습니다. 게임을 끄는 방법도 로그인 화면에 없었습니다.
 
-**방식:** 타이틀 메뉴에 있던 강조 부품을 공용 `ButtonHighlight`로 바꿔 두 화면이 같이 씁니다. 새 부품을 만들지 않고 고르는 값 두 개로 화면 차이를 냅니다.
+**방식:** 타이틀 메뉴에 있던 강조 부품을 공용 `ButtonHighlight`로 바꿔 두 화면이 같이 씁니다. 새 부품을 만들지 않고, 로그인 화면만 `LoginPanel.OnPrepareMore`가 두 글자 버튼(`RegisterButton`, `QuitButton`)에 `UseAsTextLink()`를 직접 불러 동작 두 가지를 바꿉니다. 인스펙터에서 고르는 값은 없습니다 (화면마다 정해진 동작이라 프리팹마다 맞출 필요가 없음).
 
 ```mermaid
 flowchart LR
-    H[ButtonHighlight] -->|selectOnHover 켬| T[TitlePanel 메뉴<br/>마우스를 올리면 그 버튼을 선택<br/>표시 하나만 켜짐]
-    H -->|selectOnHover 끔<br/>fitIndicatorToLabel 켬| L[LoginPanel 글자 버튼<br/>마우스를 올리면 밑줄만 켬<br/>입력칸 선택은 그대로]
+    H[ButtonHighlight] -->|기본| T[TitlePanel 메뉴<br/>마우스를 올리면 그 버튼을 선택<br/>표시 하나만 켜짐]
+    H -->|UseAsTextLink| L[LoginPanel 글자 버튼<br/>마우스를 올리면 밑줄만 켬<br/>입력칸 선택은 그대로]
 ```
 
-| 값 | TitlePanel | LoginPanel | 이유 |
+| 동작 (코드 안 값) | TitlePanel | LoginPanel | 이유 |
 | --- | --- | --- | --- |
 | `selectOnHover` | 켬 | 끔 | 로그인 화면에서 켜 두면 마우스만 지나가도 입력칸 선택이 풀려 글자가 안 들어감 |
 | `fitIndicatorToLabel` | 끔 | 켬 | 밑줄 너비를 글자 너비에 맞춤 (문구표에서 글자가 바뀌어도 맞음) |
@@ -274,7 +299,7 @@ flowchart LR
 - 표시 = 마우스가 올라가 있음 **또는** 선택됨. 꺼질 때(`OnDisable`) 마우스 상태를 지워 다시 켰을 때 밑줄이 남지 않습니다.
 - 밑줄(`Indicator`)은 처음에 꺼진 Image입니다 (색 0.58, 0.02, 0.02, 두께 2, 글자 아래 5). 타이틀 메뉴 표시와 같은 빨간색입니다.
 - **게임 종료:** `QuitButton`은 `RegisterButton`과 같은 모양의 글자 버튼입니다. 누르면 `SceneFlow.QuitGame()`이 게임을 끕니다. 에디터에서는 `Application.Quit`이 아무 일도 하지 않으므로 Play를 멈춥니다. 다른 화면에서도 같은 함수를 쓰면 됩니다.
-- **수명:** 버튼 리스너는 `LoginPanel.OnAwake`에서 맺고 `OnDestroy`에서 끊습니다. `OnAwake`는 AuthPanelBase가 공통 준비를 끝낸 뒤 부르는 확장 지점입니다.
+- **수명:** 버튼은 `LoginPanel.OnPrepareMore`에서 `Bind`로 연결하고 해제는 UiPanel이 합니다. `OnPrepareMore`는 AuthPanelBase가 공통 준비를 끝낸 뒤 부르는 확장 지점입니다.
 - 버튼이 하나 늘어 Window가 아래로 한 줄(버튼 40 + 간격 20) 길어집니다. 나머지 배치는 같습니다.
 
 ### 5.2 타이틀 메뉴
@@ -289,7 +314,7 @@ TitlePanel                 [Canvas, CanvasScaler, TitleMenu.cs]
    │  └─ Label             버튼 글자
    │     └─ Indicator      선택 표시 (선택된 버튼만 켜짐)
    ├─ TutorialButton       (기능 미정)
-   ├─ SettingButton        (기능 미정)
+   ├─ SettingButton        → 설정 창 (5.6)
    └─ LogoutButton         로그아웃 → LoginPanel
 ```
 
@@ -298,7 +323,7 @@ TitlePanel                 [Canvas, CanvasScaler, TitleMenu.cs]
 | 파일 | 하는 일 |
 | --- | --- |
 | [TitleMenu.cs](../Assets/3.Script/Client/Title/TitleMenu.cs) | 작전 시작(`SceneFlow.ToLobby`), 로그아웃(`Open<LoginPanel>`) |
-| [ButtonHighlight.cs](../Assets/3.Script/Client/UI/ButtonHighlight.cs) (공용) | 버튼마다 붙음. 마우스를 올리면 그 버튼을 선택하고(`selectOnHover`), 선택된 버튼의 Indicator만 켬 → 마우스·방향키 어느 쪽이든 표시가 하나만 켜짐. 아래 5.1a 참고 |
+| [ButtonHighlight.cs](../Assets/3.Script/Client/UI/ButtonHighlight.cs) (공용) | 버튼마다 붙음. 마우스를 올리면 그 버튼을 선택하고(기본, 로그인 화면은 `UseAsTextLink()`로 끔), 선택된 버튼의 Indicator만 켬 → 마우스·방향키 어느 쪽이든 표시가 하나만 켜짐. 아래 5.1a 참고 |
 
 **바꾼 것과 이유**
 
@@ -360,6 +385,77 @@ RoomPanel                  [Canvas, CanvasScaler, RoomPanel.cs]
 - 코드에 박혀 있던 한글 문구를 문구표 `result.*`로 (3.3). 다른 화면과 같이 문구표만 고치면 되게.
 - EventSystem 만들기를 `Panels.EnsureEventSystem()`으로.
 - 없는 글자 오브젝트가 있으면 NullReferenceException 대신 오류 로그만 남기고 나머지를 채웁니다.
+
+### 5.6 설정 창 (만드는 중)
+
+프리팹: 창은 `Resources/UI/SettingsWindow.prefab`(공용 팝업처럼 코드가 불러 만듦), 부품은 `Prefabs/UI/Settings/`. 아트 그림은 아직 없고 기능부터 짭니다. 전투 중에는 열지 않습니다 (전투는 2인이라 멈출 수 없어서). 탭별로 따로 부르지 않고 창 전체를 하나로 씁니다.
+
+**구조:** 작은 프리팹을 조립합니다. 여러 번 쓰는 것만 프리팹으로 두고, 한 번만 쓰는 머리·탭 바·푸터는 창 안 오브젝트입니다.
+
+```mermaid
+flowchart TB
+    W[SettingsWindow<br/>SettingsWindow.cs] --> H[Header: Title, HeaderRule]
+    W --> B[TabBar<br/>ToggleGroup + Horizontal Layout]
+    W --> C[Content]
+    W --> F[Footer: FooterRule, Back, Apply]
+    B --> T[SettingsTab × 4<br/>Toggle + Indicator + Label]
+    C --> P[GameplayTab · DisplayTab · SoundTab · ControlsTab<br/>Vertical Layout]
+    P --> CR[ChoiceRow: Label, ValuePlate/Value, ◀ ▶]
+    P --> RR[RangeRow: Label, Slider, Value]
+    CR --> SB[SettingsButton]
+    F --> SB
+```
+
+| 프리팹 | 쓰는 곳 | 내용 |
+| --- | --- | --- |
+| `SettingsButton` | ◀ ▶, 돌아가기, 적용 | Button + Label(버튼 크기에 맞춰 늘어남). 기본 배경은 투명이고 적용만 빨간 배경(붓질 그림 자리) |
+| `SettingsTab` | 탭 4개 | Toggle. 켜지면 `Indicator`(붓질 그림 자리)가 보임 |
+| `ChoiceRow` | 목록에서 고르는 설정 | 이름, 값 칸(`ValuePlate` 안 `Value`), ◀ ▶ |
+| `RangeRow` | 0~100 설정 | 이름, Slider, 값 숫자 |
+| `GameplayTab` 등 4개 | `Content` | 행 묶음. Vertical Layout이 첫 행 y=100부터 50 간격으로 놓음 |
+
+**탭 전환:** [SettingsWindow.cs](../Assets/3.Script/Client/Settings/SettingsWindow.cs)가 이름으로 탭 버튼(`GameplayButton`…)과 페이지(`GameplayTab`…)를 같은 순서로 짝짓습니다. 탭 Toggle이 켜지면 그 페이지만 켭니다. 하나만 켜 두는 것은 ToggleGroup이 맡아 코드가 하지 않습니다. 처음에는 프리팹에서 켜 둔 탭(게임플레이)을 보여 줍니다. 코드에서 특정 탭으로 열 때는 `Select(Page)`를 부릅니다.
+
+**왜 Toggle인가:** 탭은 누른 뒤에도 켜진 채 남아야 하고 하나만 켜져야 합니다. Unity 기본 Toggle·ToggleGroup이 정확히 그 동작이라 따로 상태 코드를 만들지 않았습니다.
+
+**열고 닫기:** 타이틀 [세팅]을 누르면 `TitleMenu`가 `SettingsWindow.Open(자기 Canvas)`로 창을 만들고, 메뉴 버튼 4개만 숨깁니다 (배경·로고는 그대로, 뒤 메뉴를 못 누르게). [ESC] 돌아가기 버튼이나 Esc 키로 닫으면 창이 스스로 지워지며 `Closed`를 알리고, 타이틀은 메뉴를 다시 보이고 [세팅]을 선택합니다. 씬과 TitlePanel 프리팹에 창을 미리 넣어 두지 않아, 열 때만 만들어지고 닫으면 사라집니다.
+
+```mermaid
+sequenceDiagram
+    participant T as TitleMenu
+    participant W as SettingsWindow
+    T->>W: Open(Canvas) — Resources/UI에서 만듦
+    T->>T: 메뉴 버튼 숨김, Closed 구독
+    Note over W: 탭 Toggle → 페이지 전환
+    W->>W: Back 버튼 / Esc → Close(): 스스로 지움
+    W-->>T: Closed
+    T->>T: 메뉴 버튼 다시 보임, [세팅] 선택
+```
+
+**지금은 사운드 탭만:** `SettingsWindow` 프리팹에서 게임플레이·화면·조작 탭 버튼과 게임플레이 페이지를 꺼 두고, 사운드 탭을 켠 채로 시작합니다. 프리팹과 코드는 그대로라 나중에 탭 버튼을 다시 켜면 바로 씁니다 (TabBar의 Horizontal Layout이 보이는 탭만 가운데로 모음).
+
+**사운드 탭 → 실제 소리:** 슬라이더를 움직이면 바로 소리에 반영합니다. [적용]은 저장, [ESC] 돌아가기(버튼·Esc 키)는 저장하지 않은 변경을 되돌리고 닫습니다.
+
+```mermaid
+flowchart LR
+    S[사운드 탭 슬라이더<br/>Master·Music·Effects·UIVolume] -->|움직임| P[SoundPage]
+    P -->|Set: 바로 반영| SS[(SoundSettings<br/>0~100, PlayerPrefs)]
+    A[적용] -->|Save| SS
+    B[ESC 돌아가기] -->|Revert 후 닫기| SS
+    SS -->|Changed| BGM[BgmPlaylist<br/>음량 = 0.6 × 전체 × 배경 음악]
+    SS -.->|아직 소리 없음| FX[효과음·UI 소리: 값만 저장]
+```
+
+| 코드 | 하는 일 |
+| --- | --- |
+| [SoundSettings.cs](../Assets/3.Script/Client/Settings/SoundSettings.cs) | 음량 4개(처음 값 100). `Set`은 반영만, `Save`는 PlayerPrefs 저장, `Revert`는 저장값으로. 바뀌면 `Changed`. 소리 쪽은 `MusicScale`(전체 × 배경 음악) 같은 배율을 곱함 |
+| [SoundPage.cs](../Assets/3.Script/Client/Settings/SoundPage.cs) | SoundTab의 행 이름(Master·Music·Effects·UIVolume)으로 Slider와 숫자를 찾아 SoundSettings에 이음. 열 때 저장값을 넣음 (프리팹의 90·65 등은 자리값) |
+| [BgmPlaylist.cs](../Assets/3.Script/Client/Audio/BgmPlaylist.cs) | 곡 기본 음량(0.6) × `MusicScale`. 켜져 있는 동안 `Changed`를 구독해 바로 따라감 |
+
+- 처음 값을 100으로 둔 이유: 설정을 한 번도 안 바꾼 사람은 지금까지와 같은 크기로 들립니다.
+- 효과음·UI 소리는 아직 없어 값만 저장합니다. 나중에 소리를 낼 때 `SoundSettings.EffectsScale`·`UiScale`을 곱하고 `Changed`를 구독하면 됩니다.
+
+**남은 일:** 다른 탭의 설정 연결, 조작 탭 방식, 아트 그림.
 
 ---
 
@@ -429,7 +525,7 @@ sequenceDiagram
 ```
 
 - 버튼형 동작(`InputActionType.Button`)은 켜진 뒤에 새로 누른 키에만 반응합니다. 그래서 켜고 끄는 시점만 지키면 "이번 프레임에 눌렸나"를 따로 검사하지 않아도 두 번 처리되지 않습니다.
-- 수명: 동작은 `Awake`에서 만들고, `OnEnable`·`OnDisable`에서 켜고 끄며, `OnDestroy`에서 구독 해제 후 `Dispose`합니다. 로그인·회원가입 화면(AuthPanelBase)과 같은 방식입니다.
+- 수명: 동작은 `OnPrepare`에서 만들고, `OnShown`·`OnHidden`에서 켜고 끄며, `OnRelease`에서 구독 해제 후 `Dispose`합니다. 로그인·회원가입 화면(AuthPanelBase)과 같은 방식입니다.
 - `KeyboardConfirm`을 false로 하면 보이는 동안에도 동작을 켜지 않습니다 (전투 동기화 팝업).
 - 버튼 클릭과 Enter가 같은 프레임에 와도 한 번만 확인합니다 (`Confirm`은 보일 때만 동작).
 - 팝업이 뜨면 선택을 확인 버튼으로 옮겨, 뒤 화면 입력칸에 글자가 들어가지 않게 합니다.
@@ -525,10 +621,9 @@ flowchart LR
 | 전역이 맞는 경우 | 예 |
 | --- | --- |
 | 상태 없는 도움 함수 (같은 입력 → 같은 결과) | `Panels`, `AuthText`, `RoomText`, `BgmOrder`, `RoomApi`·`AuthApi` 호출 함수 |
-| 앱 전체가 같이 쓰는 읽기 데이터 | `Texts` (문구표 캐시) |
+| 앱 전체가 같이 쓰는 읽기 데이터 | `Texts` (문구표 캐시), `SoundSettings` (음량 설정. 씬·화면과 수명이 같지 않고 소리 내는 쪽 모두가 읽음) |
 | 씬을 넘어 유지해야 하는 상태 | `PlayerSession`(로그인한 아이디), `SceneFlow`(씬 이동 흐름), `BattleSyncPopup` 인스턴스(실패 안내가 전투 씬이 내려간 뒤 로비 위에 떠야 함) |
 | 만들기 함수 (상태 없음) | `MessagePopup.Show`·`Create`, `ResultPanel.Show` |
-| 한 번 만들어 계속 같이 쓰는 바뀌지 않는 자원 | `BattleHud.CrispChevron` (실행 중 그린 화살표 그림. HUD마다 다시 그리지 않음) |
 
 이번 점검 결과:
 
@@ -541,36 +636,42 @@ flowchart LR
 
 ## 10. 오브젝트 수명 관리 (맺고 끊기)
 
-**원칙: 맺은 쪽이 끊는다. 켤 때(OnEnable) 맺은 것은 끌 때(OnDisable), 만들 때(Awake) 맺은 것은 지울 때(OnDestroy) 끊는다. 직접 만든 오브젝트는 만든 쪽이 지운다.**
+**원칙: 맺은 쪽이 끊는다. 켤 때(OnShown) 맺은 것은 끌 때(OnHidden), 준비할 때(OnPrepare) 맺은 것은 지울 때(OnRelease) 끊는다. `Bind`로 연결한 버튼은 UiPanel이 끊는다. 직접 만든 오브젝트는 만든 쪽이 지운다.** (UiPanel이 아닌 코드는 Unity의 Awake/OnEnable/OnDisable/OnDestroy로 같은 짝을 지킵니다.)
 
 이렇게 해야 화면이 지워진 뒤에 남은 구독이 지워진 화면을 부르거나(MissingReferenceException), 같은 화면이 다시 켜질 때 구독이 두 번 걸리거나, 만든 오브젝트가 씬에 남아 다음 화면에 영향을 주지 않습니다.
 
 ### 10.1 람다 대신 이름 있는 메서드
 
 람다(`() => ...`)로 맺으면 같은 람다를 다시 가리킬 수 없어 끊을 수 없습니다. 그래서 버튼·키 동작은 이름 있는 메서드로 맺습니다.
-방 카드처럼 카드마다 다른 값이 필요하면, 맺은 람다를 목록에 보관했다가 그것으로 끊습니다 (`LobbyPanel._cardClicks`).
+방 카드처럼 카드마다 다른 값이 필요하면 람다로 맺되 `Bind(카드, 람다)`를 써서, UiPanel이 보관했다가 그것으로 끊게 합니다.
 
 ### 10.2 화면별 맺고 끊기 표
 
 | 코드 | 맺는 곳 | 맺는 것 | 끊는 곳 |
 | --- | --- | --- | --- |
-| AuthPanelBase (로그인·회원가입) | Awake | Submit·전환 버튼 리스너, Enter·Tab 키 동작과 그 구독 | OnDestroy: 리스너 제거, 구독 해제, 키 동작 Dispose |
-| | OnEnable / OnDisable | 키 동작 켜기 | 키 동작 끄기 |
-| AuthPanelBase | 결과 팝업을 띄울 때 (`ShowPopup`) | 결과 팝업 (`_popup`), 제출 Enter 동작 끔 | 확인하면 팝업이 스스로 지워지고 제출을 다시 켬. 그 전에 패널이 지워지면 OnDestroy에서 팝업을 지움 |
-| TitleMenu | Awake | 시작·로그아웃 버튼 리스너 | OnDestroy |
-| LobbyPanel | Awake | 만들기·이전·다음 버튼 리스너 | OnDestroy |
-| | 카드를 만들 때 | 카드 클릭 리스너 (`_cardClicks`에 보관) | OnDestroy: 보관한 리스너로 하나씩 제거 |
-| | OnEnable / OnDisable | 2초 목록 갱신 (InvokeRepeating) | CancelInvoke |
-| RoomPanel | Awake | 화면(RoomPanelView)·세션(RoomSessionController) 이벤트 8개 | OnDestroy: 8개 해제 후 둘 다 Dispose |
-| | OnEnable / OnDisable | 방 세션 시작 | 세션 멈춤 |
+| UiPanel (모든 화면 공통) | `Bind` | 버튼 클릭 | 화면이 지워질 때 UiPanel이 모두 제거 |
+| AuthPanelBase (로그인·회원가입) | OnPrepare | Submit·전환 버튼(`Bind`), Enter·Tab 키 동작과 그 구독 | OnRelease: 구독 해제, 키 동작 Dispose |
+| | OnShown / OnHidden | 키 동작 켜기 | 키 동작 끄기 |
+| AuthPanelBase | 결과 팝업을 띄울 때 (`ShowPopup`) | 결과 팝업 (`_popup`), 제출 Enter 동작 끔 | 확인하면 팝업이 스스로 지워지고 제출을 다시 켬. 그 전에 패널이 지워지면 OnRelease에서 팝업을 지움 |
+| TitleMenu | OnPrepare | 시작·세팅·로그아웃 버튼(`Bind`) | UiPanel |
+| LobbyPanel | OnPrepare | 만들기·이전·다음 버튼(`Bind`) | UiPanel |
+| | 카드를 만들 때 | 카드 클릭(`Bind(카드, 람다)`) | UiPanel |
+| | OnShown / OnHidden | 2초 목록 갱신 (InvokeRepeating) | CancelInvoke |
+| RoomPanel | OnPrepare | 화면(RoomPanelView)·세션(RoomSessionController) 이벤트 8개 | OnRelease: 8개 해제 후 둘 다 Dispose |
+| | OnShown / OnHidden | 방 세션 시작 | 세션 멈춤 |
 | RoomPanelView | 생성자 | 준비·시작·나가기 버튼 리스너 | Dispose |
-| MessagePopup | Awake | 확인 버튼 리스너, 확인 키 동작(보일 때만 Enable) | OnDestroy (키 동작은 OnDisable에서 Disable, OnDestroy에서 Dispose) |
-| | 밖에서 | `Confirmed` 구독 | OnDestroy에서 비움 (구독한 쪽이 먼저 끊어도 됨) |
-| | 켤 때 | EventSystem (씬에 없을 때만 만듦) | 끌 때(Hide)와 OnDestroy에서 지움 |
+| MessagePopup | OnPrepare | 확인 버튼(`Bind`), 확인 키 동작(보일 때만 Enable) | OnRelease (키 동작은 OnHidden에서 Disable, OnRelease에서 Dispose) |
+| | 밖에서 | `Confirmed` 구독 | OnRelease에서 비움 (구독한 쪽이 먼저 끊어도 됨) |
+| | 켤 때 | EventSystem (씬에 없을 때만 만듦) | 끌 때(Hide)와 OnRelease에서 지움 |
 | BattleSyncPopup | Awake | 공용 팝업 만들기, `Confirmed` 구독 | OnDestroy: 구독 해제, 팝업 지움, 전역 인스턴스 비움 |
-| ResultPanel | Display | 돌아가기 버튼 리스너 | OnDestroy |
-| | Show | EventSystem (`_eventSystem`) | OnDestroy에서 지움 |
+| ResultPanel | OnPrepare | 돌아가기 버튼(`Bind`) | UiPanel |
+| | Show | EventSystem (`_eventSystem`) | OnRelease에서 지움 |
 | BgmPlaylist | Awake | AudioSource (자기 오브젝트에 붙임) | 오브젝트와 함께 지워짐 |
+| SettingsWindow | OnPrepare | 탭 Toggle 4개 리스너(`_changed`에 보관), 돌아가기·적용 버튼(`Bind`), Esc 키 동작 | OnRelease: 탭 리스너 제거, 키 동작 Dispose, `Closed` 비움 |
+| | OnShown / OnHidden | Esc 키 동작 켜기 | 끄기 |
+| SoundPage | 생성자 (SettingsWindow.OnPrepare) | 사운드 슬라이더 4개 리스너 | Dispose (SettingsWindow.OnRelease) |
+| BgmPlaylist | OnEnable / OnDisable | `SoundSettings.Changed` 구독 | 해제 |
+| TitleMenu | 세팅을 누를 때 | 설정 창 (`_settings`), `Closed` 구독 | 창이 닫히면 비움. 그 전에 타이틀이 지워지면 OnRelease에서 구독 해제 후 창을 지움 |
 
 ### 10.3 기다리는 동안 화면이 사라질 때
 
@@ -617,5 +718,40 @@ flowchart LR
 ### 남은 일
 
 - 서버 통신부 정리 (요청됨, 다음 작업).
-- 전투 HUD(`BattleHud`)는 점검만 했습니다: 구독이 없고, 실행 중 만드는 오브젝트는 모두 HUD의 자식이라 HUD와 함께 지워지며, 전역은 바뀌지 않는 화살표 그림 캐시 하나뿐이라 고칠 것이 없었습니다. 전투 판정·연결(BattleClient·BattleWorld) 쪽은 다른 작업자 범위라 건드리지 않았습니다.
+- 전투 HUD(`BattleHud`)는 구독이 없고 전역도 없습니다. 예전에 실행 중 코드로 만들던 모양(1P/2P 글자, 머리 위 화살표 그림, 대시 채움 칸, 머리 위 표시 캔버스)은 모두 프리팹으로 옮겼습니다 (아래 "전투 HUD 모양은 프리팹에" 참고). 전투 판정·연결(BattleClient·BattleWorld) 쪽은 다른 작업자 범위라 건드리지 않았습니다.
 - 튜토리얼·설정 버튼은 기능이 정해지면 `TitleMenu`에 연결합니다.
+
+## 전투 HUD 모양은 프리팹에
+
+**왜:** UI는 이미지와 프리팹으로 모양을 짜는 것이 원칙인데, `BattleHud`가 실행 중에 글자 오브젝트·그림·채움 칸을 코드로 만들고 색과 크기까지 정하고 있었습니다. 프리팹을 열어도 실제 화면과 달라 고치기 어려웠습니다.
+
+**방식:** 코드가 만들던 것을 같은 값 그대로 `BattleHud.prefab`에 넣고, 코드는 이름으로 찾아 값(채움 양·투명도)만 바꿉니다.
+
+```mermaid
+flowchart LR
+    subgraph 전[예전: Prepare에서 코드로 만듦]
+        L1[Letter: 1P/2P 그림 숨기고 글자 생성]
+        C1[CrispChevron: 화살표를 픽셀로 그림]
+        R1[Recharge: 대시 채움 이미지 생성]
+        V1[머리 위 표시에 Canvas 추가]
+    end
+    subgraph 후[지금: 프리팹에 있음]
+        L2[Label · Label_1P/2P = Text + Shadow]
+        C2[Chevron = Player_Chevron_Crisp.png]
+        R2[Dash_1_Fill · Dash_2_Fill]
+        V2[Marker_1P/2P의 Canvas]
+    end
+    L1 --> L2
+    C1 --> C2
+    R1 --> R2
+    V1 --> V2
+```
+
+| 프리팹 오브젝트 | 내용 (예전 코드 값 그대로) |
+| --- | --- |
+| `Marker_nP/Label`, `Label_nP` | Image 대신 Text: HUD 폰트(Info와 같음), 굵게 18(칸 높이 26의 70%), 가운데, 넘침 허용, 1P 베이지(0.93, 0.85, 0.69)·2P 청록(0.31, 0.85, 0.80). Shadow (0, 0, 0, 0.6), 거리 (1, -1) |
+| `Marker_nP/Chevron` | 그림을 `4.Sprite/GRAFTWAKE_HUD_Parts/Player_Chevron_Crisp.png`(100×76, 원본 25×19의 4배, 색 162, 220, 232를 그림에 넣음)로 교체. 밉맵·Trilinear, Pixels Per Unit 400 |
+| `Dash_n/Dash_n_Fill` | 부모 칸을 꽉 채우는 Image. 부모와 같은 그림, 가로 채우기(Filled·Horizontal), 처음 채움 0 |
+| `Marker_nP` | Canvas (Pixel Perfect 켬). 매 프레임 움직여도 HUD 전체를 다시 그리지 않고, 정수 픽셀에 맞춰 글자가 흐리지 않게 |
+
+- 예전 1P/2P 그림(24px 추출본 `Label_1P.png`·`Label_2P.png`·`Player_Label_1P.png`)과 `Player_Chevron.png`는 쓰는 곳이 없어 지웠습니다.

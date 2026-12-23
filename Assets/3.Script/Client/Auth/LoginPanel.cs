@@ -30,18 +30,14 @@ namespace N3.Client.Auth
         // [게임 종료] 버튼 (QuitButton). 로그인 화면에만 있습니다.
         Button _quit;
 
-        protected override void OnAwake()
+        protected override void OnPrepareMore()
         {
-            _quit = Find<Button>("QuitButton");
+            // 입력칸이 있는 화면의 글자 버튼 두 개: 마우스를 올려도 입력칸 선택을 뺏지 않고, 표시는 글자 밑줄
+            switchPanel.GetComponent<UI.ButtonHighlight>().UseAsTextLink();
+            _quit = Bind("QuitButton", SceneFlow.QuitGame);
             if (_quit == null) return;
+            _quit.GetComponent<UI.ButtonHighlight>().UseAsTextLink();
             SetLabel(_quit, AuthText.Quit);
-            _quit.onClick.AddListener(SceneFlow.QuitGame);
-        }
-
-        protected override void OnDestroy()
-        {
-            if (_quit != null) _quit.onClick.RemoveListener(SceneFlow.QuitGame);
-            base.OnDestroy();
         }
 
         const int OfflineAfterMs = 3000;

@@ -71,12 +71,11 @@ namespace N3.Client.UI
             return popup;
         }
 
-        void Awake()
+        protected override void OnPrepare()
         {
             _title = Find<Text>("Title");
             _message = Find<Text>("Message");
-            _confirm = Find<Button>("ConfirmButton");
-            if (_confirm != null) _confirm.onClick.AddListener(Confirm);
+            _confirm = Bind("ConfirmButton", Confirm);
             _confirmKey = new InputAction("PopupConfirm", InputActionType.Button);
             _confirmKey.AddBinding("<Keyboard>/enter");
             _confirmKey.AddBinding("<Keyboard>/numpadEnter");
@@ -86,8 +85,8 @@ namespace N3.Client.UI
 
         // 키 동작은 팝업이 보이는 동안만 켭니다. 버튼형 동작은 켜진 뒤에 새로 누른 키에만 반응하므로,
         // 팝업을 띄운 Enter나 팝업을 닫으며 켜진 다음 화면의 Enter로 두 번 처리되지 않습니다.
-        void OnEnable() => UpdateConfirmKey();
-        void OnDisable() => UpdateConfirmKey();
+        protected override void OnShown() => UpdateConfirmKey();
+        protected override void OnHidden() => UpdateConfirmKey();
 
         void UpdateConfirmKey()
         {
@@ -136,11 +135,10 @@ namespace N3.Client.UI
             Confirmed?.Invoke();
         }
 
-        // 수명: Awake에서 맺은 버튼 리스너·키 동작, 밖에서 맺은 Confirmed 구독, 이 팝업이 만든 EventSystem을 모두 끊고 지웁니다.
+        // 수명: OnPrepare에서 맺은 키 동작, 밖에서 맺은 Confirmed 구독, 이 팝업이 만든 EventSystem을 모두 끊고 지웁니다 (버튼 연결은 UiPanel이 끊음).
         // 팝업은 띄운 씬에 속해(Show) 씬이 바뀌면 함께 지워지고, 그때도 여기를 지납니다.
-        void OnDestroy()
+        protected override void OnRelease()
         {
-            if (_confirm != null) _confirm.onClick.RemoveListener(Confirm);
             if (_confirmKey != null)
             {
                 _confirmKey.performed -= OnConfirmKey;

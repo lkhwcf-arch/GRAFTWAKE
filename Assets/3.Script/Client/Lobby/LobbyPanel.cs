@@ -12,7 +12,7 @@ using static N3.Client.UI.Panels;
 namespace N3.Client.Lobby
 {
     /// <summary>
-    /// 로비 프리팹 (Assets/2.Model/Prefabs/UI/LobbyPanel.prefab). 들어갈 수 있는 방을 카드 격자로 보여 주고(2초마다 갱신, 한 쪽에 cardsPerPage개),
+    /// 로비 프리팹 (Assets/2.Model/Prefabs/UI/LobbyPanel.prefab). 들어갈 수 있는 방을 카드 격자로 보여 주고(2초마다 갱신, 한 쪽에 CardsPerPage개),
     /// [이전]/[다음]으로 쪽을 넘깁니다. 제목을 적고 [방 만들기]를 누르면 방을 만듭니다.
     /// 방을 고르거나 만들면 이 패널을 끄고 RoomPanel을 켭니다.
     /// </summary>
@@ -21,64 +21,48 @@ namespace N3.Client.Lobby
         const int MaxTitleLength = 20; // 서버 MAX_TITLE_LENGTH와 같게
         const int RoomSize = 2; // 서버 ROOM_SIZE (2인 전용)
         const float RefreshSeconds = 2f;
+        const int CardsPerPage = 8; // 한 쪽 카드 수. 프리팹 RoomList 격자(2열 × 4행)와 같게
 
-        [Tooltip("한 쪽에 보이는 카드 수. RoomList 격자의 열 × 행과 맞추세요")]
-        [SerializeField, Min(1)] int cardsPerPage = 8;
-
-        // 프리팹 안 오브젝트는 이름으로 찾습니다 (Awake). 이름 규칙: Docs/README.md
+        // 프리팹 안 오브젝트는 이름으로 찾습니다 (OnPrepare). 이름 규칙: Docs/README.md
         RectTransform roomList;
         Button roomItem; // 카드 원본 (꺼 둠). 자식 글자: No, Title, Host, Count, State
         Text empty, page, message;
         Button prev, next, create;
         InputField title;
 
-        readonly List<Button> _cards = new List<Button>();
-        readonly List<UnityEngine.Events.UnityAction> _cardClicks = new List<UnityEngine.Events.UnityAction>(); // 카드 i에 맺은 클릭 (OnDestroy에서 끊음)
+        readonly List<Button> _cards = new List<Button>(); // 카드 클릭은 Bind로 연결 (UiPanel이 끊음)
         readonly List<string> _cardRoomIds = new List<string>(); // 카드 i에 지금 보이는 방
         IList<Room> _rooms = Array.Empty<Room>();
         int _page; // 0부터
         bool _refreshing;
         bool _busy;
 
-        void Awake()
+        protected override void OnPrepare()
         {
             roomList = Find<RectTransform>("RoomList");
             roomItem = Find<Button>("RoomItem");
             empty = Find<Text>("Empty");
-            prev = Find<Button>("PrevButton");
             page = Find<Text>("Page");
-            next = Find<Button>("NextButton");
             title = Find<InputField>("TitleInput");
-            create = Find<Button>("CreateButton");
             message = Find<Text>("Message");
-
-            create.onClick.AddListener(OnCreate);
-            prev.onClick.AddListener(OnPrev);
-            next.onClick.AddListener(OnNext);
+            prev = Bind("PrevButton", OnPrev);
+            next = Bind("NextButton", OnNext);
+            create = Bind("CreateButton", OnCreate);
             title.characterLimit = MaxTitleLength;
             ApplyTexts();
             ShowPage(0);
         }
 
-        void OnEnable()
+        protected override void OnShown()
         {
             message.text = SceneFlow.TakeNotice() ?? "";
             InvokeRepeating(nameof(Refresh), 0f, RefreshSeconds);
         }
 
-        void OnDisable() => CancelInvoke(nameof(Refresh));
+        protected override void OnHidden() => CancelInvoke(nameof(Refresh));
 
-        // 수명: Awake·Card에서 맺은 버튼 리스너를 모두 끊습니다. 카드 오브젝트는 이 패널의 자식이라 패널과 함께 지워집니다
-        void OnDestroy()
-        {
-            if (create != null) create.onClick.RemoveListener(OnCreate);
-            if (prev != null) prev.onClick.RemoveListener(OnPrev);
-            if (next != null) next.onClick.RemoveListener(OnNext);
-            for (var i = 0; i < _cards.Count; i++)
-                if (_cards[i] != null) _cards[i].onClick.RemoveListener(_cardClicks[i]);
-            _cards.Clear();
-            _cardClicks.Clear();
-        }
+        // 버튼·카드 클릭은 UiPanel이 끊습니다. 카드 오브젝트는 이 패널의 자식이라 패널과 함께 지워집니다
+        protected override void OnRelease() => _cards.Clear();
 
         void OnCreate() => Request(() => LanRooms.Enabled ? LanRooms.Create(title.text) : RoomApi.Create(title.text));
         void OnPrev() => ShowPage(_page - 1);
@@ -118,12 +102,12 @@ namespace N3.Client.Lobby
         /// <summary>page 쪽의 방을 카드에 채웁니다. 카드는 한 번 만들어 계속 다시 씁니다 (갱신 때 깜빡임·선택 풀림 방지).</summary>
         void ShowPage(int target)
         {
-            var pages = Math.Max(1, (_rooms.Count + cardsPerPage - 1) / cardsPerPage);
+            var pages = Math.Max(1, (_rooms.Count + CardsPerPage - 1) / CardsPerPage);
             _page = Mathf.Clamp(target, 0, pages - 1);
 
-            for (var i = 0; i < cardsPerPage; i++)
+            for (var i = 0; i < CardsPerPage; i++)
             {
-                var index = _page * cardsPerPage + i;
+                var index = _page * CardsPerPage + i;
                 if (index >= _rooms.Count)
                 {
                     if (i >= _cards.Count) continue; // 아직 만든 적 없는 카드
@@ -154,10 +138,8 @@ namespace N3.Client.Lobby
             {
                 var slot = _cards.Count;
                 var card = Instantiate(roomItem, roomList);
-                UnityEngine.Events.UnityAction click = () => OnCardClicked(slot);
-                card.onClick.AddListener(click);
+                Bind(card, () => OnCardClicked(slot));
                 _cards.Add(card);
-                _cardClicks.Add(click);
                 _cardRoomIds.Add(null);
             }
             return _cards[i];
