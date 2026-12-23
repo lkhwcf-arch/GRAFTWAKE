@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace N3.Client.Battle
 {
     /// <summary>
-    /// 결과 화면 (Assets/2.Model/Prefabs/UI/ResultPanel.prefab, BattleAssets.resultPanel). 서버 기록으로 글자만 채웁니다.
+    /// 결과 화면 (Assets/Resources/UI/ResultPanel.prefab). 서버 기록으로 글자만 채웁니다.
     /// 문구는 문구표 result.* 항목. 서버에 없는 구조 횟수는 —로 표시합니다.
     /// [돌아가기]를 누르면 화면을 지우고 로비로 갑니다.
     /// 수명: 전투 씬에 만들어 [돌아가기] 또는 씬 전환으로 지워집니다. 이 화면이 만든 EventSystem도 함께 지웁니다.
@@ -21,12 +21,8 @@ namespace N3.Client.Battle
         /// <summary>전투 씬 위에 결과 화면을 띄웁니다. 프리팹이 연결되지 않았으면 false (호출한 쪽이 바로 로비로 감).</summary>
         public static bool Show(BattleResult result)
         {
-            var prefab = BattleAssets.Get ? BattleAssets.Get.resultPanel : null;
-            if (!prefab)
-            {
-                Debug.LogError("[Result] BattleAssets에 ResultPanel 프리팹이 연결되지 않았습니다.");
-                return false;
-            }
+            var prefab = Panels.LoadPrefab<GameObject>(nameof(ResultPanel));
+            if (!prefab) return false;
             var root = Instantiate(prefab);
             root.name = "ResultPanel";
             root.transform.localScale = Vector3.one;

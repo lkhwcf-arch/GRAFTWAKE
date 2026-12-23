@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace N3.Client.Battle
 {
     /// <summary>
-    /// 전투 HUD. 그림과 배치는 BattleHud.prefab(기준 1710 x 920)에서 바꾸고, 여기서는 이름으로 찾아 값만 넣습니다.
+    /// 전투 HUD. 그림과 배치는 Assets/Resources/UI/BattleHud.prefab(기준 1710 x 920)에서 바꾸고, 여기서는 이름으로 찾아 값만 넣습니다.
     /// 숫자는 GRAFTWAKE Numbers 폰트(0~9 : / %), 한글 문장은 Pretendard 입니다.
     /// 광폭화 바는 내 게이지입니다.
     /// </summary>
@@ -40,8 +40,8 @@ namespace N3.Client.Battle
 
         internal static BattleHud Create(Transform parent)
         {
-            var prefab = BattleAssets.Get ? BattleAssets.Get.battleHud : null;
-            if (!prefab) throw new InvalidOperationException("BattleAssets에 BattleHud 프리팹이 연결되지 않았습니다.");
+            var prefab = Panels.LoadPrefab<BattleHud>(nameof(BattleHud));
+            if (!prefab) throw new InvalidOperationException("Assets/Resources/UI/BattleHud.prefab이 없습니다.");
             var hud = Instantiate(prefab, parent);
             hud.Prepare(MapDesignJson.Load().music.combo.inactivityTimeoutSeconds);
             return hud;

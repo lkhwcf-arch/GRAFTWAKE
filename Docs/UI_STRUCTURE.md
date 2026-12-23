@@ -158,6 +158,28 @@ flowchart LR
 | `SetLabel(버튼, 글자)` | 버튼 아래 첫 Text에 글자를 넣음. 버튼 글자 오브젝트 이름과 상관없음 | 모든 화면, MessagePopup |
 | `SetPlaceholder(입력칸, 글자)` | 입력칸 안내 문구 | 로그인·회원가입·로비 |
 | `EnsureEventSystem()` | 지금 씬에 EventSystem이 없으면 만들어 돌려줌 (있으면 null) | MessagePopup, ResultPanel |
+| `LoadPrefab<T>(이름)` | `Resources/UI/이름` 프리팹을 불러옴. 없으면 경로를 오류 로그로 남기고 null | MessagePopup, SettingsWindow, BattleHud, ResultPanel |
+
+### 3.2a UI 프리팹 위치 규칙
+
+UI 프리팹은 어떻게 화면에 나오는지에 따라 두 곳 중 하나에 둡니다.
+
+| 위치 | 무엇 | 어떻게 나오나 |
+| --- | --- | --- |
+| `Assets/2.Model/Prefabs/UI/` | 씬에 미리 놓는 화면(Login·Register·Title·Lobby·Room), 다른 프리팹 안에 들어가는 부품(`Settings/` 폴더의 버튼·행·탭) | 씬이나 부모 프리팹에 들어 있음 |
+| `Assets/Resources/UI/` | 코드가 실행 중에 만드는 창(MessagePopup·SettingsWindow·BattleHud·ResultPanel) | `Panels.LoadPrefab<T>("이름")`으로 불러 만듦 |
+
+```mermaid
+flowchart LR
+    Code[화면 코드<br/>Show·Open·Create] --> Load["Panels.LoadPrefab&lt;T&gt;(이름)"]
+    Load --> Res["Resources/UI/이름.prefab"]
+    Res -.들어 있음.-> Parts["Prefabs/UI/Settings/*<br/>(부품)"]
+    Scene[씬] -.놓여 있음.-> Placed["Prefabs/UI/*Panel.prefab"]
+```
+
+**왜:** 예전에는 코드가 만드는 창을 불러오는 방법이 두 가지였습니다. 결과 화면·전투 HUD는 `BattleAssets.asset`의 칸(인스펙터 연결)으로, 팝업·설정 창은 `Resources/UI` 경로로 불렀습니다. 위치만 보고 어떻게 쓰이는지 알 수 있게 경로 방식 하나로 맞추고, BattleAssets의 `resultPanel`·`battleHud` 칸은 지웠습니다. 불러오고 없을 때 오류를 남기는 코드도 `LoadPrefab` 하나로 모았습니다.
+
+**지킬 것:** `Resources/UI`의 프리팹은 파일 이름이 곧 코드가 부르는 이름입니다(`nameof(클래스)`). 파일 이름을 바꾸거나 다른 폴더로 옮기면 불러오지 못하고 Console에 `[UI] 프리팹이 없습니다: …`가 나옵니다. 새로 코드가 만드는 창을 추가할 때도 여기에 두고 `LoadPrefab`으로 부릅니다.
 
 **왜 EnsureEventSystem을 만들었나:** 전투 씬에는 EventSystem이 없어서 결과 화면과 동기화 팝업이 각자 `new GameObject(..., typeof(EventSystem), typeof(InputSystemUIInputModule))`를 했습니다. 한 곳으로 모아 입력 모듈을 바꿀 때 한 군데만 고치면 되게 했습니다.
 
@@ -376,7 +398,7 @@ RoomPanel                  [Canvas, CanvasScaler, RoomPanel.cs]
 
 ### 5.5 전투 결과
 
-프리팹: `ResultPanel.prefab` (BattleAssets의 resultPanel로 연결). 이번에 구조는 바꾸지 않았습니다.
+프리팹: `Assets/Resources/UI/ResultPanel.prefab` (`Panels.LoadPrefab`으로 불러 만듦, 3.2a 참고).
 
 코드 [ResultPanel.cs](../Assets/3.Script/Client/Battle/ResultPanel.cs): 전투가 끝나면 전투 씬 위에 띄워 서버 기록으로 글자를 채웁니다. 이름: `Progress`, `ClearTime`, `TotalKillCount`, `HostName`/`MateName`, `HostKillCount`/`MateKillCount`, `HostRescueCount`/`MateRescueCount`, `ReturnButton`.
 
@@ -480,7 +502,7 @@ MessagePopup          [Canvas(정렬 1000, 다른 UI 위), CanvasScaler(1920×10
          └─ Label     버튼 글자
 ```
 
-- `Resources/UI`에 둔 이유: 어느 씬에서든 씬 연결 없이 `Resources.Load`로 불러오기 위해서입니다. 그래서 폴더와 파일 이름을 바꾸면 안 됩니다.
+- `Resources/UI`에 둔 이유: 어느 씬에서든 씬 연결 없이 불러오기 위해서입니다(3.2a 위치 규칙). 그래서 폴더와 파일 이름을 바꾸면 안 됩니다.
 - 모양(색·크기·이미지·글꼴)은 프리팹에서 자유롭게 바꿔도 됩니다. 이름 `Title`, `Message`, `ConfirmButton`만 지킵니다.
 
 ### 6.3 쓰는 방법 두 가지
@@ -725,7 +747,7 @@ flowchart LR
 
 **왜:** UI는 이미지와 프리팹으로 모양을 짜는 것이 원칙인데, `BattleHud`가 실행 중에 글자 오브젝트·그림·채움 칸을 코드로 만들고 색과 크기까지 정하고 있었습니다. 프리팹을 열어도 실제 화면과 달라 고치기 어려웠습니다.
 
-**방식:** 코드가 만들던 것을 같은 값 그대로 `BattleHud.prefab`에 넣고, 코드는 이름으로 찾아 값(채움 양·투명도)만 바꿉니다.
+**방식:** 코드가 만들던 것을 같은 값 그대로 `BattleHud.prefab`(지금 위치 `Assets/Resources/UI/`)에 넣고, 코드는 이름으로 찾아 값(채움 양·투명도)만 바꿉니다.
 
 ```mermaid
 flowchart LR

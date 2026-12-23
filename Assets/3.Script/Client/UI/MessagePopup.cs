@@ -17,8 +17,6 @@ namespace N3.Client.UI
     /// </summary>
     public sealed class MessagePopup : UiPanel
     {
-        const string PrefabPath = "UI/MessagePopup";
-
         Text _title, _message;
         Button _confirm;
         GameObject _eventSystem; // EventSystem이 없는 씬에서만 만듦 (그 씬 소유: 씬과 함께 사라짐)
@@ -59,12 +57,8 @@ namespace N3.Client.UI
         /// <summary>꺼진 팝업을 만듭니다. Set으로 내용을 넣으면 켜집니다. 프리팹이 없으면 null.</summary>
         public static MessagePopup Create()
         {
-            var prefab = Resources.Load<MessagePopup>(PrefabPath);
-            if (prefab == null)
-            {
-                Debug.LogError($"[UI] 팝업 프리팹이 없습니다: Resources/{PrefabPath}");
-                return null;
-            }
+            var prefab = Panels.LoadPrefab<MessagePopup>(nameof(MessagePopup));
+            if (prefab == null) return null;
             var popup = Instantiate(prefab);
             popup.name = prefab.name;
             popup.gameObject.SetActive(false);

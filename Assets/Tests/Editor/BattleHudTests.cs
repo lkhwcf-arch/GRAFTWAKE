@@ -15,7 +15,7 @@ namespace N3.Client.Tests
         [Test]
         public void ShowsTheReceivedState()
         {
-            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 var data = BalanceJson.LoadPlayer();
@@ -57,7 +57,7 @@ namespace N3.Client.Tests
         [Test]
         public void Combo_CountsConsecutiveTeamKills_ClearsOnTimeout()
         {
-            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 hud.Prepare(8f);
@@ -147,7 +147,7 @@ namespace N3.Client.Tests
         [Test]
         public void Dash_ShowsReady_Spent_Recharging_Waiting_AndDowned()
         {
-            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 var data = BalanceJson.LoadPlayer();
@@ -191,7 +191,7 @@ namespace N3.Client.Tests
         [Test]
         public void Markers_SnapToWholePixels()
         {
-            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 hud.Prepare(8f);
@@ -208,7 +208,7 @@ namespace N3.Client.Tests
         [Test]
         public void Flash_ChangesKillTextAndRingColor_ThenRestores()
         {
-            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 hud.Prepare(8f);
