@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using static N3.Client.UI.Panels;
@@ -9,7 +8,7 @@ namespace N3.Client.Lobby
     public sealed class RoomPanelView
     {
         readonly Component _root;
-        Text roomTitle, members, message;
+        Text roomTitle, hostMember, mateMember, message; // 참가자 줄: 방장은 왼쪽 병사 아래, 참여자는 오른쪽 병사 아래
         Button ready, start, leave;
         Image soldierA, soldierB;
         Transform host, mate, mateReadyLabel, mateWaitingLabel;
@@ -24,7 +23,8 @@ namespace N3.Client.Lobby
         {
             _root = root;
             roomTitle = Child<Text>(_root, "RoomTitle");
-            members = Child<Text>(_root, "Members");
+            hostMember = Child<Text>(_root, "HostMember");
+            mateMember = Child<Text>(_root, "MateMember");
             ready = Child<Button>(_root, "ReadyButton");
             start = Child<Button>(_root, "StartButton");
             leave = Child<Button>(_root, "LeaveButton");
@@ -45,7 +45,8 @@ namespace N3.Client.Lobby
             if (state == null)
             {
                 roomTitle.text = "";
-                members.text = "";
+                hostMember.text = "";
+                mateMember.text = "";
                 hostDesig.text = "";
                 mateDesig.text = "";
                 soldierA.gameObject.SetActive(true);
@@ -60,9 +61,8 @@ namespace N3.Client.Lobby
                 return;
             }
             roomTitle.text = RoomText.RoomHeader(state.RoomNo, RoomText.Title(state.Title, state.HostId));
-            members.text = string.Join("\n", new[] { state.Host, state.Mate }
-                .Where(m => m != null)
-                .Select(m => m == state.Host ? RoomText.Host(m.PlayerId) : RoomText.Member(m.PlayerId, m.Ready)));
+            hostMember.text = state.Host != null ? RoomText.Host(state.Host.PlayerId) : "";
+            mateMember.text = state.Mate != null ? RoomText.Member(state.Mate.PlayerId, state.Mate.Ready) : "";
 
             soldierA.gameObject.SetActive(true);
             soldierB.gameObject.SetActive(state.HasMate);
