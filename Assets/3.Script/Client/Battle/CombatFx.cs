@@ -29,8 +29,8 @@ namespace N3.Client.Battle
             return material;
         }
 
-        /// <summary>바닥에만 피 자국 (벽·몸에는 없음): 크게 키운 본 자국 + 주변 진한 웅덩이(BloodSplash) 흩뿌림 (splash 3, 아니면 2 — 맞기만 해도 고인 피). 각자 바닥을 따로 찾고, MaxDecals 개를 넘으면 오래된 것부터 재사용.</summary>
-        internal static void Blood(Vector3 at, float size, bool splash, float seconds, Color? tint = null)
+        /// <summary>바닥에만 피 자국 (벽·몸에는 없음): 크게 키운 본 자국 + 주변 진한 웅덩이(BloodSplash) 흩뿌림 (splash 3, 아니면 2 — 맞기만 해도 고인 피). 각자 바닥을 따로 찾고, MaxDecals 개를 넘으면 오래된 것부터 재사용. tint 알파 0(기본)이면 재질 색 그대로.</summary>
+        internal static void Blood(Vector3 at, float size, bool splash, float seconds, Color32 tint = default)
         {
             Place(at, size * PoolScale, splash, seconds, tint);
             for (int i = splash ? 3 : 2; i > 0; i--)
@@ -42,7 +42,7 @@ namespace N3.Client.Battle
         }
 
         // 바닥을 못 찾으면(심연 위) 생략
-        static void Place(Vector3 at, float size, bool splash, float seconds, Color? tint)
+        static void Place(Vector3 at, float size, bool splash, float seconds, Color32 tint)
         {
             if (!Physics.Raycast(at + Vector3.up, Vector3.down, out var hit, 3f, BattleMath.CoverMask, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.7f) return;
             if (splash && !_splash) _splash = Mask("BloodSplash", CompareFunction.LessEqual);
@@ -61,7 +61,7 @@ namespace N3.Client.Battle
             decal.transform.SetPositionAndRotation(hit.point + n * 0.04f,
                 Quaternion.LookRotation(-n, Mathf.Abs(n.z) < 0.9f ? Vector3.forward : Vector3.right) * Quaternion.Euler(0f, 0f, (float)Rng.NextDouble() * 360f));
             decal.transform.localScale = Vector3.one * size;
-            decal.Restart(material, seconds, tint ?? material.color);
+            decal.Restart(material, seconds, tint.a == 0 ? (Color32)material.color : tint);
         }
 
         /// <summary>쓸 피 자국 하나 (풀 맨 뒤로 옮김). 씬 정리·직접 지운 것은 먼저 빼고, 꺼진 것 → 새로 → 가장 오래된 것 순.</summary>
@@ -117,10 +117,10 @@ namespace N3.Client.Battle
         float _age;
         MaterialPropertyBlock _block;
         Renderer _renderer;
-        Color _tint;
+        Color32 _tint;
 
         /// <summary>처음부터 다시: 재질·수명을 바꾸고 흐림을 지운 뒤 켬.</summary>
-        internal void Restart(Material material, float seconds, Color tint)
+        internal void Restart(Material material, float seconds, Color32 tint)
         {
             if (!_renderer) _renderer = GetComponent<Renderer>();
             _renderer.sharedMaterial = material;
@@ -144,7 +144,7 @@ namespace N3.Client.Battle
             }
             if (fade >= 1f) return;
             var color = _tint;
-            color.a *= fade;
+            color.a = (byte)(color.a * fade);
             _block.SetColor(ColorId, color);
             _renderer.SetPropertyBlock(_block);
         }

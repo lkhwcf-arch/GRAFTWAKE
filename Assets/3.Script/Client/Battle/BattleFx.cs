@@ -160,29 +160,24 @@ namespace N3.Client.Battle
         /// <summary>작은 불꽃: 맞은 자리, 원거리 몬스터 발사.</summary>
         internal static void Spark(Vector3 at, Vector3 forward, float size = 0.55f, float lift = 0f) => Play(BattleAssets.Get.ember, at - View * lift, Along(forward), size);
 
-        static readonly int MonsterBloodId = Shader.PropertyToID("_MonsterBlood");
-        static MaterialPropertyBlock _bloodProps;
-
-        internal static GameObject MonsterHit(Vector3 at, Vector3 direction, float lift)
+        /// <summary>몬스터 피격 피 (카메라 쪽 1 당김): CreatureHit 줄기를 monsterBlood 색(알파 = 밝기)으로 칠함. 프리팹 바닥 데칼은 끔 — 바닥은 CombatFx 혈흔만 (곱셈 데칼이 겹치면 검게 보임).</summary>
+        internal static GameObject MonsterHit(Vector3 at, Vector3 direction)
         {
-            var effect = CreatureHit(at, direction, lift);
-            var assets = BattleAssets.Get;
-            if (!effect) return effect;
-
-            // 바닥은 CombatFx의 혈흔만 사용한다. 프리팹의 곱셈 데칼이 겹치면 검게 보인다.
+            var effect = CreatureHit(at, direction, 1);
+            if (!effect) return null;
             var decal = effect.GetComponentInChildren<BFX_DecalSettings>(true);
             if (decal && decal.TryGetComponent(out Renderer floor)) floor.forceRenderingOff = true;
-            if (assets.monsterBloodBrightness <= 0f) return effect;
+            var blood = BattleAssets.Get.monsterBlood;
             var stream = effect.GetComponentInChildren<BFX_ManualAnimationUpdate>(true);
-            if (!stream || !stream.TryGetComponent(out Renderer renderer)) return effect;
-            var color = assets.monsterBloodColor;
-            if (QualitySettings.activeColorSpace == ColorSpace.Linear) color = color.linear;
+            if (blood.a == 0 || !stream || !stream.TryGetComponent(out Renderer renderer)) return effect;
             _bloodProps ??= new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(_bloodProps);
-            _bloodProps.SetVector(MonsterBloodId, new Vector4(color.r, color.g, color.b, assets.monsterBloodBrightness));
+            renderer.GetPropertyBlock(_bloodProps); // BFX_ManualAnimationUpdate 의 시간 값 유지
+            _bloodProps.SetColor(MonsterBloodId, blood); // SetColor 가 리니어 변환까지 (알파는 그대로)
             renderer.SetPropertyBlock(_bloodProps);
             return effect;
         }
+        static readonly int MonsterBloodId = Shader.PropertyToID("_MonsterBlood");
+        static MaterialPropertyBlock _bloodProps;
 
         /// <summary>실제 피해 때 몸에서 direction 쪽(맞은 면 바깥)으로 한 줄기 왈칵 튀어 바닥에 떨어지는 피. 수평 성분이 없으면 아무 쪽. 바닥 피·화면 연출과 별개로 더함.</summary>
         internal static GameObject CreatureHit(Vector3 at, Vector3 direction, float lift = 0f)
