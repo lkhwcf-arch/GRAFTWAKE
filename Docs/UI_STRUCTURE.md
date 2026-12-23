@@ -375,7 +375,7 @@ RoomPanel                  [Canvas, CanvasScaler, RoomPanel.cs]
 ├─ Host                    방장 정보 (HostDesig 아이디, HostLabel 배지)      왼쪽 가운데 기준
 ├─ Mate                    두 번째 플레이어 정보 (MateDesig, ReadyLabel/WaitingLabel 배지)  오른쪽 가운데 기준
 ├─ Message                 오류·안내 문구                                   위 가운데 기준
-├─ Members                 참가자 목록과 준비 상태 글자                       아래 가운데 기준
+├─ HostMember · MateMember 방장 줄(왼쪽 병사 아래) · 참여자 줄(오른쪽 병사 아래), 가운데를 두고 마주 봄   아래 가운데 기준 (-220 / +220, 298)
 ├─ ReadyButton             준비 / 준비 취소 (방장이 아닐 때)                  아래 가운데 기준
 ├─ StartButton             시작 (방장일 때)                                 아래 가운데 기준
 ├─ RoomTitle               방 번호. 제목                                    왼쪽 아래 기준

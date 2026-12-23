@@ -78,7 +78,8 @@ Tab 키는 `Id` → `Password` 순서로 옮겨 갑니다. 두 버튼을 가로�
 | 이름 | 종류 | 역할 |
 | --- | --- | --- |
 | `RoomTitle` | Text | "방 번호. 제목" |
-| `Members` | Text | 참가자 목록과 준비 상태 |
+| `HostMember` | Text | 방장 줄 (왼쪽 병사 아래, 오른쪽 정렬) |
+| `MateMember` | Text | 참여자 줄과 준비 상태 (오른쪽 병사 아래, 왼쪽 정렬). 둘이 가운데를 두고 마주 봄 |
 | `ReadyButton` | Button | 준비 / 준비 취소 (입장한 사람에게만 보임) |
 | `StartButton` | Button | 시작 (방장에게만 보임) |
 | `LeaveButton` | Button | 나가기 |
