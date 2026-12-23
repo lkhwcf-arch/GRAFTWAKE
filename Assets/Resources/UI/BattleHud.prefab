@@ -676,7 +676,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 298bfa54d988faa42a6fc714d9d0aa58, type: 3}
   m_Name:
-  m_EditorClassIdentifier: N3.Client::GWKillWaveV2
+  m_EditorClassIdentifier: N3.Client::N3.Client.UI.KillWave
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0

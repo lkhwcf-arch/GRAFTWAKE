@@ -22,7 +22,7 @@ namespace N3.Client.Battle
         const float FlashSeconds = 0.45f; // 50킬 줌과 같은 길이
         static readonly Color FlashColor = new Color(1f, 0.3f, 0.2f);
 
-        GWKillWaveV2 _wave; // 킬 숫자 뒤 물결. 프리팹에 없으면 생략
+        KillWave _wave; // 킬 숫자 뒤 물결. 프리팹에 없으면 생략
         bool _waveReady; // false: 다음 상태의 누적 처치 수로 물결을 다시 맞춤 (처음·재접속)
 
         readonly Image[] _health = new Image[LanSession.MaxPlayers], _weapons = new Image[WeaponCount], _dash = new Image[DashCount], _dashFill = new Image[DashCount];
@@ -51,7 +51,7 @@ namespace N3.Client.Battle
         {
             _comboSeconds = Mathf.Max(0.1f, comboSeconds);
             _area = (RectTransform)transform;
-            _wave = GetComponentInChildren<GWKillWaveV2>(true);
+            _wave = GetComponentInChildren<KillWave>(true);
             for (int i = 0; i < _health.Length; i++)
             {
                 _health[i] = Panels.Child<Image>(this, $"Health_{i + 1}P_Fill");

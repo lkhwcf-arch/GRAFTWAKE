@@ -61,7 +61,7 @@ namespace N3.Client.Tests
             try
             {
                 hud.Prepare(8f);
-                var wave = hud.GetComponentInChildren<GWKillWaveV2>(true);
+                var wave = hud.GetComponentInChildren<KillWave>(true);
                 Assert.IsNotNull(wave, "BattleHud 프리팹에 킬 물결이 있어야 함");
                 var data = BalanceJson.LoadPlayer();
                 string shown = null;
