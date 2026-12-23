@@ -55,6 +55,99 @@ namespace N3.Client.Tests
         }
 
         [Test]
+        public void Combo_CountsConsecutiveTeamKills_ClearsOnTimeout()
+        {
+            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            try
+            {
+                hud.Prepare(8f);
+                var wave = new GameObject("Wave", typeof(RectTransform)).AddComponent<GWKillWaveV2>();
+                wave.transform.SetParent(hud.transform, false);
+                var link = new UnityEditor.SerializedObject(hud);
+                link.FindProperty("wave").objectReferenceValue = wave;
+                link.ApplyModifiedPropertiesWithoutUndo();
+                var data = BalanceJson.LoadPlayer();
+                string shown = null;
+                float ring = 0f;
+                int aura = 0;
+                void Show(uint teamKills, float now)
+                {
+                    hud.Show(new LanSnapshot { TeamKills = teamKills, Players = new LanPlayerState[0] }, 1, data, now);
+                    shown = Panels.Child<TMP_Text>(hud, "Kills").text;
+                    ring = Panels.Child<Image>(hud, "Kills_Ring_Fill").fillAmount;
+                    aura = new UnityEditor.SerializedObject(wave).FindProperty("kills").intValue;
+                }
+
+                Assert.AreEqual("0", Panels.Child<TMP_Text>(hud, "Kills").text, "시작: 첫 상태 전에도 0");
+                Show(0, 0f);
+                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "처치 전: 0");
+                Show(185, 1f);
+                Assert.AreEqual(("185", 185), (shown, aura), "첫 상태의 처치는 그대로 콤보");
+                Show(185, 5f);
+                Assert.AreEqual("185", shown, "같은 수: 갱신 없이 유지");
+                Assert.AreEqual(0.5f, ring, 0.001f, "같은 수는 링을 다시 채우지 않음");
+                Show(185, 9f);
+                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "8초 정확히: 같은 수여도 숫자 0, 링·물결 지움");
+                Assert.IsFalse(wave.enabled, "물결 숨김");
+                Show(186, 10f);
+                Assert.AreEqual(("1", 1), (shown, aura), "끊긴 뒤 누적 186 은 콤보 1");
+                Assert.IsTrue(wave.enabled);
+                Assert.AreEqual(1f, ring, 0.001f);
+
+                Show(189, 11f);
+                Assert.AreEqual(("4", 4), (shown, aura), "여러 마리 한꺼번에: 늘어난 만큼");
+                Show(195, 19f);
+                Assert.AreEqual("6", shown, "중간 0 프레임 없이 시간 초과 뒤 처치: 늘어난 만큼부터");
+
+                Show(0, 20f);
+                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "누적이 줄면(다시 시작) 0");
+                Show(1, 21f);
+                Assert.AreEqual(("1", 1), (shown, aura), "185->0->1");
+
+                Show(3, 22f);
+                hud.ResetKills();
+                Show(40, 23f);
+                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "재접속·복귀: 누적을 새 콤보로 보지 않고 옛 콤보도 0");
+                Show(41, 24f);
+                Assert.AreEqual(("1", 1), (shown, aura));
+                hud.ResetKills();
+                Show(41, 40f);
+                Assert.AreEqual("0", shown, "시간 지난 옛 콤보를 되살리지 않음");
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void CreatureHit_GushesOneWay_TowardDirection_AndLandsOnFloor()
+        {
+            var gush = BattleAssets.Get.bloodGush;
+            Assert.IsNotEmpty(gush, "BattleAssets.bloodGush 연결");
+            foreach (var prefab in gush)
+            {
+                Assert.IsNotNull(prefab);
+                StringAssert.StartsWith("Assets/KriptoFX/VolumetricBloodFX/Prefabs/", UnityEditor.AssetDatabase.GetAssetPath(prefab));
+                Assert.AreEqual(1, prefab.GetComponentsInChildren<BFX_ManualAnimationUpdate>(true).Length, prefab.name + ": 사방으로 터지지 않게 줄기 하나만");
+            }
+
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = new Vector3(0f, -0.5f, 0f);
+            floor.transform.localScale = new Vector3(20f, 1f, 20f);
+            Physics.SyncTransforms();
+            var effect = BattleFx.CreatureHit(new Vector3(0f, 2f, 0f), new Vector3(-1f, 0.3f, 0f));
+            try
+            {
+                Assert.IsNotNull(effect);
+                Assert.Less(Vector3.Distance(Vector3.left, effect.transform.right), 1e-3f, "피 줄기(로컬 +X)가 direction 의 수평 방향으로");
+                Assert.AreEqual(0f, effect.GetComponent<BFX_BloodSettings>().GroundHeight, 1e-3f, "바닥 윗면 높이");
+            }
+            finally
+            {
+                Object.DestroyImmediate(effect);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
+        [Test]
         public void Dash_ShowsReady_Spent_Recharging_Waiting_AndDowned()
         {
             var hud = Object.Instantiate(BattleAssets.Get.battleHud);

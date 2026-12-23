@@ -249,7 +249,7 @@ namespace N3.Client.Lan
             }
             foreach (var id in _monsters.Keys.Where(id => !alive.Contains(id)).ToList())
             {
-                _monsters[id].Die();
+                _monsters[id].Die(quiet);
                 _monsters.Remove(id);
             }
         }

@@ -19,6 +19,9 @@ namespace N3.Client.Battle
         public GameObject dashBurst;
         [Tooltip("03_MonsterOrb: 원거리 몬스터 탄 (반복). 비우면 단색 구")]
         public GameObject monsterOrb;
+        [Header("Assets/KriptoFX/VolumetricBloodFX/Prefabs")]
+        [Tooltip("실제 피해 때 몸에서 한쪽으로 왈칵 튀는 피 (줄기 하나짜리). 매번 하나를 골라 씀. 비우면 생략")]
+        public GameObject[] bloodGush;
 
         internal static BattleAssets Get => _loaded != null ? _loaded : _loaded = Resources.Load<BattleAssets>("BattleAssets");
     }

@@ -317,7 +317,11 @@ namespace N3.Client.Testing
         internal void PreviewCamera(int index)
         {
             if (!_camera) return;
-            if (index <= 2) _camera.Preview(index, Time.unscaledTime);
+            if (index <= 2)
+            {
+                _camera.Preview(index, Time.unscaledTime);
+                if (index == 1 && _player) BattleFx.CreatureHit(SoloPlayer.Chest(_player), _player.forward, 0.5f); // 피격 미리보기: 실제 피격과 같은 피
+            }
             else if (index == 3 || index == 5 || index == 8) // 5 쓰러짐(10_Down), 3 사망(소생 시간 초과, 10_Death), 8 광폭화 100% 사망(10_Death)
             {
                 if (!_previewDowned) LanPlayerView.Splatter(_player.position);
@@ -885,13 +889,14 @@ namespace N3.Client.Testing
 
         Vector3 Mouth => _mouth ? _mouth.position + transform.forward * 0.3f : SoloPlayer.Chest(transform);
 
-        /// <summary>from 쪽 몸통 겉면에 맞은 이펙트. 산탄처럼 한꺼번에 맞으면 한 번만.</summary>
-        internal void ShowHit(Vector3 from)
+        /// <summary>from 쪽 몸통 겉면에 맞은 이펙트. 산탄처럼 한꺼번에 맞으면 한 번만. bleed: 실제 피해(죽이는 피해 포함)일 때 몸에서 피가 튐.</summary>
+        internal void ShowHit(Vector3 from, bool bleed = true)
         {
             if (Time.time - _hitShownAt < 0.05f) return;
             _hitShownAt = Time.time;
             var side = BattleMath.Flat(from - transform.position).normalized;
             BattleFx.Spark(SoloPlayer.Chest(transform) + side * Radius, side, 0.7f, 1f);
+            if (bleed && !Dead) BattleFx.CreatureHit(SoloPlayer.Chest(transform) + side * Radius, side, 1f);
             CombatFx.Blood(transform.position + side * Radius, 1.4f, false, 4f);
         }
 
