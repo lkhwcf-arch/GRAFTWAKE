@@ -22,7 +22,6 @@ namespace N3.Client.Settings
     {
         internal enum Page { Gameplay, Display, Sound, Controls }
 
-        const string PrefabPath = "UI/SettingsWindow";
         static readonly string[] Names = Enum.GetNames(typeof(Page));
 
         /// <summary>창이 닫혀 지워질 때 한 번 알립니다.</summary>
@@ -38,12 +37,8 @@ namespace N3.Client.Settings
         /// <summary>parent(보통 화면의 Canvas) 맨 위에 창을 만듭니다. 프리팹이 없으면 null.</summary>
         public static SettingsWindow Open(Transform parent)
         {
-            var prefab = Resources.Load<SettingsWindow>(PrefabPath);
-            if (prefab == null)
-            {
-                Debug.LogError($"[UI] 설정 창 프리팹이 없습니다: Resources/{PrefabPath}");
-                return null;
-            }
+            var prefab = Panels.LoadPrefab<SettingsWindow>(nameof(SettingsWindow));
+            if (prefab == null) return null;
             var window = Instantiate(prefab, parent, false); // 켜진 채로 만들어지며 UiPanel이 준비시킴
             window.name = prefab.name;
             return window;
