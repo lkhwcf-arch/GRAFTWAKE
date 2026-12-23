@@ -61,11 +61,8 @@ namespace N3.Client.Tests
             try
             {
                 hud.Prepare(8f);
-                var wave = new GameObject("Wave", typeof(RectTransform)).AddComponent<GWKillWaveV2>();
-                wave.transform.SetParent(hud.transform, false);
-                var link = new UnityEditor.SerializedObject(hud);
-                link.FindProperty("wave").objectReferenceValue = wave;
-                link.ApplyModifiedPropertiesWithoutUndo();
+                var wave = hud.GetComponentInChildren<GWKillWaveV2>(true);
+                Assert.IsNotNull(wave, "BattleHud 프리팹에 킬 물결이 있어야 함");
                 var data = BalanceJson.LoadPlayer();
                 string shown = null;
                 float ring = 0f;
@@ -75,7 +72,7 @@ namespace N3.Client.Tests
                     hud.Show(new LanSnapshot { TeamKills = teamKills, Players = new LanPlayerState[0] }, 1, data, now);
                     shown = Panels.Child<TMP_Text>(hud, "Kills").text;
                     ring = Panels.Child<Image>(hud, "Kills_Ring_Fill").fillAmount;
-                    aura = new UnityEditor.SerializedObject(wave).FindProperty("kills").intValue;
+                    aura = wave.Kills;
                 }
 
                 Assert.AreEqual("0", Panels.Child<TMP_Text>(hud, "Kills").text, "시작: 첫 상태 전에도 0");
