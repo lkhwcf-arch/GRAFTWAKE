@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace N3.Client.Battle
 {
     /// <summary>
-    /// 전투 HUD. 그림과 배치는 Assets/Resources/UI/BattleHud.prefab(기준 1710 x 920)에서 바꾸고, 여기서는 이름으로 찾아 값만 넣습니다.
+    /// 전투 HUD. 그림과 배치는 BattleHud.prefab(기준 1710 x 920)에서 바꾸고, 여기서는 이름으로 찾아 값만 넣습니다.
     /// 숫자는 GRAFTWAKE Numbers 폰트(0~9 : / %), 한글 문장은 Pretendard 입니다.
     /// 광폭화 바는 내 게이지입니다.
     /// </summary>
@@ -33,15 +33,14 @@ namespace N3.Client.Battle
         RectTransform _rageMarker, _messageBox, _area;
         TMP_Text _ammo, _kills, _elapsed;
         Text _ultimate, _message, _info;
-        float _comboSeconds, _comboUntil = float.NegativeInfinity;
+        float _comboSeconds, _comboUntil;
         Color _killsColor, _comboColor;
-        uint _lastKills, _comboKills; // _lastKills: 마지막 누적 팀 처치, _comboKills: 표시하는 연속 처치
-        bool _rebaseKills; // ResetKills 뒤 첫 상태: 누적값을 기준으로만 삼음
+        uint _lastKills;
 
         internal static BattleHud Create(Transform parent)
         {
-            var prefab = Panels.LoadPrefab<BattleHud>(nameof(BattleHud));
-            if (!prefab) throw new InvalidOperationException("Assets/Resources/UI/BattleHud.prefab이 없습니다.");
+            var prefab = BattleAssets.Get ? BattleAssets.Get.battleHud : null;
+            if (!prefab) throw new InvalidOperationException("BattleAssets에 BattleHud 프리팹이 연결되지 않았습니다.");
             var hud = Instantiate(prefab, parent);
             hud.Prepare(MapDesignJson.Load().music.combo.inactivityTimeoutSeconds);
             return hud;
@@ -83,7 +82,6 @@ namespace N3.Client.Battle
             SetMessage("");
             _info.text = _ammo.text = _ultimate.text = "";
             _combo.fillAmount = 0f;
-            _kills.text = "0"; // 첫 상태 전에도 콤보 0 표시
             _killsColor = _kills.color;
             _comboColor = _combo.color;
         }
@@ -110,12 +108,8 @@ namespace N3.Client.Battle
 
         internal void SetInfo(string text) => _info.text = text;
 
-        /// <summary>재접속·미리보기 복귀: 다음 상태의 누적 처치 수를 기준으로만 삼아 콤보·물결을 0 에서 반동 없이 다시 시작.</summary>
-        internal void ResetKills()
-        {
-            _waveReady = false;
-            _rebaseKills = true;
-        }
+        /// <summary>재접속·미리보기 복귀: 다음 상태의 누적 처치 수로 킬 물결을 반동 없이 다시 맞춤.</summary>
+        internal void ResetKills() => _waveReady = false;
 
         /// <summary>서버(또는 방장)가 보낸 상태 그대로 표시합니다. dashLocked: 스냅샷에 없는 대시 잠금(대시 후딜·미리보기 홀드)을 아는 쪽(1인 판정)만 넘김.</summary>
         internal void Show(in LanSnapshot state, int localId, PlayerBalance data, float now, bool dashLocked = false)
@@ -127,39 +121,15 @@ namespace N3.Client.Battle
             }
             _ultimate.text = state.UltimateSecondsLeft > 0f ? $"Q 궁극기 {state.UltimateSecondsLeft:0.0}초"
                 : $"Q 궁극기 {Mathf.FloorToInt(state.UltimatePoints)} / {data.ultimate.cost:0}";
-            // 숫자·물결: 콤보 시간(맵 JSON) 안에 이어진 팀 처치 수. 링: 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간
-            var kills = state.TeamKills;
-            if (_rebaseKills) // 재접속·복귀: 누적 처치를 새 콤보로 보지 않고, 옛 콤보도 되살리지 않음
-            {
-                _lastKills = kills;
-                _comboKills = 0;
-                _comboUntil = float.NegativeInfinity;
-                _rebaseKills = false;
-            }
-            var before = _comboKills;
-            var broken = false;
-            if (kills < _lastKills || now >= _comboUntil) // 끊김(시간 초과·다시 시작). 같은 수가 이어져도 지움
-            {
-                broken = _comboKills > 0;
-                _comboKills = 0;
-            }
-            if (kills > _lastKills)
-            {
-                _comboKills += kills - _lastKills; // 끊긴 뒤 처음 받은 상태면 늘어난 만큼부터
-                _comboUntil = now + _comboSeconds;
-            }
-            _lastKills = kills;
-            _combo.fillAmount = _comboKills > 0 ? (_comboUntil - now) / _comboSeconds : 0f;
-            _kills.text = _comboKills.ToString(); // 끊겨도 "0" 을 보여 줌
+            // 링: 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간
+            if (state.TeamKills != _lastKills) _comboUntil = state.TeamKills > _lastKills ? now + _comboSeconds : 0f;
+            _lastKills = state.TeamKills;
+            _combo.fillAmount = (_comboUntil - now) / _comboSeconds;
+            _kills.text = state.TeamKills.ToString();
             if (_wave)
             {
-                _wave.enabled = _comboKills > 0; // 켜기 먼저: 켜질 때 ResetKills 가 처치 반동을 지우지 않게
-                if (!_waveReady) _wave.ResetKills((int)_comboKills); // 처음·재접속: 반동 없이 맞춤
-                else
-                {
-                    if (broken) _wave.ResetKills(); // 끊긴 콤보의 단계·색을 남기지 않음
-                    if (_comboKills != (broken ? 0u : before)) _wave.SetKills((int)_comboKills);
-                }
+                if (!_waveReady) _wave.ResetKills((int)state.TeamKills);
+                else _wave.SetKills((int)state.TeamKills);
             }
             _waveReady = true;
             _elapsed.text = BattleResult.TimeLabel(state.Tick);

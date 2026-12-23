@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &7938005566052253815
+--- !u!1 &100
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,309 +8,245 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8617380155563365853}
-  - component: {fileID: 978503940562040157}
+  - component: {fileID: 101}
   m_Layer: 5
   m_Name: SoundTab
   m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!224 &8617380155563365853
+--- !u!224 &101
 RectTransform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7938005566052253815}
+  m_GameObject: {fileID: 100}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2667188173800941399}
-  - {fileID: 4324601680838903252}
-  - {fileID: 6777739781687566035}
-  - {fileID: 5678736104430616540}
+  - {fileID: 103}
+  - {fileID: 105}
+  - {fileID: 107}
+  - {fileID: 109}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 680, y: 250}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &978503940562040157
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7938005566052253815}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
-  m_Padding:
-    m_Left: 0
-    m_Right: 0
-    m_Top: 1
-    m_Bottom: 0
-  m_ChildAlignment: 1
-  m_Spacing: 2
-  m_ChildForceExpandWidth: 0
-  m_ChildForceExpandHeight: 0
-  m_ChildControlWidth: 0
-  m_ChildControlHeight: 0
-  m_ChildScaleWidth: 0
-  m_ChildScaleHeight: 0
-  m_ReverseArrangement: 0
---- !u!1001 &744277664528107780
+--- !u!1001 &102
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 8617380155563365853}
+    m_TransformParent: {fileID: 101}
     m_Modifications:
-    - target: {fileID: 1061786445893451746, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Text
-      value: "\uC804\uCCB4 \uC74C\uB7C9"
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2059902866774796078, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 100, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_Name
-      value: Master
+      value: "Master"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 0
+    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: "0"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
+    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: "100"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8149261448906291620, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Value
-      value: 90
-      objectReference: {fileID: 0}
-    - target: {fileID: 9116727500330074367, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 105, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_Text
-      value: 90
+      value: "전체 음량"
+      objectReference: {fileID: 0}
+    - target: {fileID: 126, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Text
+      value: "90"
+      objectReference: {fileID: 0}
+    - target: {fileID: 122, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Value
+      value: "90"
+      objectReference: {fileID: 0}
+    - target: {fileID: 115, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: "0.9"
+      objectReference: {fileID: 0}
+    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: "0.9"
+      objectReference: {fileID: 0}
+    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: "0.9"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
---- !u!224 &2667188173800941399 stripped
+--- !u!224 &103 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 3411464713047092819, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-  m_PrefabInstance: {fileID: 744277664528107780}
+  m_CorrespondingSourceObject: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+  m_PrefabInstance: {fileID: 102}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &1392710989392538503
+--- !u!1001 &104
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 8617380155563365853}
+    m_TransformParent: {fileID: 101}
     m_Modifications:
-    - target: {fileID: 1061786445893451746, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Text
-      value: "\uBC30\uACBD \uC74C\uC545"
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2059902866774796078, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 100, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_Name
-      value: Music
+      value: "Music"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 0
+    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: "0"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
+    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: "50"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8149261448906291620, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Value
-      value: 65
-      objectReference: {fileID: 0}
-    - target: {fileID: 9116727500330074367, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 105, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_Text
-      value: 65
+      value: "배경 음악"
+      objectReference: {fileID: 0}
+    - target: {fileID: 126, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Text
+      value: "65"
+      objectReference: {fileID: 0}
+    - target: {fileID: 122, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Value
+      value: "65"
+      objectReference: {fileID: 0}
+    - target: {fileID: 115, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: "0.65"
+      objectReference: {fileID: 0}
+    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: "0.65"
+      objectReference: {fileID: 0}
+    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: "0.65"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
---- !u!224 &4324601680838903252 stripped
+--- !u!224 &105 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 3411464713047092819, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-  m_PrefabInstance: {fileID: 1392710989392538503}
+  m_CorrespondingSourceObject: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+  m_PrefabInstance: {fileID: 104}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &7032680273304490383
+--- !u!1001 &106
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 8617380155563365853}
+    m_TransformParent: {fileID: 101}
     m_Modifications:
-    - target: {fileID: 1061786445893451746, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Text
-      value: "UI \uC74C\uB7C9"
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2059902866774796078, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 100, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_Name
-      value: UIVolume
+      value: "Effects"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 0
+    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: "0"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
+    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: "0"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8149261448906291620, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Value
-      value: 70
-      objectReference: {fileID: 0}
-    - target: {fileID: 9116727500330074367, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 105, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_Text
-      value: 70
+      value: "효과음"
+      objectReference: {fileID: 0}
+    - target: {fileID: 126, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Text
+      value: "85"
+      objectReference: {fileID: 0}
+    - target: {fileID: 122, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Value
+      value: "85"
+      objectReference: {fileID: 0}
+    - target: {fileID: 115, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: "0.85"
+      objectReference: {fileID: 0}
+    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: "0.85"
+      objectReference: {fileID: 0}
+    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: "0.85"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
---- !u!224 &5678736104430616540 stripped
+--- !u!224 &107 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 3411464713047092819, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-  m_PrefabInstance: {fileID: 7032680273304490383}
+  m_CorrespondingSourceObject: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+  m_PrefabInstance: {fileID: 106}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &8167466486512152704
+--- !u!1001 &108
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 8617380155563365853}
+    m_TransformParent: {fileID: 101}
     m_Modifications:
-    - target: {fileID: 1061786445893451746, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Text
-      value: "\uD6A8\uACFC\uC74C"
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1679913011584733287, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2059902866774796078, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 100, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_Name
-      value: Effects
+      value: "UIVolume"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 0
+    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: "0"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
+    - target: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: "-50"
       objectReference: {fileID: 0}
-    - target: {fileID: 4478218740451180384, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8149261448906291620, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-      propertyPath: m_Value
-      value: 85
-      objectReference: {fileID: 0}
-    - target: {fileID: 9116727500330074367, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+    - target: {fileID: 105, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
       propertyPath: m_Text
-      value: 85
+      value: "UI 음량"
+      objectReference: {fileID: 0}
+    - target: {fileID: 126, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Text
+      value: "70"
+      objectReference: {fileID: 0}
+    - target: {fileID: 122, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_Value
+      value: "70"
+      objectReference: {fileID: 0}
+    - target: {fileID: 115, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: "0.7"
+      objectReference: {fileID: 0}
+    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: "0.7"
+      objectReference: {fileID: 0}
+    - target: {fileID: 119, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: "0.7"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
---- !u!224 &6777739781687566035 stripped
+--- !u!224 &109 stripped
 RectTransform:
-  m_CorrespondingSourceObject: {fileID: 3411464713047092819, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
-  m_PrefabInstance: {fileID: 8167466486512152704}
+  m_CorrespondingSourceObject: {fileID: 101, guid: 548df6c5044586bb28c2dee073b40ed4, type: 3}
+  m_PrefabInstance: {fileID: 108}
   m_PrefabAsset: {fileID: 0}
