@@ -192,7 +192,7 @@ namespace N3.Client.Tests
         [Test]
         public void Hud_KillWave_ResetsOnFirstAndRejoin_SetsOnUpdates()
         {
-            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 hud.Prepare(8f);

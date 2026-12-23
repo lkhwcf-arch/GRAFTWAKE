@@ -60,7 +60,7 @@ namespace N3.Client.Tests
         [Test]
         public void ArtPanelDisplaysBothRecords_AndDoesNotInventRescueCounts()
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/2.Model/Prefabs/UI/ResultPanel.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/UI/ResultPanel.prefab");
             Assert.IsNotNull(prefab, "ResultPanel prefab/meta must import successfully");
             var root = Object.Instantiate(prefab);
             try

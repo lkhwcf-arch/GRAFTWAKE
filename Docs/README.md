@@ -13,8 +13,12 @@
 | 로비 (방 목록, 방 만들기) | `Assets/2.Model/Prefabs/UI/LobbyPanel.prefab` |
 | 방 안 (참가자, 준비·시작·나가기) | `Assets/2.Model/Prefabs/UI/RoomPanel.prefab` |
 | 타이틀 메뉴 | `Assets/2.Model/Prefabs/UI/TitlePanel.prefab` |
-| 전투 결과 | `Assets/2.Model/Prefabs/UI/ResultPanel.prefab` |
+| 전투 결과 | `Assets/Resources/UI/ResultPanel.prefab` |
 | 공용 안내 팝업 (회원가입 완료, 전투 동기화 실패 등) | `Assets/Resources/UI/MessagePopup.prefab` |
+| 설정 창 (지금은 사운드 탭만) | `Assets/Resources/UI/SettingsWindow.prefab`, 부품은 `Assets/2.Model/Prefabs/UI/Settings/` |
+| 전투 HUD | `Assets/Resources/UI/BattleHud.prefab` |
+
+**폴더 규칙:** 씬에 놓는 화면과 부품은 `Prefabs/UI`, 코드가 실행 중에 불러 만드는 창은 `Resources/UI`에 있습니다. `Resources/UI`의 프리팹은 **파일 이름과 폴더를 바꾸지 마세요** (코드가 그 이름으로 불러옵니다).
 
 ## 1. 지켜야 할 것은 하나: 오브젝트 이름
 

@@ -138,7 +138,7 @@ namespace N3.Client.Tests
         [Test]
         public void PlayerLabels_AreFontText_ArrowIsCrisp_MarkersHaveOwnCanvas()
         {
-            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 hud.Prepare(8f);
@@ -168,7 +168,7 @@ namespace N3.Client.Tests
         [Test]
         public void DashLocked_DimsBothCells_WithoutLeftoverFill_ThenRecovers()
         {
-            var hud = Object.Instantiate(BattleAssets.Get.battleHud);
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 var data = BalanceJson.LoadPlayer();

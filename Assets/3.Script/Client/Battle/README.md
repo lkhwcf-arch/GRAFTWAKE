@@ -58,7 +58,7 @@
 `BattleWorld` (표시·입력, 2026-12-17 전투 전체):
 
 - 그리기·입력·HUD·VFX는 LAN 전투 화면 `LanWorld`를 그대로 쓴다. `BattleWorld`는 서버 `BattleSnapshot`·`BattleEvents`를 `LanSnapshot`·`LanEvents`로, `LanWorld` 입력을 `PlayerInput`으로 바꾼다.
-- HUD는 `Assets/2.Model/Prefabs/UI/BattleHud.prefab`(기준 1710x920)이고 `BattleHud`가 이름으로 찾아 값을 넣는다. 그림은 `Assets/4.Sprite/GRAFTWAKE_HUD_Parts`, 숫자 폰트는 `Assets/9.Font/GRAFTWAKE_Numbers_Font`. 처치 링은 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간(맵 JSON `music.combo.inactivityTimeoutSeconds`)이다. 광폭화 바는 내 게이지(`PlayerState.rage`)다. 둘 다 서 있으면 거리 단계(플레이어 수치 `teamDistance.tiers[].rageChangePerSecond`)로, 한 명이 쓰러져 있으면 맵 JSON `downedPolicy.rage.increasePerRealSecond`로 변하고, 소생된 사람은 `reviveRageResetTo`가 된다. 공격력·공격 속도 보너스는 게이지 단계(플레이어 수치 `rage`)의 값에 거리 단계의 `rageBonusApplicationFraction`을 곱한 만큼이고, 공격력은 맞는 순간의 게이지로 정한다.
+- HUD는 `Assets/Resources/UI/BattleHud.prefab`(기준 1710x920, 코드가 `Panels.LoadPrefab`으로 불러 만듦)이고 `BattleHud`가 이름으로 찾아 값을 넣는다. 그림은 `Assets/4.Sprite/GRAFTWAKE_HUD_Parts`, 숫자 폰트는 `Assets/9.Font/GRAFTWAKE_Numbers_Font`. 처치 링은 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간(맵 JSON `music.combo.inactivityTimeoutSeconds`)이다. 광폭화 바는 내 게이지(`PlayerState.rage`)다. 둘 다 서 있으면 거리 단계(플레이어 수치 `teamDistance.tiers[].rageChangePerSecond`)로, 한 명이 쓰러져 있으면 맵 JSON `downedPolicy.rage.increasePerRealSecond`로 변하고, 소생된 사람은 `reviveRageResetTo`가 된다. 공격력·공격 속도 보너스는 게이지 단계(플레이어 수치 `rage`)의 값에 거리 단계의 `rageBonusApplicationFraction`을 곱한 만큼이고, 공격력은 맞는 순간의 게이지로 정한다.
 - player_id는 `BattleStart` 명단 순서대로 1, 2 번호로 바꾼다. 내 번호는 `PlayerSession.PlayerId`의 순서.
 - 조작은 LAN과 같다: WASD, 마우스 조준, 왼쪽 클릭, R, 왼쪽 Shift, Q, 1~3, E. 입력은 초당 30회 + 누른 순간, 포커스가 없으면 0 입력.
 - 씬의 테스트 큐브는 카메라 기준점으로만 남고(움직임·충돌 끔) 내 캐릭터 위치를 따라간다.
