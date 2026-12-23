@@ -161,7 +161,7 @@ namespace N3.Client.Testing
                 mover.CanAct = () => _combat && _combat.CanAct;
                 mover.CombatRunSpeed = _playerData.movement.baseSpeedUnitsPerSecond;
                 Debug.Log($"[1인 테스트] 수치 적용: {_playerData.sourceRevision}, {_monsterData.sourceRevision}");
-                if (BattleAssets.Get && BattleAssets.Get.battleHud) _hud = BattleHud.Create(transform); // 전투 HUD 그대로 (킬 숫자·물결·50킬 색)
+                _hud = BattleHud.Create(transform); // 전투 HUD 그대로 (킬 숫자·물결·50킬 색)
                 _combat.HudShown = _hud;
             }
             var all = _all = StageDressing.Walk(gameObject.scene); // 씬은 한 번만 훑음
