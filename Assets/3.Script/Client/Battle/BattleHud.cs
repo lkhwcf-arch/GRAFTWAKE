@@ -23,7 +23,7 @@ namespace N3.Client.Battle
         static readonly Color FlashColor = new Color(1f, 0.3f, 0.2f);
 
         KillWave _wave; // 킬 숫자 뒤 물결. 프리팹에 없으면 생략
-        bool _waveReady; // false: 다음 상태의 누적 처치 수로 물결을 다시 맞춤 (처음·재접속)
+        bool _waveReady; // false: 다음 상태의 누적 처치 수로 물결을 다시 맞춤 (처음·미리보기 복귀)
 
         readonly Image[] _health = new Image[LanSession.MaxPlayers], _weapons = new Image[WeaponCount], _dash = new Image[DashCount], _dashFill = new Image[DashCount];
         float _stamina = float.PositiveInfinity, _risingUntil = float.NegativeInfinity; // 처음 값은 회복으로 보지 않음
@@ -110,7 +110,7 @@ namespace N3.Client.Battle
 
         internal void SetInfo(string text) => _info.text = text;
 
-        /// <summary>재접속·미리보기 복귀: 다음 상태의 누적 처치 수를 기준으로만 삼아 콤보·물결을 0 에서 반동 없이 다시 시작.</summary>
+        /// <summary>미리보기 복귀: 다음 상태의 누적 처치 수를 기준으로만 삼아 콤보·물결을 0 에서 반동 없이 다시 시작.</summary>
         internal void ResetKills()
         {
             _waveReady = false;
@@ -129,7 +129,7 @@ namespace N3.Client.Battle
                 : $"Q 궁극기 {Mathf.FloorToInt(state.UltimatePoints)} / {data.ultimate.cost:0}";
             // 숫자·물결: 콤보 시간(맵 JSON) 안에 이어진 팀 처치 수. 링: 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간
             var kills = state.TeamKills;
-            if (_rebaseKills) // 재접속·복귀: 누적 처치를 새 콤보로 보지 않고, 옛 콤보도 되살리지 않음
+            if (_rebaseKills) // 복귀: 누적 처치를 새 콤보로 보지 않고, 옛 콤보도 되살리지 않음
             {
                 _lastKills = kills;
                 _comboKills = 0;
@@ -154,7 +154,7 @@ namespace N3.Client.Battle
             if (_wave)
             {
                 _wave.enabled = _comboKills > 0; // 켜기 먼저: 켜질 때 ResetKills 가 처치 반동을 지우지 않게
-                if (!_waveReady) _wave.ResetKills((int)_comboKills); // 처음·재접속: 반동 없이 맞춤
+                if (!_waveReady) _wave.ResetKills((int)_comboKills); // 처음·복귀: 반동 없이 맞춤
                 else
                 {
                     if (broken) _wave.ResetKills(); // 끊긴 콤보의 단계·색을 남기지 않음

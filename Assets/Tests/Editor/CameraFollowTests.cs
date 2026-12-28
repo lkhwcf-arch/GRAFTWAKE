@@ -101,7 +101,7 @@ namespace N3.Client.Tests
             Walk(new Vector3(0f, 0f, 30f), 0.25f);
             Assert.LessOrEqual(Lag, CameraFollow.MaxLag + 1e-4f, "대시에서도 MaxLag 이내");
 
-            _player.transform.position += new Vector3(-20f, 0f, 15f); // 재접속·낙사 복귀·스폰
+            _player.transform.position += new Vector3(-20f, 0f, 15f); // 낙사 복귀·스폰
             _follow.Step(Dt);
             Assert.AreEqual(0f, Lag, 1e-5f, "순간 이동은 바로 붙음");
         }

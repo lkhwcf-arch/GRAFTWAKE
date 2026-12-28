@@ -198,7 +198,7 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void Hud_KillWave_ResetsOnFirstAndRejoin_SetsOnUpdates()
+        public void Hud_KillWave_ResetsOnFirstAndReturn_SetsOnUpdates()
         {
             var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
@@ -216,7 +216,7 @@ namespace N3.Client.Tests
                 Assert.AreEqual(150, Kills());
                 hud.ResetKills();
                 hud.Show(At(40), 1, data, 3f);
-                Assert.AreEqual(0, Kills(), "재접속·복귀: 누적 처치를 새 콤보로 보지 않고 0 에서 다시");
+                Assert.AreEqual(0, Kills(), "복귀: 누적 처치를 새 콤보로 보지 않고 0 에서 다시");
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
         }

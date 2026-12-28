@@ -121,6 +121,41 @@ namespace N3.Client.Tests
                 Assert.That(shown[i] - shown[i - 1], Is.EqualTo(perFrame).Within(perFrame * 0.1f), "프레임 " + i);
         }
 
+        // 도착 간격이 들쭉날쭉하고(±40ms) 10% 를 잃어도: 되감지 않고, 상대가 멈추면 그 자리에 붙어 다시 떨리지 않음
+        [Test]
+        public void PlaybackUnderJitterAndLoss_NeverRewinds_AndSettles([Values(1, 2, 3)] int seed)
+        {
+            const double Stop = 5d; // 5초 동안 달리다 정지
+            var random = new Random(seed);
+            var playback = new SnapshotPlayback();
+            var arriving = new List<(double at, uint tick)>();
+            for (int n = 0; n < 160; n++)
+                if (random.NextDouble() >= 0.1) arriving.Add((n * 0.05 + 0.04 + random.NextDouble() * 0.08, (uint)(n * 1.5)));
+            arriving.Sort((a, b) => a.at.CompareTo(b.at));
+            uint newest = 0;
+            var last = float.NegativeInfinity;
+            var worst = 0f;
+            for (int frame = 0; frame < 8 * 60; frame++)
+            {
+                double now = frame / 60d;
+                while (arriving.Count > 0 && arriving[0].at <= now)
+                {
+                    var tick = arriving[0].tick;
+                    arriving.RemoveAt(0);
+                    if (newest != 0 && tick <= newest) continue; // 늦게 온 옛 스냅샷은 BattleClient 가 버림
+                    newest = tick;
+                    playback.Add(At(tick, Math.Min(tick / 30d, Stop)), now);
+                }
+                if (!playback.Step(1 / 60d, out var from, out var to, out var t, out _)) continue;
+                var shown = UnityEngine.Mathf.Lerp(from.Players[0].Position.X, to.Players[0].Position.X, t);
+                Assert.That(shown, Is.GreaterThanOrEqualTo(last - 0.0001f), "되감김, 프레임 " + frame);
+                if (frame > 60) worst = Math.Max(worst, shown - last);
+                last = shown;
+                if (now > Stop + 0.6) Assert.AreEqual((float)(Speed * Stop), shown, 0.001f, "멈춘 뒤 수렴, 프레임 " + frame);
+            }
+            Assert.That(worst, Is.LessThan(Speed * 0.12f), "한 프레임에 크게 튀지 않음");
+        }
+
         [Test]
         public void PlaybackStopsAtLastSnapshotAndClears()
         {
@@ -209,11 +244,25 @@ namespace N3.Client.Tests
             Set("_joined", true);
             Wait(manager, 60f);
             Assert.IsTrue(Alive(manager), "다른 참가자를 기다리는 중");
-            Set("_reconnecting", true);
+            Set("_joined", false);
             Wait(manager, 9.5f);
             Assert.IsTrue(Alive(manager));
             Wait(manager, 1f);
             Assert.IsFalse(Alive(manager));
+        });
+
+        [Test]
+        public void DisconnectAfterJoiningClosesWithoutReconnecting() => Session(manager =>
+        {
+            Call("OnDisconnected", manager);
+            Assert.IsTrue(Alive(manager), "입장 전: 다시 시도");
+            Set("_retryPending", false);
+            Set("_joined", true);
+            Set("_battleActive", true);
+            Call("OnDisconnected", manager);
+            Assert.IsFalse(Alive(manager), "입장 뒤: 바로 닫음");
+            Assert.IsFalse(BattleClient.IsBattleActive);
+            Assert.IsTrue(BattleClient.ClosedByFailure);
         });
 
         [Test]

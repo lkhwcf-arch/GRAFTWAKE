@@ -69,8 +69,8 @@ namespace N3.Client.Lan
         MonsterViews _monsters;
         StageGate _gate;
         LanSnapshot _now;     // 지금 보여 주는 상태
-        uint _latestTick, _rebaseTick;
-        bool _received, _localDown, _rebase, _rebaseOld, _areaOpened;
+        uint _latestTick;
+        bool _received, _localDown, _areaOpened;
         List<Renderer> _nextArea;
         Transform[] _nextRoots;
         double _timeline;     // 지난 프레임의 재생 시각
@@ -79,6 +79,8 @@ namespace N3.Client.Lan
 
         GWShadowPool _shadows;
         GraftLink _link;
+        Stage.LiftRide _ride; // 1-2 → 2스테이지 승강기를 타는 중 (LAN)
+        bool _rode;
 
         void Awake()
         {
@@ -150,24 +152,6 @@ namespace N3.Client.Lan
             throw new InvalidOperationException("전투 씬에서 플레이어를 따라가는 카메라(PositionConstraint)를 찾지 못했습니다.");
         }
 
-        /// <summary>전용 서버 재접속(BattleStart 다시 받음): 이미 받아 둔 스냅샷이 아닌 새 스냅샷부터 연출 기준으로 삼음.</summary>
-        internal void Rejoin()
-        {
-            if (_combat) _combat.Rejoin(_received, _latestTick);
-            if (_hud) _hud.ResetKills();
-            _rebase = true;
-            _rebaseOld = _received;
-            _rebaseTick = _latestTick;
-        }
-
-        // 재접속: 받아 둔 옛 스냅샷과 그다음 첫 새 스냅샷은 HP 감소 연출(붉은 번쩍임·피) 없이 기준만 맞춤 (CombatCamera.Rejoin 과 같은 규칙)
-        bool Quiet(uint tick)
-        {
-            if (!_rebase) return false;
-            if (!_rebaseOld || unchecked((int)(tick - _rebaseTick)) > 0) _rebase = false;
-            return true;
-        }
-
         void OnDestroy()
         {
             CombatFx.ShowNextArea(_nextArea);
@@ -218,14 +202,18 @@ namespace N3.Client.Lan
             // 전용 서버 전투: 격벽 교대·연결문 시연을 돌리지 않음 (서버 콜라이더와 어긋남). 시작문만 열린 채로 두고 연결문은 기믹 상태로 엶
             if (Lan) _preview?.Advance(Time.deltaTime);
             ReadInput();
+            if (_ride) // 판정이 끝난 상태라 그대로 두고, 자리는 LiftRide 가 발판과 같이 내림
+            {
+                foreach (var player in _players.Values) player.Stand();
+                return;
+            }
             if (!_playback.Step(Time.unscaledDeltaTime, out var from, out var to, out var t, out var seconds)) return;
             var played = Mathf.Max(0f, (float)(_playback.Timeline - _timeline)); // 이번 프레임에 흐른 재생 시간 (탄도 이 시간으로)
             _timeline = _playback.Timeline;
             _now = to;
             _timeScale = to.UltimateSecondsLeft > 0f ? _playerData.ultimate.monsterTimeScale : 1f;
-            var quiet = Quiet(to.Tick);
-            ShowPlayers(from, to, t, seconds, quiet);
-            _monsters.Show(from, to, t, seconds, _timeScale, quiet);
+            ShowPlayers(from, to, t, seconds);
+            _monsters.Show(from, to, t, seconds, _timeScale);
             _combat.Read(to, LocalId, Time.unscaledTime); // HUD 와 같은 스냅샷이라 50킬 색 전환과 줌이 같은 프레임에 시작
             var done = to.Phase == LanPhase.Cleared || to.Phase == LanPhase.Complete;
             if (_door && to.Phase != LanPhase.Failed) // 1-2 에 들어간 뒤에는 1-1 문은 계속 풀린 상태
@@ -242,12 +230,27 @@ namespace N3.Client.Lan
                 StageDressing.Hide(_nextRoots, _nextArea); // 처음 찾아 둔 1-2 뿌리 재사용 (씬을 다시 훑지 않음)
             }
             if (done && to.Room >= 2) _preview?.OpenExit();
+            if (Lan && to.Phase == LanPhase.Complete && to.Room == 2) Ride();
             _shots.Move(played, _timeScale);
             while (_events.Count > 0 && _playback.Reached(_events.Peek().Tick)) Show(_events.Dequeue());
             DrawFlesh();
         }
 
-        void ShowPlayers(in LanSnapshot from, in LanSnapshot to, float t, float seconds, bool quiet)
+        // 한 번만 출발. 다음 씬은 방장(LanHost)이 두 PC 에 같이 알림
+        void Ride()
+        {
+            if (_rode) return;
+            _rode = true;
+            _events.Clear();
+            _flesh.Clear();
+            _shots.Clear();
+            if (_link) _link.Hide();
+            var riders = new List<Transform> { _cube };
+            foreach (var player in _players.Values) riders.Add(player.Root);
+            _ride = Stage.LiftRide.Begin(gameObject.scene, _view.GetComponentInParent<PositionConstraint>(), riders.ToArray());
+        }
+
+        void ShowPlayers(in LanSnapshot from, in LanSnapshot to, float t, float seconds)
         {
             foreach (var state in to.Players)
             {
@@ -259,7 +262,7 @@ namespace N3.Client.Lan
                 var mine = state.Id == LocalId;
                 var index = IndexOf(from.Players, state.Id);
                 if (view.Show(index < 0 ? state : from.Players[index], state, t, seconds, mine ? _reader.Input.AimYaw : (float?)null,
-                    CharacterMotion.PoseOf(state.Downed, state.ReviveSecondsLeft, to.Phase == LanPhase.Failed, to.FailReason), quiet) && mine && _cursor) _cursor.Kick();
+                    CharacterMotion.PoseOf(state.Downed, state.ReviveSecondsLeft, to.Phase == LanPhase.Failed, to.FailReason)) && mine) Kick(view);
                 if (mine) _cube.position = view.Root.position; // 카메라와 가림 처리가 큐브를 따라감
             }
             _gone.Clear();
@@ -273,6 +276,12 @@ namespace N3.Client.Lan
             if (!_link) return;
             if (_players.TryGetValue(1, out var p1) && _players.TryGetValue(2, out var p2)) _link.Show(p1.Chest, p2.Chest, Time.unscaledDeltaTime);
             else _link.Hide();
+        }
+
+        void Kick(LanPlayerView view)
+        {
+            if (_cursor) _cursor.Kick();
+            _combat.Kick(view.Weapon, view.Root.forward, Time.unscaledTime);
         }
 
         static int IndexOf(LanPlayerState[] players, int id)
@@ -373,11 +382,11 @@ namespace N3.Client.Lan
             }
             switch (_now.Phase)
             {
-                case LanPhase.Waiting: return "아레나로 들어가면 시작합니다.";
+                case LanPhase.Waiting: return _now.Room == 3 ? "2스테이지에 도착했습니다." : "아레나로 들어가면 시작합니다.";
                 case LanPhase.StartDelay: return $"{_now.PhaseSecondsLeft:0.0}초 뒤 시작";
                 case LanPhase.Objective: return $"문 앞에서 E: 문 열기. 남은 시간 {_now.PhaseSecondsLeft:0.0}초";
-                case LanPhase.Cleared: return _now.Room >= 2 ? "출구가 열렸습니다. 다리로 나가세요." : "문이 열렸습니다. 다음 방으로 가세요.";
-                case LanPhase.Complete: return "성공" + Again();
+                case LanPhase.Cleared: return _now.Room >= 2 ? Lan ? "출구가 열렸습니다. 둘 다 다리 끝 승강기에 타세요." : "출구가 열렸습니다. 다리로 나가세요." : "문이 열렸습니다. 다음 방으로 가세요.";
+                case LanPhase.Complete: return Lan && _now.Room == 2 ? "2스테이지로 내려갑니다." : "성공" + Again();
                 case LanPhase.Failed: return "실패: " + _now.FailReason + Again();
                 default: return "";
             }
@@ -513,6 +522,14 @@ namespace N3.Client.Lan
 
         internal void Visible(bool on) => _orbs.Visible(on);
 
+        internal int Count => _tracers.Count;
+
+        /// <summary>날고 있는 탄을 모두 지움 (승강기 출발).</summary>
+        internal void Clear()
+        {
+            for (int i = _tracers.Count - 1; i >= 0; i--) Remove(i);
+        }
+
         internal void Dispose()
         {
             UnityEngine.Object.Destroy(_playerShot);
@@ -612,7 +629,7 @@ namespace N3.Client.Lan
 
         internal bool TryGet(uint id, out LanMonsterView view) => _views.TryGetValue(id, out view);
 
-        internal void Show(in LanSnapshot from, in LanSnapshot to, float t, float seconds, float timeScale, bool quiet)
+        internal void Show(in LanSnapshot from, in LanSnapshot to, float t, float seconds, float timeScale)
         {
             _before.Clear();
             foreach (var state in from.Monsters) _before[state.Id] = state;
@@ -630,16 +647,36 @@ namespace N3.Client.Lan
                     nearest = distance;
                     threat = player.Position;
                 }
-                view.Show(_before.TryGetValue(state.Id, out var previous) ? previous : state, state, t, seconds, timeScale, threat, quiet);
+                view.Show(_before.TryGetValue(state.Id, out var previous) ? previous : state, state, t, seconds, timeScale, threat);
             }
             _gone.Clear();
             foreach (var id in _views.Keys)
                 if (!_alive.Contains(id)) _gone.Add(id);
             foreach (var id in _gone)
             {
-                _views[id].Die(quiet);
+                _views[id].Die(Killer(from.Players, to.Players, _views[id].Position));
                 _views.Remove(id);
             }
+        }
+
+        // 죽인 사람 위치: 이번 스냅샷에 처치 수가 오른 사람(둘이면 가까운 쪽), 없으면 가장 가까운 사람. 누가 죽였는지는 스냅샷에 없음
+        internal static Vector3 Killer(LanPlayerState[] before, LanPlayerState[] now, Vector3 at)
+        {
+            var killer = at;
+            var best = float.PositiveInfinity;
+            var scored = false;
+            for (int i = 0; i < now.Length; i++)
+            {
+                var kills = now[i].Kills;
+                for (int j = 0; j < before.Length; j++)
+                    if (before[j].Id == now[i].Id) kills -= before[j].Kills;
+                var distance = (now[i].Position - at).sqrMagnitude;
+                if (scored && kills == 0 || scored == kills > 0 && distance >= best) continue;
+                scored = kills > 0;
+                best = distance;
+                killer = now[i].Position;
+            }
+            return killer;
         }
     }
 }

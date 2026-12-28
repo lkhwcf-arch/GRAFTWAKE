@@ -463,6 +463,180 @@ namespace N3.Client.Tests
             Debug.Log($"[LanBattleTests] {_battle.Now:0}초, 처치 {_battle.TeamKills}, 가장 큰 스냅샷 {biggest}바이트");
         }
 
+        // 대시·재장전·교체·공격이 겹치는 순서마다: 누른 만큼만 실행되고 탄약·스태미나는 한 번씩만 줄어듦. 마지막 스텝까지 떼면 더 나가지 않음
+        [Test]
+        public void OverlappingInputs_RunOnceEach_AndReleaseStops([Values("dash,fire", "fire,dash", "dash,swap,fire", "swap,fire,dash", "fire,reload,fire", "reload,fire,swap", "fire,swap,reload")] string order)
+        {
+            _players.stamina.regenPerRealSecond = 0f;
+            Begin(Empty());
+            var input = new LanInput { WeaponSlot = 1 };
+            P1.Receive(input); // 첫 입력은 누름 기준
+            Run(0.5f);
+            // 재장전이 의미 있게 한 발 비움
+            input.FireCount++;
+            P1.Receive(input);
+            Run(0.5f);
+            int full = _players.weapons.First(w => w.slot == 1).magazineSize, shots = (int)P1.AttackCount;
+            var stamina = P1.Stamina;
+            Assert.AreEqual(1, shots);
+            Assert.AreEqual(full - 1, P1.Ammo);
+            var dashes = 0;
+            foreach (var action in order.Split(','))
+            {
+                if (action == "dash") { input.DashCount++; dashes++; }
+                if (action == "fire") input.FireCount++;
+                if (action == "reload") input.ReloadCount++;
+                if (action == "swap") input.WeaponSlot = 2;
+                P1.Receive(input);
+                P1.Receive(input); // 같은 입력이 두 번 와도 (재전송) 한 번
+                Run(1f / Hz);
+            }
+            Run(3f);
+            Assert.That(stamina - P1.Stamina, Is.EqualTo(dashes * _players.dash.cost).Within(0.001f), "스태미나는 대시마다 한 번");
+            int fired = (int)P1.AttackCount - shots;
+            Assert.That(fired, Is.LessThanOrEqualTo(order.Split(',').Count(a => a == "fire")), "누른 수보다 많이 쏘지 않음");
+            var weapon = _players.weapons.First(w => w.slot == P1.Weapon.slot);
+            Assert.That(P1.Ammo, Is.InRange(weapon.magazineSize - fired - 1, weapon.magazineSize), "탄약은 쏜 만큼만");
+            Assert.IsFalse(P1.Reloading);
+
+            input.Fire = true; // 연사 중 떼기
+            input.WeaponSlot = 1;
+            P1.Receive(input);
+            Run(1f);
+            input.Fire = false;
+            P1.Receive(input);
+            Run(1f / Hz);
+            var stopped = P1.AttackCount;
+            Run(1f);
+            Assert.AreEqual(stopped, P1.AttackCount, "떼면 멈춤");
+        }
+
+        // 구조를 중간에 떼면 쓰러진 채 조작 차단, 다시 처음부터 채우면 소생하고 그 뒤에만 조작 복귀
+        [Test]
+        public void Revive_CancelledThenCompleted()
+        {
+            Begin(Empty());
+            P2.Place(P1.Position + Vector3.right * 1f);
+            P1.Hit(1000000f);
+            var hold = _players.revive.holdSeconds;
+            Run(hold * 0.6f, () => P2.Receive(new LanInput { Interact = true }));
+            Assert.That(P1.ReviveDone, Is.GreaterThan(0f));
+            var at = P1.Position;
+            Run(0.3f, () => { P2.Receive(new LanInput()); P1.Receive(new LanInput { MoveX = 1f, Fire = true }); });
+            Assert.IsTrue(P1.Downed, "취소하면 쓰러진 상태 유지");
+            Assert.AreEqual(0f, P1.ReviveDone, "진행도 초기화");
+            Assert.That(Flat(P1.Position - at), Is.LessThan(0.01f), "쓰러진 동안 조작 차단");
+            Run(hold - 0.2f, () => P2.Receive(new LanInput { Interact = true }));
+            Assert.IsTrue(P1.Downed, "처음부터 다시 채워야 함");
+            Run(0.4f, () => P2.Receive(new LanInput { Interact = true }));
+            Assert.IsFalse(P1.Downed);
+            Run(0.5f, () => P1.Receive(new LanInput { MoveX = 1f }));
+            Assert.That(P1.Position.x - at.x, Is.GreaterThan(1f), "소생 뒤 조작 복귀");
+            Assert.IsFalse(_battle.Finished);
+        }
+
+        // 1-1 → 1-2(앵커 스폰·레이저) → 둘 다 승강기에 타야 끝 → 2스테이지에서 각자 이동·발사
+        [Test]
+        public void SecondRoom_ThenLift_ThenStageTwo()
+        {
+            _players.health.initialHp = _players.health.maxHp = 1000000;
+            var map = Empty();
+            map.startDelaySeconds = 0.5f;
+            map.validation.normalMeleeCount = 1;
+            map.spawnPolicy.waves = new[] { new MapDesignJson.Wave { waveNumber = 1, totalCount = 1, globalSpawnIntervalSeconds = 0.1f, maxConcurrentMonsters = 5, maxConcurrentRanged = 1 } };
+            var next = StageMapJson.Parse("{\"map\":{\"mapId\":\"t\",\"waves\":[{\"waveNumber\":1,\"monsters\":[" +
+                "{\"monsterType\":\"melee\",\"spawnCount\":2,\"anchorName\":\"MonsterSpawn_West\"},{\"monsterType\":\"laser\",\"spawnCount\":1,\"anchorName\":\"MonsterSpawn_North\"}]}]}}", out var error);
+            Assert.IsNull(error);
+            _battle = new LanBattle(map, _players, _monsters, _stage, new System.Random(7), next);
+            _battle.AddPlayer(1);
+            _battle.AddPlayer(2);
+            P1.Place(_stage.Arena.center);
+            P2.Place(_stage.Arena.center + Vector3.right * 2f);
+            int entered = 0, room = 1;
+            var kinds = new System.Collections.Generic.Dictionary<uint, MonsterKind>();
+            void Until(LanPhase phase, float seconds, bool kill)
+            {
+                for (int i = 0; i < seconds * Hz && _battle.Phase != phase && !_battle.Finished; i++)
+                {
+                    _battle.Step(++_tick);
+                    if (_battle.Room != room) { entered++; room = _battle.Room; }
+                    foreach (var monster in _battle.Monsters.ToArray())
+                    {
+                        if (_battle.Room == 2) kinds[monster.Id] = monster.Kind;
+                        if (kill && !monster.Invulnerable) _battle.DamageMonster(P1, monster, 10000f, false);
+                    }
+                }
+            }
+            // 마지막 적이 남아 있으면 1-2 자리에 서 있어도 넘어가지 않음
+            Until(LanPhase.Cleared, 3f, kill: false);
+            P1.Place(_stage.SecondArena.center);
+            Run(1f);
+            Assert.AreEqual(1, _battle.Room, "완료 전에는 진입하지 않음");
+            P1.Place(_stage.Arena.center);
+            Until(LanPhase.Cleared, 10f, kill: true);
+            Assert.AreEqual(LanPhase.Cleared, _battle.Phase, "1-1");
+            P1.Place(_stage.SecondArena.center);
+            P2.Place(_stage.SecondArena.center + Vector3.right * 2f);
+            Until(LanPhase.Waves, 3f, kill: false);
+            Assert.AreEqual(2, _battle.Room);
+            Assert.AreEqual(2, _battle.Snapshot(_tick).Room);
+            // 레이저가 쏠 때까지 살려 둠 (LAN 도 전용 서버와 같은 광선 이벤트)
+            var beams = 0;
+            for (int i = 0; i < 15 * Hz && beams == 0; i++)
+            {
+                _battle.Step(++_tick);
+                foreach (var monster in _battle.Monsters) kinds[monster.Id] = monster.Kind;
+                while (_battle.TryTakeEvents(out var events)) beams += events.Beams.Count;
+            }
+            Assert.AreEqual(1, beams, "레이저 광선");
+            Until(LanPhase.Cleared, 20f, kill: true);
+            Assert.AreEqual(LanPhase.Cleared, _battle.Phase, "1-2");
+            CollectionAssert.AreEquivalent(new[] { MonsterKind.Melee, MonsterKind.Melee, MonsterKind.Laser }, kinds.Values);
+            Assert.AreEqual(1, entered, "1-2 는 한 번만 시작");
+
+            // 다리를 걸어 승강기까지. 한 명만 타면 출발하지 않음
+            P1.Place(new Vector3(-0.8f, _stage.SecondArena.center.y, -67f));
+            P2.Place(new Vector3(0.8f, _stage.SecondArena.center.y, -67f));
+            var lift = new Vector3(0f, 0f, -96.2f);
+            Run(4f, () => P1.Receive(Toward(P1.Position, lift + Vector3.left * 0.8f)));
+            Assert.IsTrue(_stage.OnLift(P1.Position), "걸어서 승강기에 닿음 " + P1.Position);
+            Assert.AreEqual(LanPhase.Cleared, _battle.Phase, "한 명만 타면 기다림");
+            Run(4f, () => P2.Receive(Toward(P2.Position, lift + Vector3.right * 0.8f)));
+            Assert.AreEqual(LanPhase.Complete, _battle.Phase, "둘 다 타면 끝 " + P2.Position);
+            Assert.AreEqual("", _battle.FailReason ?? "");
+
+            // 2스테이지: 웨이브 없이 각자 이동·발사
+            var scene = EditorSceneManager.OpenPreviewScene(N3.Client.Stage.StageTwo.ScenePath);
+            try
+            {
+                N3.Client.Stage.StageTwo.Install(scene, 1);
+                _battle = new LanBattle(Empty(), _players, _monsters, LanStage.StageTwo(scene), new System.Random(7));
+                _battle.AddPlayer(1);
+                _battle.AddPlayer(2);
+                Run(0.5f);
+                Assert.AreEqual(3, _battle.Snapshot(_tick).Room);
+                foreach (var player in _battle.Players)
+                    Assert.That(player.Position.y - LanPlayer.Height * 0.5f, Is.InRange(-0.02f, 0.1f), "승강기 바닥에 섬 " + player.Position);
+                P1.Receive(new LanInput { WeaponSlot = 1 });
+                P2.Receive(new LanInput { WeaponSlot = 1 });
+                Run(4f, () =>
+                {
+                    P1.Receive(new LanInput { MoveZ = 1f, WeaponSlot = 1, Fire = true });
+                    P2.Receive(new LanInput { MoveZ = 0.5f, WeaponSlot = 1, Fire = true });
+                });
+                Assert.IsTrue(_battle.Phase == LanPhase.Waiting, "웨이브 없음");
+                Assert.That(P1.Position.z, Is.GreaterThan(0f), "다리를 지나 2-1 안으로 " + P1.Position);
+                Assert.That(P2.Position.z, Is.GreaterThan(-12f), "각자 움직임 " + P2.Position);
+                Assert.That(P1.AttackCount, Is.GreaterThan(5u));
+                Assert.That(P2.AttackCount, Is.GreaterThan(5u));
+                Run(6f, () => P1.Receive(new LanInput { MoveX = 1f, MoveZ = 1f }));
+                Assert.That(P1.Position.x, Is.LessThan(17.1f), "둘레 벽에 막힘");
+                Assert.That(P1.Position.z, Is.LessThan(15.1f));
+                Assert.That(P1.Position.y, Is.InRange(0.9f, 1.1f), "떨어지지 않음");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
         // 두 사람이 아레나로 가서 가장 가까운 몬스터를 쏘고, 목표 단계면 문으로 가 열고 다음 방으로 감
         void Play(float seconds, Func<bool> done, bool solve)
         {

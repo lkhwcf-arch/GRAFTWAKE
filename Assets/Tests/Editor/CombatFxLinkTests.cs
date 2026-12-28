@@ -68,22 +68,21 @@ namespace N3.Client.Tests
         static LanPlayerState P(byte id, float hp, float stamina) => new LanPlayerState { Id = id, Hp = hp, Stamina = stamina };
 
         [Test]
-        public void Dashed_OnlyOnAcceptedDash_NotInitialRejoinRegenDownedOrOtherPlayer()
+        public void Dashed_OnlyOnAcceptedDash_NotInitialRegenDownedOrOtherPlayer()
         {
             var cost = N3.Shared.Content.BalanceJson.LoadPlayer().dash.cost;
-            Assert.IsTrue(LanPlayerView.Dashed(true, false, P(1, 100f, 100f), P(1, 100f, 100f - cost), cost), "대시: 스태미나 소모");
-            Assert.IsFalse(LanPlayerView.Dashed(false, false, P(0, 0f, 0f), P(1, 100f, 100f - cost), cost), "처음 받은 상태");
-            Assert.IsFalse(LanPlayerView.Dashed(true, true, P(1, 100f, 100f), P(1, 100f, 100f - cost), cost), "재접속 기준 맞추기");
-            Assert.IsFalse(LanPlayerView.Dashed(true, false, P(1, 100f, 65f), P(1, 100f, 65f), cost), "같은 스냅샷 반복: 다시 안 나옴");
-            Assert.IsFalse(LanPlayerView.Dashed(true, false, P(1, 100f, 65f), P(1, 100f, 66.25f), cost), "회복");
-            Assert.IsFalse(LanPlayerView.Dashed(true, false, P(1, 0f, 0f), P(1, 30f, cost * 2f), cost), "소생");
-            Assert.IsFalse(LanPlayerView.Dashed(true, false, P(1, 100f, 20f), P(1, 100f, 100f), cost), "다시 시작");
-            Assert.IsFalse(LanPlayerView.Dashed(true, false, P(1, 100f, 100f), P(1, 0f, 100f - cost), cost), "쓰러짐");
-            Assert.IsFalse(LanPlayerView.Dashed(true, false, P(1, 100f, 100f), P(1, 100f, 100f - cost * 0.4f), cost), "대시 비용보다 훨씬 작은 변화");
-            Assert.IsFalse(LanPlayerView.Dashed(true, false, P(1, 100f, 100f), P(2, 100f, 100f - cost), cost), "P1 상태와 P2 상태를 섞지 않음");
+            Assert.IsTrue(LanPlayerView.Dashed(true, P(1, 100f, 100f), P(1, 100f, 100f - cost), cost), "대시: 스태미나 소모");
+            Assert.IsFalse(LanPlayerView.Dashed(false, P(0, 0f, 0f), P(1, 100f, 100f - cost), cost), "처음 받은 상태");
+            Assert.IsFalse(LanPlayerView.Dashed(true, P(1, 100f, 65f), P(1, 100f, 65f), cost), "같은 스냅샷 반복: 다시 안 나옴");
+            Assert.IsFalse(LanPlayerView.Dashed(true, P(1, 100f, 65f), P(1, 100f, 66.25f), cost), "회복");
+            Assert.IsFalse(LanPlayerView.Dashed(true, P(1, 0f, 0f), P(1, 30f, cost * 2f), cost), "소생");
+            Assert.IsFalse(LanPlayerView.Dashed(true, P(1, 100f, 20f), P(1, 100f, 100f), cost), "다시 시작");
+            Assert.IsFalse(LanPlayerView.Dashed(true, P(1, 100f, 100f), P(1, 0f, 100f - cost), cost), "쓰러짐");
+            Assert.IsFalse(LanPlayerView.Dashed(true, P(1, 100f, 100f), P(1, 100f, 100f - cost * 0.4f), cost), "대시 비용보다 훨씬 작은 변화");
+            Assert.IsFalse(LanPlayerView.Dashed(true, P(1, 100f, 100f), P(2, 100f, 100f - cost), cost), "P1 상태와 P2 상태를 섞지 않음");
             // P1·P2 는 각자 직전 상태와만 비교: P2 대시가 P1 에 나오지 않음
-            Assert.IsTrue(LanPlayerView.Dashed(true, false, P(2, 100f, 100f), P(2, 100f, 100f - cost), cost));
-            Assert.IsFalse(LanPlayerView.Dashed(true, false, P(1, 100f, 100f), P(1, 100f, 100f), cost));
+            Assert.IsTrue(LanPlayerView.Dashed(true, P(2, 100f, 100f), P(2, 100f, 100f - cost), cost));
+            Assert.IsFalse(LanPlayerView.Dashed(true, P(1, 100f, 100f), P(1, 100f, 100f), cost));
         }
 
         [Test]
@@ -118,6 +117,131 @@ namespace N3.Client.Tests
                 Object.DestroyImmediate(body);
                 Object.DestroyImmediate(prefab);
             }
+        }
+
+        // 15: 벽에 막혀 멈추면 바로, 계속 움직여도 대시 구간이 끝나면 몸에서 떨어짐
+        [Test]
+        public void Dash_LetsGoWhenTheBodyStops_OrTheDashEnds()
+        {
+            var body = new GameObject("Body");
+            var fx = new GameObject("Dash").AddComponent<DashFollow>();
+            try
+            {
+                fx.Begin(body.transform, Vector3.zero);
+                var steps = 0;
+                for (; steps < 60; steps++)
+                {
+                    if (steps < 3) body.transform.position += Vector3.forward * 15f / 60f; // 3프레임 뒤 벽
+                    if (!fx.Step(1 / 60f)) break;
+                }
+                Assert.That(steps, Is.InRange(4, 8), "멈추면 0.06초 안에 끊김");
+                Assert.AreEqual(body.transform.position, fx.transform.position, "벽 너머로 가지 않음");
+                fx.Begin(body.transform, Vector3.zero); // 재사용
+                for (steps = 0; steps < 60; steps++)
+                {
+                    body.transform.position += Vector3.forward * 10f / 60f;
+                    if (!fx.Step(1 / 60f)) break;
+                }
+                Assert.That(steps / 60f, Is.EqualTo(DashFollow.FollowSeconds).Within(0.04f), "대시가 끝난 뒤 걷는 동안 따라오지 않음");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(fx.gameObject);
+            }
+        }
+
+        // 14: 때린 반대쪽으로 밀리고, 벽 앞에서 멈추고, 바닥이 없으면 밀리지 않음. 방향마다 다른 쓰러짐
+        [Test]
+        public void MonsterDeath_PushesAway_StopsAtWallsAndEdges()
+        {
+            var at = new Vector3(500f, 0f, 500f); // 열린 씬과 떨어진 자리
+            var floor = new GameObject("Floor").AddComponent<BoxCollider>();
+            var wall = new GameObject("Wall").AddComponent<BoxCollider>();
+            var body = new GameObject("Body");
+            try
+            {
+                floor.transform.position = at + Vector3.down * 0.5f;
+                floor.size = new Vector3(10f, 1f, 6f);
+                wall.transform.position = at + Vector3.right * 2.5f; // 면은 x 2
+                wall.size = new Vector3(1f, 4f, 6f);
+                Physics.SyncTransforms();
+                body.transform.position = at;
+                Assert.AreEqual(Vector3.right, MonsterDeath.Away(body.transform, at + Vector3.left * 4f));
+                Assert.AreEqual(Vector3.left, MonsterDeath.Away(body.transform, at + Vector3.right * 4f), "반대편에서 때리면 반대로");
+                var chest = at + Vector3.up * 0.8f;
+                Assert.That(MonsterDeath.Reach(chest, Vector3.left, 1.3f), Is.EqualTo(MonsterDeath.Distance).Within(0.01f), "트인 쪽");
+                Assert.That(MonsterDeath.Reach(chest, Vector3.right, 1.3f), Is.InRange(0f, 0.71f), "벽 앞에서 멈춤");
+                Assert.AreEqual(0f, MonsterDeath.Reach(at + new Vector3(0f, 0.8f, 2.5f), Vector3.forward, 1.3f), "바닥이 끊기면 밀지 않음");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(floor.gameObject);
+                Object.DestroyImmediate(wall.gameObject);
+            }
+            Assert.AreNotEqual(MonsterDeath.Clip("ranged", Vector3.left), MonsterDeath.Clip("ranged", Vector3.right));
+            Assert.AreNotEqual(MonsterDeath.Clip("melee", Vector3.left), MonsterDeath.Clip("melee", Vector3.right));
+            Assert.AreNotEqual(MonsterDeath.Clip("charger", Vector3.forward), MonsterDeath.Clip("charger", Vector3.back));
+        }
+
+        // 14: 스냅샷에는 누가 죽였는지 없어, 처치 수가 오른 사람 → 가까운 사람 순으로 고름
+        [Test]
+        public void Killer_IsWhoseKillsRose_ElseTheNearest()
+        {
+            N3.Client.Lan.LanPlayerState P(int id, uint kills, float x) => new N3.Client.Lan.LanPlayerState { Id = (byte)id, Kills = kills, Position = Vector3.right * x };
+            var before = new[] { P(1, 3, 1f), P(2, 5, 10f) };
+            Vector3 Pick(uint one, uint two) => N3.Client.Lan.MonsterViews.Killer(before, new[] { P(1, one, 1f), P(2, two, 10f) }, Vector3.zero);
+            Assert.AreEqual(Vector3.right * 10f, Pick(3, 6), "멀어도 처치한 사람");
+            Assert.AreEqual(Vector3.right * 1f, Pick(4, 6), "둘 다면 가까운 쪽");
+            Assert.AreEqual(Vector3.right * 1f, Pick(3, 5), "아무도 아니면 가까운 쪽");
+        }
+
+        // 16: 경계 위아래로 단계가 오르내리고, 내려가면 0 까지 꺼짐
+        [Test]
+        public void RageAura_FollowsTheDataStages_UpAndDown()
+        {
+            var data = N3.Shared.Content.BalanceJson.LoadPlayer().rage;
+            var body = new GameObject("Body");
+            try
+            {
+                var bounds = data.stageLowerBounds;
+                for (int i = 1; i < bounds.Length; i++)
+                {
+                    Assert.AreEqual(i - 1, RageAura.StageOf(data, bounds[i] - 0.01f), "경계 바로 아래");
+                    Assert.AreEqual(i, RageAura.StageOf(data, bounds[i]), "경계");
+                }
+                var aura = RageAura.Create(body.transform, data);
+                foreach (var gauge in new[] { data.maxGauge, bounds[1], bounds[2], 0f })
+                {
+                    aura.Show(gauge);
+                    for (int i = 0; i < 60; i++) aura.Step(1 / 60f);
+                    Assert.AreEqual(RageAura.StageOf(data, gauge), aura.Stage);
+                    Assert.AreEqual(1, body.GetComponentsInChildren<ParticleSystem>().Length, "불티는 하나를 다시 씀");
+                }
+                Assert.AreEqual(0f, aura.Amount, "0 단계는 꺼짐");
+            }
+            finally { Object.DestroyImmediate(body); }
+        }
+
+        // 11: 승강기가 출발할 때 날던 탄을 지우고, 그 뒤 온 탄은 한 번씩만 보임
+        [Test]
+        public void ShotTracers_ClearDropsOldShots()
+        {
+            var root = new GameObject("Shots");
+            var shots = new N3.Client.Lan.ShotTracers(root.transform, null);
+            try
+            {
+                var shot = new N3.Client.Lan.LanShot { FirstId = 1, PlayerId = 1, Origin = new Vector3(500f, 1f, 500f), Yaws = new[] { -5f, 0f, 5f }, Speed = 10f, Range = 10f };
+                shots.Add(shot, null, 0f, 0f, 1f);
+                Assert.AreEqual(3, shots.Count);
+                shots.Clear();
+                Assert.AreEqual(0, shots.Count);
+                shot.FirstId = 4;
+                shots.Add(shot, null, 0f, 0f, 1f);
+                Assert.AreEqual(3, shots.Count);
+            }
+            finally { Object.DestroyImmediate(root); }
         }
 
         [Test]

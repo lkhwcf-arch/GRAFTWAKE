@@ -16,7 +16,7 @@ namespace N3.Server
     /// <summary>
     /// 전투 서버 본체. 한 프로세스가 여러 방을 맡습니다 (현재 운영 기준 10방 이하, 강제 상한 아님).
     /// 전투 정보 받기(메인 서버가 밀어 넣음, 예비로 가져옴) → 입장 확인 → 전원 접속 시 BattleStart → 전원 맵·씬 준비(BattleReady) 시 전투 시작
-    /// → 끊김 처리(재접속 대기·횟수) → 결과 보고. 준비 실패·응답 없음이면 "맵 로드 실패"로 방을 닫습니다 (결과 보고 없음).
+    /// → 끊기면 바로 이탈 처리(재접속 없음) → 결과 보고. 준비 실패·응답 없음이면 "맵 로드 실패"로 방을 닫습니다 (결과 보고 없음).
     /// 설계: N3_Server/docs/BATTLE_SERVER_DESIGN.md 3.3, 5장
     /// </summary>
     public sealed class BattleServer : MonoBehaviour
@@ -177,16 +177,7 @@ namespace N3.Server
             if (slot.Left) return JoinBattleResult.Left;
             if (slot.Connected) return JoinBattleResult.AlreadyConnected;
 
-            if (slot.EverConnected)
-            {
-                slot.Reconnects++;
-                Debug.Log($"[BattleServer] 재접속: 방 {room.RoomId}, {slot.PlayerId} ({slot.Reconnects}/{_settings.ReconnectLimit})");
-            }
             slot.Connection = connection;
-            slot.ResetInputSeq(); // 새 연결(새 클라이언트 프로세스일 수 있음)은 seq를 처음부터 받음. 이전 연결은 _byConnection에서 이미 빠져 거절됨
-            room.Battle?.Find(slot.PlayerId)?.ResetInput(); // 누름 횟수도 새 연결의 첫 입력을 기준으로
-            if (room.State != BattleRoomState.InBattle) slot.Ready = false; // 준비 전이면 새 연결이 다시 준비를 알려야 시작
-            slot.EverConnected = true;
             _byConnection[connection.connectionId] = (room, slot.PlayerId);
             return JoinBattleResult.Accepted;
         }
@@ -206,17 +197,12 @@ namespace N3.Server
 
         /// <summary>
         /// 입장 수락 응답을 보낸 뒤 호출합니다. 전원이 모이면 BattleStart를 보내고 맵·씬 준비(BattleReady)를 기다립니다.
-        /// 준비 중·전투 중이면 재접속한 플레이어에게 BattleStart를 다시 보냅니다.
         /// </summary>
         public void OnJoined(NetworkConnectionToClient connection)
         {
             if (!_byConnection.TryGetValue(connection.connectionId, out var entry)) return;
             var room = entry.Room;
-            if (room.State == BattleRoomState.InBattle || room.State == BattleRoomState.Loading)
-            {
-                connection.Send(new BattleStartPacket { Data = BattleNetwork.Pack(room.CreateBattleStart()) });
-            }
-            else if (room.State == BattleRoomState.WaitingPlayers && room.AllConnected)
+            if (room.State == BattleRoomState.WaitingPlayers && room.AllConnected)
             {
                 room.State = BattleRoomState.Loading;
                 room.LoadingSince = Time.realtimeSinceStartup;
@@ -228,7 +214,7 @@ namespace N3.Server
 
         /// <summary>
         /// 맵·씬 준비 결과 (클라이언트 → 서버). 준비 중인 방에서 모두 ok면 전투를 시작하고, 하나라도 실패면 방을 닫습니다.
-        /// 전투 중(재접속)에 온 ok는 기록만, 실패는 같은 방식으로 방을 닫습니다.
+        /// 전투 중에 온 ok는 무시, 실패는 같은 방식으로 방을 닫습니다.
         /// </summary>
         void OnReady(NetworkConnectionToClient connection, byte[] data)
         {
@@ -248,11 +234,7 @@ namespace N3.Server
                 return;
             }
             slot.Ready = true;
-            if (room.State == BattleRoomState.InBattle)
-            {
-                Debug.Log($"[BattleServer] 맵·씬 준비 완료(재접속): 방 {room.RoomId}, {slot.PlayerId}");
-                return;
-            }
+            if (room.State == BattleRoomState.InBattle) return;
             Debug.Log($"[BattleServer] 맵·씬 준비 완료: 방 {room.RoomId}, {slot.PlayerId}");
             if (!room.AllReady) return;
             room.State = BattleRoomState.InBattle;
@@ -262,7 +244,7 @@ namespace N3.Server
 
         /// <summary>
         /// 맵 로드 실패: 로그를 남기고 모두에게 BattleEnd(사유)를 보낸 뒤 메인 서버에 무산을 알리고 방을 닫습니다.
-        /// 협동 게임이라 전적은 남기지 않습니다. BattleEnd를 받은 클라이언트는 재접속하지 않고 로비로 돌아갑니다.
+        /// 협동 게임이라 전적은 남기지 않습니다. BattleEnd를 받은 클라이언트는 로비로 돌아갑니다.
         /// </summary>
         void FailLoading(BattleRoom room, string reason)
         {
@@ -311,15 +293,9 @@ namespace N3.Server
             var room = entry.Room;
             var slot = room.Players[entry.PlayerId];
             slot.Connection = null;
-            room.Battle?.Find(slot.PlayerId)?.ResetInput(); // 끊긴 동안 마지막 입력으로 계속 움직이지 않게 멈춤
-            if (room.State == BattleRoomState.Finished) return;
-            if (slot.Reconnects >= _settings.ReconnectLimit)
-            {
-                MarkLeft(room, slot, "재접속 횟수 초과");
-                return;
-            }
-            slot.DisconnectedAt = Time.realtimeSinceStartup;
-            Debug.Log($"[BattleServer] 연결 끊김: 방 {room.RoomId}, {slot.PlayerId}. {_settings.ReconnectWaitSeconds}초 동안 재접속을 기다립니다.");
+            // 판정이 끝난 방은 결과 보고(UpdateResult)가 닫음: 마지막 장면을 보다 끊겨도 승자에서 빼거나 무산으로 바꾸지 않음
+            if (room.State == BattleRoomState.Finished || room.Battle?.Finished == true) return;
+            MarkLeft(room, slot, "연결 끊김");
         }
 
         /// <summary>
@@ -393,15 +369,6 @@ namespace N3.Server
                 {
                     var missing = room.Players.Values.Where(slot => !slot.Connected).Select(slot => slot.PlayerId);
                     CancelWaiting(room, $"참가자 입장 시간 초과 ({JoinTimeoutSeconds}초): {string.Join(", ", missing)}");
-                    continue;
-                }
-                foreach (var slot in room.Players.Values)
-                {
-                    if (slot.EverConnected && !slot.Connected && !slot.Left
-                        && now - slot.DisconnectedAt >= _settings.ReconnectWaitSeconds)
-                    {
-                        MarkLeft(room, slot, "재접속 대기 시간 초과");
-                    }
                 }
             }
         }
@@ -516,7 +483,7 @@ namespace N3.Server
                                  $"참가자 {string.Join(", ", room.Players.Keys)}. 메인 서버에 무산을 알리고 방을 닫습니다 (협동 게임, 전적 없음).");
                 AbortRoom(room, BattleAbortReason.AllLeft, $"{stage}, 참가자 {string.Join(", ", room.Players.Keys)}", 0);
             }
-            else if (room.State == BattleRoomState.WaitingPlayers)
+            else if (room.Battle == null) // 전투 시작 전 (입장·준비·서버 씬 불러오는 중)
             {
                 // 이탈한 사람은 다시 들어올 수 없으므로(JoinBattleResult.Left) 이 방은 전원이 모일 수 없습니다. 기다리지 않고 닫습니다.
                 CancelWaiting(room, $"{slot.PlayerId} 이탈 ({reason})");
@@ -524,8 +491,8 @@ namespace N3.Server
         }
 
         /// <summary>
-        /// 전투 시작 전(WaitingPlayers)에 전원이 모일 수 없게 된 방: 접속해 있는 사람에게 BattleEnd(사유)를 보내고
-        /// 메인 서버에 무산을 알린 뒤 닫습니다. 사유가 있는 BattleEnd를 받은 클라이언트는 재접속하지 않고 로비로 돌아갑니다.
+        /// 전투 시작 전(WaitingPlayers·Loading)에 전원이 모일 수 없게 된 방: 접속해 있는 사람에게 BattleEnd(사유)를 보내고
+        /// 메인 서버에 무산을 알린 뒤 닫습니다. 사유가 있는 BattleEnd를 받은 클라이언트는 로비로 돌아갑니다.
         /// 무산 사유는 internal.proto에 "입장 안 함"이 따로 없어 AllLeft(전투 미성립)로 보내고, 자세한 이유는 detail에 남깁니다.
         /// </summary>
         void CancelWaiting(BattleRoom room, string reason)

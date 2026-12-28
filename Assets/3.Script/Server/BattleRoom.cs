@@ -21,11 +21,9 @@ namespace N3.Server
         {
             public readonly string PlayerId;
             public NetworkConnectionToClient Connection;
-            public bool EverConnected;
-            public int Reconnects;
-            public float DisconnectedAt;
+            /// <summary>끊김. 다시 들어올 수 없습니다</summary>
             public bool Left;
-            /// <summary>현재 연결에서 seq 있는 입력을 받은 적이 있는지와 마지막으로 받은 seq. 새 연결을 받을 때만 초기화합니다</summary>
+            /// <summary>seq 있는 입력을 받은 적이 있는지와 마지막으로 받은 seq</summary>
             public bool InputSequenced;
             public uint LastInputSeq;
             /// <summary>클라이언트가 맵·씬 준비 완료(BattleReady ok)를 보냈는지</summary>
@@ -46,13 +44,6 @@ namespace N3.Server
                 InputSequenced = true;
                 LastInputSeq = seq;
                 return true;
-            }
-
-            /// <summary>새 연결을 받았을 때 (첫 입장·재접속). 새 클라이언트 프로세스는 seq를 0부터 다시 보냅니다</summary>
-            public void ResetInputSeq()
-            {
-                InputSequenced = false;
-                LastInputSeq = 0;
             }
         }
 
@@ -174,7 +165,7 @@ namespace N3.Server
         public uint RoomNo => Setup.RoomNo;
 
         /// <summary>아직 아무도 들어오지 않았는지 (메인 서버가 다시 보낸 전투 정보로 바꿔도 되는지)</summary>
-        public bool NobodyJoined => State == BattleRoomState.WaitingPlayers && Players.Values.All(slot => !slot.EverConnected);
+        public bool NobodyJoined => State == BattleRoomState.WaitingPlayers && Players.Values.All(slot => !slot.Connected && !slot.Left);
 
         public bool AllConnected => Players.Values.All(slot => slot.Connected);
 

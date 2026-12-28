@@ -44,6 +44,9 @@ namespace N3.Client.Testing
         /// <summary>Set by the solo test: whole-body down/death pose (CharacterMotion.ShowPose, applied once per change).</summary>
         internal CharacterMotion.Pose Pose { get; set; }
 
+        /// <summary>Set by the solo test while the lift carries the player: no input, no gravity.</summary>
+        internal bool Riding { get; set; }
+
         /// <summary>The camera the player sees (not Camera.main). The LAN battle reads input through it.</summary>
         internal Camera ViewCamera => viewCamera;
 
@@ -120,6 +123,11 @@ namespace N3.Client.Testing
             if (!_gate.Check(feet, viewCamera, _motion != null && _body != null))
             {
                 _motion?.Show(Vector3.zero, transform.forward);
+                return;
+            }
+            if (Riding)
+            {
+                _motion.Show(Vector3.zero, transform.forward);
                 return;
             }
             if (_waitRelease && input.sqrMagnitude > 0f) input = Vector2.zero;

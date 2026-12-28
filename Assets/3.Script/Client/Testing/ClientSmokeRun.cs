@@ -19,7 +19,7 @@ namespace N3.Client.Testing
     /// 실행: GRAFTWAKE.exe -batchmode -nographics -n3Smoke -n3SmokeId dev_p1 -n3SmokeRole host -logFile smoke_p1.log
     ///       GRAFTWAKE.exe -batchmode -nographics -n3Smoke -n3SmokeId dev_p2 -n3SmokeRole guest -logFile smoke_p2.log
     /// host: 제목 smoke 방을 만들고 상대가 준비하면 시작, guest: smoke 방에 들어가 준비. 역할이 없으면 이미 시작된 방을 기다립니다.
-    /// -n3SmokeHold N: 전투에 들어간 뒤 N초 동안 유지합니다 (그 사이 전투 서버를 재시작해 재접속·같은 씬 유지를 확인).
+    /// -n3SmokeHold N: 전투에 들어간 뒤 N초 동안 유지합니다 (그 사이 연결·같은 씬이 유지되는지 확인).
     /// -n3SmokeMinutes N: -n3SmokeBattle 과 함께. 같은 프로세스로 N분이 지날 때까지 결과 → 로비 → 방 → 전투를 반복하며 판마다 로비에서 메모리·객체 수를 남깁니다.
     /// 맵 로드 실패 경로: 한쪽에 -n3SmokeBadMap(받은 맵을 망가뜨려 해시 불일치로 실패를 보냄), 다른 쪽에 -n3SmokeExpectLoadFail.
     ///   둘 다 전투가 시작되지 않고 서버 BattleEnd("맵 로드 실패: ...")를 받고 닫히면 성공입니다.
@@ -158,7 +158,7 @@ namespace N3.Client.Testing
                     return;
                 }
 
-                // -n3SmokeHold N: N초 동안 전투를 유지합니다 (그 사이 전투 서버 재시작 → 재접속 확인용)
+                // -n3SmokeHold N: N초 동안 전투를 유지합니다
                 if (float.TryParse(Arg(Environment.GetCommandLineArgs(), "-n3SmokeHold"), out var hold) && hold > 0)
                 {
                     Debug.Log($"[Smoke] 전투 유지 {hold}초");

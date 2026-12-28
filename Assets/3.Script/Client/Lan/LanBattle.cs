@@ -10,9 +10,11 @@ namespace N3.Client.Lan
 {
     /// <summary>
     /// LAN 전투의 판정. 방을 만든 사람의 PC 에서만 돌고(LanHost), 참가자는 결과만 받습니다. 고정 스텝(BattleNetwork.SimulationHz)으로 진행합니다.
+    /// 규칙은 전용 서버(ServerBattle)와 같습니다. 한쪽을 고치면 다른 쪽도 맞춥니다.
     /// 흐름(맵 JSON 순서): 생존 플레이어가 아레나에 들어옴 → startDelaySeconds → 일반 웨이브 → 목표 제한 시간과 압박 스폰 → 문 기믹 해결(통로 열림) → 다음 방(1-2)에 들어가면 성공.
+    /// 1-2 데이터(방 JSON)가 있으면 서버의 1-1 과 같이 마지막 웨이브 뒤 문이 바로 열리고, 1-2 에 들어가 1-2 웨이브를 이어 합니다. 다 깨면 출구가 열리고, 서 있는 사람이 모두 승강기에 타면 성공 → 2스테이지(LanHost).
+    /// 2스테이지(LanStage.FirstRoom 3)는 웨이브 없이 이동·공격만 판정합니다.
     /// 실패: 전원 쓰러짐, 소생 제한 시간 초과, 목표 시간 초과.
-    /// shortcut: 1-1 데이터만 있어 다음 방에 들어가면 전투를 끝냄, 1-2 데이터가 오면 그 방으로 이어감
     /// </summary>
     public sealed class LanBattle
     {
@@ -21,6 +23,14 @@ namespace N3.Client.Lan
         const float SeparateSpeed = 6f;   // 겹친 몬스터가 떨어지는 속도
         const float FallLimit = 10f;      // 아레나보다 이만큼 아래면 맵 밖으로 떨어진 것
         const float Tiny = 0.0001f;
+        const float AnchorSpread = 2f; // 스폰 앵커 둘레 반지름 (미터, 데이터에 없음)
+
+        sealed class WaveEntry
+        {
+            public MonsterKind Kind;
+            public int Left;
+            public string Anchor; // null 이면 아레나 안 아무 곳
+        }
 
         sealed class Shot
         {
@@ -33,6 +43,8 @@ namespace N3.Client.Lan
         }
 
         readonly MapDesignJson _map;
+        readonly StageMapJson _next;
+        readonly List<WaveEntry> _left = new List<WaveEntry>();
         readonly PlayerBalance _playerData;
         readonly MonsterBalance _monsterData;
         readonly LanStage _stage;
@@ -46,12 +58,14 @@ namespace N3.Client.Lan
         readonly Queue<LanEvents> _pending = new Queue<LanEvents>();
         LanEvents _events = LanEvents.Empty();
         uint _steps, _nextMonster = 1, _nextShot = 1, _teamKills;
-        int _wave, _meleeLeft, _rangedLeft, _tier = -1, _nextTier = -1;
+        int _wave, _room, _tier = -1, _nextTier = -1;
         float _phaseUntil, _spawnAt, _pressureAt, _ultimatePoints, _ultimateUntil, _tierSince;
 
-        public LanBattle(MapDesignJson map, PlayerBalance players, MonsterBalance monsters, LanStage stage, System.Random random)
+        public LanBattle(MapDesignJson map, PlayerBalance players, MonsterBalance monsters, LanStage stage, System.Random random, StageMapJson next = null)
         {
             _map = map;
+            _next = next;
+            _room = stage.FirstRoom;
             _playerData = players;
             _monsterData = monsters;
             _stage = stage;
@@ -67,6 +81,8 @@ namespace N3.Client.Lan
         public bool Finished => Phase == LanPhase.Complete || Phase == LanPhase.Failed;
         public string FailReason { get; private set; } = "";
         public int Wave => _wave;
+        /// <summary>지금 방 (1 = 1-1, 2 = 1-2, 3 = 2스테이지).</summary>
+        public int Room => _room;
         public uint TeamKills => _teamKills;
         public IReadOnlyList<LanPlayer> Players => _players;
         public IReadOnlyList<LanMonster> Monsters => _monsters;
@@ -103,7 +119,7 @@ namespace N3.Client.Lan
             foreach (var player in _players)
             {
                 player.Step(StepSeconds);
-                if (Fell(player.Position)) player.Place(_stage.PlayerStart(player.Id));
+                if (Fell(player.Position)) player.Place(_room == 2 ? RoomArena.center + Vector3.right * (player.Id == 1 ? -1.5f : 1.5f) : _stage.PlayerStart(player.Id));
             }
             StepMonsters();
             for (int i = _shots.Count - 1; i >= 0; i--)
@@ -116,7 +132,7 @@ namespace N3.Client.Lan
             UpdateRage();
             UpdateRevive();
             if (!Finished) UpdatePhase();
-            if (_events.Shots.Count + _events.ShotEnds.Count + _events.Flesh.Count == 0) return;
+            if (_events.Shots.Count + _events.ShotEnds.Count + _events.Flesh.Count + _events.Beams.Count == 0) return;
             _events.Tick = tick;
             _pending.Enqueue(_events);
             _events = LanEvents.Empty();
@@ -142,6 +158,7 @@ namespace N3.Client.Lan
                 UltimatePoints = _ultimatePoints,
                 UltimateSecondsLeft = Mathf.Max(0f, _ultimateUntil - Now),
                 FailReason = FailReason,
+                Room = (byte)_room,
             };
         }
 
@@ -157,7 +174,7 @@ namespace N3.Client.Lan
             switch (Phase)
             {
                 case LanPhase.Waiting:
-                    if (_map.spawnPolicy.waves.Length == 0 || !_players.Exists(p => !p.Downed && _stage.InArena(p.Position))) return;
+                    if (WaveCount == 0 || !_players.Exists(p => !p.Downed && (_room == 1 ? _stage.InArena(p.Position) : _stage.InSecondArena(p.Position)))) return;
                     Phase = LanPhase.StartDelay;
                     _phaseUntil = Now + _map.startDelaySeconds;
                     break;
@@ -171,7 +188,20 @@ namespace N3.Client.Lan
                     UpdateObjective();
                     break;
                 case LanPhase.Cleared:
-                    if (_players.Exists(p => !p.Downed && _stage.InNextRoom(p.Position))) Phase = LanPhase.Complete;
+                    if (_room == 2)
+                    {
+                        // 한 사람만 타고 내려가지 않게 둘 다 서서 타야 함 (쓰러진 사람은 소생하거나 시간 초과로 실패)
+                        if (_players.Count > 0 && _players.TrueForAll(p => !p.Downed && _stage.OnLift(p.Position))) Phase = LanPhase.Complete;
+                    }
+                    else if (_next == null)
+                    {
+                        if (_players.Exists(p => !p.Downed && _stage.InNextRoom(p.Position))) Phase = LanPhase.Complete;
+                    }
+                    else if (_players.Exists(p => !p.Downed && _stage.InSecondArena(p.Position)))
+                    {
+                        _room = 2; // 다음 스텝부터 1-2 시작 대기
+                        Phase = LanPhase.Waiting;
+                    }
                     break;
             }
         }
@@ -182,12 +212,25 @@ namespace N3.Client.Lan
             FailReason = reason;
         }
 
+        int WaveCount => _room == 1 ? _map.spawnPolicy.waves.Length : _room == 2 ? _next.map.waves.Length : 0;
+        Bounds RoomArena => _room == 2 ? _stage.SecondArena : _stage.Arena;
+        // shortcut: 1-2 방 JSON 에 스폰 간격·동시 수가 없어 1-1 의 같은 번호 웨이브 값(없으면 마지막)을 씀 (ServerBattle.Pace 와 같음), 값이 오면 그 값
+        MapDesignJson.Wave Pace => _map.spawnPolicy.waves[Mathf.Min(_wave, _map.spawnPolicy.waves.Length - 1)];
+
         void BeginWave(int index)
         {
-            var wave = _map.spawnPolicy.waves[index];
             _wave = index;
-            _rangedLeft = Mathf.RoundToInt(wave.totalCount * _map.RangedShare);
-            _meleeLeft = wave.totalCount - _rangedLeft;
+            _left.Clear();
+            if (_room == 1)
+            {
+                var wave = _map.spawnPolicy.waves[index];
+                var ranged = Mathf.RoundToInt(wave.totalCount * _map.RangedShare);
+                _left.Add(new WaveEntry { Kind = MonsterKind.Melee, Left = wave.totalCount - ranged });
+                _left.Add(new WaveEntry { Kind = MonsterKind.Ranged, Left = ranged });
+            }
+            else
+                foreach (var spawn in _next.map.waves[index].monsters)
+                    _left.Add(new WaveEntry { Kind = LanMonster.KindOf(spawn.monsterType), Left = spawn.spawnCount, Anchor = spawn.anchorName });
             _spawnAt = Now;
             _phaseUntil = float.PositiveInfinity;
             Phase = LanPhase.Waves;
@@ -195,7 +238,7 @@ namespace N3.Client.Lan
 
         void UpdateWave()
         {
-            var wave = _map.spawnPolicy.waves[_wave];
+            var wave = Pace;
             int alive = 0, ranged = 0;
             foreach (var monster in _monsters)
             {
@@ -203,26 +246,38 @@ namespace N3.Client.Lan
                 alive++;
                 if (monster.Ranged) ranged++;
             }
-            if (_meleeLeft + _rangedLeft > 0)
+            if (_left.Exists(e => e.Left > 0))
             {
                 // 막혀 있는 동안 밀린 횟수를 쌓지 않음: 자리가 나면 바로 하나 스폰한 뒤 간격을 다시 셈 (onCapacityReleased)
                 if (Now < _spawnAt || alive >= wave.maxConcurrentMonsters) return;
-                var rangedOpen = _rangedLeft > 0 && ranged < wave.maxConcurrentRanged;
-                if (_meleeLeft == 0 && !rangedOpen) return;
-                // 남은 수에 비례해 고르되 상한에 걸린 종류는 뺌 (selectEntry: weighted_remaining_count_excluding_capped_types)
-                var pickRanged = rangedOpen && _random.Next(_meleeLeft + _rangedLeft) < _rangedLeft;
-                if (pickRanged) _rangedLeft--; else _meleeLeft--;
-                Spawn(WaveSpawnPoint(), pickRanged ? MonsterKind.Ranged : MonsterKind.Melee, false);
+                var open = _left.FindAll(e => e.Left > 0 && (e.Kind != MonsterKind.Ranged || ranged < wave.maxConcurrentRanged));
+                if (open.Count == 0) return;
+                // 남은 수에 비례해 고르되 상한에 걸린 종류는 뺌 (selectEntry: weighted_remaining_count_excluding_capped_types). 레이저는 동시 수 상한이 데이터에 없음
+                var pick = open[0];
+                if (open.Count > 1)
+                {
+                    var total = 0;
+                    foreach (var entry in open) total += entry.Left;
+                    var roll = _random.Next(total);
+                    foreach (var entry in open)
+                    {
+                        pick = entry;
+                        if ((roll -= entry.Left) < 0) break;
+                    }
+                }
+                pick.Left--;
+                Spawn(pick.Anchor == null ? WaveSpawnPoint() : AnchorPoint(pick.Anchor), pick.Kind, false);
                 // 스텝 간격 때문에 느려지지 않게 예정 시각에서 이어 셈
                 _spawnAt = Mathf.Max(_spawnAt, Now - StepSeconds) + wave.globalSpawnIntervalSeconds;
                 return;
             }
             if (alive > 0) return;
-            var last = _wave + 1 >= _map.spawnPolicy.waves.Length;
+            var last = _wave + 1 >= WaveCount;
             if (float.IsInfinity(_phaseUntil)) _phaseUntil = Now + (last ? 0f : _map.interWaveDelaySeconds);
             if (Now < _phaseUntil) return;
-            if (last) BeginObjective();
-            else BeginWave(_wave + 1);
+            if (!last) BeginWave(_wave + 1);
+            else if (_next != null) Phase = LanPhase.Cleared; // 1-1: 서버의 1-1 자동 개방과 같음, 1-2: 방 JSON 에 기믹이 없어 웨이브를 다 깨면 바로 출구를 엶
+            else BeginObjective();
         }
 
         void BeginObjective()
@@ -277,6 +332,8 @@ namespace N3.Client.Lan
             return arena.center + BattleMath.Forward(RandomValue() * 360f) * (Mathf.Min(arena.extents.x, arena.extents.z) * Mathf.Lerp(0.4f, 0.7f, RandomValue()));
         }
 
+        Vector3 AnchorPoint(string anchor) => _stage.Anchor(anchor) + BattleMath.Forward(RandomValue() * 360f) * (RandomValue() * AnchorSpread);
+
         internal LanMonster Spawn(Vector3 position, MonsterKind kind, bool pressure)
         {
             if (_physics.Raycast(position + Vector3.up * 3f, Vector3.down, out var floor, 10f, _coverMask, QueryTriggerInteraction.Ignore)) position = floor.point;
@@ -294,7 +351,7 @@ namespace N3.Client.Lan
             {
                 if (monster.Dead) continue; // 이번 스텝에 칼에 맞아 죽음
                 monster.Step(dt);
-                if (Fell(monster.Position)) monster.Place(_stage.Arena.center); // 처치로 치지 않고 되돌림
+                if (Fell(monster.Position)) monster.Place(RoomArena.center); // 처치로 치지 않고 되돌림
             }
             for (int i = 0; i < _monsters.Count; i++)
                 for (int j = i + 1; j < _monsters.Count; j++)
@@ -302,7 +359,7 @@ namespace N3.Client.Lan
                         LanMonster.Separate(_monsters[i], _monsters[j], Nearest(_monsters[i].Position)?.Position ?? _monsters[i].Position, SeparateSpeed * StepSeconds);
         }
 
-        bool Fell(Vector3 position) => position.y < _stage.Arena.center.y - FallLimit;
+        bool Fell(Vector3 position) => position.y < RoomArena.center.y - FallLimit;
 
         /// <summary>가장 가까운 생존 플레이어 (없으면 null).</summary>
         internal LanPlayer Nearest(Vector3 from)
@@ -331,6 +388,17 @@ namespace N3.Client.Lan
         internal void Fire(LanMonster shooter, Vector3 origin, float[] yaws, MonsterBalance.Attack attack) =>
             AddShots(origin, yaws, attack.speedUnitsPerSecond, attack.rangeUnits,
                 shot => { shot.Radius = attack.radiusUnits; shot.Damage = attack.damagePerProjectile; shot.Blockable = attack.blockableByBlade; }, 0, shooter.Id);
+
+        /// <summary>레이저: 그 순간 직선 위 플레이어를 맞힘. 벽에 막히고 칼로는 못 막음 (blockableByBlade).</summary>
+        internal void Beam(LanMonster shooter, Vector3 origin, Vector3 direction, MonsterBalance.Attack attack)
+        {
+            var length = attack.blockedByCover ? ClearDistance(origin, direction, attack.rangeUnits) : attack.rangeUnits;
+            var end = origin + direction * length;
+            foreach (var player in _players)
+                if (!player.Downed && BattleMath.SegmentDistance(origin, end, player.Position, player.Position) <= attack.fullWidthUnits * 0.5f + LanPlayer.BodyRadius)
+                    player.Hit(attack.damagePerHit);
+            _events.Beams.Add(new LanBeam { MonsterId = shooter.Id, Origin = origin, End = end });
+        }
 
         void AddShots(Vector3 origin, float[] yaws, float speed, float range, Action<Shot> setUp, int playerId, uint monsterId)
         {

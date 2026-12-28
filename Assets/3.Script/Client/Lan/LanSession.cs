@@ -96,7 +96,7 @@ namespace N3.Client.Lan
             public override void OnStartClient()
             {
                 NetworkClient.RegisterHandler<LanRoom>(room => _instance.Receive(room));
-                NetworkClient.RegisterHandler<LanLoad>(message => _instance.LoadBattle(message.PlayerId));
+                NetworkClient.RegisterHandler<LanLoad>(message => _instance.LoadBattle(message.PlayerId, message.Stage));
                 NetworkClient.RegisterHandler<LanSnapshot>(snapshot => { if (_instance._world) _instance._world.Receive(snapshot); });
                 NetworkClient.RegisterHandler<LanEvents>(events => { if (_instance._world) _instance._world.Receive(events); });
             }
@@ -107,6 +107,7 @@ namespace N3.Client.Lan
         LanDiscovery _discovery;
         LanWorld _world;
         LanHost _host;
+        byte _stage = 1;  // 방장: 지금 스테이지
         int _load;        // 마지막으로 시작한 씬 불러오기. 도중에 다시 시작하면 앞의 것은 버림
         bool _joined;     // 방이 받아 준 적 있음
         LanRoom _room;
@@ -150,6 +151,7 @@ namespace N3.Client.Lan
             holder.SetActive(true);
             _joined = false;
             _room = default;
+            _stage = 1;
             Ready.Clear();
             _lastInput.Clear();
             _discovery.StopDiscovery();
@@ -199,14 +201,18 @@ namespace N3.Client.Lan
             manager.StartClient();
         }
 
-        // 방을 만든 PC: 들어온 사람의 이름을 받고 방 상태를 알림. 전투 중에 다시 들어왔으면 바로 전투로
+        // 방을 만든 PC: 들어온 사람의 이름을 받고 방 상태를 알림. 이미 시작한 방에는 들어올 수 없음
         void Welcome(NetworkConnectionToClient connection, LanHello hello)
         {
             if (PlayerId(connection) == 1) return;
+            if (_room.Started)
+            {
+                connection.Disconnect();
+                return;
+            }
             var name = LanRooms.Clean(hello.Name);
             _room.Guest = name.Length > 0 ? name : "P2";
             SendRoom();
-            if (_room.Started) connection.Send(new LanLoad { PlayerId = 2 });
         }
 
         void SendRoom()
@@ -241,11 +247,20 @@ namespace N3.Client.Lan
         }
 
         /// <summary>두 PC 모두 전투 씬을 (다시) 불러와 처음부터 합니다.</summary>
-        internal void Restart()
+        internal void Restart() => Load(1);
+
+        /// <summary>방장: 승강기가 내려간 뒤 두 PC 모두 2스테이지로. 이미 갔으면 아무것도 하지 않음.</summary>
+        internal static void ToStageTwo()
+        {
+            if (IsHost && _instance._stage == 1) _instance.Load(2);
+        }
+
+        void Load(byte stage)
         {
             if (!IsHost) return;
+            _stage = stage;
             Ready.Clear();
-            foreach (var connection in NetworkServer.connections.Values) connection.Send(new LanLoad { PlayerId = (byte)PlayerId(connection) });
+            foreach (var connection in NetworkServer.connections.Values) connection.Send(new LanLoad { PlayerId = (byte)PlayerId(connection), Stage = stage });
         }
 
         /// <summary>방에서 나갑니다. 대기방이면 로비 화면이 그대로 이어지고, 전투 중이면 로비 씬으로 돌아가 notice 를 보여 줍니다.</summary>
@@ -269,15 +284,16 @@ namespace N3.Client.Lan
             _manager = null;
         }
 
-        async void LoadBattle(int playerId)
+        async void LoadBattle(int playerId, int stage)
         {
             _room.Started = true;
             LocalPlayerId = playerId;
             var load = ++_load;
             try
             {
-                await SceneFlow.Load(SceneFlow.DefaultBattleScene);
+                await SceneFlow.Load(stage == 2 ? Stage.StageTwo.ScenePath : SceneFlow.DefaultBattleScene);
                 if (load != _load || !IsActive) return;
+                if (stage == 2) Stage.StageTwo.Install(SceneManager.GetActiveScene(), playerId);
                 _host = IsHost ? new GameObject("N3 LanHost").AddComponent<LanHost>() : null;
                 _world = new GameObject("N3 LanWorld").AddComponent<LanWorld>();
                 if (!_world.Initialized) throw new InvalidOperationException("전투 화면 초기화 실패 (플레이어·카메라 등 필수 참조, 로그 확인)"); // 준비 완료를 보내지 않음

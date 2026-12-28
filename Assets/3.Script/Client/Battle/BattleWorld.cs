@@ -39,7 +39,6 @@ namespace N3.Client.Battle
             _world.enabled = true;
             BattleClient.SnapshotReceived += OnSnapshot;
             BattleClient.EventsReceived += OnEvents;
-            BattleClient.BattleStarted += SetRoster;
             SetRoster(BattleClient.LatestBattleStart);
             var latest = BattleClient.LatestSnapshot;
             if (latest != null) OnSnapshot(latest);
@@ -49,7 +48,6 @@ namespace N3.Client.Battle
         {
             BattleClient.SnapshotReceived -= OnSnapshot;
             BattleClient.EventsReceived -= OnEvents;
-            BattleClient.BattleStarted -= SetRoster;
             if (_world) _world.enabled = false;
             // 멈춤. 누름 횟수는 그대로 보내야 서버가 누름으로 보지 않음 (비신뢰라 도착 보장 없음, 서버는 끊기면 따로 멈춤)
             var stop = _last;
@@ -64,7 +62,6 @@ namespace N3.Client.Battle
             _roster.Clear();
             _roster.AddRange(start.PlayerIds);
             _world.LocalId = Id(PlayerSession.PlayerId);
-            _world.Rejoin(); // 재접속 BattleStart: 끊긴 동안 바뀐 HP·처치 수를 연출로 보지 않고 지금 단계부터
         }
 
         /// <summary>명단 순서 번호 (1부터). 명단에 없거나 비어 있으면 0 (몬스터 탄 등).</summary>

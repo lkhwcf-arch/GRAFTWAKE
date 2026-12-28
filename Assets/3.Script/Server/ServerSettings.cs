@@ -21,10 +21,6 @@ namespace N3.Server
         public string SetupHost { get; private set; } = "+";
         public int RoomWarn { get; private set; } = 10;
 
-        // 끊김 임시 규칙 (기획 확정 전). 설계 5.4
-        public float ReconnectWaitSeconds { get; } = 5f;
-        public int ReconnectLimit { get; } = 3;
-
         /// <summary>환경 변수를 읽습니다. 필수 값이 없거나 형식이 틀리면 모든 문제를 모아 예외를 냅니다.</summary>
         public static ServerSettings FromEnvironment() => From(Environment.GetEnvironmentVariable);
 
@@ -94,6 +90,6 @@ namespace N3.Server
         }
 
         public override string ToString() =>
-            $"메인 서버 {MainServerUrl}, 입장권 키 {string.Join("/", TicketPublicKeys.Keys)}, 포트 {Port}/udp, 전투 정보 받는 포트 {SetupHost}:{SetupPort}/tcp, 방 경고 기준 {RoomWarn}, 재접속 대기 {ReconnectWaitSeconds}초·{ReconnectLimit}회";
+            $"메인 서버 {MainServerUrl}, 입장권 키 {string.Join("/", TicketPublicKeys.Keys)}, 포트 {Port}/udp, 전투 정보 받는 포트 {SetupHost}:{SetupPort}/tcp, 방 경고 기준 {RoomWarn}";
     }
 }
