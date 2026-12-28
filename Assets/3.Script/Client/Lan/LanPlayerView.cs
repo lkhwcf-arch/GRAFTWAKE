@@ -47,8 +47,10 @@ namespace N3.Client.Lan
             var before = State;
             State = to;
             var yaw = aimYaw.HasValue && !to.Downed ? aimYaw.Value : Mathf.LerpAngle(from.Yaw, to.Yaw, t);
-            Root.SetPositionAndRotation(Vector3.Lerp(from.Position, to.Position, t), Quaternion.Euler(0f, yaw, 0f));
-            var velocity = seconds > 0f && !to.Downed ? BattleMath.Flat(to.Position - from.Position) / seconds : Vector3.zero;
+            // 순간 이동(맵 밖 낙하 뒤 시작방 복귀 등)은 사이를 쓸고 지나가거나 달리기로 보이지 않게 바로 도착 위치 (CameraFollow.SnapDistance 와 같은 기준)
+            var teleport = (to.Position - from.Position).sqrMagnitude > View.CameraFollow.SnapDistance * View.CameraFollow.SnapDistance;
+            Root.SetPositionAndRotation(teleport ? to.Position : Vector3.Lerp(from.Position, to.Position, t), Quaternion.Euler(0f, yaw, 0f));
+            var velocity = seconds > 0f && !to.Downed && !teleport ? BattleMath.Flat(to.Position - from.Position) / seconds : Vector3.zero;
             if (velocity.sqrMagnitude < 0.01f) velocity = Vector3.zero;
             // 대시 중에도 달리기 애니메이션의 재생 속도는 기본 이동 속도에 맞춥니다.
             _motion.Show(Vector3.ClampMagnitude(velocity, _data.movement.baseSpeedUnitsPerSecond), Root.forward);

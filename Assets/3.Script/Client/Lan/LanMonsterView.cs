@@ -37,6 +37,7 @@ namespace N3.Client.Lan
             _root = MonsterArrival.Model(_ranged ? BattleAssets.Get.rangedMonster : BattleAssets.Get.meleeMonster, state.Position, Quaternion.Euler(0f, state.Yaw, 0f), parent, shadows, _ranged, out _arrival);
             _root.name = $"{state.Kind} {Id}";
             _animator = _root.GetComponentInChildren<Animator>();
+            _animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms; // 화면 밖: 상태(트리거)는 돌고 뼈 갱신만 생략
             _renderers = _root.GetComponentsInChildren<Renderer>();
             var mouth = _ranged ? "Neck4" : "Maw";
             _mouth = Array.Find(_root.GetComponentsInChildren<Transform>(), t => t.name == mouth);
@@ -55,6 +56,17 @@ namespace N3.Client.Lan
         }
 
         float Radius => _ranged ? LanMonster.RangedRadius : LanMonster.MeleeRadius;
+
+        // 어느 카메라(그림자 포함)에든 그려지고 있음
+        bool OnScreen
+        {
+            get
+            {
+                foreach (var r in _renderers)
+                    if (r && r.isVisible) return true;
+                return false;
+            }
+        }
         Vector3 Chest => _root.position + Vector3.up * LanPlayer.ShotHeight;
 
         void SetVisible(bool visible)
@@ -108,8 +120,11 @@ namespace N3.Client.Lan
                 {
                     _hitShownAt = Time.time;
                     var side = BattleMath.Flat(threat - _root.position).normalized;
-                    BattleFx.Spark(Chest + side * Radius, side, 0.7f, 1f);
-                    BattleFx.MonsterHit(Chest + side * Radius, side);
+                    if (OnScreen) // 화면 밖이면 금방 끝나는 불꽃·피 줄기는 만들지 않음 (남는 바닥 피만)
+                    {
+                        BattleFx.Spark(Chest + side * Radius, side, 0.7f, 1f);
+                        BattleFx.MonsterHit(Chest + side * Radius, side);
+                    }
                     CombatFx.Blood(_root.position + side * Radius, 1.4f, false, 4f, BattleAssets.Get.monsterFloorBlood);
                 }
             }

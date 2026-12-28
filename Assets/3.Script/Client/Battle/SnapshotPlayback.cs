@@ -60,6 +60,12 @@ namespace N3.Client.Battle
         /// <summary>재생이 그 스텝까지 왔는지. 스텝 번호가 붙은 이벤트(발사 등)를 화면과 같은 때에 보여 주는 데 씁니다.</summary>
         public bool Reached(uint tick) => _buffer.Count > 0 && RemoteTime(tick) <= _timeline;
 
+        /// <summary>재생 시각(서버 초, 첫 스냅샷 기준). 프레임마다의 차이로 이벤트 연출(탄)을 화면과 같은 속도로 옮깁니다.</summary>
+        public double Timeline => _timeline;
+
+        /// <summary>그 스텝부터 지금 재생 시각까지 지난 서버 시간(초). 비어 있으면 0.</summary>
+        public double Since(uint tick) => _buffer.Count > 0 ? _timeline - RemoteTime(tick) : 0;
+
         /// <summary>시간을 흘려 지금 보여 줄 두 스냅샷과 비율(0~1)을 얻습니다. seconds는 두 스냅샷 사이의 서버 시간(최신 위치에 멈춰 있으면 0). 비어 있으면 false.</summary>
         public bool Step(double deltaTime, out T from, out T to, out float t, out float seconds)
         {

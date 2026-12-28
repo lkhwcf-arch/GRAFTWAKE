@@ -66,16 +66,20 @@ namespace N3.Client.Lan
         internal float ReviveDeadline { get; private set; }
         internal float ReviveDone { get; set; }
 
-        /// <summary>입력을 받습니다. 누름 횟수가 바뀐 것은 다음 스텝에서 한 번 실행합니다.</summary>
+        /// <summary>입력을 받습니다. 누름 횟수가 바뀐 것은 다음 스텝에서 한 번 실행합니다.
+        /// 쓰러진 동안은 누름 횟수 기준만 갱신해 소생 뒤에 다시 실행하지 않습니다. (ServerPlayer 와 같은 규칙)</summary>
         public void Receive(LanInput input)
         {
             if (!float.IsFinite(input.MoveX) || !float.IsFinite(input.MoveZ) || !float.IsFinite(input.AimYaw)) return;
-            _move = Vector2.ClampMagnitude(new Vector2(input.MoveX, input.MoveZ), 1f);
-            if (!Downed) Yaw = Mathf.Repeat(input.AimYaw, 360f);
-            _fireHeld = input.Fire;
-            Interacting = input.Interact;
-            _slot = input.WeaponSlot;
-            if (_counted)
+            if (!Downed)
+            {
+                _move = Vector2.ClampMagnitude(new Vector2(input.MoveX, input.MoveZ), 1f);
+                Yaw = Mathf.Repeat(input.AimYaw, 360f);
+                _fireHeld = input.Fire;
+                Interacting = input.Interact;
+                _slot = input.WeaponSlot;
+            }
+            if (_counted && !Downed)
             {
                 _firePressed |= input.FireCount != _fireCount;
                 _reloadPressed |= input.ReloadCount != _reloadCount;
@@ -221,8 +225,13 @@ namespace N3.Client.Lan
             _invulnerableUntil = now + health.hitInvulnerabilitySeconds;
             _stunUntil = now + health.hitStunSeconds;
             if (!Downed) return;
-            _reloadUntil = 0f;
+            // 진행·예약 중인 행동을 모두 취소 (누름 횟수 기준은 유지)
+            _reloadUntil = _dashUntil = 0f;
             _swingAt = -100f;
+            _move = Vector2.zero;
+            _fireHeld = Interacting = false;
+            _firePressed = _reloadPressed = _dashPressed = _ultimatePressed = false;
+            _slot = (uint)Weapon.slot;
             ReviveDone = 0f;
             ReviveDeadline = now + _battle.ReviveWindowSeconds;
         }
