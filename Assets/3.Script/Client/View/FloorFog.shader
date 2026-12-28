@@ -36,6 +36,8 @@ Shader "GRAFTWAKE/Floor Fog"
                 float _Height, _Density, _MaxOpacity, _Scale, _Drift, _AbyssOpacity, _Puffiness, _LightGlow;
             CBUFFER_END
 
+            float4 _FogGaps[2]; // FogGap.cs: 누운 몸 자리(xyz)와 걷힌 정도(w)
+
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -72,8 +74,8 @@ Shader "GRAFTWAKE/Floor Fog"
                 #if !UNITY_REVERSED_Z
                     depth = lerp(UNITY_NEAR_CLIP_VALUE, 1.0, depth);
                 #endif
-                float surfaceY = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP).y;
-                float below = input.positionWS.y - surfaceY;
+                float3 surface = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
+                float below = input.positionWS.y - surface.y;
                 float thickness = clamp(below, 0.0, _Height); // 심연 위도 바닥과 같은 두께
                 float abyss = lerp(1.0, _AbyssOpacity, smoothstep(_Height + 0.5, _Height + 3.0, below));
 
@@ -99,6 +101,9 @@ Shader "GRAFTWAKE/Floor Fog"
                 #endif
 
                 float opacity = (1.0 - exp(-thickness * _Density * amount)) * _MaxOpacity * abyss;
+                float clear = lerp(0.9, 0.25, smoothstep(_Height * 0.7, _Height * 0.92, below)); // 바닥보다 솟은 몸은 거의 걷고, 바닥은 조금만
+                for (int i = 0; i < 2; i++)
+                    opacity *= 1.0 - clear * _FogGaps[i].w * (1.0 - smoothstep(1.4, 3.2, distance(surface.xz, _FogGaps[i].xz)));
                 return half4(lerp(_Color.rgb, _HazeColor.rgb, haze) + glow * _LightGlow, opacity);
             }
             ENDHLSL
