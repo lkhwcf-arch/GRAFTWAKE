@@ -29,6 +29,7 @@ namespace N3.Client.Testing
             var heading = Vector3.zero; // 사람처럼 보이게 방향·조준을 갑자기 꺾지 않음
             bool attacked = false, moved = false;
             Vector3? first = null;
+            MateDown down = null;
             var shots = new List<(Vector3 origin, Vector3 velocity, float born, float life)>(); // 피할 몬스터 탄
             void OnEvents(BattleEvents events)
             {
@@ -54,6 +55,8 @@ namespace N3.Client.Testing
                     var enemies = state.Monsters.Where(m => m.Emerged && m.Hp > 0f).OrderBy(m => (V(m.Position) - at).sqrMagnitude).ToList();
                     var enemy = enemies.FirstOrDefault();
                     var other = state.Players.FirstOrDefault(p => p.PlayerId != id && p.Hp <= 0f);
+                    var rescue = other != null && mode == "win" && at.z <= 16f; // 문이 열린 뒤에도 동료부터
+                    if (mode == "win") down = MateDown.Track(down, state, id, at);
                     var gap = enemy == null ? float.PositiveInfinity : (V(enemy.Position) - at).magnitude;
                     if (state.Phase != phase)
                     {
@@ -63,7 +66,8 @@ namespace N3.Client.Testing
                     }
                     // 쏘기 전에 끊을 수 있게, 바로 앞에 근거리가 없으면 원거리 몬스터부터
                     if (mode == "win" && gap > 4.5f) enemy = enemies.FirstOrDefault(m => m.Kind != MonsterKind.Melee && (V(m.Position) - at).sqrMagnitude < 15f * 15f) ?? enemy;
-                    if (state.Phase == BattlePhase.Cleared)
+                    if (rescue) goal = V(other.Position);
+                    else if (state.Phase == BattlePhase.Cleared)
                     {
                         var lane = index == 0 ? -1.5f : 1.5f;
                         var door = center.z - 6f; // 1-1 연결문·1-2 출구 앞 (각 방 가운데에서 6m 앞)
@@ -71,7 +75,6 @@ namespace N3.Client.Testing
                         goal = at.z > door - 1f && Mathf.Abs(at.x - lane) > 1f ? new Vector3(lane, at.y, door) : new Vector3(lane, at.y, beyond); // 문 앞에 선 뒤 곧장
                         if (index == 1 && Time.realtimeSinceStartup - clearedAt < 1.5f) goal = at; // 둘째는 조금 늦게 따라감
                     }
-                    else if (other != null && mode == "win") goal = V(other.Position);
                     else if (mode == "win" && at.z <= 16f && state.Phase == BattlePhase.Waves)
                     {
                         shots.RemoveAll(x => Time.realtimeSinceStartup - x.born > x.life);
@@ -85,7 +88,7 @@ namespace N3.Client.Testing
                     var direction = goal - at;
                     direction.y = 0f;
                     direction = direction.magnitude > 0.7f ? direction.normalized : Vector3.zero;
-                    heading = Vector3.Lerp(heading, direction, 0.4f);
+                    heading = rescue ? RescueMove(Physics.defaultPhysicsScene, at, goal) : Vector3.Lerp(heading, direction, 0.4f);
                     if (direction == Vector3.zero && heading.magnitude < 0.2f) heading = Vector3.zero;
                     input.MoveX = heading.x;
                     input.MoveZ = heading.z;
@@ -97,7 +100,7 @@ namespace N3.Client.Testing
                         var aim = V(enemy.Position) - at;
                         input.AimYaw = Mathf.MoveTowardsAngle(input.AimYaw, Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg, 30f); // 초당 약 600도
                     }
-                    if (mode == "win" && (other != null ? (V(other.Position) - at).magnitude > 3f : gap < 2.8f) && Time.realtimeSinceStartup >= dashAt)
+                    if (mode == "win" && (other != null ? (V(other.Position) - at).magnitude > 6f : gap < 2.8f) && Time.realtimeSinceStartup >= dashAt)
                     { input.DashCount++; dashAt = Time.realtimeSinceStartup + 1f; }
                     if (mode == "win" && state.UltimateSecondsLeft <= 0f && (other != null || gap < 4f) && Time.realtimeSinceStartup >= ultimateAt)
                     { input.UltimateCount++; ultimateAt = Time.realtimeSinceStartup + 1f; }
@@ -108,6 +111,7 @@ namespace N3.Client.Testing
                 await Task.Delay(50);
             }
             BattleClient.EventsReceived -= OnEvents;
+            if (down != null) Debug.Log($"[Smoke] 동료 소생 실패: {down}");
             var record = BattleClient.FinalResult;
             if (record == null) return (false, "실제 전투 결과 시간 초과: " + BattleClient.Status);
             var until = Time.realtimeSinceStartup + 8f;
@@ -125,6 +129,58 @@ namespace N3.Client.Testing
             if (!moved || !attacked) return (false, $"실제 이동/공격 미확인: move={moved}, attack={attacked}");
             if ((mode == "win") != record.Cleared) return (false, "기대한 승패와 다름: " + record.Reason);
             return (true, $"서버 이동·공격·BattleEnd·ResultPanel: {string.Join(", ", record.Players.Select(p => p.Id + "=" + p.Kills))}, 팀 {record.TeamKills}, 시간 {record.TimeText}, 구조 —");
+        }
+
+        /// <summary>쓰러진 동료에게 가는 이동. 상태가 늦게 와도 소생 반경(1.5m)을 지나치지 않게 가까울수록 느리게 가서 1m 앞에 서고, 기둥에 막히면 방 가운데(x=0) 쪽부터 돌아감 (바깥쪽은 벽 사이에 낌). 옆으로 나란하면 기둥 중심에서 먼 쪽으로 (방향이 매번 뒤집히지 않게).</summary>
+        internal static Vector3 RescueMove(PhysicsScene physics, Vector3 at, Vector3 mate)
+        {
+            var to = BattleMath.Flat(mate - at);
+            var distance = to.magnitude;
+            if (distance < 1f) return Vector3.zero;
+            var move = to / distance * Mathf.Min(1f, distance / 5f);
+            if (!physics.SphereCast(at, 0.35f, move, out var block, Mathf.Min(distance, 2f), BattleMath.CoverMask, QueryTriggerInteraction.Ignore)) return move;
+            var center = block.collider.bounds.center - at;
+            var left = Mathf.Abs(to.z) > Mathf.Abs(to.x) ? at.x * to.z > 0f : to.z * center.x - to.x * center.z > 0f;
+            var side = left ? -30 : 30;
+            for (int i = 1; i <= 6; i++)
+            {
+                var turn = i <= 3 ? i * side : (3 - i) * side; // 가운데 쪽 30·60·90도, 반대쪽 30·60·90도
+                var way = Quaternion.Euler(0f, turn, 0f) * move;
+                if (!physics.SphereCast(at, 0.35f, way, out _, Mathf.Min(distance, 2f), BattleMath.CoverMask, QueryTriggerInteraction.Ignore)) return way;
+            }
+            return move;
+        }
+
+        /// <summary>동료가 쓰러진 동안의 기록. 소생에 실패하면 거리·진행도로 원인을 알 수 있게 남김.</summary>
+        sealed class MateDown
+        {
+            float _since, _distance, _done, _left;
+            int _resets;
+            Vector3 _at, _mate;
+
+            internal static MateDown Track(MateDown down, BattleSnapshot state, string id, Vector3 at)
+            {
+                PlayerState mate = null;
+                for (int i = 0; i < state.Players.Count; i++)
+                    if (state.Players[i].PlayerId != id) mate = state.Players[i];
+                if (mate == null) return null;
+                if (mate.Hp > 0f)
+                {
+                    if (down != null) Debug.Log($"[Smoke] 동료 소생 성공: {down}");
+                    return null;
+                }
+                down ??= new MateDown { _since = state.Tick / 30f };
+                if (mate.ReviveSecondsDone < down._done) down._resets++;
+                down._done = mate.ReviveSecondsDone;
+                down._left = mate.ReviveSecondsLeft;
+                down._at = at;
+                down._mate = V(mate.Position);
+                down._distance = BattleMath.Flat(down._mate - at).magnitude;
+                return down;
+            }
+
+            public override string ToString() =>
+                $"쓰러진 시각 {_since:0.0}초, 남은 시간 {_left:0.0}초, 진행 {_done:0.0}초, 진행 초기화 {_resets}번, 거리 {_distance:0.0}m, 나 {_at}, 동료 {_mate}";
         }
 
         // 사람처럼 피함: 0.5초 뒤 자리를 16방향으로 견줘, 몬스터·탄에서 멀고 아레나 안이며 동료와 원하는 거리(want)쯤인 곳을 고름

@@ -1,5 +1,6 @@
 using N3.Client.Battle;
 using N3.Client.Lan;
+using N3.Shared.Content;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -11,13 +12,14 @@ namespace N3.Client.View
     /// 카메라 위치·각도(씬의 PositionConstraint, 추적 완화는 CameraFollow)는 건드리지 않고 투영 행렬만 바꿉니다: 흔들림 = 화면 평행 이동, 줌 = 배율, 초점 = 화면 중심 이동. 회전 없음.
     /// - 피격: 내 HP 감소. 공격 방향은 스냅샷에 없어 화면 아래(중립)로.
     /// - 타격: 내 처치 수(Kills) 증가. 같은 공격(AttackCount)은 한 번, 방향은 내가 보는 방향의 반대.
+    /// - 반동: 내 공격마다 무기별 크기·복귀 시간 (Kick). 부르는 쪽이 공격 시작 때 한 번.
     /// - 50킬: 팀 처치 수(TeamKills)의 50 단위가 오르면 MilestoneAt(HUD 색 전환)은 항상, 줌은 상위 상태가 없을 때만.
     /// - 사망 확정: Phase Failed. 쓰러진 사람들의 중점(없으면 나)으로 첫 프레임부터 바로 1.6배·초점(보간 없음), 1초 유지 뒤 1.5초에 걸쳐 천천히 원위치. 실패 화면 동안 흔들림 없음.
     /// 전투 화면(LanWorld)과 따로 카메라에 붙어 결과 화면에서 전투 화면이 꺼져도 유지되고, 이 컴포넌트가 꺼지면 기본 투영으로 돌아갑니다.
     /// shortcut: 50킬 감속(0.65배)은 서버가 정한 시작 시점이 없어 줌·HUD 만 (기획서 첫 빌드 기준), 서버 동기 시간 제어가 생기면 그쪽에서.
     /// shortcut: 맵 밖이 보일 때 확대 폭 제한은 맵 경계 자료가 없어 생략, 경계가 오면 Zoom 에서 제한.
     /// 화면 덧그림 (Overlay 가 켜진 동안, 결과 화면에서는 LanWorld 가 끔):
-    /// - 내 HP 감소: 가장자리 피(BloodSplash). 내가 쓰러짐(팀이 살아 있어도): 사망 확대와 같은 확대·초점 + 쓰러짐 안내, 소생·재시작·재접속이면 사라짐.
+    /// - 내 HP 감소: 가장자리 피(BloodSplash). 내가 쓰러짐(팀이 살아 있어도): 사망 확대와 같은 확대·초점 + 쓰러짐 안내, 소생·재시작이면 사라짐.
     /// - 궁극기 시작(UltimateSecondsLeft 0 → 양수): 순간 흑백 뒤 천천히 원래 색. 비네트는 씬 전역 볼륨(0.4) 하나만 있어 같은 효과를 덮어써 조정 (겹치지 않음).
     /// shortcut: 궁극기는 팀 공유 값이라 누가 썼는지 스냅샷에 없어 두 화면 모두 흑백, 사용자 번호가 생기면 내 것만.
     /// shortcut: 쓰러짐 안내는 IMGUI, HUD 프리팹에 자리가 생기면 그쪽으로.
@@ -27,6 +29,8 @@ namespace N3.Client.View
     {
         const float HurtAmplitude = 0.0045f, HurtSeconds = 0.16f, HurtPushSeconds = 0.03f; // 화면 높이 대비
         const float HitAmplitude = 0.0015f, HitSeconds = 0.08f, HitGap = 0.10f;
+        // 무기 반동 (화면 높이 대비 크기, 원위치까지 초): 소총은 발사 간격(0.1초) 안에 돌아와 쌓이지 않음, 산탄총은 크고 길게, 칼은 그 사이
+        static readonly (float amplitude, float seconds) RifleKick = (0.0009f, 0.08f), ShotgunKick = (0.0042f, 0.24f), BladeKick = (0.0020f, 0.15f);
         const float DeathZoom = 1.6f, DeathHold = 1f, DeathReturn = 1.5f;
         const uint KillStep = 50;
         const float KillWidth = 1.08f, KillIn = 0.18f, KillHoldUntil = 0.26f, KillOutUntil = 0.41f;
@@ -39,14 +43,16 @@ namespace N3.Client.View
 
         Camera _camera;
         int _me;
-        bool _has, _skip, _failing, _dying, _focused, _custom, _flip;
-        uint _skipTick, _killStage;
+        bool _has, _failing, _dying, _focused, _custom, _flip;
+        uint _killStage;
         long _lastAttack = -1; // 이미 흔든 공격 번호 (늘어나기만 함)
         LanSnapshot _last;
         Kind _kind;
         float _shakeAt = float.NegativeInfinity, _hitAt = float.NegativeInfinity, _killAt = float.NegativeInfinity, _deathAt;
         float _bloodAt = float.NegativeInfinity, _grayAt = float.NegativeInfinity;
-        Vector3 _shakeDirection, _focus;
+        Vector3 _shakeDirection, _focus, _kickDirection;
+        (float amplitude, float seconds) _kick;
+        float _kickAt = float.NegativeInfinity;
         GameObject _post;
         Volume _gray;
 
@@ -62,8 +68,7 @@ namespace N3.Client.View
         internal void Read(in LanSnapshot s, int me, float now)
         {
             _me = me;
-            if (s.Players == null || (_skip && unchecked((int)(s.Tick - _skipTick)) <= 0)) return; // 재접속 전에 받아 둔 옛 스냅샷
-            _skip = false;
+            if (s.Players == null) return;
             if (_has && unchecked((int)(s.Tick - _last.Tick)) <= 0) return;
             var before = _last;
             var first = !_has;
@@ -116,6 +121,24 @@ namespace N3.Client.View
         /// </summary>
         internal void Strike(Vector3 direction, float now) => Hit(direction, now);
 
+        /// <summary>내 공격 한 번의 반동 (무기별). 피격·타격 흔들림과 따로 더해지고, 멈추면 정한 시간 안에 원래 구도.</summary>
+        /// <param name="forward">쏘거나 벤 방향. 화면은 총이면 반대로, 칼이면 휘두른 쪽으로 밀림</param>
+        internal void Kick(PlayerBalance.Weapon weapon, Vector3 forward, float now)
+        {
+            _kick = weapon.IsBlade ? BladeKick : weapon.Pellets > 1 ? ShotgunKick : RifleKick;
+            _kickDirection = BattleMath.Flat(weapon.IsBlade ? forward : -forward);
+            _kickAt = now;
+        }
+
+        /// <summary>지금 반동 크기 (화면 높이 대비).</summary>
+        internal float KickAmount(float now)
+        {
+            var t = now - _kickAt;
+            if (t < 0f || t >= _kick.seconds || Focusing(now)) return 0f;
+            var u = t / _kick.seconds;
+            return _kick.amplitude * (u < 0.15f ? Smooth(u / 0.15f) : 1f - Smooth((u - 0.15f) / 0.85f));
+        }
+
         void Hurt(float now)
         {
             Shake(Kind.Hurt, Vector3.zero, now);
@@ -123,15 +146,13 @@ namespace N3.Client.View
             _flip = !_flip; // 연속 피격은 좌우를 바꿔 같은 무늬가 반복돼 보이지 않게
         }
 
-        /// <summary>재접속: latestTick 까지 받아 둔 스냅샷은 버리고, 그다음 새 스냅샷을 기준으로 다시 시작합니다.</summary>
-        internal void Rejoin(bool received, uint latestTick)
+        /// <summary>연출을 지우고, 다음 스냅샷을 기준으로 다시 시작합니다 (1인 테스트 미리보기 복귀).</summary>
+        internal void Restart()
         {
             _has = false;
-            _skip = received;
-            _skipTick = latestTick;
             _kind = Kind.None;
             _dying = false;
-            _killAt = _bloodAt = _grayAt = float.NegativeInfinity;
+            _killAt = _bloodAt = _grayAt = _kickAt = float.NegativeInfinity;
         }
 
         /// <summary>미리보기 (1인 테스트 버튼): 0 = 타격, 1 = 피격(화면 피 포함), 2 = 50킬, 3 = 궁극기 흑백. 처치 수·HP·공격 번호 기준은 건드리지 않습니다.</summary>
@@ -328,14 +349,22 @@ namespace N3.Client.View
             _custom = false;
         }
 
+        // 바닥 방향이 화면에서 향하는 쪽. 방향을 모르면 화면 아래
+        static Vector2 OnScreen(Transform view, Vector3 direction)
+        {
+            var screen = new Vector2(Vector3.Dot(direction, view.right), Vector3.Dot(direction, view.up));
+            return screen.sqrMagnitude > 1e-6f ? screen.normalized : Vector2.down;
+        }
+
         /// <summary>기본 투영에 줌·초점·흔들림을 얹습니다. 아무 연출도 없으면 기본 투영으로 되돌립니다.</summary>
         internal void Apply(float now)
         {
             if (!_camera) _camera = GetComponent<Camera>();
             var zoom = Zoom(now);
             var shake = ShakeAmount(now);
+            var kick = KickAmount(now);
             var share = Focusing(now) && _focused ? DeathShare(now) : 0f;
-            if (zoom == 1f && shake == 0f && share == 0f)
+            if (zoom == 1f && shake == 0f && kick == 0f && share == 0f)
             {
                 OnDisable();
                 return;
@@ -343,9 +372,8 @@ namespace N3.Client.View
             _camera.ResetProjectionMatrix();
             var basis = _camera.projectionMatrix;
             var view = _camera.transform;
-            var screen = new Vector2(Vector3.Dot(_shakeDirection, view.right), Vector3.Dot(_shakeDirection, view.up));
-            screen = screen.sqrMagnitude > 1e-6f ? screen.normalized : Vector2.down; // 방향을 모르면 화면 아래
-            var ndc = new Vector2(screen.x * shake * 2f / Mathf.Max(0.01f, _camera.aspect), screen.y * shake * 2f);
+            var move = OnScreen(view, _shakeDirection) * shake + OnScreen(view, _kickDirection) * kick;
+            var ndc = new Vector2(move.x * 2f / Mathf.Max(0.01f, _camera.aspect), move.y * 2f);
             var focus = Vector2.zero;
             if (share > 0f)
             {

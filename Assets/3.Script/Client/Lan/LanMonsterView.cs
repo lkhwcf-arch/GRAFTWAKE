@@ -3,7 +3,6 @@ using N3.Client.Battle;
 using N3.Shared.Content;
 using UnityEngine;
 using Object = UnityEngine.Object;
-using Random = UnityEngine.Random;
 
 namespace N3.Client.Lan
 {
@@ -67,6 +66,7 @@ namespace N3.Client.Lan
                 return false;
             }
         }
+        internal Vector3 Position => _root.position;
         Vector3 Chest => _root.position + Vector3.up * LanPlayer.ShotHeight;
 
         void SetVisible(bool visible)
@@ -79,8 +79,7 @@ namespace N3.Client.Lan
         /// <param name="seconds">두 상태 사이의 시간. 0 이면 멈춰 있음</param>
         /// <param name="timeScale">궁극기 동안의 몬스터 시간 배율</param>
         /// <param name="threat">맞은 쪽을 정할 때 쓰는 가장 가까운 플레이어 위치</param>
-        /// <param name="quiet">재접속 기준 맞추기: HP 감소 연출 없음</param>
-        internal void Show(in LanMonsterState from, in LanMonsterState to, float t, float seconds, float timeScale, Vector3 threat, bool quiet = false)
+        internal void Show(in LanMonsterState from, in LanMonsterState to, float t, float seconds, float timeScale, Vector3 threat)
         {
             _root.SetPositionAndRotation(Vector3.Lerp(from.Position, to.Position, t), Quaternion.Euler(0f, Mathf.LerpAngle(from.Yaw, to.Yaw, t), 0f));
             if (!_visible)
@@ -90,7 +89,7 @@ namespace N3.Client.Lan
                     _arrival.Warn(Time.deltaTime * timeScale);
                     return;
                 }
-                if (quiet || to.AttackCount != 0) _arrival.Stop();
+                if (to.AttackCount != 0) _arrival.Stop();
                 SetVisible(true);
                 _line.Hide();
             }
@@ -112,7 +111,7 @@ namespace N3.Client.Lan
             _animator.SetFloat(SpeedId, speed);
             _animator.speed = speed > 0f ? speed / (_ranged ? RangedStride : MeleeStride) : timeScale;
 
-            if (to.Hp < _hp && !quiet)
+            if (to.Hp < _hp)
             {
                 _animator.SetTrigger("Hit");
                 HitFlash.Play(_root.gameObject);
@@ -168,20 +167,23 @@ namespace N3.Client.Lan
             BattleFx.Spark(end, (origin - end).normalized, 0.9f);
         }
 
-        /// <param name="quiet">재접속 기준 맞추기: 몸에서 튀는 피 없음 (바닥 피·사망 연출은 그대로)</param>
-        internal void Die(bool quiet = false)
+        /// <param name="from">죽인 사람 위치: 반대쪽으로 밀려나며 쓰러짐</param>
+        internal void Die(Vector3 from)
         {
+            var push = MonsterDeath.Away(_root, from);
             _arrival.Stop();
             _line.Hide();
             BattleFx.Burst(Chest, _root.forward, 0.9f, 3f);
-            // 죽인 피해는 HP 감소 상태 없이 사라짐으로만 옴: 여기서 한 번. 같은 산탄에 이미 튀었거나 나오기 전이면 생략
-            if (!quiet && _visible && Time.time - _hitShownAt >= 0.05f) BattleFx.MonsterHit(Chest, Vector3.up);
+            // 죽인 피해는 HP 감소 상태 없이 사라짐으로만 옴: 여기서 한 번, 일반 피격보다 크게. 나오기 전·화면 밖이면 생략
+            if (_visible && OnScreen) BattleFx.MonsterHit(Chest, push, true);
             CombatFx.Blood(_root.position, 3.2f, true, 8f, BattleAssets.Get.monsterFloorBlood);
             if (!_visible) SetVisible(true);
             _animator.speed = 1f;
             _animator.SetFloat(SpeedId, 0f);
-            _animator.SetInteger("DeathIndex", Random.Range(0, 2));
+            _animator.ResetTrigger("Attack"); // 죽은 뒤 공격 동작이 나오지 않게
+            _animator.SetInteger("DeathIndex", MonsterDeath.Clip(_ranged ? "ranged" : "melee", _root.InverseTransformDirection(push)));
             _animator.SetTrigger("Die");
+            MonsterDeath.Push(_root, Chest, push, Radius);
             Object.Destroy(_root.gameObject, 2.5f);
         }
     }

@@ -81,7 +81,7 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void Presses_CountFromTheFirstInputOfEachConnection()
+        public void Presses_CountFromTheFirstInput()
         {
             Begin(Empty());
             P1.Receive(new PlayerInput { WeaponSlot = 2, FireCount = 9 }); // 첫 입력의 횟수는 기준값
@@ -93,11 +93,6 @@ namespace N3.Client.Tests
             Assert.IsTrue(_battle.TryTakeEvents(out var events));
             Assert.AreEqual(A, events.Shots.Single().PlayerId);
             Assert.AreEqual(_players.weapons.First(w => w.slot == 2).Pellets, events.Shots.Single().Yaws.Count);
-
-            P1.ResetInput(); // 재접속: 새 클라이언트는 0부터 셈
-            P1.Receive(new PlayerInput { WeaponSlot = 2, FireCount = 0 });
-            Run(1f);
-            Assert.AreEqual(1u, P1.AttackCount, "새 연결의 첫 값은 누름이 아님");
         }
 
         [Test]
@@ -160,6 +155,32 @@ namespace N3.Client.Tests
             Run(0.5f);
             Assert.AreEqual(2u, P1.AttackCount, "소생 뒤 새 누름은 한 번 실행");
             Assert.That(P1.Position.x - start.x, Is.GreaterThan(0.5f), "소생 뒤 이동은 정상");
+        }
+
+        // 반복 전투 테스트에서 봇이 소생에 실패한 원인: 상태가 0.2초 늦으면 소생 반경을 지나쳐 진행이 초기화되고, 1-2 기둥에 막힘
+        [TestCase(-10f, 0f, 5f, 0f)]
+        [TestCase(-3f, -47.6f, -11f, -64.6f)]
+        [TestCase(-10f, -64.6f, -10f, -52.6f)]
+        [TestCase(2f, -58f, -13.5f, -61.6f)]
+        public void SmokeRescue_FinishesInTimeWithLateStateAndPillars(float fromX, float fromZ, float mateX, float mateZ)
+        {
+            const int Late = 6; // 스텝 (0.2초)
+            Begin(Empty());
+            var mate = _battle.Find(B);
+            Assert.IsFalse(PhysicsSceneExtensions.GetPhysicsScene(_scene).OverlapSphere(new Vector3(mateX, _stage.Arena.center.y + 0.8f, mateZ), 0.3f, new Collider[1], ~0, QueryTriggerInteraction.Ignore) > 0, "동료 자리가 벽 속");
+            P1.Place(new Vector3(fromX, _stage.Arena.center.y, fromZ));
+            mate.Place(new Vector3(mateX, _stage.Arena.center.y, mateZ));
+            mate.Hit(1000000f);
+            var seen = new System.Collections.Generic.Queue<Vector3>();
+            for (int i = 0; i < 6 * Hz && mate.Downed && !_battle.Finished; i++)
+            {
+                seen.Enqueue(P1.Position);
+                var at = seen.Count > Late ? seen.Dequeue() : seen.Peek();
+                var move = N3.Client.Testing.BattleSmoke.RescueMove(PhysicsSceneExtensions.GetPhysicsScene(_scene), at, mate.Position);
+                P1.Receive(new PlayerInput { MoveX = move.x, MoveZ = move.z, WeaponSlot = 1, Interact = true });
+                Run(1f / Hz);
+            }
+            Assert.IsFalse(mate.Downed, $"소생 실패: {_battle.FailReason}, 나 {P1.Position}, 동료 {mate.Position}");
         }
 
         [Test]
@@ -411,6 +432,44 @@ namespace N3.Client.Tests
             Assert.AreEqual(JsonUtility.ToJson(BalanceJson.LoadMonsters()), JsonUtility.ToJson(BattleRoom.ReadMonsters(setup.MonsterInfo)));
             Assert.Throws<System.InvalidOperationException>(() => BattleRoom.ReadPlayer(null));
             Assert.Throws<System.InvalidOperationException>(() => BattleRoom.ReadMonsters(null));
+        }
+
+        // 재접속 없음: 전투 중 끊기면 바로 이탈하고 남은 사람은 계속. 판정이 끝난 뒤 끊긴 사람은 승자에서 빠지지 않음
+        [Test]
+        public void Disconnect_LeavesAtOnceDuringBattle_ButNotAfterTheResult()
+        {
+            var setup = WithDefs(new BattleSetup { RoomId = "drop", RoomNo = 1 });
+            setup.PlayerIds.Add(new[] { A, B });
+            var room = new BattleRoom(setup, MainServerMap(), _scene) { State = BattleRoomState.InBattle };
+            room.Begin();
+            var holder = new GameObject("test server");
+            try
+            {
+                var server = holder.AddComponent<BattleServer>();
+                var connections = (System.Collections.Generic.Dictionary<int, (BattleRoom, string)>)typeof(BattleServer)
+                    .GetField("_byConnection", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(server);
+                void Drop(int id, string player)
+                {
+                    var connection = new Mirror.NetworkConnectionToClient(id);
+                    room.Players[player].Connection = connection;
+                    connections[id] = (room, player);
+                    server.OnDisconnected(connection);
+                }
+
+                Drop(1, A);
+                Assert.IsTrue(room.Players[A].Left);
+                Assert.IsNull(room.Battle.Find(A));
+                Assert.IsNotNull(room.Battle.Find(B), "남은 사람은 계속");
+                Assert.AreEqual(BattleRoomState.InBattle, room.State);
+
+                room.Battle.Find(B).Hit(1000000f);
+                room.Advance(0.1f);
+                Assert.IsTrue(room.Battle.Finished);
+                Drop(2, B);
+                Assert.IsFalse(room.Players[B].Left, "판정 뒤");
+                Assert.AreEqual(BattleRoomState.InBattle, room.State, "결과 보고가 방을 닫음");
+            }
+            finally { Object.DestroyImmediate(holder); }
         }
 
         [Test]

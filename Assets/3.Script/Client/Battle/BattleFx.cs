@@ -124,7 +124,7 @@ namespace N3.Client.Battle
         }
 
         // 공격 예고는 매 프레임 다시 그림: 점 배열을 크기별로 재사용 (SetPositions 가 복사함)
-        static readonly Vector3[] Two = new Vector3[2], Arc = new Vector3[14], Ring = new Vector3[24];
+        static readonly Vector3[] Two = new Vector3[2], Four = new Vector3[4], Arc = new Vector3[14], Ring = new Vector3[24];
 
         internal void Hide() => _line.enabled = false;
 
@@ -133,6 +133,17 @@ namespace N3.Client.Battle
             Two[0] = from;
             Two[1] = to;
             Set(Two, false, width, color);
+        }
+
+        /// <summary>돌진 경로: from 에서 to 까지 폭 width 의 테두리. 판정 폭과 같음.</summary>
+        internal void Lane(Vector3 from, Vector3 to, float width, Color color)
+        {
+            var side = Vector3.Cross(Vector3.up, BattleMath.Flat(to - from).normalized) * (width * 0.5f);
+            Four[0] = from - side;
+            Four[1] = to - side;
+            Four[2] = to + side;
+            Four[3] = from + side;
+            Set(Four, true, 0.08f, color);
         }
 
         internal void Sector(Vector3 origin, Vector3 forward, float radius, float arcDegrees, Color color)
@@ -169,9 +180,11 @@ namespace N3.Client.Battle
         internal static void Spark(Vector3 at, Vector3 forward, float size = 0.55f, float lift = 0f) => Play(BattleAssets.Get.ember, at - View * lift, Along(forward), size);
 
         /// <summary>몬스터 피격 피 (카메라 쪽 1 당김): CreatureHit 줄기를 monsterBlood 색(알파 = 밝기)으로 칠함. 프리팹 바닥 데칼은 끔 — 바닥은 CombatFx 혈흔만 (곱셈 데칼이 겹치면 검게 보임).</summary>
-        internal static GameObject MonsterHit(Vector3 at, Vector3 direction)
+        /// <param name="kill">처치: 일반 피격보다 크게 (KillGush 배), 옆으로 한 줄기 더.</param>
+        internal static GameObject MonsterHit(Vector3 at, Vector3 direction, bool kill = false)
         {
-            var effect = Gush(at, direction, 1, 1); // 풀 변형 1: 몬스터 색·데칼 끔 상태가 플레이어 피에 섞이지 않게
+            if (kill) MonsterHit(at, Quaternion.Euler(0f, Random.value < 0.5f ? 40f : -40f, 0f) * direction);
+            var effect = Gush(at, direction, 1, 1, kill ? GushSize * KillGush : GushSize); // 풀 변형 1: 몬스터 색·데칼 끔 상태가 플레이어 피에 섞이지 않게
             if (!effect) return null;
             var decal = effect.GetComponentInChildren<BFX_DecalSettings>(true);
             if (decal && decal.TryGetComponent(out Renderer floor)) floor.forceRenderingOff = true;
@@ -188,9 +201,9 @@ namespace N3.Client.Battle
         static MaterialPropertyBlock _bloodProps;
 
         /// <summary>실제 피해 때 몸에서 direction 쪽(맞은 면 바깥)으로 한 줄기 왈칵 튀어 바닥에 떨어지는 피. 수평 성분이 없으면 아무 쪽. 바닥 피·화면 연출과 별개로 더함.</summary>
-        internal static GameObject CreatureHit(Vector3 at, Vector3 direction, float lift = 0f) => Gush(at, direction, lift, 0);
+        internal static GameObject CreatureHit(Vector3 at, Vector3 direction, float lift = 0f) => Gush(at, direction, lift, 0, GushSize);
 
-        static GameObject Gush(Vector3 at, Vector3 direction, float lift, int variant)
+        static GameObject Gush(Vector3 at, Vector3 direction, float lift, int variant, float size)
         {
             var gush = BattleAssets.Get.bloodGush;
             if (gush == null || gush.Length == 0) return null;
@@ -202,12 +215,13 @@ namespace N3.Client.Battle
             var yaw = flat.sqrMagnitude > 1e-6f ? Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg - 90f : Random.Range(0f, 360f);
             // 떨어진 피가 바닥 높이에서 번지게 (바닥이 안 맞으면 1m 아래). BFX 데칼이 다음 Update 에 읽음
             var ground = Physics.Raycast(at, Vector3.down, out var floor, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? floor.point.y : at.y - 1f;
-            var effect = FxPool.Take(prefab, variant, at, Quaternion.Euler(0f, yaw, 0f), GushSize, GushSeconds); // 편집 모드(테스트)는 부른 쪽이 지움
+            var effect = FxPool.Take(prefab, variant, at, Quaternion.Euler(0f, yaw, 0f), size, GushSeconds); // 편집 모드(테스트)는 부른 쪽이 지움
             if (effect.TryGetComponent(out BFX_BloodSettings blood)) blood.GroundHeight = ground;
             return effect;
         }
 
         const float GushSeconds = 16f, GushSize = 2.5f; // 데칼이 15초에 걸쳐 사라짐. 에셋은 사람 키 기준이라 몸(2.55배)에 맞춤
+        internal const float KillGush = 1.7f;
 
         /// <summary>큰 폭발: 사망, 레이저 발사.</summary>
         internal static void Burst(Vector3 at, Vector3 forward, float size, float lift = 0f) => Play(BattleAssets.Get.furnace, at - View * lift, Along(forward), size);
@@ -263,32 +277,66 @@ namespace N3.Client.Battle
             direction = BattleMath.Flat(direction);
             if (direction.sqrMagnitude < 1e-4f) direction = BattleMath.Flat(body.forward);
             if (direction.sqrMagnitude < 1e-4f) direction = Vector3.forward;
-            var effect = Object.Instantiate(prefab, feet, Quaternion.LookRotation(direction));
-            var follow = effect.AddComponent<DashFollow>();
-            follow.Body = body;
-            follow.Offset = feet - body.position;
+            var effect = FxPool.Take(prefab, 0, feet, Quaternion.LookRotation(direction), 1f, DashFollow.Seconds);
+            if (!effect.TryGetComponent(out DashFollow follow)) follow = effect.AddComponent<DashFollow>();
+            follow.Begin(body, feet - body.position);
             return effect;
         }
     }
 
-    /// <summary>대시 잔상: 몸을 위치만 따라가다(조준으로 몸이 돌아도 방향 고정) 클립이 끝나면 지움. 몸이 먼저 사라지면 그 자리에서 마저 재생.</summary>
+    /// <summary>
+    /// 대시 잔상: 대시로 움직이는 동안만 몸을 위치만 따라가고(조준으로 몸이 돌아도 방향 고정), 대시가 끝나면 그 자리에서 마저 재생.
+    /// 벽·경직으로 일찍 멈추면 꼬리를 바로 끊고 StopSeconds 안에 끔. 몸이 먼저 사라져도 그 자리에서 마저 재생. 수명·재사용은 FxPool.
+    /// </summary>
     sealed class DashFollow : MonoBehaviour
     {
         internal const float Seconds = 0.65f; // 클립 0.59초 + 꼬리가 사라질 때까지
-        internal Transform Body;
-        internal Vector3 Offset;
-        float _age;
+        internal const float FollowSeconds = 0.25f; // 대시 0.2초 + 스냅샷 한 번
+        const float StopSeconds = 0.15f, StopSpeed = 4f, StopHold = 0.06f; // 걷기(10)·대시(15)보다 훨씬 느리면 멈춘 것
+        static readonly System.Collections.Generic.List<TrailRenderer> Trails = new System.Collections.Generic.List<TrailRenderer>();
 
-        void LateUpdate()
+        internal Transform Body { get; private set; }
+        internal Vector3 Offset { get; private set; }
+        Vector3 _last;
+        float _age, _still;
+
+        internal void Begin(Transform body, Vector3 offset)
         {
-            if (Body) transform.position = Body.position + Offset;
-            _age += Time.deltaTime;
-            if (_age >= Seconds) Destroy(gameObject);
+            Body = body;
+            Offset = offset;
+            _last = body.position;
+            _age = _still = 0f;
+            if (TryGetComponent(out Animator animator)) animator.enabled = true; // 지난번에 일찍 끊겼으면 꺼져 있음
+        }
+
+        void LateUpdate() => Step(Time.deltaTime);
+
+        /// <returns>아직 몸을 따라가는 중</returns>
+        internal bool Step(float dt)
+        {
+            if (!Body || dt <= 0f) return Body;
+            var at = Body.position;
+            transform.position = at + Offset;
+            _age += dt;
+            _still = BattleMath.Flat(at - _last).magnitude < StopSpeed * dt ? _still + dt : 0f;
+            _last = at;
+            if (_still >= StopHold) Cut();
+            if (_still >= StopHold || _age >= FollowSeconds) Body = null;
+            return Body;
+        }
+
+        void Cut()
+        {
+            if (TryGetComponent(out Animator animator)) animator.enabled = false; // 클립이 꼬리를 다시 켜지 않게
+            GetComponentsInChildren(true, Trails);
+            for (int i = 0; i < Trails.Count; i++) Trails[i].emitting = false;
+            Trails.Clear();
+            if (TryGetComponent(out FxReturn life)) life.Left = Mathf.Min(life.Left, StopSeconds);
         }
     }
 
     /// <summary>
-    /// 반복 이펙트(총구 화염·궤적·탄피·불꽃·폭발·베기·피 줄기) 재사용 풀. 수명이 끝나면 꺼서 프리팹·변형별로 보관했다가 다시 켭니다
+    /// 반복 이펙트(총구 화염·궤적·탄피·불꽃·폭발·베기·피 줄기·대시 잔상) 재사용 풀. 수명이 끝나면 꺼서 프리팹·변형별로 보관했다가 다시 켭니다
     /// (켜질 때 파티클 Play On Awake·VFX·BFX 가 처음부터, 꼬리는 지움). 씬이 바뀌어 지워진 것은 건너뜀. 편집 모드(테스트)는 예전처럼 새로 만들고 부른 쪽이 지움.
     /// </summary>
     static class FxPool

@@ -42,6 +42,32 @@ namespace N3.Client.Tests
                 Assert.IsTrue(File.Exists(Scenes + "Review/" + name + ".unity"), name);
         }
 
+        // 11: 2스테이지 도착 준비 - 조작 묶음 하나, 카메라는 그것 하나, 카메라가 플레이어를 따라가고 다시 불러도 늘지 않음
+        [Test]
+        public void StageTwo_InstallPutsOnePlayerAndItsCamera()
+        {
+            InScene("Stage2_Perfusion_Hall", scene =>
+            {
+                var cube = N3.Client.Stage.StageTwo.Install(scene, 2);
+                Assert.AreSame(cube, N3.Client.Stage.StageTwo.Install(scene, 2), "두 번 불러도 하나");
+                var roots = scene.GetRootGameObjects();
+                var movers = roots.SelectMany(r => r.GetComponentsInChildren<TestCubeWasdMover>()).ToArray();
+                Assert.AreEqual(1, movers.Length);
+                var cameras = roots.SelectMany(r => r.GetComponentsInChildren<Camera>()).Where(c => c.isActiveAndEnabled).ToArray();
+                Assert.AreEqual(1, cameras.Length, "켜진 카메라: " + string.Join(", ", cameras.Select(c => c.name)));
+                Assert.AreSame(cameras[0], movers[0].ViewCamera);
+                var follow = cameras[0].GetComponentInParent<UnityEngine.Animations.PositionConstraint>();
+                Assert.AreSame(cube, follow.GetSource(0).sourceTransform, "본인을 따라감");
+                Assert.AreEqual("Player", cube.tag);
+                // 놓인 자리와 카메라가 향하는 바닥이 맞음
+                follow.transform.position = cube.position + follow.translationOffset;
+                var ray = new Ray(follow.transform.position, follow.transform.forward);
+                var hit = ray.GetPoint(-(ray.origin.y - cube.position.y) / ray.direction.y);
+                Assert.That((hit - cube.position).magnitude, Is.LessThan(1.5f), "화면 가운데에 플레이어 " + (hit - cube.position));
+                Assert.AreEqual(0, Mathf.RoundToInt(N3.Client.Stage.StageTwo.PlayerStart(2).y));
+            });
+        }
+
         [Test]
         public void Stage1_HasNoTestLeftovers_AndMoverUsesSceneCamera()
         {

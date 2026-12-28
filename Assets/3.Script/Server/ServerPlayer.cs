@@ -99,15 +99,6 @@ namespace N3.Server
             _ultimateCount = input.UltimateCount;
         }
 
-        /// <summary>연결이 끊김·새 연결: 멈춰 세우고, 새 연결의 첫 누름 횟수를 기준값으로 다시 받습니다.</summary>
-        internal void ResetInput()
-        {
-            _move = Vector2.zero;
-            _fireHeld = Interacting = false;
-            _counted = false;
-            _firePressed = _reloadPressed = _dashPressed = _ultimatePressed = false;
-        }
-
         internal void Place(Vector3 floor)
         {
             _body.enabled = false; // 켜진 채로 옮기면 다음 Move 가 예전 자리에서 시작함

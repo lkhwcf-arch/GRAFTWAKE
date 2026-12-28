@@ -10,7 +10,7 @@ namespace N3.Client.Lan
         const int ManyMonsters = 50; // 이보다 많으면 스냅샷이 비신뢰 패킷 하나(약 1.2KB)를 넘을 수 있음
 
         LanBattle _battle;
-        float _clock;
+        float _clock, _rideLeft = float.NaN;
         uint _tick;
 
         internal LanBattle Battle => _battle;
@@ -20,8 +20,11 @@ namespace N3.Client.Lan
             var map = MapDesignJson.Load();
             var players = BalanceJson.LoadPlayer();
             var monsters = BalanceJson.LoadMonsters();
-            _battle = new LanBattle(map, players, monsters, LanStage.Find(gameObject.scene, map.GimmickKind), new System.Random());
-            Debug.Log($"[LAN] 전투 준비: {map.mapId}, {players.sourceRevision}, {monsters.sourceRevision}");
+            var second = Stage.StageTwo.Is(gameObject.scene);
+            // 1-1 → 1-2 이어 하기는 전용 서버(BattleRoom)와 같은 조건
+            var next = !second && map.mapId == "stage_01_01" ? StageMapJson.Load("stage_01_02") : null;
+            _battle = new LanBattle(map, players, monsters, second ? LanStage.StageTwo(gameObject.scene) : LanStage.Find(gameObject.scene, map.GimmickKind), new System.Random(), next);
+            Debug.Log($"[LAN] 전투 준비: {(second ? "2스테이지" : map.mapId + (next == null ? "" : " → " + next.map.mapId))}, {players.sourceRevision}, {monsters.sourceRevision}");
         }
 
         internal void Receive(int playerId, LanInput input) => _battle?.Find(playerId)?.Receive(input);
@@ -41,15 +44,25 @@ namespace N3.Client.Lan
                 _clock -= LanBattle.StepSeconds;
                 Step();
             }
+            GoStageTwo();
+        }
+
+        // 1-2 를 끝내고 모두 승강기에 타면: 두 화면이 내려가는 연출을 마칠 시간 뒤 한 번만 두 PC 를 2스테이지로
+        void GoStageTwo()
+        {
+            if (_battle.Phase != LanPhase.Complete || _battle.Room != 2) return;
+            if (float.IsNaN(_rideLeft)) _rideLeft = Stage.LiftRide.Seconds + 0.3f; // 참가자는 스냅샷 지연(약 0.1초)만큼 늦게 출발함
+            if (_rideLeft <= 0f || (_rideLeft -= Time.unscaledDeltaTime) > 0f) return;
+            LanSession.ToStageTwo();
         }
 
         void Step()
         {
-            int wave = _battle.Wave;
+            int wave = _battle.Wave, room = _battle.Room;
             var phase = _battle.Phase;
             _battle.Step(++_tick);
-            if (_battle.Phase != phase || _battle.Wave != wave)
-                Debug.Log($"[LAN] {_battle.Now:0.0}초 {_battle.Phase}" + (_battle.Phase == LanPhase.Waves ? $" {_battle.Wave + 1}" : "") + $", 팀 처치 {_battle.TeamKills} {_battle.FailReason}");
+            if (_battle.Phase != phase || _battle.Wave != wave || _battle.Room != room)
+                Debug.Log($"[LAN] {_battle.Now:0.0}초 방 {_battle.Room} {_battle.Phase}" + (_battle.Phase == LanPhase.Waves ? $" {_battle.Wave + 1}" : "") + $", 팀 처치 {_battle.TeamKills} {_battle.FailReason}");
             while (_battle.TryTakeEvents(out var events)) SendToReady(events, Channels.Reliable);
             if (_tick % 3 == 0) return; // 30스텝 중 20번
             var snapshot = _battle.Snapshot(_tick);

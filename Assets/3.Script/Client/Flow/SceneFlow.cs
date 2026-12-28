@@ -12,7 +12,7 @@ namespace N3.Client.Flow
 {
     /// <summary>
     /// 클라이언트 화면 흐름: 로그인 → 로비 → (방 시작) 전투 서버 접속 → BattleStart(맵 확인) → 맵에 맞는 전투 씬 → (전투 종료·끊김) 로비.
-    /// 전투 씬은 BattleStart로 맵을 받은 뒤 고릅니다 (접속 전에는 어떤 맵인지 모름). 재접속으로 BattleStart가 다시 와도 씬은 다시 불러오지 않습니다.
+    /// 전투 씬은 BattleStart로 맵을 받은 뒤 고릅니다 (접속 전에는 어떤 맵인지 모름).
     /// 씬 준비는 실패하면 LoadRetrySeconds 동안 다시 시도하고, 결과(성공·실패)를 BattleClient.ReportReady로 서버에 알립니다.
     /// 서버는 두 사람 모두 성공해야 전투를 시작하고, 실패면 방을 닫아 BattleEnd → Closed → 로비로 끝납니다 (맵 데이터 오류는 BattleClient가 바로 실패를 알림).
     /// 씬 경로는 여기서만 관리합니다. 빌드에 넣을 씬 목록은 Content/n3.v1.BuildScenes/client.json.
@@ -43,7 +43,7 @@ namespace N3.Client.Flow
 
         /// <summary>
         /// 창이 포커스를 잃어도(알트탭, 다른 창 클릭) 게임을 멈추지 않습니다. 멈추면 방 생존 신호(rooms/mine, 10초)와
-        /// 전투 서버 연결(KCP, 재접속 대기 5초)이 끊겨 방에서 나가지거나 전투에서 이탈 처리됩니다.
+        /// 전투 서버 연결(KCP)이 끊겨 방에서 나가지거나 전투에서 이탈 처리됩니다.
         /// Player Settings(runInBackground)도 켜 두었지만, 에디터가 설정 파일을 덮어써도 빌드에서 꺼지지 않도록 코드로도 켭니다.
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -114,12 +114,7 @@ namespace N3.Client.Flow
         // 확인을 통과한 BattleStart만 옵니다 (맵 데이터 오류면 BattleClient가 실패를 알림).
         static void OnBattleStarted(BattleStart start)
         {
-            if (!_active || _loading) return; // 불러오는 중: 끝나면 준비 결과를 보냄
-            if (_sceneReady)
-            {
-                BattleClient.ReportReady(true); // 재접속 BattleStart: 씬은 그대로, BattleWorld가 표시를 다시 만듦
-                return;
-            }
+            if (!_active || _loading || _sceneReady) return; // 전투마다 한 번만
             LoadBattleScene(BattleSceneFor(BattleClient.LatestMap));
         }
 

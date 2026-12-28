@@ -17,6 +17,7 @@ namespace N3.Client.Lan
 
         readonly CharacterMotion _motion;
         readonly PlayerBalance _data;
+        readonly RageAura _aura;
         bool _shown;
 
         internal LanPlayerView(in LanPlayerState state, Transform cube, Transform character, PlayerBalance data, Transform parent)
@@ -33,16 +34,16 @@ namespace N3.Client.Lan
             Weapons = body.GetComponentInChildren<PlayerWeapons>();
             body.GetComponentInChildren<Animator>().Update(0f);
             _motion = new CharacterMotion(Root);
+            _aura = RageAura.Create(Root, data.rage);
         }
 
         internal PlayerBalance.Weapon Weapon => Array.Find(_data.weapons, w => w.slot == State.WeaponSlot) ?? _data.weapons[0];
         internal Vector3 Chest => Root.position + Vector3.up * (LanPlayer.ShotHeight - LanPlayer.Height * 0.5f);
 
         /// <param name="aimYaw">내 캐릭터는 마우스 방향을 바로 보여 줌. null 이면 받은 방향</param>
-        /// <param name="quiet">재접속 기준 맞추기: HP 감소·쓰러짐 연출 없음</param>
         /// <returns>이번에 공격을 시작했으면 true (연출용)</returns>
         /// <param name="pose">CharacterMotion.PoseOf (서버가 확정한 쓰러짐·사망)</param>
-        internal bool Show(in LanPlayerState from, in LanPlayerState to, float t, float seconds, float? aimYaw, CharacterMotion.Pose pose, bool quiet = false)
+        internal bool Show(in LanPlayerState from, in LanPlayerState to, float t, float seconds, float? aimYaw, CharacterMotion.Pose pose)
         {
             var before = State;
             State = to;
@@ -64,8 +65,9 @@ namespace N3.Client.Lan
                 if (to.Reloading && pose == CharacterMotion.Pose.Standing) Weapons.Reload(Weapon.reloadSeconds);
                 else Weapons.StopReload();
             }
+            _aura.Show(to.Downed ? 0f : to.Rage);
             _motion.ShowPose(pose); // 장전 중 쓰러지면 여기서 장전 동작도 멈춤
-            if (_shown && to.Hp < before.Hp && !quiet)
+            if (_shown && to.Hp < before.Hp)
             {
                 BattleFx.Spark(Chest, Root.forward, 0.8f);
                 BattleFx.CreatureHit(Chest, Root.forward, 0.5f); // 쓰러진 피해도 이 한 번만 (쓰러짐에 따로 없음)
@@ -73,7 +75,7 @@ namespace N3.Client.Lan
                 if (to.Downed) Splatter(Root.position);
                 else _motion.ShowHit();
             }
-            if (Dashed(_shown, quiet, before, to, _data.dash.cost))
+            if (Dashed(_shown, before, to, _data.dash.cost))
                 BattleFx.Dash(Root, Root.position + Vector3.down * (LanPlayer.Height * 0.5f), to.Position - from.Position);
             var attacked = _shown && to.AttackCount != before.AttackCount;
             _shown = true;
@@ -83,10 +85,10 @@ namespace N3.Client.Lan
 
         /// <summary>
         /// 스냅샷에 대시가 없어 스태미나로 봄: 스태미나는 대시로만 줄어듦(LanPlayer·ServerPlayer). 거부된 대시(경직·후딜·부족)는 안 줄어 연출 없음.
-        /// 처음 받은 상태·재접속 기준 맞추기·쓰러짐은 제외, 회복·소생·다시 시작은 늘기만 함. 같은 스냅샷이 이어지는 동안은 before == to 라 한 번만.
+        /// 처음 받은 상태·쓰러짐은 제외, 회복·소생·다시 시작은 늘기만 함. 같은 스냅샷이 이어지는 동안은 before == to 라 한 번만.
         /// </summary>
-        internal static bool Dashed(bool shown, bool quiet, in LanPlayerState before, in LanPlayerState to, float cost) =>
-            shown && !quiet && !to.Downed && before.Id == to.Id && before.Stamina - to.Stamina >= cost * 0.5f;
+        internal static bool Dashed(bool shown, in LanPlayerState before, in LanPlayerState to, float cost) =>
+            shown && !to.Downed && before.Id == to.Id && before.Stamina - to.Stamina >= cost * 0.5f;
 
         /// <summary>플레이어가 쓰러진 자리의 바닥 피 (1인 테스트도 같이 씀).</summary>
         internal static void Splatter(Vector3 at)
@@ -107,6 +109,9 @@ namespace N3.Client.Lan
             Weapons.Recoil();
             return at;
         }
+
+        /// <summary>제자리에 섬 (승강기를 타고 가는 동안).</summary>
+        internal void Stand() => _motion.Show(Vector3.zero, Root.forward);
 
         internal void Remove() => Object.Destroy(Root.gameObject);
     }

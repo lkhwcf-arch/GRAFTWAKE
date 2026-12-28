@@ -13,11 +13,11 @@ namespace N3.Client.Battle
 {
     /// <summary>
     /// 전투 서버 접속. 메인 서버에서 방이 ROOM_STATE_STARTED가 되면 Connect를 호출합니다.
-    /// 접속(재접속 포함)할 때마다 메인 서버에서 새 입장권(POST rooms/battle-ticket, 1회용)을 받아 보냅니다.
+    /// 접속할 때마다 메인 서버에서 새 입장권(POST rooms/battle-ticket, 1회용)을 받아 보냅니다.
     /// 전투 서버는 입장권 안의 방·플레이어만 믿습니다. room_id·player_id 인자는 표시와 로그용입니다.
     /// 주소는 접속 설정(NetworkProfiles.LoadActive)에서 읽습니다.
     /// 동기화 기준은 메인 서버 생존 신호와 같습니다: SyncRetrySeconds 간격으로 다시 시도하고, 마지막 성공 뒤 SyncExpireSeconds가 지나면 실패로 닫습니다 (Tick).
-    /// 서버는 따로 재접속 대기 5초·수락 3회 제한을 둡니다 (임시 규칙, 설계 5.4). 서버가 이탈로 판정하면 바로 닫힙니다.
+    /// 다시 시도하는 것은 입장 승인을 받기 전뿐입니다. 입장한 뒤 끊기면 재접속하지 않고 바로 닫습니다 (서버도 바로 이탈 처리).
     /// 서버가 보낸 BattleStart/BattleEnd와 마지막으로 받아들인 BattleSnapshot을 사본으로 보관합니다.
     /// BattleStart는 맵(크기·sha256·파싱·map_id·내용 검사 MapCheck)까지 확인된 것만 받아들이고, 아니면 BattleStarted 없이 실패(BattleReady)를 알리고 닫습니다.
     /// 맵·씬 준비 결과는 ReportReady로 서버에 알립니다. 서버는 참가자 모두 준비돼야 전투(이동·스냅샷)를 시작하고, 실패면 BattleEnd(사유)로 방을 닫습니다.
@@ -26,7 +26,7 @@ namespace N3.Client.Battle
     /// 스냅샷 계약 (비신뢰 채널, 초당 20회):
     /// - 전투 중일 때만 받습니다. tick은 uint32 순환 비교로 이전 값보다 새로울 때만 받고, 늦게 온 것·중복은 버립니다.
     /// - 패킷 전체를 검사한 뒤에만 상태를 바꿉니다: 빈/중복 player_id, BattleStart 명단에 없는 id, 위치 없음, NaN/무한대 좌표면 통째로 버립니다.
-    /// - tick 기준·보관 사본은 BeginSession, BattleStart(재접속 포함), 연결 끊김, BattleEnd, Close, 정적 초기화 때 비웁니다.
+    /// - tick 기준·보관 사본은 BeginSession, BattleStart, 연결 끊김, BattleEnd, Close, 정적 초기화 때 비웁니다.
     ///
     /// 종료 계약:
     /// - Close는 세션 소유권만 즉시 풀고 매니저를 단일 종료 소유자(_closing)로 넘깁니다. 이후 패킷/콜백은 무시됩니다.
@@ -47,8 +47,7 @@ namespace N3.Client.Battle
         static ClientNetworkManager _joinHandlerOwner;
         static ClientNetworkManager _battleHandlerOwner;
         static bool _joined;
-        static bool _reconnectPending;
-        static bool _reconnecting;  // 끊긴 뒤 다시 입장 승인을 받을 때까지 (첫 접속 실패 포함)
+        static bool _retryPending;  // 입장 전 접속 실패: 다음 시도를 기다리는 중
         static bool _synced;        // 이번 세션에서 스냅샷을 한 번이라도 받음 (그 전에는 상대 준비를 기다리는 중일 수 있음)
         static float _syncLost;     // 마지막 동기화 성공 뒤 지난 시간 (Tick)
         static bool _battleActive;
@@ -56,7 +55,7 @@ namespace N3.Client.Battle
         static MapDefinition _latestMap;
         static BattleEnd _latestEnd;
         static BattleSnapshot _latestSnapshot;
-        // 다음 PlayerInput.seq. 세션(BeginSession)·정적 초기화 때 0, 재접속은 유지. 실제로 보낸 뒤에만 증가합니다
+        // 다음 PlayerInput.seq. 세션(BeginSession)·정적 초기화 때 0. 실제로 보낸 뒤에만 증가합니다
         static uint _nextInputSeq;
 
         public static string RoomId { get; private set; }
@@ -66,11 +65,11 @@ namespace N3.Client.Battle
         public static event Action<JoinBattleResult> JoinResult;
         public static event Action<BattleStart> BattleStarted;
         public static event Action<BattleEnd> BattleEnded;
-        /// <summary>검사를 통과한 새 tick의 방 전체 상태 (초당 20회). 위치는 서버가 계산한 값입니다. 인자는 보관본과 별개 객체입니다.</summary>
+        /// <summary>검사를 통과한 새 tick의 방 전체 상태 (초당 20회). 위치는 서버가 계산한 값입니다. 인자는 보관본 그대로라 받은 쪽은 읽기만 합니다 (초당 20회 복제하지 않음).</summary>
         public static event Action<BattleSnapshot> SnapshotReceived;
         /// <summary>전투 중 한 스텝에 생긴 일 (발사·탄 끝·살점, 신뢰 채널). 표시는 해당 tick을 재생할 때 합니다.</summary>
         public static event Action<BattleEvents> EventsReceived;
-        /// <summary>재접속을 포기했거나 전투가 끝나 연결이 닫히고, 이전 매니저 정리까지 끝났을 때. 로비로 돌아가 폴링을 재개합니다.</summary>
+        /// <summary>접속에 실패했거나 끊겼거나 전투가 끝나 연결이 닫히고, 이전 매니저 정리까지 끝났을 때. 로비로 돌아가 폴링을 재개합니다.</summary>
         public static event Action<string> Closed;
 
         /// <summary>세션이 살아 있거나 아직 정리 중이면 true. false가 되어야 Connect할 수 있습니다.</summary>
@@ -79,8 +78,8 @@ namespace N3.Client.Battle
         public static bool IsClosing => !ReferenceEquals(_closing, null);
         /// <summary>마지막 동기화 성공 뒤 지난 시간(초). 성공하면 0으로 돌아가고, SyncExpireSeconds가 되면 세션이 닫힙니다.</summary>
         public static float SyncLostSeconds => _syncLost;
-        // 입장 전·재접속 중에는 입장 승인을, 전투 중에는 스냅샷을 기다립니다. 상대의 입장·씬 준비를 기다리는 동안은 세지 않습니다.
-        static bool AwaitingSync => _reconnecting || !_joined || (_battleActive && _synced &&
+        // 입장 전에는 입장 승인을, 전투 중에는 스냅샷을 기다립니다. 상대의 입장·씬 준비를 기다리는 동안은 세지 않습니다.
+        static bool AwaitingSync => !_joined || (_battleActive && _synced &&
             _latestSnapshot?.Phase != BattlePhase.Complete && _latestSnapshot?.Phase != BattlePhase.Failed);
         /// <summary>마지막 종료가 실패(끊김·입장 거절·서버의 비정상 종료)였으면 true. 정상 종료·직접 종료면 false. Closed 안에서 읽습니다.</summary>
         public static bool ClosedByFailure { get; private set; }
@@ -113,8 +112,8 @@ namespace N3.Client.Battle
                 BeginSession(manager, roomId, playerId);
                 SetStatus($"접속 중: {profile.BattleServerHost}:{profile.BattleServerPort}");
                 manager.StartClient();
-                // 트랜스포트가 동기적으로 실패했으면 이미 다시 시도를 예약했습니다(_reconnectPending). 세션이 살아 있는데 시작되지 않았으면 오류입니다.
-                if (IsCurrentSession(manager) && !_reconnectPending && (!NetworkClient.active || !ReferenceEquals(NetworkManager.singleton, manager)))
+                // 트랜스포트가 동기적으로 실패했으면 이미 다시 시도를 예약했습니다(_retryPending). 세션이 살아 있는데 시작되지 않았으면 오류입니다.
+                if (IsCurrentSession(manager) && !_retryPending && (!NetworkClient.active || !ReferenceEquals(NetworkManager.singleton, manager)))
                     throw new InvalidOperationException("Mirror 클라이언트가 시작되지 않았습니다 (주소/트랜스포트/싱글톤 확인).");
             }
             catch (Exception e)
@@ -136,8 +135,7 @@ namespace N3.Client.Battle
             RoomId = roomId;
             PlayerId = playerId;
             _joined = false;
-            _reconnectPending = false;
-            _reconnecting = false;
+            _retryPending = false;
             _synced = false;
             _syncLost = 0f;
             ClosedByFailure = false;
@@ -190,15 +188,9 @@ namespace N3.Client.Battle
                 accept?.Invoke();
                 if (!IsCurrentSession(owner)) return;
                 _joined = true;
-                _reconnecting = false;
                 _syncLost = 0f;
                 SetStatus("입장 완료, 다른 참가자를 기다리는 중");
                 JoinResult?.Invoke(result);
-            }
-            else if (result == JoinBattleResult.AlreadyConnected && _reconnecting)
-            {
-                // 서버가 이전 연결이 끊긴 것을 아직 모름: 서버가 이 연결을 끊으면 OnDisconnected가 다시 시도
-                SetStatus("이전 연결이 서버에 남아 있어 다시 시도합니다");
             }
             else
             {
@@ -228,7 +220,7 @@ namespace N3.Client.Battle
             }
             _latestStart = start.Clone();
             _latestMap = map;
-            _latestSnapshot = null; // 새 전투·재접속: 이전 tick 기준을 버림
+            _latestSnapshot = null; // 새 전투: 이전 tick 기준을 버림
             _battleActive = true;
             _syncLost = 0f;
             SetStatus("전투 중: " + string.Join(", ", start.PlayerIds));
@@ -282,7 +274,7 @@ namespace N3.Client.Battle
                 Debug.LogWarning($"[BattleClient] 스냅샷 무시 (tick {snapshot.Tick}): {invalid}");
                 return; // tick·보관본을 바꾸지 않음
             }
-            _latestSnapshot = snapshot.Clone();
+            _latestSnapshot = snapshot;
             _synced = true;
             _syncLost = 0f;
             SnapshotReceived?.Invoke(snapshot);
@@ -328,7 +320,7 @@ namespace N3.Client.Battle
         const int ReadyFailCloseMs = 3000;
 
         /// <summary>
-        /// BattleStart를 받은 뒤 맵·씬 준비 결과를 서버로 보냅니다 (신뢰 채널). 재접속으로 BattleStart를 다시 받으면 다시 보냅니다.
+        /// BattleStart를 받은 뒤 맵·씬 준비 결과를 서버로 보냅니다 (신뢰 채널).
         /// 실패(ok=false)면 전투를 비활성으로 두고, 서버가 BattleEnd(사유)로 방을 닫기를 기다립니다. ReadyFailCloseMs 안에 오지 않으면 스스로 닫습니다.
         /// </summary>
         public static void ReportReady(bool ok, string reason = null)
@@ -428,21 +420,22 @@ namespace N3.Client.Battle
         internal static async void OnDisconnected(ClientNetworkManager owner)
         {
             if (!IsCurrentSession(owner)) return;
-            // 끊긴 즉시 입력·스냅샷을 멈춥니다. 재접속에 성공하면 서버가 BattleStart를 다시 보내 활성화합니다.
-            _battleActive = false;
-            _latestSnapshot = null;
-            if (_reconnectPending) return;
+            if (_joined)
+            {
+                Close("전투 서버와 연결이 끊겼습니다");
+                return;
+            }
+            if (_retryPending) return;
             // 포기 시점은 여기서 정하지 않습니다: Tick이 SyncExpireSeconds에 닫습니다.
-            _reconnectPending = true;
-            _reconnecting = true;
-            SetStatus($"전투 서버와 연결되지 않음, {SyncRetrySeconds}초 뒤 다시 접속");
+            _retryPending = true;
+            SetStatus($"전투 서버에 접속하지 못함, {SyncRetrySeconds}초 뒤 다시 시도");
             await Task.Delay(TimeSpan.FromSeconds(SyncRetrySeconds));
-            // 기다리는 동안 만료/Disconnect/새 Connect가 일어났으면 이전 세션의 재접속은 버립니다.
-            if (!IsCurrentSession(owner) || !_reconnectPending || owner == null) return;
-            _reconnectPending = false;
+            // 기다리는 동안 만료/Disconnect/새 Connect가 일어났으면 이전 세션의 재시도는 버립니다.
+            if (!IsCurrentSession(owner) || !_retryPending || owner == null) return;
+            _retryPending = false;
             if (owner.mode != NetworkManagerMode.Offline || NetworkClient.active)
             {
-                Close("재접속 실패: 이전 연결 정리가 끝나지 않았습니다");
+                Close("접속 실패: 이전 연결 정리가 끝나지 않았습니다");
                 return;
             }
             try
@@ -452,12 +445,12 @@ namespace N3.Client.Battle
             catch (Exception e)
             {
                 Debug.LogException(e);
-                if (IsCurrentSession(owner)) Close("재접속 실패: " + e.Message);
+                if (IsCurrentSession(owner)) Close("접속 실패: " + e.Message);
                 return;
             }
-            // 동기 실패 시 OnDisconnected가 다음 재시도를 이미 예약했을 수 있습니다(_reconnectPending).
-            if (IsCurrentSession(owner) && !_reconnectPending && !NetworkClient.active)
-                Close("재접속 실패: Mirror 클라이언트가 시작되지 않았습니다");
+            // 동기 실패 시 OnDisconnected가 다음 재시도를 이미 예약했을 수 있습니다(_retryPending).
+            if (IsCurrentSession(owner) && !_retryPending && !NetworkClient.active)
+                Close("접속 실패: Mirror 클라이언트가 시작되지 않았습니다");
         }
 
         // 세션 소유권만 즉시 해제하고 정리는 CloseAsync에 넘깁니다 (Mirror 콜백 안에서 호출될 수 있음).
@@ -466,8 +459,7 @@ namespace N3.Client.Battle
             var manager = _manager;
             if (ReferenceEquals(manager, null)) return;
             _manager = null;
-            _reconnectPending = false;
-            _reconnecting = false;
+            _retryPending = false;
             _syncLost = 0f;
             _battleActive = false;
             _latestSnapshot = null;
@@ -542,8 +534,7 @@ namespace N3.Client.Battle
             _joinHandlerOwner = null;
             _battleHandlerOwner = null;
             _joined = false;
-            _reconnectPending = false;
-            _reconnecting = false;
+            _retryPending = false;
             _synced = false;
             _syncLost = 0f;
             ClosedByFailure = false;

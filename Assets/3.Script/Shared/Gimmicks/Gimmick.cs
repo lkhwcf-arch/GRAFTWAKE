@@ -60,7 +60,7 @@ namespace N3.Shared.Gimmicks
 
         void OnDisable() => live.Remove(this);
 
-        /// <summary>상태를 바꾸고 그 상태의 연출 이벤트를 부릅니다. 같은 상태면 아무것도 하지 않습니다 (재전송·재접속 복원에 안전).</summary>
+        /// <summary>상태를 바꾸고 그 상태의 연출 이벤트를 부릅니다. 같은 상태면 아무것도 하지 않습니다 (다시 받아도 안전).</summary>
         public void Apply(GimmickState next)
         {
             if (next == State) return;

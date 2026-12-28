@@ -24,6 +24,9 @@ namespace N3.Client.Battle
         [Header("Assets/GW_Link")]
         [Tooltip("GW_GraftLink: 1P·2P 가슴 사이 생체 연결선 (거리 3단계). 비우면 생략")]
         public GraftLink graftLink;
+        [Header("Assets/1.Scene/Stage1")]
+        [Tooltip("BattleRig: Stage1 의 플레이어(테스트 큐브)와 따라가는 카메라 묶음. 플레이어가 없는 씬(2스테이지)에 도착할 때 놓음")]
+        public GameObject battleRig;
         [Header("몬스터 피격 피")]
         [Tooltip("몬스터 몸에서 튀는 피 색. 알파 = 밝기, 0이면 원본 혈액 재질 그대로")]
         public Color32 monsterBlood = new Color32(226, 11, 22, 255);

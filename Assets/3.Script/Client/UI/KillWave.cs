@@ -45,7 +45,7 @@ namespace N3.Client.UI
             _strength = Mathf.Clamp01((float)_kills / FullKills);
         }
 
-        /// <summary>반동·전환 없이 바로 맞춥니다 (처음, 재접속, 콤보가 끊겼을 때).</summary>
+        /// <summary>반동·전환 없이 바로 맞춥니다 (처음, 미리보기 복귀, 콤보가 끊겼을 때).</summary>
         internal void ResetKills(int total = 0)
         {
             SetKills(total);

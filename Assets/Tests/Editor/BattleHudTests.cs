@@ -104,7 +104,7 @@ namespace N3.Client.Tests
                 Show(3, 22f);
                 hud.ResetKills();
                 Show(40, 23f);
-                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "재접속·복귀: 누적을 새 콤보로 보지 않고 옛 콤보도 0");
+                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "복귀: 누적을 새 콤보로 보지 않고 옛 콤보도 0");
                 Show(41, 24f);
                 Assert.AreEqual(("1", 1), (shown, aura));
                 hud.ResetKills();

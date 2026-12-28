@@ -70,7 +70,7 @@ namespace N3.Client.Tests
             Assert.Less(_a.Combat.Zoom(3.15f), 1f, "50킬 미리보기 = 시야 확대");
             Assert.AreEqual(1f, _a.Combat.FlashShare(3f), 1e-4f);
             Assert.AreEqual(0f, _a.Combat.FlashShare(3.5f));
-            _a.Combat.Rejoin(false, 0);
+            _a.Combat.Restart();
             Assert.AreEqual(1f, _a.Combat.Zoom(3.15f), "복귀 = 줌 해제");
         }
 
@@ -276,12 +276,12 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void LocalDowned_RejoinWhileDowned_NoZoom()
+        public void LocalDowned_RestartWhileDowned_NoZoom()
         {
             _a.Feed(S(1, P(1)), 1f);
-            _a.Combat.Rejoin(true, 1);
+            _a.Combat.Restart();
             _a.Feed(S(5, P(1, 0f)), 2f);
-            Assert.AreEqual(1f, _a.Combat.Zoom(2.05f), "재접속 기준 스냅샷은 쓰러짐 연출 없음");
+            Assert.AreEqual(1f, _a.Combat.Zoom(2.05f), "다시 시작한 기준 스냅샷은 쓰러짐 연출 없음");
             Assert.IsTrue(_a.Combat.Downed(out _), "안내는 실제 상태대로");
         }
 
@@ -297,9 +297,9 @@ namespace N3.Client.Tests
             Assert.AreEqual(1f, _a.Combat.BloodShare(3.03f));
             Assert.That(_a.Combat.BloodShare(3.3f), Is.GreaterThan(0f).And.LessThan(1f));
             Assert.AreEqual(0f, _a.Combat.BloodShare(3.6f), "0.51초 뒤 사라짐");
-            _a.Combat.Rejoin(false, 0);
+            _a.Combat.Restart();
             _a.Feed(S(10, P(1, 10f), P(2)), 4f);
-            Assert.AreEqual(0f, _a.Combat.BloodShare(4.01f), "재접속 첫 스냅샷은 기준만");
+            Assert.AreEqual(0f, _a.Combat.BloodShare(4.01f), "다시 시작한 첫 스냅샷은 기준만");
         }
 
         [Test]
@@ -331,18 +331,16 @@ namespace N3.Client.Tests
             Assert.Greater(_a.Combat.ShakeAmount(3.02f), 0.002f, "피격 흔들림 중 명중 무시");
         }
 
-        // ── 재접속 ──
+        // ── 다시 시작 (미리보기 복귀) ──
 
         [Test]
-        public void Rejoin_BaselinesOnTheNewSnapshot_OldBufferedOnesIgnored()
+        public void Restart_BaselinesOnTheNextSnapshot()
         {
             _a.Feed(K(10, 40, P(1), P(2)), 1f);
-            _a.Combat.Rejoin(true, 10);
-            _a.Feed(K(9, 45, P(1, 10f), P(2)), 2f);  // 버퍼에 남은 옛 스냅샷
-            _a.Feed(K(10, 45, P(1, 10f), P(2)), 2f);
-            _a.Feed(K(50, 120, P(1, 50f), P(2)), 3f); // 재접속 뒤 새 스냅샷 = 기준
-            Assert.AreEqual(0f, _a.Combat.ShakeAmount(3.03f), "끊긴 동안 줄어든 HP 는 피격이 아님");
-            Assert.AreEqual(float.NegativeInfinity, _a.Combat.MilestoneAt, "옛 스냅샷이 기준이었다면 45→120 으로 열렸을 것");
+            _a.Combat.Restart();
+            _a.Feed(K(50, 120, P(1, 50f), P(2)), 3f); // 기준
+            Assert.AreEqual(0f, _a.Combat.ShakeAmount(3.03f), "그사이 줄어든 HP 는 피격이 아님");
+            Assert.AreEqual(float.NegativeInfinity, _a.Combat.MilestoneAt, "이전 40 이 기준이었다면 50·100 단위로 열렸을 것");
             _a.Feed(K(51, 149, P(1, 50f), P(2)), 4f);
             Assert.AreEqual(float.NegativeInfinity, _a.Combat.MilestoneAt);
             _a.Feed(K(52, 150, P(1, 40f), P(2)), 5f);
@@ -351,6 +349,40 @@ namespace N3.Client.Tests
         }
 
         // ── 조준·표시 보정 ──
+
+        // 12: 무기별 크기·시간이 다르고, 연사를 멈추면 기본 구도로 돌아옴
+        [Test]
+        public void Kick_DiffersByWeapon_AndReturnsToRest()
+        {
+            var weapons = N3.Shared.Content.BalanceJson.LoadPlayer().weapons;
+            float Peak(int slot, out float seconds)
+            {
+                _a.Combat.Kick(System.Array.Find(weapons, w => w.slot == slot), Vector3.forward, 10f);
+                float peak = 0f;
+                seconds = 0f;
+                for (int ms = 0; ms < 500; ms++)
+                {
+                    var amount = _a.Combat.KickAmount(10f + ms * 0.001f);
+                    peak = Mathf.Max(peak, amount);
+                    if (amount > 0f) seconds = ms * 0.001f;
+                }
+                return peak;
+            }
+            float rifle = Peak(1, out var rifleSeconds), shotgun = Peak(2, out var shotgunSeconds), blade = Peak(3, out var bladeSeconds);
+            Assert.That(shotgun, Is.GreaterThan(blade * 1.5f));
+            Assert.That(blade, Is.GreaterThan(rifle * 1.5f));
+            Assert.That(shotgunSeconds, Is.GreaterThan(bladeSeconds));
+            Assert.That(bladeSeconds, Is.GreaterThan(rifleSeconds));
+
+            var rifleData = System.Array.Find(weapons, w => w.slot == 1);
+            var now = 20f;
+            for (int i = 0; i < 30; i++, now += rifleData.attackIntervalSeconds) _a.Combat.Kick(rifleData, Vector3.forward, now); // 연사
+            _a.Combat.Apply(now - rifleData.attackIntervalSeconds + 0.012f);
+            Assert.AreNotEqual(_a.Default, _a.Camera.projectionMatrix);
+            Assert.That(_a.OnScreen(Vector3.zero).y, Is.Not.EqualTo(Center.y).Within(0.1f));
+            _a.Combat.Apply(now + 0.1f);
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "멈추면 원래 구도");
+        }
 
         [Test]
         public void ShakePixels_AimAddsAndMarkerSubtracts()
