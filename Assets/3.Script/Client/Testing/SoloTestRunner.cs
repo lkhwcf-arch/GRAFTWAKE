@@ -359,8 +359,8 @@ namespace N3.Client.Testing
         }
 
         /// <summary>
-        /// 연출 미리보기 (패널 버튼·MCP). 0 처치, 1 피격(화면 피), 2 50킬(감속), 3 사망(쓰러짐 안내·바닥 피·실패 확대), 4 복귀 — 실제 처치 수·HP 와 무관합니다.
-        /// 5 쓰러짐(나만: 확대·안내·바닥 피), 6 궁극기 흑백, 7 누적 처치 +50 (킬 숫자·물결 단계·50킬 줌·감속을 실제 경로로),
+        /// 연출 미리보기 (패널 버튼·MCP). 0 처치, 1 피격(화면 피), 2 50킬(감속), 3 사망(쓰러짐 안내·실패 확대), 4 복귀 — 실제 처치 수·HP 와 무관합니다.
+        /// 5 쓰러짐(나만: 확대·안내), 6 궁극기 흑백, 7 누적 처치 +50 (킬 숫자·물결 단계·50킬 줌·감속을 실제 경로로),
         /// 8 광폭화 100% 사망 (HUD 게이지 maxGauge, 10_Death. 1인 판정에는 광폭화가 없어 미리보기만). 3 사망은 10_Death, 5 는 10_Down. 4 복귀가 3·5·7·8 을 되돌립니다.
         /// </summary>
         internal void PreviewCamera(int index)
@@ -373,7 +373,6 @@ namespace N3.Client.Testing
             }
             else if (index == 3 || index == 5 || index == 8) // 5 쓰러짐(10_Down), 3 사망(소생 시간 초과, 10_Death), 8 광폭화 100% 사망(10_Death)
             {
-                if (!_previewDowned) LanPlayerView.Splatter(_player.position);
                 _previewDowned = true;
                 _previewFailed = index != 5; // 3·8 뒤의 5 는 다시 쓰러짐으로
                 _previewDeath = index == 5 ? null : index == 8 ? CharacterMotion.RageDeathReason : CharacterMotion.ReviveTimeoutReason;
@@ -1026,7 +1025,6 @@ namespace N3.Client.Testing
             var side = BattleMath.Flat(from - transform.position).normalized;
             BattleFx.Spark(SoloPlayer.Chest(transform) + side * Radius, side, 0.7f, 1f);
             if (bleed && !Dead) BattleFx.MonsterHit(SoloPlayer.Chest(transform) + side * Radius, side);
-            CombatFx.Blood(transform.position + side * Radius, 1.4f, false, 4f, BattleAssets.Get.monsterFloorBlood);
         }
 
         /// <summary>피해를 주고, 이번에 죽었으면 true.</summary>
@@ -1083,7 +1081,6 @@ namespace N3.Client.Testing
             var push = MonsterDeath.Away(transform, _target.position);
             BattleFx.Burst(chest, transform.forward, 0.9f, 3f);
             BattleFx.MonsterHit(chest, push, true);
-            CombatFx.Blood(transform.position, 3.2f, true, 8f, BattleAssets.Get.monsterFloorBlood);
             if (!_animator.enabled) SetVisible(true); // 스폰 경고 중에 처치(Space·패널)
             _animator.speed = 1f;
             _animator.SetFloat(SpeedId, 0f);

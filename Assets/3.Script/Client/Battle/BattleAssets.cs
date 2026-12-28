@@ -30,8 +30,6 @@ namespace N3.Client.Battle
         [Header("몬스터 피격 피")]
         [Tooltip("몬스터 몸에서 튀는 피 색. 알파 = 밝기, 0이면 원본 혈액 재질 그대로")]
         public Color32 monsterBlood = new Color32(226, 11, 22, 255);
-        [Tooltip("몬스터 바닥 혈흔 색·불투명도")]
-        public Color32 monsterFloorBlood = new Color32(196, 8, 18, 245);
 
         internal static BattleAssets Get => _loaded != null ? _loaded : _loaded = Resources.Load<BattleAssets>("BattleAssets");
     }

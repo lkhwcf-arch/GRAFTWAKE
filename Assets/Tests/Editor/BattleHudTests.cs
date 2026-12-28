@@ -178,7 +178,7 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void CreatureHit_GushesOneWay_TowardDirection_AndLandsOnFloor()
+        public void CreatureHit_GushesOneWay_TowardDirection_WithoutFloorDecal()
         {
             var gush = BattleAssets.Get.bloodGush;
             Assert.IsNotEmpty(gush, "BattleAssets.bloodGush 연결");
@@ -189,21 +189,16 @@ namespace N3.Client.Tests
                 Assert.AreEqual(1, prefab.GetComponentsInChildren<BFX_ManualAnimationUpdate>(true).Length, prefab.name + ": 사방으로 터지지 않게 줄기 하나만");
             }
 
-            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.transform.position = new Vector3(0f, -0.5f, 0f);
-            floor.transform.localScale = new Vector3(20f, 1f, 20f);
-            Physics.SyncTransforms();
             var effect = BattleFx.CreatureHit(new Vector3(0f, 2f, 0f), new Vector3(-1f, 0.3f, 0f));
             try
             {
                 Assert.IsNotNull(effect);
                 Assert.Less(Vector3.Distance(Vector3.left, effect.transform.right), 1e-3f, "피 줄기(로컬 +X)가 direction 의 수평 방향으로");
-                Assert.AreEqual(0f, effect.GetComponent<BFX_BloodSettings>().GroundHeight, 1e-3f, "바닥 윗면 높이");
+                Assert.IsEmpty(effect.GetComponentsInChildren<BFX_DecalSettings>(), "바닥 혈흔 없음");
             }
             finally
             {
                 Object.DestroyImmediate(effect);
-                Object.DestroyImmediate(floor);
             }
         }
 
@@ -225,9 +220,7 @@ namespace N3.Client.Tests
                 var effects = new[] { monster, player };
                 for (int e = 0; e < effects.Length; e++)
                 {
-                    var decals = effects[e].GetComponentsInChildren<BFX_DecalSettings>(true);
-                    for (int i = 0; i < decals.Length; i++)
-                        Assert.AreEqual(e == 0, decals[i].GetComponent<Renderer>().forceRenderingOff, "몬스터만 프리팹 바닥 데칼 끔");
+                    Assert.IsEmpty(effects[e].GetComponentsInChildren<BFX_DecalSettings>(), "바닥 혈흔 없음");
                     var renderers = effects[e].GetComponentsInChildren<Renderer>(true);
                     for (int i = 0; i < renderers.Length; i++)
                     {

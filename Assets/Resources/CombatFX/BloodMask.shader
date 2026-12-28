@@ -1,4 +1,4 @@
-// 흑백 피 텍스처(흰 = 피)의 빨강 채널을 투명도로 써서 _Color 로 칠합니다. 바닥 피 자국(월드 사각형)과 화면 피(Graphics.DrawTexture) 둘 다 씁니다.
+// 흑백 피 텍스처(흰 = 피)의 빨강 채널을 투명도로 써서 _Color 로 칠합니다. 화면 피(Graphics.DrawTexture)에 씁니다.
 // 조명 없는 패스(SRPDefaultUnlit)라 URP 에서 그대로 그려집니다. 화면용은 _ZTest = 8(Always), _Edge = 1(가운데 비움).
 Shader "GRAFTWAKE/Blood Mask"
 {

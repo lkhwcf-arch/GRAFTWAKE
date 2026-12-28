@@ -179,15 +179,13 @@ namespace N3.Client.Battle
         /// <summary>작은 불꽃: 맞은 자리, 원거리 몬스터 발사.</summary>
         internal static void Spark(Vector3 at, Vector3 forward, float size = 0.55f, float lift = 0f) => Play(BattleAssets.Get.ember, at - View * lift, Along(forward), size);
 
-        /// <summary>몬스터 피격 피 (카메라 쪽 1 당김): CreatureHit 줄기를 monsterBlood 색(알파 = 밝기)으로 칠함. 프리팹 바닥 데칼은 끔 — 바닥은 CombatFx 혈흔만 (곱셈 데칼이 겹치면 검게 보임).</summary>
+        /// <summary>몬스터 피격 피 (카메라 쪽 1 당김): CreatureHit 줄기를 monsterBlood 색(알파 = 밝기)으로 칠함.</summary>
         /// <param name="kill">처치: 일반 피격보다 크게 (KillGush 배), 옆으로 한 줄기 더.</param>
         internal static GameObject MonsterHit(Vector3 at, Vector3 direction, bool kill = false)
         {
             if (kill) MonsterHit(at, Quaternion.Euler(0f, Random.value < 0.5f ? 40f : -40f, 0f) * direction);
-            var effect = Gush(at, direction, 1, 1, kill ? GushSize * KillGush : GushSize); // 풀 변형 1: 몬스터 색·데칼 끔 상태가 플레이어 피에 섞이지 않게
+            var effect = Gush(at, direction, 1, 1, kill ? GushSize * KillGush : GushSize); // 풀 변형 1: 몬스터 색이 플레이어 피에 섞이지 않게
             if (!effect) return null;
-            var decal = effect.GetComponentInChildren<BFX_DecalSettings>(true);
-            if (decal && decal.TryGetComponent(out Renderer floor)) floor.forceRenderingOff = true;
             var blood = BattleAssets.Get.monsterBlood;
             var stream = effect.GetComponentInChildren<BFX_ManualAnimationUpdate>(true);
             if (blood.a == 0 || !stream || !stream.TryGetComponent(out Renderer renderer)) return effect;
@@ -200,7 +198,7 @@ namespace N3.Client.Battle
         static readonly int MonsterBloodId = Shader.PropertyToID("_MonsterBlood");
         static MaterialPropertyBlock _bloodProps;
 
-        /// <summary>실제 피해 때 몸에서 direction 쪽(맞은 면 바깥)으로 한 줄기 왈칵 튀어 바닥에 떨어지는 피. 수평 성분이 없으면 아무 쪽. 바닥 피·화면 연출과 별개로 더함.</summary>
+        /// <summary>실제 피해 때 몸에서 direction 쪽(맞은 면 바깥)으로 한 줄기 왈칵 튀는 피. 수평 성분이 없으면 아무 쪽. 바닥에는 자국을 남기지 않음 (프리팹 바닥 데칼은 끔).</summary>
         internal static GameObject CreatureHit(Vector3 at, Vector3 direction, float lift = 0f) => Gush(at, direction, lift, 0, GushSize);
 
         static GameObject Gush(Vector3 at, Vector3 direction, float lift, int variant, float size)
@@ -213,14 +211,13 @@ namespace N3.Client.Battle
             var flat = BattleMath.Flat(direction);
             // 피 메시는 로컬 +X 로 흐름 (KriptoFX Readme 의 Euler(0, atan2 + 270) 와 같음)
             var yaw = flat.sqrMagnitude > 1e-6f ? Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg - 90f : Random.Range(0f, 360f);
-            // 떨어진 피가 바닥 높이에서 번지게 (바닥이 안 맞으면 1m 아래). BFX 데칼이 다음 Update 에 읽음
-            var ground = Physics.Raycast(at, Vector3.down, out var floor, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? floor.point.y : at.y - 1f;
             var effect = FxPool.Take(prefab, variant, at, Quaternion.Euler(0f, yaw, 0f), size, GushSeconds); // 편집 모드(테스트)는 부른 쪽이 지움
-            if (effect.TryGetComponent(out BFX_BloodSettings blood)) blood.GroundHeight = ground;
+            var decal = effect.GetComponentInChildren<BFX_DecalSettings>(true);
+            if (decal) decal.gameObject.SetActive(false);
             return effect;
         }
 
-        const float GushSeconds = 16f, GushSize = 2.5f; // 데칼이 15초에 걸쳐 사라짐. 에셋은 사람 키 기준이라 몸(2.55배)에 맞춤
+        const float GushSeconds = 4f, GushSize = 2.5f; // 가장 긴 줄기가 3.2초. 에셋은 사람 키 기준이라 몸(2.55배)에 맞춤
         internal const float KillGush = 1.7f;
 
         /// <summary>큰 폭발: 사망, 레이저 발사.</summary>

@@ -408,7 +408,6 @@ namespace N3.Client.Testing
                 if (amount > 0f && _mover) _mover.ShowHit();
                 return;
             }
-            Lan.LanPlayerView.Splatter(transform.position);
             _flesh.Clear(); // discardIfOwnerDowned
             Freeze(); // 베기·대시·재장전을 이 순간 끊음
         }
