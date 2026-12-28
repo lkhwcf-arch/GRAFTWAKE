@@ -58,6 +58,8 @@ namespace N3.Client.View
 
         /// <summary>피·흑백·쓰러짐 안내를 그릴지. 결과 화면에서 끕니다.</summary>
         internal bool Overlay { get; set; } = true;
+        /// <summary>쓰러짐·사망 띠의 둘째 줄 (LanWorld). 없으면 기본 안내.</summary>
+        internal string Notice { get; set; }
 
         /// <summary>마지막으로 50킬 단계가 오른 때 (실시간). 줌이 생략돼도 바뀝니다.</summary>
         internal float MilestoneAt { get; private set; } = float.NegativeInfinity;
@@ -339,7 +341,7 @@ namespace N3.Client.View
             var dead = Dead;
             GUI.Label(new Rect(band.x, band.y, band.width, band.height * 0.62f), dead ? "사망했습니다" : "쓰러졌습니다", title);
             GUI.Label(new Rect(band.x, band.y + band.height * 0.55f, band.width, band.height * 0.4f),
-                dead ? _last.FailReason : left > 0f && _last.Phase != LanPhase.Failed ? $"동료가 옆에서 E 를 누르고 있으면 일어납니다 · {left:0.0}초" : "전투 불능", line);
+                Notice ?? (dead ? _last.FailReason : left > 0f && _last.Phase != LanPhase.Failed ? $"동료가 옆에서 E 를 누르고 있으면 일어납니다 · {left:0.0}초" : "전투 불능"), line);
         }
 
         internal void OnDisable()
