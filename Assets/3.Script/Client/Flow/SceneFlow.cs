@@ -137,7 +137,12 @@ namespace N3.Client.Flow
                     {
                         await Load(path);
                         if (!_active) return; // 불러오는 동안 연결이 닫힘: 로비로 가는 중
-                        new GameObject("N3 BattleWorld").AddComponent<BattleWorld>(); // 켜질 때 마지막 스냅샷으로 표시를 만들고, 입력을 보냄
+                        var world = new GameObject("N3 BattleWorld").AddComponent<BattleWorld>(); // 켜질 때 마지막 스냅샷으로 표시를 만들고, 입력을 보냄
+                        if (!world.Initialized) // 플레이어·카메라 등 필수 참조 누락: 준비 성공으로 알리지 않음
+                        {
+                            UnityEngine.Object.Destroy(world.gameObject);
+                            throw new InvalidOperationException("전투 화면 초기화 실패 (플레이어·카메라 등 필수 참조, 로그 확인)");
+                        }
                         error = null;
                         break;
                     }

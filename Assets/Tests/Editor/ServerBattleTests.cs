@@ -122,6 +122,46 @@ namespace N3.Client.Tests
             Assert.AreEqual(2u, P1.AttackCount, "간격이 지나면 발사");
         }
 
+        // 쓰러지면 진행 중 행동 취소, 쓰러진 동안 입력은 무시(누름 횟수는 기준만), 소생 뒤 새 입력은 정상
+        [Test]
+        public void Downed_CancelsActionsAndIgnoresInputUntilRevived()
+        {
+            Begin(Empty());
+            P1.Receive(new PlayerInput { WeaponSlot = 1 }); // 첫 입력은 누름 기준
+            Run(0.5f);
+            P1.Receive(new PlayerInput { WeaponSlot = 1, FireCount = 1 });
+            Run(0.05f);
+            P1.Receive(new PlayerInput { WeaponSlot = 1, FireCount = 1, ReloadCount = 1 });
+            Run(0.05f);
+            Assert.AreEqual(1u, P1.AttackCount);
+            Assert.IsTrue(P1.Reloading, "재장전 중");
+
+            // 다음 스텝에 실행될 누름·홀드가 남은 채로 쓰러짐
+            P1.Receive(new PlayerInput { WeaponSlot = 3, FireCount = 2, ReloadCount = 1, DashCount = 1, Fire = true, Interact = true, MoveX = 1f });
+            P1.Hit(1000000f);
+            Assert.IsTrue(P1.Downed);
+            Assert.IsFalse(P1.Reloading, "재장전 취소");
+            Assert.IsFalse(P1.Interacting, "상호작용 홀드 취소");
+
+            P1.Receive(new PlayerInput { WeaponSlot = 3, FireCount = 5, ReloadCount = 4, DashCount = 3, UltimateCount = 2, Fire = true, Interact = true, MoveX = 1f, AimYaw = 90f });
+            Run(0.5f + _players.health.hitStunSeconds);
+            Assert.IsFalse(P1.Interacting, "쓰러진 동안 상호작용 무시");
+            Assert.AreEqual(1, P1.Weapon.slot, "쓰러진 동안 무기 선택 무시");
+
+            P1.Revive(0f);
+            var start = P1.Position;
+            Run(0.5f);
+            Assert.AreEqual(1u, P1.AttackCount, "쓰러진 동안의 발사를 소생 뒤 재생하지 않음");
+            Assert.AreEqual(1, P1.Weapon.slot);
+            Assert.IsFalse(P1.Reloading, "재장전도 재생하지 않음");
+            Assert.That(ServerMath.Flat(P1.Position - start).magnitude, Is.LessThan(0.01f), "이동·대시도 재생하지 않음");
+
+            P1.Receive(new PlayerInput { WeaponSlot = 1, FireCount = 6, ReloadCount = 4, DashCount = 3, UltimateCount = 2, MoveX = 1f });
+            Run(0.5f);
+            Assert.AreEqual(2u, P1.AttackCount, "소생 뒤 새 누름은 한 번 실행");
+            Assert.That(P1.Position.x - start.x, Is.GreaterThan(0.5f), "소생 뒤 이동은 정상");
+        }
+
         [Test]
         public void Shots_KillMonstersAndGoIntoTheSnapshot()
         {

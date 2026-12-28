@@ -30,6 +30,11 @@ namespace N3.Client.Testing
         private CharacterController _body;
         private float _fallSpeed;
         private bool _started;
+        private StageGate _gate;
+        private bool _waitRelease = true; // 준비 확인 전부터 누르고 있던 이동은 한 번 뗄 때까지 무시
+
+        /// <summary>스테이지 준비 확인(StageGate)을 통과해 이동·조준·공격을 받음. 1인 테스트(SoloPlayer)도 이것을 봄.</summary>
+        internal bool StageReady => _gate != null && _gate.Open;
 
         /// <summary>Set by the solo test: turns the input direction into a velocity (balance data). Weapon keys are then its job too.</summary>
         internal System.Func<Vector3, Vector3> Drive { get; set; }
@@ -96,6 +101,7 @@ namespace N3.Client.Testing
             _weapons = GetComponentInChildren<PlayerWeapons>();
             _body = GetComponent<CharacterController>();
             _arenaPreview = Stage1ArenaPreview.Create(gameObject);
+            _gate = new StageGate(gameObject.scene, "테스트 큐브");
         }
 
         private void Update()
@@ -110,6 +116,14 @@ namespace N3.Client.Testing
             _arenaPreview?.Advance(Time.deltaTime);
             _arenaPreview?.UpdateThemeExit(Time.deltaTime, transform.position);
             Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
+            Vector3 feet = new Vector3(transform.position.x, _body ? _body.bounds.min.y : transform.position.y, transform.position.z);
+            if (!_gate.Check(feet, viewCamera, _motion != null && _body != null))
+            {
+                _motion?.Show(Vector3.zero, transform.forward);
+                return;
+            }
+            if (_waitRelease && input.sqrMagnitude > 0f) input = Vector2.zero;
+            else _waitRelease = false;
             if (CanAct?.Invoke() ?? true) FaceMouse();
             if (Drive == null) SwitchWeapon();
 

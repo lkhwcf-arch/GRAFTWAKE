@@ -8,14 +8,17 @@ using N3.Client.View;
 using N3.Shared.Content;
 using N3.Shared.Gimmicks;
 using UnityEngine;
+using UnityEngine.Animations;
 using UnityEngine.InputSystem;
 
 namespace N3.Client.Lan
 {
     /// <summary>
     /// LAN 전투 화면. 두 PC 가 똑같이 씁니다: 내 입력을 방(LanHost)에 보내고, 받은 스냅샷을 0.1초 늦게 이어서 그립니다.
-    /// 씬의 테스트 큐브는 카메라가 따라가는 기준점으로만 남기고(움직임·충돌 끔) 내 캐릭터 위치로 옮깁니다.
+    /// 씬의 플레이어(CharacterController + PlayerWeapons, 테스트 큐브)는 카메라가 따라가는 기준점으로만 남기고(움직임·충돌 끔) 내 캐릭터 위치로 옮깁니다.
     /// 조작: WASD 이동, 마우스 조준, 왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기, E 문·소생(누르고 있기).
+    /// 이동은 스테이지 준비 확인(StageGate)을 통과한 뒤부터 받습니다. 그 전에도 스냅샷·이벤트 수신, 표시 초기화, 멈춤 입력 보내기는 계속합니다.
+    /// 책임: 입력 LanInputReader, 탄 ShotTracers, 몬스터 MonsterViews. 여기서는 받기·재생·플레이어·HUD·스테이지 연출만.
     /// 전용 전투 서버 접속(BattleWorld)도 같은 화면을 씁니다: BattleWorld가 Send·LocalId를 정하고 서버 상태를 바꿔 넣습니다.
     /// </summary>
     sealed class LanWorld : MonoBehaviour
@@ -26,28 +29,32 @@ namespace N3.Client.Lan
         internal int LocalId;
         bool Lan => Send == null;
         internal bool SmokeInput;
-        internal void DriveSmoke(LanInput input) { _input = input; Send?.Invoke(input); }
-
-        const float InputInterval = 1f / 30f;
-        const string TrialGroup = "GW_Stage1_1_1_Monsters_Trial"; // 씬에 세워 둔 시범 몬스터
-
-        sealed class Tracer
+        /// <summary>스모크 입력. 막힌 동안(LocalBlocked)은 보내지 않고 누른 횟수를 마지막 보낸 값으로 되돌려, 풀린 뒤 몰아 보내지 않음.</summary>
+        internal void DriveSmoke(ref LanInput input)
         {
-            public uint Id;
-            public Vector3 Position, Direction, Offset; // Position: 받은 판정 탄도. Offset·Join: 보이는 탄만 총구에서 합류 (ShotTrail)
-            public float Speed, Left, Travelled, Join;
-            public bool FromMonster;
-            public GameObject Orb; // 몬스터 탄 모습 (OrbPool). 없으면 단색 구
+            if (_reader == null) return; // Awake 실패(!Initialized)로 _reader 를 못 만든 경우만
+            if (LocalBlocked)
+            {
+                input.FireCount = _reader.Input.FireCount;
+                input.ReloadCount = _reader.Input.ReloadCount;
+                input.DashCount = _reader.Input.DashCount;
+                input.UltimateCount = _reader.Input.UltimateCount;
+                return;
+            }
+            _reader.Input = input;
+            Send?.Invoke(input);
         }
+        /// <summary>Awake 를 끝까지 마침. Unity 는 AddComponent 중 Awake 예외를 부른 쪽에 넘기지 않아, 만든 쪽(SceneFlow·LanSession)이 이것으로 실패를 알아냄.</summary>
+        internal bool Initialized { get; private set; }
+
+        const string TrialGroup = "GW_Stage1_1_1_Monsters_Trial"; // 씬에 세워 둔 시범 몬스터
 
         readonly SnapshotPlayback<LanSnapshot> _playback = new SnapshotPlayback<LanSnapshot>();
         readonly Queue<LanEvents> _events = new Queue<LanEvents>();
         readonly Dictionary<int, LanPlayerView> _players = new Dictionary<int, LanPlayerView>();
-        readonly Dictionary<uint, LanMonsterView> _monsters = new Dictionary<uint, LanMonsterView>();
-        readonly List<Tracer> _tracers = new List<Tracer>();
+        readonly List<int> _gone = new List<int>(); // 매 프레임 새 목록을 만들지 않음
         readonly List<(int player, Vector3 from, float born)> _flesh = new List<(int, Vector3, float)>();
         PlayerBalance _playerData;
-        MonsterBalance _monsterData;
         Transform _cube, _character;
         WeaponCursor _cursor;
         BattleHud _hud;
@@ -56,16 +63,18 @@ namespace N3.Client.Lan
         Stage1ArenaPreview _preview;
         Gimmick _door;
         Mesh _ball;
-        Material _playerShot, _monsterShot, _fleshBall;
-        OrbPool _orbs;
+        Material _fleshBall;
+        LanInputReader _reader;
+        ShotTracers _shots;
+        MonsterViews _monsters;
+        StageGate _gate;
         LanSnapshot _now;     // 지금 보여 주는 상태
         uint _latestTick, _rebaseTick;
         bool _received, _localDown, _rebase, _rebaseOld, _areaOpened;
         List<Renderer> _nextArea;
         Transform[] _nextRoots;
-        LanInput _input;
-        Vector3? _aim; // 마지막 조준점 (탄 높이)
-        float _inputTimer;
+        double _timeline;     // 지난 프레임의 재생 시각
+        float _timeScale = 1f;
         string _addresses = "";
 
         GWShadowPool _shadows;
@@ -74,13 +83,11 @@ namespace N3.Client.Lan
         void Awake()
         {
             _playerData = BalanceJson.LoadPlayer();
-            _monsterData = BalanceJson.LoadMonsters();
             _shadows = GWShadowPool.Create(transform);
-            var mover = FindAnyObjectByType<TestCubeWasdMover>();
-            if (mover == null) throw new InvalidOperationException("전투 씬에 플레이어(TestCubeWasdMover)가 없습니다.");
-            _cube = mover.transform;
-            _view = mover.ViewCamera;
-            mover.enabled = false;
+            _cube = FindPlayer(gameObject.scene);
+            _view = FindView(_cube);
+            if (!_view.TryGetComponent(out CameraFollow _)) _view.gameObject.AddComponent<CameraFollow>(); // 테스트 큐브가 없어도 같은 추적
+            if (_cube.TryGetComponent(out TestCubeWasdMover mover)) mover.enabled = false; // 있으면 끔: 큐브는 내 캐릭터 위치만 따라감
             Stage1ArenaPreview.PlaceAtStartDeck(_cube);
             _cube.GetComponent<CharacterController>().enabled = false;
             _cursor = _cube.GetComponent<WeaponCursor>();
@@ -98,11 +105,10 @@ namespace N3.Client.Lan
             var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             _ball = sphere.GetComponent<MeshFilter>().sharedMesh;
             Destroy(sphere);
-            _playerShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.85f, 0.3f) };
-            _monsterShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.2f, 0.15f) };
             _fleshBall = new Material(BattleAssets.Get.ball) { color = new Color(0.8f, 0.1f, 0.35f) };
-            _orbs = new OrbPool(transform, BattleAssets.Get.monsterOrb);
-            _input.WeaponSlot = 1;
+            _shots = new ShotTracers(transform, _ball);
+            _monsters = new MonsterViews(BalanceJson.LoadMonsters(), transform, _shadows);
+            _reader = new LanInputReader(_playerData);
             LocalId = LanSession.LocalPlayerId;
             if (LanSession.IsHost) _addresses = LanSession.LocalAddresses();
             _hud = BattleHud.Create(transform);
@@ -112,6 +118,36 @@ namespace N3.Client.Lan
             _nextRoots = StageDressing.NextAreaRoots(all);
             _nextArea = StageDressing.Hide(_nextRoots); // 1-1 동안 1-2 모습만 숨김
             StageDressing.Haze(all);
+            _gate = new StageGate(gameObject.scene, "전투 화면");
+            Initialized = true;
+        }
+
+        // 이 씬의 플레이어: 무기(PlayerWeapons)를 든 CharacterController. 테스트 큐브 컴포넌트에 기대지 않음
+        static Transform FindPlayer(UnityEngine.SceneManagement.Scene scene)
+        {
+            foreach (var weapons in FindObjectsByType<PlayerWeapons>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                var body = weapons.GetComponentInParent<CharacterController>();
+                if (body && body.gameObject.scene == scene) return body.transform;
+            }
+            throw new InvalidOperationException("전투 씬에 플레이어(CharacterController + PlayerWeapons)가 없습니다.");
+        }
+
+        // 플레이어를 따라가는(PositionConstraint 소스) 이 씬의 카메라. 없으면 이 씬에 켜진 카메라가 하나뿐일 때만 그것
+        static Camera FindView(Transform player)
+        {
+            Camera only = null;
+            var count = 0;
+            foreach (var camera in FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (camera.gameObject.scene != player.gameObject.scene) continue;
+                var rig = camera.GetComponentInParent<PositionConstraint>();
+                if (rig && rig.sourceCount > 0 && rig.GetSource(0).sourceTransform == player) return camera;
+                only = camera;
+                count++;
+            }
+            if (count == 1) return only;
+            throw new InvalidOperationException("전투 씬에서 플레이어를 따라가는 카메라(PositionConstraint)를 찾지 못했습니다.");
         }
 
         /// <summary>전용 서버 재접속(BattleStart 다시 받음): 이미 받아 둔 스냅샷이 아닌 새 스냅샷부터 연출 기준으로 삼음.</summary>
@@ -136,10 +172,8 @@ namespace N3.Client.Lan
         {
             CombatFx.ShowNextArea(_nextArea);
             if (_combat) Destroy(_combat);
-            Destroy(_playerShot);
-            Destroy(_monsterShot);
             Destroy(_fleshBall);
-            _orbs?.Dispose();
+            _shots?.Dispose();
         }
 
         void OnEnable() => Visible(true);
@@ -150,7 +184,7 @@ namespace N3.Client.Lan
             if (_cursor) _cursor.enabled = on;
             if (_hud) _hud.gameObject.SetActive(on);
             if (_combat) _combat.Overlay = on; // 결과 화면에서는 피·흑백·쓰러짐 안내 없음 (확대 복귀는 계속)
-            _orbs?.Visible(on); // 꺼진 동안 탄이 멈춘 채 보이지 않게
+            _shots?.Visible(on); // 꺼진 동안 탄이 멈춘 채 보이지 않게
         }
 
         // ── 받기 ──
@@ -160,7 +194,8 @@ namespace N3.Client.Lan
             if (_received && unchecked((int)(snapshot.Tick - _latestTick)) <= 0) return; // 순서가 뒤바뀌어 늦게 온 것
             _received = true;
             _latestTick = snapshot.Tick;
-            _localDown = LocalDowned(snapshot.Players, LocalId); // 순서 지난 것은 위에서 버림: 가장 최근 받은 상태
+            // 순서 지난 것은 위에서 버림: 가장 최근 받은 상태에서 쓰러짐 또는 내 플레이어 없음. Players 가 null 이면 LocalDowned 결과 그대로
+            _localDown = LocalDowned(snapshot.Players, LocalId) || snapshot.Players != null && IndexOf(snapshot.Players, LocalId) < 0;
             _playback.Add(snapshot, snapshot.Tick, Time.unscaledTimeAsDouble);
         }
 
@@ -170,9 +205,13 @@ namespace N3.Client.Lan
 
         void Update()
         {
+            if (!Initialized) return; // Awake 실패: 만든 쪽이 실패로 처리함
+            _gate.Check(LocalFeet(), _view, _hud && _combat && _character);
             Play();
             ShowHud();
         }
+
+        Vector3? LocalFeet() => _players.TryGetValue(LocalId, out var me) ? me.Root.position + Vector3.down * (LanPlayer.Height * 0.5f) : (Vector3?)null;
 
         void Play()
         {
@@ -180,11 +219,13 @@ namespace N3.Client.Lan
             if (Lan) _preview?.Advance(Time.deltaTime);
             ReadInput();
             if (!_playback.Step(Time.unscaledDeltaTime, out var from, out var to, out var t, out var seconds)) return;
+            var played = Mathf.Max(0f, (float)(_playback.Timeline - _timeline)); // 이번 프레임에 흐른 재생 시간 (탄도 이 시간으로)
+            _timeline = _playback.Timeline;
             _now = to;
-            var timeScale = to.UltimateSecondsLeft > 0f ? _playerData.ultimate.monsterTimeScale : 1f;
+            _timeScale = to.UltimateSecondsLeft > 0f ? _playerData.ultimate.monsterTimeScale : 1f;
             var quiet = Quiet(to.Tick);
             ShowPlayers(from, to, t, seconds, quiet);
-            ShowMonsters(from, to, t, seconds, timeScale, quiet);
+            _monsters.Show(from, to, t, seconds, _timeScale, quiet);
             _combat.Read(to, LocalId, Time.unscaledTime); // HUD 와 같은 스냅샷이라 50킬 색 전환과 줌이 같은 프레임에 시작
             var done = to.Phase == LanPhase.Cleared || to.Phase == LanPhase.Complete;
             if (_door && to.Phase != LanPhase.Failed) // 1-2 에 들어간 뒤에는 1-1 문은 계속 풀린 상태
@@ -201,7 +242,7 @@ namespace N3.Client.Lan
                 StageDressing.Hide(_nextRoots, _nextArea); // 처음 찾아 둔 1-2 뿌리 재사용 (씬을 다시 훑지 않음)
             }
             if (done && to.Room >= 2) _preview?.OpenExit();
-            MoveTracers(timeScale);
+            _shots.Move(played, _timeScale);
             while (_events.Count > 0 && _playback.Reached(_events.Peek().Tick)) Show(_events.Dequeue());
             DrawFlesh();
         }
@@ -216,13 +257,15 @@ namespace N3.Client.Lan
                     if (state.Id == LocalId && _cursor) _cursor.Follow(view.Weapons);
                 }
                 var mine = state.Id == LocalId;
-                var index = Array.FindIndex(from.Players, p => p.Id == state.Id);
-                if (view.Show(index < 0 ? state : from.Players[index], state, t, seconds, mine ? _input.AimYaw : (float?)null,
+                var index = IndexOf(from.Players, state.Id);
+                if (view.Show(index < 0 ? state : from.Players[index], state, t, seconds, mine ? _reader.Input.AimYaw : (float?)null,
                     CharacterMotion.PoseOf(state.Downed, state.ReviveSecondsLeft, to.Phase == LanPhase.Failed, to.FailReason), quiet) && mine && _cursor) _cursor.Kick();
                 if (mine) _cube.position = view.Root.position; // 카메라와 가림 처리가 큐브를 따라감
             }
-            var players = to.Players;
-            foreach (var id in _players.Keys.Where(id => !Array.Exists(players, p => p.Id == id)).ToList())
+            _gone.Clear();
+            foreach (var id in _players.Keys)
+                if (IndexOf(to.Players, id) < 0) _gone.Add(id);
+            foreach (var id in _gone)
             {
                 _players[id].Remove();
                 _players.Remove(id);
@@ -232,88 +275,31 @@ namespace N3.Client.Lan
             else _link.Hide();
         }
 
-        void ShowMonsters(in LanSnapshot from, in LanSnapshot to, float t, float seconds, float timeScale, bool quiet)
+        static int IndexOf(LanPlayerState[] players, int id)
         {
-            var before = new Dictionary<uint, LanMonsterState>();
-            foreach (var state in from.Monsters) before[state.Id] = state;
-            var alive = new HashSet<uint>();
-            foreach (var state in to.Monsters)
-            {
-                alive.Add(state.Id);
-                if (!_monsters.TryGetValue(state.Id, out var view)) _monsters[state.Id] = view = new LanMonsterView(state, _monsterData, transform, _shadows);
-                var threat = state.Position;
-                var nearest = float.PositiveInfinity;
-                foreach (var player in to.Players)
-                {
-                    var distance = (player.Position - state.Position).sqrMagnitude;
-                    if (distance >= nearest) continue;
-                    nearest = distance;
-                    threat = player.Position;
-                }
-                view.Show(before.TryGetValue(state.Id, out var previous) ? previous : state, state, t, seconds, timeScale, threat, quiet);
-            }
-            foreach (var id in _monsters.Keys.Where(id => !alive.Contains(id)).ToList())
-            {
-                _monsters[id].Die(quiet);
-                _monsters.Remove(id);
-            }
+            for (int i = 0; i < players.Length; i++)
+                if (players[i].Id == id) return i;
+            return -1;
         }
 
         void Show(LanEvents events)
         {
+            var since = (float)_playback.Since(events.Tick - 1); // 판정 탄은 발사 스텝에 이미 한 스텝 날아감: 그 시작부터 지금까지
             foreach (var shot in events.Shots)
             {
                 Vector3? muzzle = null;
                 if (shot.PlayerId > 0 && _players.TryGetValue(shot.PlayerId, out var player)) muzzle = player.ShowShot();
-                if (shot.PlayerId == 0 && _monsters.TryGetValue(shot.MonsterId, out var monster)) monster.ShowShot();
+                if (shot.PlayerId == 0 && _monsters.TryGet(shot.MonsterId, out var monster)) monster.ShowShot();
                 // 내 탄은 지금 커서 거리에서, 상대 탄은 기본 거리에서 판정 탄도에 합류
-                var aim = shot.PlayerId == LocalId && _aim.HasValue ? BattleMath.Flat(_aim.Value - shot.Origin).magnitude : ShotTrail.DefaultJoin;
-                for (int i = 0; i < shot.Yaws.Length; i++)
-                {
-                    var direction = BattleMath.Forward(shot.Yaws[i]);
-                    var (offset, join) = ShotTrail.Start(shot.Origin, direction, muzzle, aim);
-                    _tracers.Add(new Tracer
-                    {
-                        Id = shot.FirstId + (uint)i, Position = shot.Origin, Direction = direction, Offset = offset, Join = join,
-                        Speed = shot.Speed, Left = shot.Range, FromMonster = shot.PlayerId == 0,
-                        Orb = shot.PlayerId == 0 ? _orbs.Take(shot.Origin, direction) : null,
-                    });
-                }
+                var aim = shot.PlayerId == LocalId && _reader.Aim.HasValue ? BattleMath.Flat(_reader.Aim.Value - shot.Origin).magnitude : ShotTrail.DefaultJoin;
+                _shots.Add(shot, muzzle, aim, since, _timeScale);
             }
-            foreach (var end in events.ShotEnds)
-            {
-                var index = _tracers.FindIndex(s => s.Id == end.ShotId);
-                if (index < 0) continue;
-                if (end.Guarded) BattleFx.Spark(end.Position, -_tracers[index].Direction);
-                _orbs.Give(_tracers[index].Orb);
-                _tracers.RemoveAt(index);
-            }
+            foreach (var end in events.ShotEnds) _shots.End(end);
             foreach (var flesh in events.Flesh)
                 for (int i = 0; i < flesh.Count; i++) _flesh.Add((flesh.PlayerId, flesh.Position, Time.time));
             if (events.Beams != null)
                 foreach (var beam in events.Beams)
-                    if (_monsters.TryGetValue(beam.MonsterId, out var laser)) laser.ShowBeam(beam.Origin, beam.End);
-        }
-
-        void MoveTracers(float timeScale)
-        {
-            for (int i = _tracers.Count - 1; i >= 0; i--)
-            {
-                var tracer = _tracers[i];
-                var step = tracer.Speed * Time.deltaTime * (tracer.FromMonster ? timeScale : 1f);
-                tracer.Position += tracer.Direction * step;
-                tracer.Travelled += step;
-                tracer.Left -= step;
-                if (tracer.Left <= 0f)
-                {
-                    _orbs.Give(tracer.Orb);
-                    _tracers.RemoveAt(i);
-                    continue;
-                }
-                var at = ShotTrail.At(tracer.Position, tracer.Offset, tracer.Travelled, tracer.Join);
-                if (tracer.Orb) tracer.Orb.transform.position = at;
-                else Ball(at, tracer.FromMonster ? 0.3f : 0.12f, tracer.FromMonster ? _monsterShot : _playerShot);
-            }
+                    if (_monsters.TryGet(beam.MonsterId, out var laser)) laser.ShowBeam(beam.Origin, beam.End);
         }
 
         // 살점이 떠올랐다가 받는 사람에게 날아감. 회복은 판정 쪽에서 같은 시간 뒤에 함
@@ -330,70 +316,33 @@ namespace N3.Client.Lan
                     continue;
                 }
                 var top = from + Vector3.up;
-                Ball(age < pickup.riseSeconds ? Vector3.Lerp(from, top, age / pickup.riseSeconds)
+                ShotTracers.Ball(_ball, age < pickup.riseSeconds ? Vector3.Lerp(from, top, age / pickup.riseSeconds)
                     : Vector3.Lerp(top, player.Chest, (age - pickup.riseSeconds) / pickup.travelSeconds), 0.25f, _fleshBall);
             }
         }
-
-        void Ball(Vector3 at, float size, Material material) => Graphics.DrawMesh(_ball, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * size), material, 0);
 
         // ── 입력 ──
 
         void ReadInput()
         {
             if (SmokeInput) return;
-            var keys = Keyboard.current;
-            var mouse = Mouse.current;
-            var pressed = false;
-            var move = Vector2.zero;
-            _input.Fire = _input.Interact = false;
-            // 쓰러진 동안: 키·마우스를 안 읽음 (이동 0, 누름 횟수·무기·조준 그대로). 보내기·Sequence 는 계속해 연결 유지, 소생 스냅샷부터 다시 읽음
-            // 받은 최신(쓰러짐 즉시) 또는 화면 재생 중(쓰러짐 연출이 끝날 때까지) 어느 쪽이든 쓰러짐이면 막음
-            var down = _localDown || LocalDowned(_now.Players, LocalId);
-            if (!down && keys != null && Application.isFocused)
-            {
-                static float Axis(bool plus, bool minus) => (plus ? 1f : 0f) - (minus ? 1f : 0f);
-                move = new Vector2(Axis(keys.dKey.isPressed || keys.rightArrowKey.isPressed, keys.aKey.isPressed || keys.leftArrowKey.isPressed),
-                    Axis(keys.wKey.isPressed || keys.upArrowKey.isPressed, keys.sKey.isPressed || keys.downArrowKey.isPressed));
-                _input.Interact = keys.eKey.isPressed;
-                if (keys.rKey.wasPressedThisFrame) { _input.ReloadCount++; pressed = true; }
-                if (keys.leftShiftKey.wasPressedThisFrame) { _input.DashCount++; pressed = true; }
-                if (keys.qKey.wasPressedThisFrame) { _input.UltimateCount++; pressed = true; }
-                foreach (var weapon in _playerData.weapons)
-                    if (weapon.slot >= 1 && weapon.slot <= 9 && keys[Key.Digit1 + (weapon.slot - 1)].wasPressedThisFrame) { _input.WeaponSlot = (byte)weapon.slot; pressed = true; }
-            }
-            if (!down && mouse != null && Application.isFocused)
-            {
-                _input.Fire = mouse.leftButton.isPressed;
-                if (mouse.leftButton.wasPressedThisFrame) { _input.FireCount++; pressed = true; }
-                Aim(mouse.position.ReadValue()); // 흔들림 보정은 BattleMath.AimPoint 가 함
-            }
-            var camera = _view.transform;
-            var forward = BattleMath.Flat(camera.forward).normalized;
-            var right = BattleMath.Flat(camera.right).normalized;
-            var direction = Vector3.ClampMagnitude(right * move.x + forward * move.y, 1f);
-            _input.MoveX = direction.x;
-            _input.MoveZ = direction.z;
-
-            _inputTimer += Time.unscaledDeltaTime;
-            if (!NetworkClient.isConnected || (!pressed && _inputTimer < InputInterval)) return;
-            _inputTimer = 0f;
-            _input.Sequence++;
-            if (Lan) NetworkClient.Send(_input, Channels.Unreliable);
-            else Send(_input);
+            // 막힘: LocalBlocked, 창 포커스 없음.
+            // 막힌 동안 키·마우스를 안 읽음 (이동 0, 누름 횟수·무기·조준 그대로). 보내기·Sequence 는 계속해 연결 유지
+            var blocked = LocalBlocked || !Application.isFocused;
+            if (!_reader.Read(_view, _cube.position, blocked, NetworkClient.isConnected, Time.unscaledDeltaTime)) return;
+            if (Lan) NetworkClient.Send(_reader.Input, Channels.Unreliable);
+            else Send(_reader.Input);
         }
 
-        internal static bool LocalDowned(LanPlayerState[] players, int localId) =>
-            players != null && Array.Exists(players, p => p.Id == localId && p.Downed);
+        // 스테이지 준비 확인 전, 재생 중인 상태 또는 받은 최신 스냅샷에 내 플레이어 없음, 쓰러짐(받은 최신 또는 재생 중인 상태, 쓰러짐 연출이 끝날 때까지)
+        bool LocalBlocked => !Initialized || !_gate.Open || !_players.ContainsKey(LocalId) || _localDown || LocalDowned(_now.Players, LocalId);
 
-        // 탄이 나는 높이(LanPlayer.Chest, 서버도 같음)에서 마우스가 가리키는 곳을 봄: 탄이 커서 아래를 지나감.
-        // 기준은 화면에 보이는 내 위치(_cube): 탄 이벤트도 같은 지연으로 재생돼 화면 위 커서와 맞음
-        void Aim(Vector2 pointer)
+        internal static bool LocalDowned(LanPlayerState[] players, int localId)
         {
-            if (!BattleMath.AimPoint(_view, pointer, _cube.position.y + LanPlayer.ShotHeight - LanPlayer.Height * 0.5f, out var aim)) return;
-            _aim = aim;
-            var look = BattleMath.Flat(aim - _cube.position);
-            if (look.sqrMagnitude > 0.01f) _input.AimYaw = Quaternion.LookRotation(look).eulerAngles.y;
+            if (players == null) return false;
+            foreach (var p in players)
+                if (p.Id == localId && p.Downed) return true;
+            return false;
         }
 
         // ── 화면 표시 ──
@@ -414,7 +363,7 @@ namespace N3.Client.Lan
 
         string Message()
         {
-            if (!_received) return "전투를 준비하는 중...";
+            if (!_received || !_gate.Open) return "전투를 준비하는 중...";
             foreach (var player in _players.Values)
             {
                 var state = player.State;
@@ -435,5 +384,262 @@ namespace N3.Client.Lan
         }
 
         string Again() => !Lan ? "\n잠시 뒤 로비로 돌아갑니다." : LanSession.IsHost ? "\nF5 다시 시작" : "\n방을 만든 사람이 다시 시작할 수 있습니다.";
+    }
+
+    /// <summary>
+    /// LanWorld 의 내 입력: 키·마우스를 LanInput 으로 바꾸고 30회/초(누르면 바로) 보낼 때를 알려 줌.
+    /// 막힌 동안은 읽지 않아 누름이 쌓이지 않고, 막힌 동안 누르고 있던 이동·발사·E 는 막힘이 풀린 뒤 한 번 뗄 때까지 무시합니다
+    /// (로딩 직후·소생 직후·구조 취소 뒤·포커스 복귀 직후 저절로 움직이거나 쏘거나 소생을 이어 가지 않게).
+    /// </summary>
+    sealed class LanInputReader
+    {
+        const float Interval = 1f / 30f;
+
+        [Flags]
+        enum Hold { None = 0, Move = 1, Fire = 2, Interact = 4, All = Move | Fire | Interact }
+
+        internal LanInput Input;
+        /// <summary>마지막 조준점 (탄 높이).</summary>
+        internal Vector3? Aim { get; private set; }
+
+        readonly PlayerBalance _data;
+        float _timer;
+        Hold _latched = Hold.All;
+
+        internal LanInputReader(PlayerBalance data)
+        {
+            _data = data;
+            Input.WeaponSlot = 1;
+        }
+
+        /// <param name="body">화면에 보이는 내 위치 (조준 기준: 탄 이벤트도 같은 지연으로 재생돼 화면 위 커서와 맞음)</param>
+        /// <param name="blocked">키·마우스를 읽지 않음</param>
+        /// <returns>지금 보낼 차례 (Sequence 를 올림)</returns>
+        internal bool Read(Camera view, Vector3 body, bool blocked, bool connected, float deltaTime)
+        {
+            var keys = Keyboard.current;
+            var mouse = Mouse.current;
+            var pressed = false;
+            var move = Vector2.zero;
+            Input.Fire = Input.Interact = false;
+            _latched = blocked ? Hold.All : _latched & Held(keys, mouse);
+            if (!blocked && keys != null)
+            {
+                static float Axis(bool plus, bool minus) => (plus ? 1f : 0f) - (minus ? 1f : 0f);
+                if ((_latched & Hold.Move) == 0)
+                    move = new Vector2(Axis(keys.dKey.isPressed || keys.rightArrowKey.isPressed, keys.aKey.isPressed || keys.leftArrowKey.isPressed),
+                        Axis(keys.wKey.isPressed || keys.upArrowKey.isPressed, keys.sKey.isPressed || keys.downArrowKey.isPressed));
+                Input.Interact = (_latched & Hold.Interact) == 0 && keys.eKey.isPressed;
+                if (keys.rKey.wasPressedThisFrame) { Input.ReloadCount++; pressed = true; }
+                if (keys.leftShiftKey.wasPressedThisFrame) { Input.DashCount++; pressed = true; }
+                if (keys.qKey.wasPressedThisFrame) { Input.UltimateCount++; pressed = true; }
+                foreach (var weapon in _data.weapons)
+                    if (weapon.slot >= 1 && weapon.slot <= 9 && keys[Key.Digit1 + (weapon.slot - 1)].wasPressedThisFrame) { Input.WeaponSlot = (byte)weapon.slot; pressed = true; }
+            }
+            if (!blocked && mouse != null)
+            {
+                if ((_latched & Hold.Fire) == 0)
+                {
+                    Input.Fire = mouse.leftButton.isPressed;
+                    if (mouse.leftButton.wasPressedThisFrame) { Input.FireCount++; pressed = true; }
+                }
+                Point(view, mouse.position.ReadValue(), body); // 흔들림 보정은 BattleMath.AimPoint 가 함
+            }
+            var camera = view.transform;
+            var forward = BattleMath.Flat(camera.forward).normalized;
+            var right = BattleMath.Flat(camera.right).normalized;
+            var direction = Vector3.ClampMagnitude(right * move.x + forward * move.y, 1f);
+            Input.MoveX = direction.x;
+            Input.MoveZ = direction.z;
+
+            _timer += deltaTime;
+            if (!connected || (!pressed && _timer < Interval)) return false;
+            _timer = 0f;
+            Input.Sequence++;
+            return true;
+        }
+
+        static Hold Held(Keyboard keys, Mouse mouse)
+        {
+            var held = Hold.None;
+            if (keys != null)
+            {
+                if (keys.wKey.isPressed || keys.aKey.isPressed || keys.sKey.isPressed || keys.dKey.isPressed
+                    || keys.upArrowKey.isPressed || keys.leftArrowKey.isPressed || keys.downArrowKey.isPressed || keys.rightArrowKey.isPressed) held |= Hold.Move;
+                if (keys.eKey.isPressed) held |= Hold.Interact;
+            }
+            if (mouse != null && mouse.leftButton.isPressed) held |= Hold.Fire;
+            return held;
+        }
+
+        // 탄이 나는 높이(LanPlayer.Chest, 서버도 같음)에서 마우스가 가리키는 곳을 봄: 탄이 커서 아래를 지나감
+        void Point(Camera view, Vector2 pointer, Vector3 body)
+        {
+            if (!BattleMath.AimPoint(view, pointer, body.y + LanPlayer.ShotHeight - LanPlayer.Height * 0.5f, out var aim)) return;
+            Aim = aim;
+            var look = BattleMath.Flat(aim - body);
+            if (look.sqrMagnitude > 0.01f) Input.AimYaw = Quaternion.LookRotation(look).eulerAngles.y;
+        }
+    }
+
+    /// <summary>
+    /// LanWorld 의 탄 모습: 받은 발사 이벤트대로 총구에서 나와 판정 탄도에 합류하고(ShotTrail), 재생 시각(SnapshotPlayback)과 같은 속도로 날아가
+    /// 서버가 끝낸 탄(ShotEnd)은 그 스텝을 재생할 때, 사거리 끝 탄은 사거리에서 지웁니다. 발사 스텝에 서버가 이미 옮긴 거리도 처음에 따라잡습니다.
+    /// </summary>
+    sealed class ShotTracers
+    {
+        sealed class Tracer
+        {
+            public uint Id;
+            public Vector3 Position, Direction, Offset; // Position: 판정 탄도. Offset·Join: 보이는 탄만 총구에서 합류 (ShotTrail)
+            public float Speed, Left, Travelled, Join;
+            public bool FromMonster;
+            public GameObject Orb; // 몬스터 탄 모습 (OrbPool). 없으면 단색 구
+        }
+
+        readonly List<Tracer> _tracers = new List<Tracer>();
+        readonly Stack<Tracer> _spare = new Stack<Tracer>(); // 산탄마다 새로 만들지 않음
+        readonly Mesh _ball;
+        readonly Material _playerShot, _monsterShot;
+        readonly OrbPool _orbs;
+
+        internal ShotTracers(Transform parent, Mesh ball)
+        {
+            _ball = ball;
+            _playerShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.85f, 0.3f) };
+            _monsterShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.2f, 0.15f) };
+            _orbs = new OrbPool(parent, BattleAssets.Get.monsterOrb);
+        }
+
+        internal void Visible(bool on) => _orbs.Visible(on);
+
+        internal void Dispose()
+        {
+            UnityEngine.Object.Destroy(_playerShot);
+            UnityEngine.Object.Destroy(_monsterShot);
+            _orbs.Dispose();
+        }
+
+        /// <param name="since">발사 스텝 시작부터 지금 재생 시각까지의 서버 시간</param>
+        internal void Add(in LanShot shot, Vector3? muzzle, float aim, float since, float timeScale)
+        {
+            var fromMonster = shot.PlayerId == 0;
+            for (int i = 0; i < shot.Yaws.Length; i++)
+            {
+                var direction = BattleMath.Forward(shot.Yaws[i]);
+                var (offset, join) = ShotTrail.Start(shot.Origin, direction, muzzle, aim);
+                var tracer = _spare.Count > 0 ? _spare.Pop() : new Tracer();
+                tracer.Id = shot.FirstId + (uint)i;
+                tracer.Position = shot.Origin;
+                tracer.Direction = direction;
+                tracer.Offset = offset;
+                tracer.Join = join;
+                tracer.Speed = shot.Speed;
+                tracer.Left = shot.Range;
+                tracer.Travelled = 0f;
+                tracer.FromMonster = fromMonster;
+                tracer.Orb = fromMonster ? _orbs.Take(shot.Origin, direction) : null;
+                _tracers.Add(tracer);
+            }
+            Advance(_tracers.Count - shot.Yaws.Length, Mathf.Max(0f, since), timeScale);
+        }
+
+        /// <summary>서버가 끝낸 탄 (맞음·벽·가드). 그 자리에서 지움.</summary>
+        internal void End(in LanShotEnd end)
+        {
+            for (int i = 0; i < _tracers.Count; i++)
+            {
+                if (_tracers[i].Id != end.ShotId) continue;
+                if (end.Guarded) BattleFx.Spark(end.Position, -_tracers[i].Direction);
+                Remove(i);
+                return;
+            }
+        }
+
+        /// <param name="seconds">이번 프레임에 흐른 재생 시간 (서버 초)</param>
+        internal void Move(float seconds, float timeScale) => Advance(0, seconds, timeScale);
+
+        void Advance(int first, float seconds, float timeScale)
+        {
+            for (int i = _tracers.Count - 1; i >= first; i--)
+            {
+                var tracer = _tracers[i];
+                var step = tracer.Speed * seconds * (tracer.FromMonster ? timeScale : 1f);
+                tracer.Position += tracer.Direction * step;
+                tracer.Travelled += step;
+                tracer.Left -= step;
+                if (tracer.Left <= 0f)
+                {
+                    Remove(i);
+                    continue;
+                }
+                var at = ShotTrail.At(tracer.Position, tracer.Offset, tracer.Travelled, tracer.Join);
+                if (tracer.Orb) tracer.Orb.transform.position = at;
+                else Ball(_ball, at, tracer.FromMonster ? 0.3f : 0.12f, tracer.FromMonster ? _monsterShot : _playerShot);
+            }
+        }
+
+        void Remove(int index)
+        {
+            var tracer = _tracers[index];
+            _orbs.Give(tracer.Orb);
+            tracer.Orb = null;
+            _tracers.RemoveAt(index);
+            _spare.Push(tracer);
+        }
+
+        internal static void Ball(Mesh mesh, Vector3 at, float size, Material material) =>
+            Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * size), material, 0);
+    }
+
+    /// <summary>LanWorld 의 몬스터 모습: 스냅샷대로 만들고 옮기며, 목록에서 빠지면 죽음 연출. 매 프레임 새 컬렉션을 만들지 않습니다.</summary>
+    sealed class MonsterViews
+    {
+        readonly Dictionary<uint, LanMonsterView> _views = new Dictionary<uint, LanMonsterView>();
+        readonly Dictionary<uint, LanMonsterState> _before = new Dictionary<uint, LanMonsterState>();
+        readonly HashSet<uint> _alive = new HashSet<uint>();
+        readonly List<uint> _gone = new List<uint>();
+        readonly MonsterBalance _data;
+        readonly Transform _parent;
+        readonly GWShadowPool _shadows;
+
+        internal MonsterViews(MonsterBalance data, Transform parent, GWShadowPool shadows)
+        {
+            _data = data;
+            _parent = parent;
+            _shadows = shadows;
+        }
+
+        internal bool TryGet(uint id, out LanMonsterView view) => _views.TryGetValue(id, out view);
+
+        internal void Show(in LanSnapshot from, in LanSnapshot to, float t, float seconds, float timeScale, bool quiet)
+        {
+            _before.Clear();
+            foreach (var state in from.Monsters) _before[state.Id] = state;
+            _alive.Clear();
+            foreach (var state in to.Monsters)
+            {
+                _alive.Add(state.Id);
+                if (!_views.TryGetValue(state.Id, out var view)) _views[state.Id] = view = new LanMonsterView(state, _data, _parent, _shadows);
+                var threat = state.Position;
+                var nearest = float.PositiveInfinity;
+                foreach (var player in to.Players)
+                {
+                    var distance = (player.Position - state.Position).sqrMagnitude;
+                    if (distance >= nearest) continue;
+                    nearest = distance;
+                    threat = player.Position;
+                }
+                view.Show(_before.TryGetValue(state.Id, out var previous) ? previous : state, state, t, seconds, timeScale, threat, quiet);
+            }
+            _gone.Clear();
+            foreach (var id in _views.Keys)
+                if (!_alive.Contains(id)) _gone.Add(id);
+            foreach (var id in _gone)
+            {
+                _views[id].Die(quiet);
+                _views.Remove(id);
+            }
+        }
     }
 }

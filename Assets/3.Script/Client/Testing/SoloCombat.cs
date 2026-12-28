@@ -33,8 +33,8 @@ namespace N3.Client.Testing
         internal bool Downed => Hp <= 0f;
         /// <summary>연출 미리보기 쓰러짐 (실제 HP 와 무관). 복귀 버튼이 끔.</summary>
         internal bool Held { get; set; }
-        /// <summary>쓰러진 동안(실제·미리보기) 이동·조준·대시·공격·재장전·교체·궁극기·상호작용 모두 막음.</summary>
-        internal bool CanAct => !Downed && !Held;
+        /// <summary>쓰러진 동안(실제·미리보기)과 스테이지 준비 확인 전(TestCubeWasdMover.StageReady) 이동·조준·대시·공격·재장전·교체·궁극기·상호작용 모두 막음.</summary>
+        internal bool CanAct => !Downed && !Held && (!_mover || _mover.StageReady);
         /// <summary>스태미나를 빼고 지금 대시를 받는지 (Velocity 의 조건 그대로: 대시 중·후딜·경직이면 false). HUD 대시 칸 잠금.</summary>
         internal bool CanDash => CanAct && Time.time >= _dashReadyAt && Time.time >= _stunUntil;
         internal bool UltimateActive => Time.unscaledTime < _ultimateUntil;
@@ -68,6 +68,7 @@ namespace N3.Client.Testing
         float _readyAt, _reloadUntil, _stunUntil, _invulnerableUntil, _staminaSpentAt = -100f, _dashUntil, _dashReadyAt, _ultimateUntil;
         float _swingAt = -100f, _swingSeen;
         Vector3 _dash;
+        bool _fireHeld = true; // 막힌 동안(로딩·쓰러짐) 누르고 있던 왼쪽 클릭: 한 번 뗄 때까지 무시
 
         internal void Init(PlayerBalance data, List<SoloMonster> monsters)
         {
@@ -148,6 +149,7 @@ namespace N3.Client.Testing
         // 진행 중인 대시·베기·재장전을 끊음 (쓰러진 뒤 이어지지 않게)
         void Freeze()
         {
+            _fireHeld = true;
             _dashUntil = 0f;
             _swingAt = -100f;
             if (_reloadUntil <= 0f) return;
@@ -169,10 +171,11 @@ namespace N3.Client.Testing
                 if (keys.rKey.wasPressedThisFrame) Reload();
                 if (keys.qKey.wasPressedThisFrame) UseUltimate();
             }
+            _fireHeld &= mouse != null && mouse.leftButton.isPressed;
             if (mouse == null || Time.time < _stunUntil) return;
             var pointer = mouse.position.ReadValue();
             if (SoloTestRunner.PanelRect.Contains(new Vector2(pointer.x, Screen.height - pointer.y))) return; // 테스트 패널 위 클릭 (GUI 좌표는 위가 0)
-            if (Weapon.Automatic ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame) Attack();
+            if (!_fireHeld && (Weapon.Automatic ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame)) Attack();
         }
 
         internal void Select(int index)

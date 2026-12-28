@@ -103,7 +103,7 @@ namespace N3.Client.Testing
                     { input.UltimateCount++; ultimateAt = Time.realtimeSinceStartup + 1f; }
                     if ((me.Ammo == 0 || (mode == "win" && me.Ammo < 12 && gap > 8f)) && !me.Reloading && Time.realtimeSinceStartup >= reloadAt)
                     { input.ReloadCount++; reloadAt = Time.realtimeSinceStartup + 1f; }
-                    view.DriveSmoke(input);
+                    view.DriveSmoke(ref input);
                 }
                 await Task.Delay(50);
             }

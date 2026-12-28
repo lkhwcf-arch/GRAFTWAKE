@@ -123,14 +123,22 @@ namespace N3.Client.Battle
             _line.enabled = false;
         }
 
+        // 공격 예고는 매 프레임 다시 그림: 점 배열을 크기별로 재사용 (SetPositions 가 복사함)
+        static readonly Vector3[] Two = new Vector3[2], Arc = new Vector3[14], Ring = new Vector3[24];
+
         internal void Hide() => _line.enabled = false;
 
-        internal void Segment(Vector3 from, Vector3 to, float width, Color color) => Set(new[] { from, to }, false, width, color);
+        internal void Segment(Vector3 from, Vector3 to, float width, Color color)
+        {
+            Two[0] = from;
+            Two[1] = to;
+            Set(Two, false, width, color);
+        }
 
         internal void Sector(Vector3 origin, Vector3 forward, float radius, float arcDegrees, Color color)
         {
             var full = arcDegrees >= 360f;
-            var points = new Vector3[full ? 24 : 14];
+            var points = full ? Ring : Arc;
             if (!full) points[0] = origin;
             for (int i = full ? 0 : 1; i < points.Length; i++)
             {
@@ -163,7 +171,7 @@ namespace N3.Client.Battle
         /// <summary>몬스터 피격 피 (카메라 쪽 1 당김): CreatureHit 줄기를 monsterBlood 색(알파 = 밝기)으로 칠함. 프리팹 바닥 데칼은 끔 — 바닥은 CombatFx 혈흔만 (곱셈 데칼이 겹치면 검게 보임).</summary>
         internal static GameObject MonsterHit(Vector3 at, Vector3 direction)
         {
-            var effect = CreatureHit(at, direction, 1);
+            var effect = Gush(at, direction, 1, 1); // 풀 변형 1: 몬스터 색·데칼 끔 상태가 플레이어 피에 섞이지 않게
             if (!effect) return null;
             var decal = effect.GetComponentInChildren<BFX_DecalSettings>(true);
             if (decal && decal.TryGetComponent(out Renderer floor)) floor.forceRenderingOff = true;
@@ -180,7 +188,9 @@ namespace N3.Client.Battle
         static MaterialPropertyBlock _bloodProps;
 
         /// <summary>실제 피해 때 몸에서 direction 쪽(맞은 면 바깥)으로 한 줄기 왈칵 튀어 바닥에 떨어지는 피. 수평 성분이 없으면 아무 쪽. 바닥 피·화면 연출과 별개로 더함.</summary>
-        internal static GameObject CreatureHit(Vector3 at, Vector3 direction, float lift = 0f)
+        internal static GameObject CreatureHit(Vector3 at, Vector3 direction, float lift = 0f) => Gush(at, direction, lift, 0);
+
+        static GameObject Gush(Vector3 at, Vector3 direction, float lift, int variant)
         {
             var gush = BattleAssets.Get.bloodGush;
             if (gush == null || gush.Length == 0) return null;
@@ -190,12 +200,10 @@ namespace N3.Client.Battle
             var flat = BattleMath.Flat(direction);
             // 피 메시는 로컬 +X 로 흐름 (KriptoFX Readme 의 Euler(0, atan2 + 270) 와 같음)
             var yaw = flat.sqrMagnitude > 1e-6f ? Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg - 90f : Random.Range(0f, 360f);
-            var effect = Object.Instantiate(prefab, at, Quaternion.Euler(0f, yaw, 0f));
-            effect.transform.localScale *= GushSize;
-            // 떨어진 피가 바닥 높이에서 번지게 (바닥이 안 맞으면 1m 아래)
-            if (effect.TryGetComponent(out BFX_BloodSettings blood))
-                blood.GroundHeight = Physics.Raycast(at, Vector3.down, out var floor, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? floor.point.y : at.y - 1f;
-            if (Application.isPlaying) Object.Destroy(effect, GushSeconds); // 편집 모드(테스트)는 부른 쪽이 지움
+            // 떨어진 피가 바닥 높이에서 번지게 (바닥이 안 맞으면 1m 아래). BFX 데칼이 다음 Update 에 읽음
+            var ground = Physics.Raycast(at, Vector3.down, out var floor, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? floor.point.y : at.y - 1f;
+            var effect = FxPool.Take(prefab, variant, at, Quaternion.Euler(0f, yaw, 0f), GushSize, GushSeconds); // 편집 모드(테스트)는 부른 쪽이 지움
+            if (effect.TryGetComponent(out BFX_BloodSettings blood)) blood.GroundHeight = ground;
             return effect;
         }
 
@@ -242,14 +250,8 @@ namespace N3.Client.Battle
 
         static Quaternion Facing(Vector3 right, Vector3 away) => Quaternion.LookRotation(away, Vector3.Cross(away, right));
 
-        static GameObject Play(GameObject prefab, Vector3 at, Quaternion rotation, float size)
-        {
-            if (!prefab) return null;
-            var effect = Object.Instantiate(prefab, at, rotation);
-            effect.transform.localScale *= size;
-            Object.Destroy(effect, Seconds);
-            return effect;
-        }
+        static GameObject Play(GameObject prefab, Vector3 at, Quaternion rotation, float size) =>
+            prefab ? FxPool.Take(prefab, 0, at, rotation, size, Seconds) : null;
 
         /// <summary>대시가 실제로 받아들여졌을 때 한 번 (Assets/GW_CombatFX/01_DashBurst). feet: 발 위치, direction: 이동 방향.</summary>
         internal static GameObject Dash(Transform body, Vector3 feet, Vector3 direction) => Dash(BattleAssets.Get.dashBurst, body, feet, direction);
@@ -282,6 +284,89 @@ namespace N3.Client.Battle
             if (Body) transform.position = Body.position + Offset;
             _age += Time.deltaTime;
             if (_age >= Seconds) Destroy(gameObject);
+        }
+    }
+
+    /// <summary>
+    /// 반복 이펙트(총구 화염·궤적·탄피·불꽃·폭발·베기·피 줄기) 재사용 풀. 수명이 끝나면 꺼서 프리팹·변형별로 보관했다가 다시 켭니다
+    /// (켜질 때 파티클 Play On Awake·VFX·BFX 가 처음부터, 꼬리는 지움). 씬이 바뀌어 지워진 것은 건너뜀. 편집 모드(테스트)는 예전처럼 새로 만들고 부른 쪽이 지움.
+    /// </summary>
+    static class FxPool
+    {
+        static readonly System.Collections.Generic.Dictionary<(GameObject, int), System.Collections.Generic.Stack<FxReturn>> Free =
+            new System.Collections.Generic.Dictionary<(GameObject, int), System.Collections.Generic.Stack<FxReturn>>();
+        static readonly System.Collections.Generic.List<TrailRenderer> Trails = new System.Collections.Generic.List<TrailRenderer>();
+        static readonly System.Collections.Generic.List<FxReturn> Alive = new System.Collections.Generic.List<FxReturn>();
+
+        static FxPool() => UnityEngine.SceneManagement.SceneManager.sceneUnloaded += Prune;
+
+        // 내려간 씬과 함께 지워진 이펙트만 버림 (남은 씬의 것은 그대로). 씬을 반복해도 죽은 참조가 쌓이지 않게
+        static void Prune(UnityEngine.SceneManagement.Scene _)
+        {
+            foreach (var free in Free.Values)
+            {
+                foreach (var effect in free) if (effect) Alive.Add(effect);
+                free.Clear();
+                for (var i = Alive.Count - 1; i >= 0; i--) free.Push(Alive[i]); // 원래 순서 유지
+                Alive.Clear();
+            }
+        }
+
+        internal static GameObject Take(GameObject prefab, int variant, Vector3 at, Quaternion rotation, float size, float seconds)
+        {
+            if (!Application.isPlaying)
+            {
+                var made = Object.Instantiate(prefab, at, rotation);
+                made.transform.localScale *= size;
+                return made;
+            }
+            var key = (prefab, variant);
+            if (!Free.TryGetValue(key, out var free)) Free[key] = free = new System.Collections.Generic.Stack<FxReturn>();
+            FxReturn effect = null;
+            while (!effect && free.Count > 0) effect = free.Pop();
+            if (!effect)
+            {
+                effect = Object.Instantiate(prefab, at, rotation).AddComponent<FxReturn>();
+                effect.Key = key;
+            }
+            var t = effect.transform;
+            t.SetParent(null, false); // 밖에서 꺼져 돌아온 총구 화염은 아직 무기 아래일 수 있음
+            t.SetPositionAndRotation(at, rotation);
+            t.localScale = prefab.transform.localScale * size;
+            effect.Left = seconds;
+            effect.Pooled = false;
+            effect.gameObject.SetActive(true);
+            effect.GetComponentsInChildren(true, Trails);
+            foreach (var trail in Trails) trail.Clear(); // 지난 자리에서 끌려오는 꼬리 없음
+            Trails.Clear();
+            return effect.gameObject;
+        }
+
+        internal static void Give(FxReturn effect)
+        {
+            if (Free.TryGetValue(effect.Key, out var free)) free.Push(effect);
+        }
+    }
+
+    /// <summary>FxPool 이펙트의 수명. 다 쓰면 끄고, 꺼질 때(다 씀·쏜 무기가 꺼짐·파티클 Stop Action) 한 번만 풀로 돌려보냄.</summary>
+    sealed class FxReturn : MonoBehaviour
+    {
+        internal (GameObject, int) Key;
+        internal float Left;
+        internal bool Pooled;
+
+        void Update()
+        {
+            if (!Pooled && (Left -= Time.deltaTime) > 0f) return;
+            transform.SetParent(null, true); // 총구를 따라가던 화염: 쏜 사람과 함께 지워지지 않게
+            gameObject.SetActive(false);
+        }
+
+        void OnDisable()
+        {
+            if (Pooled) return;
+            Pooled = true;
+            FxPool.Give(this);
         }
     }
 

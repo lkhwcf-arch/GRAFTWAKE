@@ -207,7 +207,7 @@ namespace N3.Client.Testing
             _monsters.RemoveAll(m => m == null);
             var keyboard = Keyboard.current;
             // 쓰러진 동안(실제·미리보기) Space·E 도 막음. 패널 버튼(복귀·처음부터 다시)은 그대로
-            var act = !_previewDowned && (!_combat || _combat.CanAct);
+            var act = !_previewDowned && (!_combat || _combat.CanAct) && _mover.StageReady;
             if (act && keyboard != null && keyboard.spaceKey.wasPressedThisFrame) KillNearest();
             if (act && keyboard != null && keyboard.eKey.wasPressedThisFrame) TrySolve();
 

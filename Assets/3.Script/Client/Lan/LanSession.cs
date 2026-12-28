@@ -280,6 +280,7 @@ namespace N3.Client.Lan
                 if (load != _load || !IsActive) return;
                 _host = IsHost ? new GameObject("N3 LanHost").AddComponent<LanHost>() : null;
                 _world = new GameObject("N3 LanWorld").AddComponent<LanWorld>();
+                if (!_world.Initialized) throw new InvalidOperationException("전투 화면 초기화 실패 (플레이어·카메라 등 필수 참조, 로그 확인)"); // 준비 완료를 보내지 않음
                 NetworkClient.Send(new LanReady());
             }
             catch (Exception e)

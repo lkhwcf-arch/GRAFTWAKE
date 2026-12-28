@@ -24,6 +24,9 @@ namespace N3.Client.Battle
         LanInput _last; // 마지막으로 보낸 입력 (멈춤 입력에 누름 횟수를 그대로 싣기 위해)
         internal Action<PlayerInput> Output = BattleClient.SendInput; // 테스트가 바꿔 끼움
 
+        /// <summary>전투 화면(LanWorld) 초기화를 마침. 아니면 SceneFlow 가 씬 준비 실패로 처리함 (Awake 예외는 AddComponent 밖으로 나오지 않음).</summary>
+        internal bool Initialized => _world && _world.Initialized;
+
         internal void Awake()
         {
             _world = gameObject.AddComponent<LanWorld>();
@@ -91,45 +94,57 @@ namespace N3.Client.Battle
         }
 
         // BattleClient가 검사·순서 확인을 마친 스냅샷만 옵니다.
-        void OnSnapshot(BattleSnapshot snapshot) => _world.Receive(new LanSnapshot
+        // 배열은 재생 버퍼(SnapshotPlayback)가 보관하므로 스냅샷마다 새로 만들되, LINQ 열거자·람다 할당 없이 채움 (초당 20회)
+        void OnSnapshot(BattleSnapshot snapshot)
         {
-            Tick = snapshot.Tick,
-            Players = snapshot.Players.Select(p => new LanPlayerState
+            var players = new LanPlayerState[snapshot.Players.Count];
+            for (int i = 0; i < players.Length; i++) players[i] = Player(snapshot.Players[i]);
+            var monsters = new LanMonsterState[snapshot.Monsters.Count];
+            for (int i = 0; i < monsters.Length; i++) monsters[i] = Monster(snapshot.Monsters[i]);
+            _world.Receive(new LanSnapshot
             {
-                Id = Id(p.PlayerId),
-                Position = V(p.Position),
-                Yaw = p.Yaw,
-                Hp = p.Hp,
-                Stamina = p.Stamina,
-                WeaponSlot = (byte)System.Math.Min(p.WeaponSlot, byte.MaxValue),
-                Ammo = (ushort)System.Math.Min(p.Ammo, ushort.MaxValue),
-                Reloading = p.Reloading,
-                AttackCount = p.AttackCount,
-                Kills = p.Kills,
-                ReviveSecondsLeft = p.ReviveSecondsLeft,
-                ReviveSecondsDone = p.ReviveSecondsDone,
-                Rage = p.Rage,
-            }).ToArray(),
-            Monsters = snapshot.Monsters.Select(m => new LanMonsterState
-            {
-                Id = m.Id,
-                Kind = m.Kind == ServerKind.Ranged ? LanKind.Ranged : m.Kind == ServerKind.Laser ? LanKind.Laser : LanKind.Melee,
-                X = LanMonsterState.Pack(m.Position.X),
-                Y = LanMonsterState.Pack(m.Position.Y),
-                Z = LanMonsterState.Pack(m.Position.Z),
-                Yaw = (ushort)(Mathf.RoundToInt(Mathf.Repeat(m.Yaw, 360f)) % 360),
-                Hp = (ushort)Mathf.Clamp(Mathf.CeilToInt(m.Hp), 0, ushort.MaxValue),
-                Emerged = m.Emerged,
-                AttackCount = m.AttackCount,
-            }).ToArray(),
-            Phase = Phase(snapshot.Phase),
-            PhaseSecondsLeft = snapshot.PhaseSecondsLeft,
-            TeamKills = snapshot.TeamKills,
-            UltimatePoints = snapshot.UltimatePoints,
-            UltimateSecondsLeft = snapshot.UltimateSecondsLeft,
-            FailReason = snapshot.FailReason,
-            Room = (byte)System.Math.Min(snapshot.Room, byte.MaxValue),
-        });
+                Tick = snapshot.Tick,
+                Players = players,
+                Monsters = monsters,
+                Phase = Phase(snapshot.Phase),
+                PhaseSecondsLeft = snapshot.PhaseSecondsLeft,
+                TeamKills = snapshot.TeamKills,
+                UltimatePoints = snapshot.UltimatePoints,
+                UltimateSecondsLeft = snapshot.UltimateSecondsLeft,
+                FailReason = snapshot.FailReason,
+                Room = (byte)System.Math.Min(snapshot.Room, byte.MaxValue),
+            });
+        }
+
+        LanPlayerState Player(PlayerState p) => new LanPlayerState
+        {
+            Id = Id(p.PlayerId),
+            Position = V(p.Position),
+            Yaw = p.Yaw,
+            Hp = p.Hp,
+            Stamina = p.Stamina,
+            WeaponSlot = (byte)System.Math.Min(p.WeaponSlot, byte.MaxValue),
+            Ammo = (ushort)System.Math.Min(p.Ammo, ushort.MaxValue),
+            Reloading = p.Reloading,
+            AttackCount = p.AttackCount,
+            Kills = p.Kills,
+            ReviveSecondsLeft = p.ReviveSecondsLeft,
+            ReviveSecondsDone = p.ReviveSecondsDone,
+            Rage = p.Rage,
+        };
+
+        static LanMonsterState Monster(MonsterState m) => new LanMonsterState
+        {
+            Id = m.Id,
+            Kind = m.Kind == ServerKind.Ranged ? LanKind.Ranged : m.Kind == ServerKind.Laser ? LanKind.Laser : LanKind.Melee,
+            X = LanMonsterState.Pack(m.Position.X),
+            Y = LanMonsterState.Pack(m.Position.Y),
+            Z = LanMonsterState.Pack(m.Position.Z),
+            Yaw = (ushort)(Mathf.RoundToInt(Mathf.Repeat(m.Yaw, 360f)) % 360),
+            Hp = (ushort)Mathf.Clamp(Mathf.CeilToInt(m.Hp), 0, ushort.MaxValue),
+            Emerged = m.Emerged,
+            AttackCount = m.AttackCount,
+        };
 
         void OnEvents(BattleEvents received)
         {
