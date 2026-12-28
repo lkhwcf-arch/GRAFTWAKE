@@ -115,12 +115,11 @@ namespace N3.Client.Lan
                 {
                     _hitShownAt = Time.time;
                     var side = BattleMath.Flat(threat - _root.position).normalized;
-                    if (OnScreen) // 화면 밖이면 금방 끝나는 불꽃·피 줄기는 만들지 않음 (남는 바닥 피만)
+                    if (OnScreen) // 화면 밖이면 금방 끝나는 불꽃·피 줄기는 만들지 않음
                     {
                         BattleFx.Spark(Chest + side * Radius, side, 0.7f, 1f);
                         BattleFx.MonsterHit(Chest + side * Radius, side);
                     }
-                    CombatFx.Blood(_root.position + side * Radius, 1.4f, false, 4f, BattleAssets.Get.monsterFloorBlood);
                 }
             }
             _hp = to.Hp;
@@ -173,7 +172,6 @@ namespace N3.Client.Lan
             BattleFx.Burst(Chest, _root.forward, 0.9f, 3f);
             // 죽인 피해는 HP 감소 상태 없이 사라짐으로만 옴: 여기서 한 번, 일반 피격보다 크게. 나오기 전·화면 밖이면 생략
             if (_visible && OnScreen) BattleFx.MonsterHit(Chest, push, true);
-            CombatFx.Blood(_root.position, 3.2f, true, 8f, BattleAssets.Get.monsterFloorBlood);
             if (!_visible) SetVisible(true);
             _animator.speed = 1f;
             _animator.SetFloat(SpeedId, 0f);

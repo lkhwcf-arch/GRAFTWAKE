@@ -72,8 +72,7 @@ namespace N3.Client.Lan
                 BattleFx.Spark(Chest, Root.forward, 0.8f);
                 BattleFx.CreatureHit(Chest, Root.forward, 0.5f); // 쓰러진 피해도 이 한 번만 (쓰러짐에 따로 없음)
                 HitFlash.Play(Root.gameObject);
-                if (to.Downed) Splatter(Root.position);
-                else _motion.ShowHit();
+                if (!to.Downed) _motion.ShowHit();
             }
             if (Dashed(_shown, before, to, _data.dash.cost))
                 BattleFx.Dash(Root, Root.position + Vector3.down * (LanPlayer.Height * 0.5f), to.Position - from.Position);
@@ -89,13 +88,6 @@ namespace N3.Client.Lan
         /// </summary>
         internal static bool Dashed(bool shown, in LanPlayerState before, in LanPlayerState to, float cost) =>
             shown && !to.Downed && before.Id == to.Id && before.Stamina - to.Stamina >= cost * 0.5f;
-
-        /// <summary>플레이어가 쓰러진 자리의 바닥 피 (1인 테스트도 같이 씀).</summary>
-        internal static void Splatter(Vector3 at)
-        {
-            CombatFx.Blood(at, 3.6f, true, 20f);
-            CombatFx.Blood(at, 2.6f, false, 20f);
-        }
 
         /// <summary>총 한 번 발사: 총구 화염과 반동. 총구 위치를 돌려줘 보이는 탄이 거기서 나옴 (칼·맨손이면 null).</summary>
         internal Vector3? ShowShot()

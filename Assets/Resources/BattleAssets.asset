@@ -92,6 +92,3 @@ MonoBehaviour:
   monsterBlood:
     serializedVersion: 2
     rgba: 4279634914
-  monsterFloorBlood:
-    serializedVersion: 2
-    rgba: 4111599812

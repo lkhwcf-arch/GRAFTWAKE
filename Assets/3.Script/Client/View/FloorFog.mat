@@ -26,15 +26,15 @@ Material:
     m_Ints: []
     m_Floats:
     - _AbyssOpacity: 0.35
-    - _Density: 6
+    - _Density: 4.5
     - _Drift: 0.35
     - _Height: 0.85
     - _LightGlow: 0.4
     - _MaxOpacity: 0.95
-    - _Puffiness: 0
-    - _Scale: 0.2
+    - _Puffiness: 0.9
+    - _Scale: 0.25
     m_Colors:
-    - _Color: {r: 0.08, g: 0.08, b: 0.085, a: 1}
-    - _HazeColor: {r: 0.08, g: 0.08, b: 0.085, a: 1}
+    - _Color: {r: 0.145, g: 0.14, b: 0.15, a: 1}
+    - _HazeColor: {r: 0.37, g: 0.35, b: 0.38, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
