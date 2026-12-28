@@ -5,10 +5,12 @@ using N3.Client.Auth;
 using N3.Client.Battle;
 using N3.Client.Flow;
 using N3.Client.Lobby;
+using N3.Client.UI;
 using N3.Protocol.V1;
 using N3.Shared.Config;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace N3.Client.Testing
 {
@@ -18,6 +20,7 @@ namespace N3.Client.Testing
     ///       GRAFTWAKE.exe -batchmode -nographics -n3Smoke -n3SmokeId dev_p2 -n3SmokeRole guest -logFile smoke_p2.log
     /// host: 제목 smoke 방을 만들고 상대가 준비하면 시작, guest: smoke 방에 들어가 준비. 역할이 없으면 이미 시작된 방을 기다립니다.
     /// -n3SmokeHold N: 전투에 들어간 뒤 N초 동안 유지합니다 (그 사이 전투 서버를 재시작해 재접속·같은 씬 유지를 확인).
+    /// -n3SmokeMinutes N: -n3SmokeBattle 과 함께. 같은 프로세스로 N분이 지날 때까지 결과 → 로비 → 방 → 전투를 반복하며 판마다 로비에서 메모리·객체 수를 남깁니다.
     /// 맵 로드 실패 경로: 한쪽에 -n3SmokeBadMap(받은 맵을 망가뜨려 해시 불일치로 실패를 보냄), 다른 쪽에 -n3SmokeExpectLoadFail.
     ///   둘 다 전투가 시작되지 않고 서버 BattleEnd("맵 로드 실패: ...")를 받고 닫히면 성공입니다.
     /// 비밀번호는 명령줄에 남지 않도록 환경 변수 N3_SMOKE_PASSWORD로 받습니다.
@@ -147,6 +150,8 @@ namespace N3.Client.Testing
                 {
                     var outcome = await BattleSmoke.Run(battleMode);
                     Debug.Log($"[Smoke] 결과 화면 확인: {outcome.message}");
+                    if (outcome.ok && float.TryParse(Arg(args, "-n3SmokeMinutes"), out var minutes) && minutes > 0f)
+                        outcome = await Repeat(battleMode, Arg(args, "-n3SmokeRole"), minutes * 60f);
                     if (outcome.ok && float.TryParse(Arg(args, "-n3SmokeResultHold"), out var show) && show > 0f)
                         await Task.Delay(TimeSpan.FromSeconds(Mathf.Min(show, 60f)));
                     Finish(outcome.ok, outcome.message);
@@ -172,6 +177,48 @@ namespace N3.Client.Testing
             catch (Exception e)
             {
                 Finish(false, "예외: " + e);
+            }
+        }
+
+        /// <summary>결과 화면의 [돌아가기]부터 실제 화면으로 다음 판을 이어 감. 봇이 진 판은 기록만 하고 계속 (안정성 확인이 목적).</summary>
+        static async Task<(bool ok, string message)> Repeat(string mode, string role, float seconds)
+        {
+            var battles = 1;
+            var lost = 0;
+            var battleFps = 0f;
+            while (true)
+            {
+                var result = await UiSmoke.Wait<ResultPanel>(10f);
+                if (!result) return (false, $"{battles}판: 결과 화면 없음");
+                await Task.Delay(1000);
+                UiSmoke.Press(Panels.Child<Button>(result, "ReturnButton"));
+                if (!await UiSmoke.Wait<LobbyPanel>(30f)) return (false, $"{battles}판 뒤 로비 없음");
+                await Task.Delay(3000); // 이전 씬 정리가 끝난 뒤
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                static int Count<T>() where T : UnityEngine.Object => Resources.FindObjectsOfTypeAll<T>().Length;
+                Debug.Log($"[Smoke] 반복 {battles}판 로비: {Time.realtimeSinceStartup:0}초, 관리 힙 {GC.GetTotalMemory(false) / 1048576f:0.0}MB, Unity 할당 {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f:0.0}MB, " +
+                          $"GameObject {Count<GameObject>()}, Material {Count<Material>()}, Mesh {Count<Mesh>()}, Texture {Count<Texture>()}, 전투 FPS {battleFps:0.0}");
+                if (Time.realtimeSinceStartup >= seconds) return (true, $"반복 {battles}판 (패배 {lost}), {Time.realtimeSinceStartup / 60f:0.0}분");
+
+                var entered = await UiSmoke.EnterRoom(role);
+                if (!entered.ok) return (false, $"{battles + 1}판 방 입장 실패: {entered.message}");
+                var until = Time.realtimeSinceStartup + TimeoutSeconds;
+                while (!UnityEngine.Object.FindAnyObjectByType<BattleWorld>() || BattleClient.LatestSnapshot == null || BattleClient.FinalResult != null)
+                {
+                    if (Time.realtimeSinceStartup > until) return (false, $"{battles + 1}판 전투 시작 시간 초과 ({BattleClient.Status})");
+                    await Task.Yield();
+                }
+                battles++;
+                var frame = Time.frameCount;
+                var since = Time.realtimeSinceStartup;
+                var outcome = await BattleSmoke.Run(mode);
+                battleFps = (Time.frameCount - frame) / (Time.realtimeSinceStartup - since);
+                Debug.Log($"[Smoke] 반복 {battles}판 결과: {outcome.message}");
+                if (outcome.ok) continue;
+                if (!outcome.message.StartsWith("기대한 승패와 다름")) return (false, $"{battles}판: {outcome.message}");
+                lost++;
             }
         }
 

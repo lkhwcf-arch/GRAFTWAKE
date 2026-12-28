@@ -46,7 +46,12 @@ namespace N3.Client.Testing
             if (!title) return (false, "로그인 뒤 타이틀 없음: " + Panels.Child<Text>(login, "Message").text);
             await Task.Delay(2500);
             Press(Panels.Child<Button>(title, "StartButton"));
+            return await EnterRoom(role);
+        }
 
+        /// <summary>로비 → 방 만들기·입장 → 준비·시작. 반복 테스트(-n3SmokeMinutes)는 전투 뒤 로비에서 이것부터 다시 함.</summary>
+        internal static async Task<(bool ok, string message)> EnterRoom(string role)
+        {
             var lobby = await Wait<LobbyPanel>(30f);
             if (!lobby) return (false, "로비 없음");
             await Task.Delay(2000);
@@ -87,7 +92,7 @@ namespace N3.Client.Testing
             return (true, "");
         }
 
-        static async Task<T> Wait<T>(float seconds) where T : Behaviour
+        internal static async Task<T> Wait<T>(float seconds) where T : Behaviour
         {
             var until = Time.realtimeSinceStartup + seconds;
             while (Time.realtimeSinceStartup < until)
@@ -112,7 +117,7 @@ namespace N3.Client.Testing
             }
         }
 
-        static void Press(Button button) => button.OnSubmit(null); // 눌린 색 전환까지 보이게
+        internal static void Press(Button button) => button.OnSubmit(null); // 눌린 색 전환까지 보이게
     }
 }
 #endif
