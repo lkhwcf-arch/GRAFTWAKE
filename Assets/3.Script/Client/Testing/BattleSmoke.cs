@@ -12,14 +12,15 @@ using MonsterKind = N3.Protocol.V1.MonsterKind;
 
 namespace N3.Client.Testing
 {
-    /// <summary>명시한 로컬 -n3SmokeBattle fail|win|rage 전용. 실제 입력·서버 상태·결과 UI를 확인하며 판정값은 바꾸지 않습니다.</summary>
+    /// <summary>명시한 로컬 -n3SmokeBattle fail|win|rage|revive 전용. 실제 입력·서버 상태·결과 UI를 확인하며 판정값은 바꾸지 않습니다.</summary>
     static class BattleSmoke
     {
         internal static async Task<(bool ok, string message)> Run(string mode)
         {
             var rage = mode == "rage"; // 승리 판처럼 싸우되 계속 멀리 떨어져 광폭화로 사망
-            if (rage) mode = "win";
-            if (mode != "fail" && mode != "win") return (false, "-n3SmokeBattle은 fail, win, rage");
+            var revive = mode == "revive"; // 승리 판처럼 싸우되 둘째, 첫째 차례로 한 번씩 일부러 쓰러져 서로 소생
+            if (rage || revive) mode = "win";
+            if (mode != "fail" && mode != "win") return (false, "-n3SmokeBattle은 fail, win, rage, revive");
             Application.runInBackground = true;
             var id = BattleClient.PlayerId;
             var view = UnityEngine.Object.FindAnyObjectByType<LanWorld>();
@@ -32,7 +33,8 @@ namespace N3.Client.Testing
             bool attacked = false, moved = false, calm = false;
             Vector3? first = null;
             MateDown down = null;
-            int perfects = 0, tries = 0;
+            int perfects = 0, tries = 0, rescues = 0, revived = 0;
+            bool fell = false, lying = false; // 한 번이라도 쓰러짐, 지금 쓰러져 있음
             var shots = new List<(Vector3 origin, Vector3 velocity, float born, float life)>(); // 피할 몬스터 탄
             void OnEvents(BattleEvents events)
             {
@@ -59,7 +61,17 @@ namespace N3.Client.Testing
                     var enemy = enemies.FirstOrDefault();
                     var other = state.Players.FirstOrDefault(p => p.PlayerId != id && p.Hp <= 0f);
                     var rescue = other != null && mode == "win" && at.z <= 16f; // 문이 열린 뒤에도 동료부터
+                    var before = down;
                     if (mode == "win") down = MateDown.Track(down, state, id, at);
+                    if (before != null && down == null) rescues++;
+                    if (lying && me.Hp > 0f)
+                    {
+                        revived++;
+                        Debug.Log($"[Smoke] 소생 받음: {state.Tick / 30f:0.0}초, HP {me.Hp:0}, 광폭화 {me.Rage:0}");
+                    }
+                    lying = me.Hp <= 0f;
+                    fell |= lying;
+                    var bait = revive && !fell && other == null && state.Phase == BattlePhase.Waves && (index == 1 ? state.TeamKills >= 15 : rescues > 0 && state.TeamKills >= 60);
                     var gap = enemy == null ? float.PositiveInfinity : (V(enemy.Position) - at).magnitude;
                     if (state.Phase != phase)
                     {
@@ -90,6 +102,11 @@ namespace N3.Client.Testing
                         var home = center + Vector3.right * ((index == 0 ? -0.5f : 0.5f) * want); // 각자 자기 쪽에 서서 겹쳐 도망가지 않게
                         goal = Safest(at, center, home, enemies, shots, mate == null ? at : V(mate.Position), want, heading);
                     }
+                    if (bait) // 쏘지도 피하지도 않고 맞으러 감. 광폭화가 높으면 (가득 차면 사망) 동료 옆에서 맞음
+                    {
+                        var mate = state.Players.FirstOrDefault(p => p.PlayerId != id);
+                        goal = calm && mate != null ? V(mate.Position) : enemies.Count > 0 ? V(enemies[0].Position) : at;
+                    }
                     if (at.z > 16f) goal = new Vector3(0f, at.y, 14f); // 시작방의 좁은 출입구를 통과한 뒤 양옆으로 이동
                     var direction = goal - at;
                     direction.y = 0f;
@@ -99,16 +116,16 @@ namespace N3.Client.Testing
                     input.MoveX = heading.x;
                     input.MoveZ = heading.z;
                     if (enemy != null && float.IsPositiveInfinity(fightingSince)) fightingSince = Time.realtimeSinceStartup;
-                    input.Fire = enemy != null && (mode == "win" || Time.realtimeSinceStartup - fightingSince < 8f);
+                    input.Fire = enemy != null && !bait && (mode == "win" || Time.realtimeSinceStartup - fightingSince < 8f);
                     input.Interact = other != null && mode == "win";
                     if (enemy != null)
                     {
                         var aim = V(enemy.Position) - at;
                         input.AimYaw = Mathf.MoveTowardsAngle(input.AimYaw, Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg, 30f); // 초당 약 600도
                     }
-                    if (mode == "win" && (other != null ? (V(other.Position) - at).magnitude > 6f : gap < 2.8f) && Time.realtimeSinceStartup >= dashAt)
+                    if (mode == "win" && !bait && (other != null ? (V(other.Position) - at).magnitude > 6f : gap < 2.8f) && Time.realtimeSinceStartup >= dashAt)
                     { input.DashCount++; dashAt = Time.realtimeSinceStartup + 1f; }
-                    if (mode == "win" && state.UltimateSecondsLeft <= 0f && (other != null || gap < 4f) && Time.realtimeSinceStartup >= ultimateAt)
+                    if (mode == "win" && !bait && state.UltimateSecondsLeft <= 0f && (other != null || gap < 4f) && Time.realtimeSinceStartup >= ultimateAt)
                     { input.UltimateCount++; ultimateAt = Time.realtimeSinceStartup + 1f; }
                     if ((me.Ammo == 0 || (mode == "win" && me.Ammo < 12 && gap > 8f)) && !me.Reloading && Time.realtimeSinceStartup >= reloadAt)
                     { input.ReloadCount++; reloadAt = Time.realtimeSinceStartup + 1f; }
@@ -120,6 +137,7 @@ namespace N3.Client.Testing
             }
             BattleClient.EventsReceived -= OnEvents;
             if (down != null) Debug.Log($"[Smoke] 동료 소생 실패: {down}");
+            if (mode == "win") Debug.Log($"[Smoke] 소생: 살림 {rescues}번, 살아남 {revived}번");
             Debug.Log($"[Smoke] 타이밍 재장전 성공 {perfects}/{tries}회, 왕복 {Mirror.NetworkTime.rtt * 1000:0}ms");
             var record = BattleClient.FinalResult;
             if (record == null) return (false, "실제 전투 결과 시간 초과: " + BattleClient.Status);
@@ -137,6 +155,7 @@ namespace N3.Client.Testing
             }
             if (!moved || !attacked) return (false, $"실제 이동/공격 미확인: move={moved}, attack={attacked}");
             if (rage ? record.Reason != CharacterMotion.RageDeathReason : (mode == "win") != record.Cleared) return (false, "기대한 승패와 다름: " + record.Reason);
+            if (revive && (rescues == 0 || revived == 0)) return (false, $"소생 미확인: 살림 {rescues}번, 살아남 {revived}번");
             return (true, $"서버 이동·공격·BattleEnd·ResultPanel: {string.Join(", ", record.Players.Select(p => p.Id + "=" + p.Kills))}, 팀 {record.TeamKills}, 시간 {record.TimeText}, 구조 —");
         }
 
