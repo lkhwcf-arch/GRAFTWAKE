@@ -381,7 +381,10 @@ namespace N3.Client.Lan
 
         void ShowHud()
         {
-            _hud.SetMessage(Message());
+            // 내가 쓰러지면 CombatCamera 의 띠가 같은 자리에 나오므로 안내는 그 둘째 줄에만
+            var down = _combat.Downed(out _);
+            _combat.Notice = down ? DownNotice() : null;
+            _hud.SetMessage(down ? "" : Message());
             if (Lan) _hud.SetInfo((_players.Count < LanSession.MaxPlayers ? "상대를 기다리는 중\n" : "") + (LanSession.IsHost ? $"이 PC 의 IP: {_addresses}\nF5 다시 시작   " : "") + "F10 나가기");
             if (!_received || _now.Players == null) return;
             _hud.Show(_now, LocalId, _playerData, Time.time);
@@ -394,15 +397,23 @@ namespace N3.Client.Lan
             }
         }
 
+        /// <summary>내가 쓰러진 동안 띠의 둘째 줄: 실패 사유와 다음 안내, 소생 진행. null = 띠의 기본 안내(남은 시간).</summary>
+        string DownNotice()
+        {
+            if (_now.Phase == LanPhase.Failed) return _now.FailReason + Again();
+            var me = IndexOf(_now.Players, LocalId);
+            return me >= 0 && _now.Players[me].ReviveSecondsDone > 0f ? $"소생 중 {_now.Players[me].ReviveSecondsDone:0.0} / {_playerData.revive.holdSeconds:0.0}초" : null;
+        }
+
         string Message()
         {
             if (!_received || !_gate.Open) return "전투를 준비하는 중...";
             foreach (var player in _players.Values)
             {
                 var state = player.State;
-                if (!state.Downed || _now.Phase == LanPhase.Failed) continue;
+                if (player.Id == LocalId || !state.Downed || _now.Phase == LanPhase.Failed) continue; // 나는 띠(DownNotice)
                 var progress = state.ReviveSecondsDone > 0f ? $"소생 중 {state.ReviveSecondsDone:0.0} / {_playerData.revive.holdSeconds:0.0}초" : $"남은 시간 {state.ReviveSecondsLeft:0.0}초";
-                return player.Id == LocalId ? "쓰러졌습니다. " + progress : $"P{player.Id} 가 쓰러졌습니다. 옆에서 E 를 누르고 있으세요. {progress}";
+                return $"P{player.Id} 가 쓰러졌습니다. 옆에서 E 를 누르고 있으세요. {progress}";
             }
             switch (_now.Phase)
             {
