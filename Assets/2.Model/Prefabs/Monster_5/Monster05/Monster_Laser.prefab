@@ -330,7 +330,7 @@ MonoBehaviour:
   glow: {fileID: 2100000, guid: 7f5e77d6fda1fed4d9b566dfe12604f3, type: 2}
   target: {fileID: 0}
   range: 18
-  drawBeam: 1
+  drawBeam: 0
   previewLoop: 0
 --- !u!1 &3357554006225146265
 GameObject:

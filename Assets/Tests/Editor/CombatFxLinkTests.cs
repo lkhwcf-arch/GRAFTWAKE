@@ -183,6 +183,7 @@ namespace N3.Client.Tests
             Assert.AreNotEqual(MonsterDeath.Clip("ranged", Vector3.left), MonsterDeath.Clip("ranged", Vector3.right));
             Assert.AreNotEqual(MonsterDeath.Clip("melee", Vector3.left), MonsterDeath.Clip("melee", Vector3.right));
             Assert.AreNotEqual(MonsterDeath.Clip("charger", Vector3.forward), MonsterDeath.Clip("charger", Vector3.back));
+            Assert.AreNotEqual(MonsterDeath.Clip("laser", Vector3.forward), MonsterDeath.Clip("laser", Vector3.back));
         }
 
         // 14: 스냅샷에는 누가 죽였는지 없어, 처치 수가 오른 사람 → 가까운 사람 순으로 고름

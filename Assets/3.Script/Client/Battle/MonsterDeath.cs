@@ -20,9 +20,9 @@ namespace N3.Client.Battle
             return away.sqrMagnitude > 1e-4f ? away.normalized : -BattleMath.Flat(body.forward).normalized;
         }
 
-        /// <summary>밀리는 방향(몸 기준)으로 쓰러지는 사망 클립 번호 (DeathIndex). 근거리: 0 제자리·1 왼쪽, 원거리: 0 왼쪽·1 오른쪽, 돌진형: 0 앞·1 뒤.</summary>
+        /// <summary>밀리는 방향(몸 기준)으로 쓰러지는 사망 클립 번호 (DeathIndex). 근거리: 0 제자리·1 왼쪽, 원거리: 0 왼쪽·1 오른쪽, 레이저: 0 뒤·1 앞, 돌진형: 0 앞·1 뒤.</summary>
         internal static int Clip(string kind, Vector3 local) =>
-            kind == "melee" ? (local.x < -0.4f ? 1 : 0) : kind == "charger" ? (local.z > 0f ? 0 : 1) : local.x < 0f ? 0 : 1;
+            kind == "melee" ? (local.x < -0.4f ? 1 : 0) : kind == "charger" ? (local.z > 0f ? 0 : 1) : kind == "laser" ? (local.z < 0f ? 0 : 1) : local.x < 0f ? 0 : 1;
 
         internal static void Push(Transform body, Vector3 chest, Vector3 direction, float radius)
         {

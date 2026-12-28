@@ -6,7 +6,7 @@ using UnityEditor.Animations;
 
 namespace N3.Client.Tests
 {
-    /// <summary>쓰러짐(10_Down)·사망(10_Death) 판정: 서버가 확정한 것만 사망, 광폭화 100 만으로는 사망 아님.</summary>
+    /// <summary>쓰러짐(10_Down)·사망(10_Death) 판정: 서버가 실패로 확정한 것(소생 시간 초과·광폭화 한계)만 사망.</summary>
     public sealed class CharacterPoseTests
     {
         const string Controller = "Assets/5.Animation/Player_Animation/Player.controller";

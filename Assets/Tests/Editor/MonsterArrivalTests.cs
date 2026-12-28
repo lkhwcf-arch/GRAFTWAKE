@@ -1,4 +1,6 @@
 using N3.Client.Battle;
+using N3.Client.Lan;
+using N3.Shared.Content;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -18,6 +20,23 @@ namespace N3.Client.Tests
             MonsterArrival.Pose(1, side, ranged, out var end, out var rotation);
             Assert.Less(end.magnitude, .001f);
             Assert.Less(Quaternion.Angle(rotation, Quaternion.identity), .01f);
+        }
+
+        // 레이저 몬스터(Monster05): 이름·상태가 코드와 맞고, 공격 데이터가 바뀌면 발사 동작 시점도 맞춰야 함을 알림
+        [Test]
+        public void LaserModel_MatchesTheCodeAndAttackData()
+        {
+            var prefab = BattleAssets.Get.laserMonster;
+            var attack = BalanceJson.LoadMonsters().Find("laser").attack;
+            Assert.AreEqual(LanMonsterView.LaserFireSeconds, attack.WindupSeconds, 0.001f, "Attack 클립의 발사 시점 = 준비 시간");
+            Assert.IsTrue(System.Array.Exists(prefab.GetComponentsInChildren<Transform>(), t => t.name == "Muzzle"));
+            var animator = prefab.GetComponentInChildren<Animator>();
+            var controller = (UnityEditor.Animations.AnimatorController)animator.runtimeAnimatorController;
+            Assert.IsTrue(System.Array.Exists(controller.layers[0].stateMachine.states, s => s.state.name == "Spawn"));
+            foreach (var name in new[] { "Speed", "Attack", "Hit", "Die", "DeathIndex" })
+                Assert.IsTrue(System.Array.Exists(controller.parameters, p => p.name == name), name);
+            var glow = new UnityEditor.SerializedObject(prefab.GetComponent("SiphonLaser"));
+            Assert.IsFalse(glow.FindProperty("drawBeam").boolValue, "광선은 게임이 벽까지 잘라 그림");
         }
 
         [Test]

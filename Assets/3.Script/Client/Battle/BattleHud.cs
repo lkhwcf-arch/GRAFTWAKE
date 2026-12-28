@@ -22,6 +22,7 @@ namespace N3.Client.Battle
         const float FlashSeconds = 0.45f; // 50킬 줌과 같은 길이
         static readonly Color FlashColor = new Color(1f, 0.3f, 0.2f);
 
+        ReloadGauge _reload;
         KillWave _wave; // 킬 숫자 뒤 물결. 프리팹에 없으면 생략
         bool _waveReady; // false: 다음 상태의 누적 처치 수로 물결을 다시 맞춤 (처음·미리보기 복귀)
 
@@ -79,6 +80,7 @@ namespace N3.Client.Battle
             _ultimate = Panels.Child<Text>(this, "Ultimate");
             _message = Panels.Child<Text>(this, "Message");
             _messageBox = Panels.Child<RectTransform>(this, "MessageBox");
+            _reload = new ReloadGauge(this);
             SetRage(0f);
             SetMessage("");
             _info.text = _ammo.text = _ultimate.text = "";
@@ -109,6 +111,9 @@ namespace N3.Client.Battle
         }
 
         internal void SetInfo(string text) => _info.text = text;
+
+        /// <summary>내 재장전 게이지. now 는 timer 와 같은 시계.</summary>
+        internal void ShowReload(ReloadTimer timer, float now) => _reload.Show(timer, now);
 
         /// <summary>미리보기 복귀: 다음 상태의 누적 처치 수를 기준으로만 삼아 콤보·물결을 0 에서 반동 없이 다시 시작.</summary>
         internal void ResetKills()

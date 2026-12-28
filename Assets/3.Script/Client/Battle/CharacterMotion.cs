@@ -49,8 +49,8 @@ namespace N3.Client.Battle
         }
 
         /// <summary>
-        /// 받은 상태의 몸 자세 (서버 권한). 사망은 서버가 "소생 제한 시간 초과"로 실패를 확정했고 이 사람의 소생 시간이 0일 때만.
-        /// 전원 쓰러짐 실패·1인 HP 0 은 쓰러짐(10_Down) 그대로. 광폭화 100 은 계약상 버프라 여기서 사망이 아님 (1인 미리보기만 RageDeathReason).
+        /// 받은 상태의 몸 자세 (서버 권한). 사망은 서버가 "소생 제한 시간 초과"나 "광폭화 한계"로 실패를 확정했고 이 사람의 소생 시간이 0일 때만.
+        /// 전원 쓰러짐 실패·1인 HP 0 은 쓰러짐(10_Down) 그대로.
         /// </summary>
         public static Pose PoseOf(bool downed, float reviveSecondsLeft, bool failed, string failReason)
         {
@@ -61,7 +61,7 @@ namespace N3.Client.Battle
 
         /// <summary>서버·LAN 호스트가 보내는 실패 사유 (ServerBattle·LanBattle 과 같은 문자열).</summary>
         public const string ReviveTimeoutReason = "소생 제한 시간 초과";
-        /// <summary>1인 미리보기 전용. 서버는 이 사유를 보내지 않음.</summary>
+        /// <summary>광폭화 게이지가 가득 차 사망 (ServerBattle·LanBattle 과 같은 문자열).</summary>
         public const string RageDeathReason = "광폭화 한계";
 
         /// <summary>몸 전체 상태. Down = Player.controller 10_Down (HP 0 제압), Death = 10_Death (사망 확정).</summary>

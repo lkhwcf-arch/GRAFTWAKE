@@ -131,6 +131,7 @@ namespace N3.Client.Lan
             UpdateTeamDistance();
             UpdateRage();
             UpdateRevive();
+            RageDeath();
             if (!Finished) UpdatePhase();
             if (_events.Shots.Count + _events.ShotEnds.Count + _events.Flesh.Count + _events.Beams.Count == 0) return;
             _events.Tick = tick;
@@ -521,11 +522,27 @@ namespace N3.Client.Lan
         }
 
         // 둘 다 서 있으면 거리 단계, 한 명이 쓰러져 있으면 맵 규칙. 상대가 나가 혼자 남으면 그대로 (JSON 에 규칙 없음)
+        // 가득 차면 사망이라, 싸우지 않는 동안(시작 대기·카운트다운·클리어 뒤 이동)은 거리로 오르지 않고 내려가기만 함
         void UpdateRage()
         {
             var change = AnyDowned ? _map.downedPolicy.rage.increasePerRealSecond
                 : _tier >= 0 ? _playerData.teamDistance.tiers[_tier].rageChangePerSecond : 0f;
+            if (!AnyDowned && Phase != LanPhase.Waves && Phase != LanPhase.Objective) change = Mathf.Min(change, 0f);
             foreach (var player in _players) player.Rage = Mathf.Clamp(player.Rage + change * StepSeconds, 0f, _playerData.rage.maxGauge);
+        }
+
+        /// <summary>게이지가 가득 찬 사람은 사망하고 전투는 실패합니다 (소생 시간 초과와 같은 사망 확정). 같은 스텝에 소생되면 0 으로 돌아가 살아남음.</summary>
+        void RageDeath()
+        {
+            if (Finished) return;
+            var dead = false;
+            for (int i = 0; i < _players.Count; i++)
+            {
+                if (_players[i].Rage < _playerData.rage.maxGauge) continue;
+                _players[i].Die();
+                dead = true;
+            }
+            if (dead) Fail(N3.Client.Battle.CharacterMotion.RageDeathReason);
         }
 
         bool AnyDowned => _players.Exists(p => p.Downed);

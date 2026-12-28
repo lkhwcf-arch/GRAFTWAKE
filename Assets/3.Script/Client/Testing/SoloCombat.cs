@@ -11,7 +11,7 @@ namespace N3.Client.Testing
     /// <summary>
     /// Temporary local test only. 플레이어 수치 JSON 대로 움직이는 1인 테스트 전투: 체력, 스태미나·대시, 무기 3종, 가드, 살점 회복, 궁극기.
     /// 팀원이 있어야 하는 값(소생, 팀 거리, 분노)은 쓰지 않습니다. 서버 판정이 생기면 SoloTestRunner 와 함께 지웁니다.
-    /// 조작: 마우스 왼쪽 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기(JSON slot).
+    /// 조작: 마우스 왼쪽 공격(재장전 중에는 타이밍 재장전), R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기(JSON slot).
     /// </summary>
     sealed class SoloPlayer : MonoBehaviour
     {
@@ -44,6 +44,8 @@ namespace N3.Client.Testing
         internal PlayerBalance.Weapon Weapon => Data.weapons[_weapon];
         internal int Ammo => _ammo[_weapon];
         internal bool Reloading => _reloadUntil > Time.time;
+        /// <summary>재장전 게이지 (Time.time 기준). 1인은 이 클릭 결과가 곧 판정.</summary>
+        internal readonly ReloadTimer ReloadTimer = new ReloadTimer();
         // 시험 기록
         internal int Kills { get; private set; }
         internal uint Attacks { get; private set; } // 카메라 타격 흔들림을 공격당 한 번으로 (산탄 여러 마리 처치)
@@ -135,11 +137,7 @@ namespace N3.Client.Testing
                 Stamina = Mathf.Min(Data.stamina.maximum, Stamina + Data.stamina.regenPerRealSecond * Time.unscaledDeltaTime);
             SoloMonster.TimeScale = UltimateActive ? Data.ultimate.monsterTimeScale : 1f;
             if (!CanAct) Freeze();
-            if (_reloadUntil > 0f && Time.time >= _reloadUntil)
-            {
-                _ammo[_weapon] = Weapon.magazineSize;
-                _reloadUntil = 0f;
-            }
+            if (_reloadUntil > 0f && Time.time >= _reloadUntil) FinishReload();
             if (CanAct) ReadInput();
             Swing();
             MoveShots();
@@ -154,6 +152,7 @@ namespace N3.Client.Testing
             _swingAt = -100f;
             if (_reloadUntil <= 0f) return;
             _reloadUntil = 0f;
+            ReloadTimer.End(Time.time);
             if (_visual) _visual.StopReload();
         }
 
@@ -175,6 +174,11 @@ namespace N3.Client.Testing
             if (mouse == null || Time.time < _stunUntil) return;
             var pointer = mouse.position.ReadValue();
             if (SoloTestRunner.PanelRect.Contains(new Vector2(pointer.x, Screen.height - pointer.y))) return; // 테스트 패널 위 클릭 (GUI 좌표는 위가 0)
+            if (!_fireHeld && Reloading && mouse.leftButton.wasPressedThisFrame)
+            {
+                TimeReload();
+                return;
+            }
             if (!_fireHeld && (Weapon.Automatic ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame)) Attack();
         }
 
@@ -183,6 +187,7 @@ namespace N3.Client.Testing
             if (!CanAct || index == _weapon) return;
             _weapon = index;
             _reloadUntil = 0f; // 바꾸면 재장전 취소 (JSON 에 규칙 없음)
+            ReloadTimer.End(Time.time);
             _swingAt = -100f;
             _readyAt = Mathf.Max(_readyAt, Time.time + Data.weaponSwitchSeconds); // 바꿔도 남은 공격 대기는 줄지 않음 (쏘고 바꿔 다시 바꾸는 연사 방지)
             Show(Weapon, Data.weaponSwitchSeconds);
@@ -197,7 +202,23 @@ namespace N3.Client.Testing
         {
             if (!CanAct || Weapon.IsBlade || Reloading || Ammo >= Weapon.magazineSize) return;
             _reloadUntil = Time.time + Weapon.reloadSeconds;
+            ReloadTimer.Begin(Time.time, Weapon.reloadSeconds);
             if (_visual) _visual.Reload(Weapon.reloadSeconds);
+        }
+
+        void FinishReload()
+        {
+            _ammo[_weapon] = Weapon.magazineSize;
+            _reloadUntil = 0f;
+            ReloadTimer.End(Time.time);
+        }
+
+        /// <summary>재장전 중 클릭: 성공 구간이면 바로 끝냄 (ActiveReload).</summary>
+        internal void TimeReload()
+        {
+            if (ReloadTimer.Click(Time.time) != ActiveReload.Result.Perfect) return;
+            FinishReload();
+            if (_visual) _visual.StopReload();
         }
 
         internal void UseUltimate()

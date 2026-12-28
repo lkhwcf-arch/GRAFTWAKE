@@ -9,7 +9,6 @@ namespace N3.Server
     /// <summary>
     /// 전투 중인 플레이어 한 명. 클라이언트가 보낸 의도(PlayerInput)를 수치 데이터대로 판정합니다: 이동·대시, 무기 3종, 재장전, 가드, 피해, 쓰러짐.
     /// 규칙은 클라이언트 LAN 판정(LanPlayer)과 같습니다. 한쪽을 고치면 다른 쪽도 맞춥니다.
-    /// 광폭화(rage)는 아직 적용하지 않습니다.
     /// </summary>
     public sealed class ServerPlayer
     {
@@ -30,7 +29,7 @@ namespace N3.Server
         Vector2 _move;
         bool _fireHeld, _counted;
         uint _fireCount, _reloadCount, _dashCount, _ultimateCount, _slot;
-        bool _firePressed, _reloadPressed, _dashPressed, _ultimatePressed;
+        bool _firePressed, _reloadPressed, _dashPressed, _ultimatePressed, _reloadTried;
         // 상태. 시각은 모두 ServerBattle.Now 기준
         int _weapon;
         float _readyAt, _reloadUntil, _stunUntil, _invulnerableUntil, _staminaSpentAt = -100f, _dashUntil, _dashReadyAt;
@@ -125,7 +124,8 @@ namespace N3.Server
                 Select(Array.FindIndex(_data.weapons, w => w.slot == _slot));
                 if (_reloadPressed) Reload();
                 if (_ultimatePressed) _battle.UseUltimate();
-                if (now >= _stunUntil && (_firePressed || (_fireHeld && Weapon.Automatic))) Attack();
+                if (_firePressed && Reloading) TimeReload(); // 재장전 중 클릭은 공격이 아니라 타이밍 시도
+                else if (now >= _stunUntil && (_firePressed || (_fireHeld && Weapon.Automatic))) Attack();
                 velocity = Velocity(dt);
             }
             _firePressed = _reloadPressed = _dashPressed = _ultimatePressed = false;
@@ -169,6 +169,19 @@ namespace N3.Server
         {
             if (Weapon.IsBlade || Reloading || Ammo >= Weapon.magazineSize) return;
             _reloadUntil = _battle.Now + Weapon.reloadSeconds;
+            _reloadTried = false;
+        }
+
+        // 타이밍 재장전 (ActiveReload): 한 번만 시도, 성공하면 바로 가득
+        void TimeReload()
+        {
+            if (_reloadTried) return;
+            var elapsed = Weapon.reloadSeconds - (_reloadUntil - _battle.Now);
+            var result = ActiveReload.Judge(elapsed, Weapon.reloadSeconds, ActiveReload.EarlySlack, ActiveReload.LateSlack);
+            _reloadTried = result != ActiveReload.Result.Ignored;
+            if (result != ActiveReload.Result.Perfect) return;
+            _ammo[_weapon] = Weapon.magazineSize;
+            _reloadUntil = 0f;
         }
 
         void Attack()
@@ -230,8 +243,19 @@ namespace N3.Server
             Hp = Mathf.Max(0f, Hp - Mathf.Max(0f, amount * health.incomingDamageMultiplier - health.defense));
             _invulnerableUntil = now + health.hitInvulnerabilitySeconds;
             _stunUntil = now + health.hitStunSeconds;
-            if (!Downed) return;
-            // 진행·예약 중인 행동을 모두 취소 (누름 횟수 기준은 유지)
+            if (Downed) Down(_battle.ReviveWindowSeconds);
+        }
+
+        /// <summary>광폭화 게이지가 가득 참: 무적과 상관없이 바로 사망. 소생할 시간이 없음.</summary>
+        internal void Die()
+        {
+            Hp = 0f;
+            Down(0f);
+        }
+
+        // 진행·예약 중인 행동을 모두 취소 (누름 횟수 기준은 유지)
+        void Down(float reviveSeconds)
+        {
             _reloadUntil = _dashUntil = 0f;
             _swingAt = -100f;
             _move = Vector2.zero;
@@ -239,7 +263,7 @@ namespace N3.Server
             _firePressed = _reloadPressed = _dashPressed = _ultimatePressed = false;
             _slot = (uint)Weapon.slot;
             ReviveDone = 0f;
-            ReviveDeadline = now + _battle.ReviveWindowSeconds;
+            ReviveDeadline = _battle.Now + reviveSeconds;
         }
 
         internal void Heal(float amount)

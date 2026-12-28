@@ -11,7 +11,9 @@ namespace N3.Client.Lan
     {
         // 재생 속도 1일 때 Run 클립의 이동 속도(Unity_KR.txt 값 × 프리팹 배율). 실제 속도에 맞춰 재생 속도를 바꿈
         const float MeleeStride = 0.66f * 4.5f, RangedStride = 1.05f * 3f;
+        internal const float LaserStride = 3.5f; // Monster05: 발 없이 기어서 미끄러짐이 안 보임. 데이터 이동 속도에서 Run 이 원래 속도
         const float BiteSeconds = 0.45f; // Attack 클립에서 입이 가장 앞에 나오는 시점. 판정(발사) 순간에 맞춤
+        internal const float LaserFireSeconds = 1.4f; // Monster05 Attack 클립은 조준 시작부터 들어 있고 이때 발사
         static readonly int SpeedId = Animator.StringToHash("Speed");
 
         internal readonly uint Id;
@@ -22,7 +24,7 @@ namespace N3.Client.Lan
         readonly Renderer[] _renderers;
         readonly BattleLine _line;
         readonly MonsterBalance.Attack _attack;
-        readonly bool _ranged, _laser; // _ranged: 원거리 모델(원거리·레이저)
+        readonly bool _ranged, _laser; // _ranged: 원거리 몸통 크기(원거리·레이저)
         bool _visible, _bit = true;
         float _hp, _attackTime = float.PositiveInfinity, _hitShownAt = -1f, _beamUntil;
         uint _attacks;
@@ -33,23 +35,16 @@ namespace N3.Client.Lan
             _ranged = state.Kind != MonsterKind.Melee;
             _laser = state.Kind == MonsterKind.Laser;
             _attack = balance.Find(_laser ? "laser" : _ranged ? "ranged" : "melee").attack;
-            _root = MonsterArrival.Model(_ranged ? BattleAssets.Get.rangedMonster : BattleAssets.Get.meleeMonster, state.Position, Quaternion.Euler(0f, state.Yaw, 0f), parent, shadows, _ranged, out _arrival);
+            _root = MonsterArrival.Model(_laser ? BattleAssets.Get.laserMonster : _ranged ? BattleAssets.Get.rangedMonster : BattleAssets.Get.meleeMonster, state.Position, Quaternion.Euler(0f, state.Yaw, 0f), parent, shadows, _ranged, out _arrival);
             _root.name = $"{state.Kind} {Id}";
             _animator = _root.GetComponentInChildren<Animator>();
             _animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms; // 화면 밖: 상태(트리거)는 돌고 뼈 갱신만 생략
-            _renderers = _root.GetComponentsInChildren<Renderer>();
-            var mouth = _ranged ? "Neck4" : "Maw";
+            _renderers = Array.FindAll(_root.GetComponentsInChildren<Renderer>(), r => !(r is LineRenderer)); // 레이저 모델의 촉수 빛(SiphonLaser)은 스스로 켜고 끔
+            var mouth = _laser ? "Muzzle" : _ranged ? "Neck4" : "Maw";
             _mouth = Array.Find(_root.GetComponentsInChildren<Transform>(), t => t.name == mouth);
             _hp = state.Hp;
             _attacks = state.AttackCount;
             _line = new BattleLine(_root);
-            if (_laser)
-            {
-                // shortcut: 레이저 몬스터 모델이 없어 원거리 모델을 붉게 칠함 (로컬 1인 테스트와 같음), 모델이 오면 BattleAssets 에 연결
-                var block = new MaterialPropertyBlock();
-                block.SetColor("_BaseColor", new Color(1.5f, 0.5f, 0.45f));
-                foreach (var r in _renderers) r.SetPropertyBlock(block);
-            }
             SetVisible(false);
             _line.Sector(_root.position + Vector3.up * 0.05f, Vector3.forward, Radius, 360f, new Color(1f, 0.3f, 0.2f));
         }
@@ -73,6 +68,7 @@ namespace N3.Client.Lan
         {
             _visible = visible;
             _animator.enabled = visible; // 켜지는 순간 Spawn 동작이 처음부터 나옴
+            if (visible && _laser) _animator.Play("Spawn"); // Monster05 는 기본 상태가 Idle
             foreach (var r in _renderers) r.enabled = visible;
         }
 
@@ -109,7 +105,7 @@ namespace N3.Client.Lan
             var speed = seconds > 0f ? BattleMath.Flat(to.Position - from.Position).magnitude / seconds : 0f;
             if (speed < 0.3f) speed = 0f; // 겹침을 피해 조금 밀리는 것은 걷기로 보지 않음
             _animator.SetFloat(SpeedId, speed);
-            _animator.speed = speed > 0f ? speed / (_ranged ? RangedStride : MeleeStride) : timeScale;
+            _animator.speed = speed > 0f ? speed / (_laser ? LaserStride : _ranged ? RangedStride : MeleeStride) : timeScale;
 
             if (to.Hp < _hp)
             {
@@ -132,7 +128,7 @@ namespace N3.Client.Lan
 
         void ShowAttack()
         {
-            if (!_bit && _attackTime >= _attack.WindupSeconds - BiteSeconds)
+            if (!_bit && _attackTime >= _attack.WindupSeconds - (_laser ? LaserFireSeconds : BiteSeconds))
             {
                 _bit = true;
                 _animator.SetTrigger("Attack");
@@ -154,7 +150,7 @@ namespace N3.Client.Lan
                     _attackTime < _attack.TurnSeconds ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 0.2f, 0.1f));
         }
 
-        Vector3 Mouth => _mouth ? _mouth.position + _root.forward * 0.3f : Chest;
+        Vector3 Mouth => _mouth ? _mouth.position + _root.forward * (_laser ? 0f : 0.3f) : Chest;
 
         internal void ShowShot() => BattleFx.Spark(Mouth, _root.forward, 0.9f);
 
@@ -162,8 +158,9 @@ namespace N3.Client.Lan
         internal void ShowBeam(Vector3 origin, Vector3 end)
         {
             _beamUntil = Time.time + Mathf.Max(0.1f, _attack.afterimageSeconds);
-            _line.Segment(origin, end, _attack.fullWidthUnits, new Color(1f, 0.15f, 0.1f));
-            BattleFx.Burst(origin, (end - origin).normalized, 0.7f);
+            var mouth = Mouth; // 판정 원점은 몸 앞이라, 그림은 모델의 발사 지점에서 시작
+            _line.Segment(mouth, end, _attack.fullWidthUnits, new Color(1f, 0.15f, 0.1f));
+            BattleFx.Burst(mouth, (end - mouth).normalized, 0.7f);
             BattleFx.Spark(end, (origin - end).normalized, 0.9f);
         }
 
@@ -181,7 +178,7 @@ namespace N3.Client.Lan
             _animator.speed = 1f;
             _animator.SetFloat(SpeedId, 0f);
             _animator.ResetTrigger("Attack"); // 죽은 뒤 공격 동작이 나오지 않게
-            _animator.SetInteger("DeathIndex", MonsterDeath.Clip(_ranged ? "ranged" : "melee", _root.InverseTransformDirection(push)));
+            _animator.SetInteger("DeathIndex", MonsterDeath.Clip(_laser ? "laser" : _ranged ? "ranged" : "melee", _root.InverseTransformDirection(push)));
             _animator.SetTrigger("Die");
             MonsterDeath.Push(_root, Chest, push, Radius);
             Object.Destroy(_root.gameObject, 2.5f);
