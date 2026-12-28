@@ -1,4 +1,5 @@
 using N3.Client.Testing;
+using N3.Client.View;
 using UnityEngine;
 
 namespace N3.Client.Battle
@@ -20,10 +21,13 @@ namespace N3.Client.Battle
         readonly Animator _animator;
         readonly float _size = 1f;
         readonly PlayerWeapons _body;
+        readonly GameObject _root;
+        FogGap _gap;
         bool _backward;
 
         public CharacterMotion(Component root)
         {
+            _root = root.gameObject;
             _body = root.GetComponentInChildren<PlayerWeapons>();
             foreach (var animator in root.GetComponentsInChildren<Animator>())
                 foreach (var parameter in animator.parameters)
@@ -94,6 +98,8 @@ namespace N3.Client.Battle
                 for (int i = 1; i < _layers.Length; i++) _animator.SetLayerWeight(i, 0f);
             }
             Current = pose;
+            if (!_gap) _gap = _root.AddComponent<FogGap>();
+            _gap.Open = pose != Pose.Standing;
             if (pose == Pose.Standing)
             {
                 for (int i = 1; i < _layers.Length; i++) _animator.SetLayerWeight(i, _layers[i]);
