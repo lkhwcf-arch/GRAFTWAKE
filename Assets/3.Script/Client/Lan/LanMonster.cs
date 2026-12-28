@@ -53,7 +53,7 @@ namespace N3.Client.Lan
         public bool Dead { get; private set; }
         public uint AttackCount { get; private set; }
         public bool Ranged => Kind == MonsterKind.Ranged;
-        /// <summary>원거리 모델(원거리·레이저). 몸통 크기와 사거리 재는 곳이 같음.</summary>
+        /// <summary>원거리형(원거리·레이저). 몸통 크기와 사거리 재는 곳이 같음.</summary>
         bool Shooter => Kind != MonsterKind.Melee;
 
         internal static string DataId(MonsterKind kind) => kind == MonsterKind.Ranged ? "ranged" : kind == MonsterKind.Laser ? "laser" : "melee";

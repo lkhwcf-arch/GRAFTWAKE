@@ -65,6 +65,15 @@ namespace N3.Client.Tests
         // 웨이브 없는 맵
         static MapDesignJson Empty() => new MapDesignJson { downedPolicy = Map().downedPolicy };
 
+        // 전투 단계(Waves)인데 몬스터는 안 나오는 맵
+        static MapDesignJson Quiet()
+        {
+            var map = Empty();
+            map.downedPolicy.rage.increasePerRealSecond = 20f;
+            map.spawnPolicy.waves = new[] { new MapDesignJson.Wave { waveNumber = 1, totalCount = 1, globalSpawnIntervalSeconds = 1f } };
+            return map;
+        }
+
         void Begin(MapDesignJson map = null)
         {
             _battle = new LanBattle(map ?? Map(), _players, _monsters, _stage, new System.Random(7));
@@ -279,9 +288,7 @@ namespace N3.Client.Tests
         [Test]
         public void Rage_FollowsTeamDistanceAndDownedRule()
         {
-            var map = Empty();
-            map.downedPolicy.rage.increasePerRealSecond = 20f;
-            Begin(map);
+            Begin(Quiet());
             var arena = _stage.Arena.center;
             void Apart(float distance)
             {
@@ -304,11 +311,73 @@ namespace N3.Client.Tests
             P1.Hit(1000f);
             Run(0.1f);
             Assert.AreEqual(20f, Change(1f), 0.01f, "한 명이 쓰러지면 초당 +20");
-            P1.Rage = P2.Rage = _players.rage.maxGauge - 1f;
+            P1.Rage = P2.Rage = 40f;
             Run(_players.revive.holdSeconds + 0.1f, () => P2.Receive(new LanInput { Interact = true }));
             Assert.IsFalse(P1.Downed);
             Assert.AreEqual(0f, P1.Rage, "소생된 사람은 0");
-            Assert.That(P2.Rage, Is.InRange(_players.rage.maxGauge - 10f, _players.rage.maxGauge), "구한 사람은 최대값에서 다시 줄어듦");
+            Assert.That(P2.Rage, Is.InRange(70f, 82f), "구한 사람은 오른 게이지에서 다시 줄어듦");
+        }
+
+        [Test]
+        public void Rage_FullGaugeKillsAndFails_NotOutsideCombat()
+        {
+            var max = _players.rage.maxGauge;
+            Begin(Empty());
+            P1.Place(_stage.Arena.center);
+            P2.Place(_stage.Arena.center + Vector3.right * 10f);
+            P1.Rage = P2.Rage = max - 1f;
+            Run(3f);
+            Assert.AreEqual(max - 1f, P1.Rage, "싸우지 않는 동안은 멀어도 오르지 않음");
+
+            Begin(Quiet());
+            P1.Place(_stage.Arena.center);
+            P2.Place(_stage.Arena.center + Vector3.right * 10f);
+            Run(1f);
+            Assert.AreEqual(LanPhase.Waves, _battle.Phase);
+            P1.Rage = max - 4f;
+            P2.Rage = 0f;
+            Run(0.4f);
+            Assert.IsFalse(P1.Downed, "가득 차기 전");
+            Run(0.2f);
+            Assert.IsTrue(P1.Downed);
+            Assert.AreEqual(0f, P1.Hp);
+            Assert.AreEqual(0f, P1.ToState().ReviveSecondsLeft, "소생할 시간이 없음");
+            Assert.IsFalse(P2.Downed, "게이지가 안 찬 동료는 서 있음");
+            Assert.AreEqual(LanPhase.Failed, _battle.Phase);
+            Assert.AreEqual(N3.Client.Battle.CharacterMotion.RageDeathReason, _battle.FailReason);
+        }
+
+        [Test]
+        public void ActiveReload_OneTryPerReload_FinishesOnlyInsideTheWindow()
+        {
+            Begin(Empty());
+            uint fires = 0, reloads = 0;
+            void Send() => P1.Receive(new LanInput { WeaponSlot = 1, FireCount = fires, ReloadCount = reloads });
+            void Click() { fires++; Send(); Run(0.04f); }
+            void ShootAndReload() { Click(); Run(0.5f); reloads++; Send(); Run(0.04f); Assert.IsTrue(P1.Reloading); }
+            var rifle = P1.Weapon;
+            Send(); // 첫 입력은 누름 횟수의 기준
+            Run(0.1f);
+
+            ShootAndReload();
+            Click();
+            Assert.IsTrue(P1.Reloading, "시작 직후 클릭은 시도로 안 셈");
+            Run(rifle.reloadSeconds * 0.57f - 0.08f);
+            Click();
+            Assert.IsFalse(P1.Reloading, "성공 구간에서 누르면 바로 끝남");
+            Assert.AreEqual(rifle.magazineSize, P1.Ammo);
+            Assert.AreEqual(1u, P1.AttackCount, "재장전 클릭은 발사가 아님");
+
+            ShootAndReload();
+            Run(rifle.reloadSeconds * 0.35f - 0.04f);
+            Click();
+            Run(rifle.reloadSeconds * 0.22f - 0.04f);
+            Click();
+            Assert.IsTrue(P1.Reloading, "놓친 뒤에는 구간 안에서 눌러도 안 됨");
+            Run(rifle.reloadSeconds * 0.43f + 0.1f);
+            Assert.IsFalse(P1.Reloading, "놓쳐도 원래 시간에 끝남");
+            Assert.AreEqual(rifle.magazineSize, P1.Ammo);
+            Assert.AreEqual(2u, P1.AttackCount);
         }
 
         [Test]
@@ -333,6 +402,7 @@ namespace N3.Client.Tests
             Assert.AreEqual(11.75f, Damage(6f, 100f), 0.001f, "중간은 절반");
             Assert.AreEqual(10f, Damage(1f, 100f), 0.001f, "가까우면 없음");
             Assert.AreEqual(13.5f, Damage(10f, 100f, true), 0.001f, "동료가 쓰러져 있어도 거리 규칙 그대로");
+            P1.Rage = 90f; // 가득 차면 사망
             _battle.RemovePlayer(2);
             Run(0.1f);
             Assert.AreEqual(0f, _battle.RageBonus(P1, rage.damageBonusFractions), "혼자 남으면 없음");
@@ -352,9 +422,9 @@ namespace N3.Client.Tests
             // 2초 동안 기대 발수, 첫 발 타이밍 때문에 +1발까지 허용
             uint Expected(float gauge) => (uint)Mathf.RoundToInt(2f * (1f + rage.AtStage(gauge, rage.attackSpeedBonusFractions)) / rifle.attackIntervalSeconds);
             var normal = Shots(0f);
-            var raged = Shots(100f);
+            var raged = Shots(90f); // 가득 차기 전의 최대 단계
             Assert.That(normal, Is.InRange(Expected(0f), Expected(0f) + 1), "기본 연사");
-            Assert.That(raged, Is.InRange(Expected(100f), Expected(100f) + 1), "분노 최대 연사");
+            Assert.That(raged, Is.InRange(Expected(90f), Expected(90f) + 1), "분노 최대 연사");
             Assert.That(raged, Is.GreaterThan(normal), "분노가 연사를 올림");
         }
 

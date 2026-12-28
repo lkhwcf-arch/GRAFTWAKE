@@ -55,6 +55,69 @@ namespace N3.Client.Tests
         }
 
         [Test]
+        public void ReloadGauge_ShowsWindowMissAndPerfect()
+        {
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
+            try
+            {
+                hud.Prepare(8f);
+                var timer = new ReloadTimer();
+                float Alpha() => Panels.Child<CanvasGroup>(hud, "Reload").alpha;
+                var fill = Panels.Child<Image>(hud, "Reload_Fill");
+                var zone = Panels.Child<Image>(hud, "Reload_Zone").rectTransform;
+                var marker = Panels.Child<RectTransform>(hud, "Reload_Marker");
+                hud.ShowReload(timer, 0f);
+                Assert.AreEqual(0f, Alpha(), "재장전 중이 아니면 숨김");
+
+                timer.Begin(10f, 2f);
+                hud.ShowReload(timer, 10f + 2f * ActiveReload.Start);
+                Assert.AreEqual(1f, Alpha());
+                Assert.AreEqual(ActiveReload.Start, fill.fillAmount, 0.001f);
+                Assert.AreEqual(zone.anchoredPosition.x - zone.sizeDelta.x * 0.5f, marker.anchoredPosition.x, 0.5f, "성공 구간 시작이 띠의 왼쪽 끝");
+                hud.ShowReload(timer, 10f + 2f * ActiveReload.End);
+                Assert.AreEqual(zone.anchoredPosition.x + zone.sizeDelta.x * 0.5f, marker.anchoredPosition.x, 0.5f, "끝이 오른쪽 끝");
+
+                Assert.AreEqual(ActiveReload.Result.Ignored, timer.Click(10.1f), "시작 직후는 안 셈");
+                Assert.AreEqual(ActiveReload.Result.Miss, timer.Click(10.6f));
+                Assert.AreEqual(ActiveReload.Result.Ignored, timer.Click(11.1f), "한 번만");
+                hud.ShowReload(timer, 11.1f);
+                Assert.AreNotEqual(Color.white, fill.color, "놓치면 어두워짐");
+                timer.End(12f);
+                hud.ShowReload(timer, 12f);
+                Assert.AreEqual(0f, Alpha());
+
+                // 서버 상태로 따라가기: 클릭 뒤 서버가 끝내면 성공, 안 받아 주면 원래 진행
+                timer.Follow(true, 1, 2f, 20f, 0.1f);
+                Assert.AreEqual(ActiveReload.Result.Perfect, timer.Click(21f));
+                Assert.AreEqual(0.55f, timer.Share(21.2f), 0.001f, "확인을 기다리는 동안 멈춤");
+                timer.Follow(false, 1, 2f, 21.2f, 0.1f);
+                Assert.AreEqual(1, timer.Perfects);
+                hud.ShowReload(timer, 21.25f);
+                Assert.Greater(Alpha(), 0f, "성공 번쩍임");
+                hud.ShowReload(timer, 22f);
+                Assert.AreEqual(0f, Alpha());
+                timer.Follow(true, 1, 2f, 30f, 0f);
+                timer.Click(31.1f);
+                Assert.AreEqual(0.8f, timer.Share(31.6f), 0.001f, "확인이 없으면 원래 진행");
+                timer.Follow(true, 2, 1.8f, 31.7f, 0f);
+                Assert.AreEqual(0f, timer.Share(31.7f), 0.001f, "무기를 바꿔 재장전하면 처음부터");
+                Assert.AreEqual(1, timer.Perfects);
+                timer.End(35f);
+
+                // 왕복 0.45초: 확인도 그만큼 늦게 옴. 서버가 안 받아 원래대로 끝난 것은 성공이 아님
+                timer.Follow(true, 1, 1.2f, 40f, 0.45f);
+                Assert.AreEqual(ActiveReload.Result.Perfect, timer.Click(40.2f));
+                timer.Follow(false, 1, 1.2f, 40.75f, 0.45f);
+                Assert.AreEqual(2, timer.Perfects, "지연이 커도 성공 확인");
+                timer.Follow(true, 1, 1.2f, 50f, 0.45f);
+                timer.Click(50.3f);
+                timer.Follow(false, 1, 1.2f, 51.2f, 0.45f);
+                Assert.AreEqual(2, timer.Perfects, "원래 시간에 끝남");
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
         public void Combo_CountsConsecutiveTeamKills_ClearsOnTimeout()
         {
             var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));

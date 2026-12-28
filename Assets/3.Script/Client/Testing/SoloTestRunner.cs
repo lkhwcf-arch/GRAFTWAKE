@@ -23,13 +23,13 @@ namespace N3.Client.Testing
     /// 1-2 를 다 깨고 다리 끝 승강기에 타면 한 번만 내려가(LiftRide) 2스테이지(StageTwo)에 도착하고, 거기서도 이동·공격이 됩니다 (_room = 3, 웨이브 데이터 없음).
     /// 그 밖의 맵은 목표 타이머 + 압박 스폰 → 문 기믹(E) 해결 시 성공, 시간 초과 시 실패.
     /// 플레이어·몬스터 수치 JSON 도 등록돼 있으면 그 값으로 전투합니다(SoloPlayer, SoloMonster). 없으면 전투 없이 Space 로 처치합니다.
-    /// shortcut: 1-1 스폰 앵커가 JSON 에 없어 아레나 바닥 위 임의 위치, 레이저 몬스터는 원거리 모델을 붉게 칠해 대신함.
+    /// shortcut: 1-1 스폰 앵커가 JSON 에 없어 아레나 바닥 위 임의 위치.
     /// 서버 판정이 생기면 이 실행기는 지웁니다.
     /// </summary>
     public sealed class SoloTestRunner : MonoBehaviour
     {
         const string MeleePrefabPath = "Assets/2.Model/Prefabs/Monster_3/Monster_Melee.prefab";
-        const string RangedPrefabPath = "Assets/2.Model/Prefabs/Monster_2/Monster_Ranged.prefab"; // 레이저 몬스터도 전용 모델이 올 때까지 같이 씀
+        const string RangedPrefabPath = "Assets/2.Model/Prefabs/Monster_2/Monster_Ranged.prefab";
         const string ChargerPrefabPath = "Assets/2.Model/Prefabs/Monster_4/Monster04_Heavy/HeavyCharger.prefab";
         const string TrialGroup = "GW_Stage1_1_1_Monsters_Trial";
         const string ArenaDeck = "GW_S1_01_Arena_Deck";
@@ -331,6 +331,7 @@ namespace N3.Client.Testing
             if (!_hud) return;
             state.Tick = (uint)(Time.timeSinceLevelLoad * BattleNetwork.SimulationHz); // HUD 경과 시간
             _hud.Show(state, 1, _playerData, Time.time, !_combat || !_combat.CanDash);
+            if (_combat) _hud.ShowReload(_combat.ReloadTimer, Time.time);
             _hud.Flash(Time.unscaledTime - _camera.MilestoneAt);
             // 머리 위 1P: LanWorld 와 같은 높이·흔들림 보정. 쓰러짐(실제·미리보기 HP 0)이면 숨김
             _hud.PlaceMarker(1, _mover.ViewCamera.WorldToScreenPoint(_player.position + Vector3.up * 1.6f) - (Vector3)_camera.ShakePixels, me.Hp > 0f);
@@ -360,7 +361,7 @@ namespace N3.Client.Testing
         /// <summary>
         /// 연출 미리보기 (패널 버튼·MCP). 0 처치, 1 피격(화면 피), 2 50킬(감속), 3 사망(쓰러짐 안내·바닥 피·실패 확대), 4 복귀 — 실제 처치 수·HP 와 무관합니다.
         /// 5 쓰러짐(나만: 확대·안내·바닥 피), 6 궁극기 흑백, 7 누적 처치 +50 (킬 숫자·물결 단계·50킬 줌·감속을 실제 경로로),
-        /// 8 광폭화 100% 사망 (HUD 게이지 maxGauge, 10_Death, 서버 계약에는 없는 로컬 미리보기). 3 사망은 10_Death, 5 는 10_Down. 4 복귀가 3·5·7·8 을 되돌립니다.
+        /// 8 광폭화 100% 사망 (HUD 게이지 maxGauge, 10_Death. 1인 판정에는 광폭화가 없어 미리보기만). 3 사망은 10_Death, 5 는 10_Down. 4 복귀가 3·5·7·8 을 되돌립니다.
         /// </summary>
         internal void PreviewCamera(int index)
         {
@@ -570,7 +571,7 @@ namespace N3.Client.Testing
         void Spawn(Vector3 position, string kind, bool pressure)
         {
             position.y = _floorY;
-            var go = MonsterArrival.Model(kind == "melee" ? _meleePrefab : kind == "charger" ? _chargerPrefab : _rangedPrefab, position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f),
+            var go = MonsterArrival.Model(kind == "melee" ? _meleePrefab : kind == "charger" ? _chargerPrefab : kind == "laser" ? BattleAssets.Get.laserMonster : _rangedPrefab, position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f),
                 null, _shadows, kind == "ranged" || kind == "laser", out var arrival).gameObject;
             go.name = "Solo_" + kind + (pressure ? "_Pressure" : "");
             var monster = go.AddComponent<SoloMonster>();
@@ -670,7 +671,7 @@ namespace N3.Client.Testing
             GUILayout.Label($"Space: {KillRange}m 안 가장 가까운 몬스터 처치\nE: 문 기믹 (목표 단계, stage_01_01 은 웨이브 정리 후 문 자동 개방, 1-2 정리 후 출구 자동 개방)");
             if (_combat)
             {
-                GUILayout.Label("왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기");
+                GUILayout.Label("왼쪽 클릭 공격(재장전 중 금색 구간에서 누르면 즉시 장전), R 재장전, 왼쪽 Shift 대시, Q 궁극기");
                 // 1-1 맵에는 레이저 몬스터가 없어 따로 불러 확인
                 if (_monsterData.Find("laser") != null && GUILayout.Button("레이저 몬스터 1마리 부르기"))
                 {
@@ -743,7 +744,8 @@ namespace N3.Client.Testing
         internal float Radius => Ranged ? RangedRadius : Charger ? ChargerRadius : SpaceRadius;
         float HalfLength => Ranged ? RangedHalfLength : Charger ? ChargerHalfLength : SpaceHalfLength;
         bool Charger => Kind == "charger";
-        float Stride => Ranged ? RangedStride : Charger ? ChargerStride : MeleeStride;
+        bool Laser => Kind == "laser";
+        float Stride => Laser ? LanMonsterView.LaserStride : Ranged ? RangedStride : Charger ? ChargerStride : MeleeStride;
         internal (Vector3, Vector3) Body => (transform.position - transform.forward * HalfLength, transform.position + transform.forward * HalfLength);
 
         Transform _target;
@@ -775,7 +777,7 @@ namespace N3.Client.Testing
             Pressure = pressure;
             _animator = GetComponentInChildren<Animator>();
             _born = Time.time;
-            var mouth = ranged ? "Neck4" : "Maw";
+            var mouth = Laser ? "Muzzle" : ranged ? "Neck4" : "Maw";
             _mouth = System.Array.Find(GetComponentsInChildren<Transform>(), t => t.name == mouth);
             // 맵 콜라이더에만 막힘. Character 레이어끼리는 충돌이 꺼져 있고, 몬스터끼리는 Separate 로 떼어 놓음
             gameObject.layer = LayerMask.NameToLayer("Character");
@@ -785,10 +787,6 @@ namespace N3.Client.Testing
             _body.height = BodyHeight / scale;
             _body.center = Vector3.up * (BodyHeight * 0.5f / scale);
             _body.skinWidth = 0.05f / scale;
-            if (kind != "laser") return;
-            var block = new MaterialPropertyBlock();
-            block.SetColor("_BaseColor", new Color(1.5f, 0.5f, 0.45f)); // 임시: 원거리 모델을 붉게
-            foreach (var r in GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(block);
         }
 
         /// <summary>수치 JSON 으로 싸웁니다. 스폰 경고 동안은 바닥 원만 보이고, 그 뒤 등장합니다.</summary>
@@ -809,6 +807,7 @@ namespace N3.Client.Testing
         {
             _warned = visible;
             _animator.enabled = visible; // 켜지는 순간 Spawn 동작이 처음부터 나옴
+            if (visible && Laser) _animator.Play("Spawn"); // Monster05 는 기본 상태가 Idle
             foreach (var r in GetComponentsInChildren<Renderer>())
                 if (!(r is LineRenderer)) r.enabled = visible;
         }
@@ -962,7 +961,7 @@ namespace N3.Client.Testing
             var elapsed = _clock - _attackAt;
             if (elapsed < attack.TurnSeconds && to.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(to);
             var charge = attack.kind == "charge";
-            if (!_bit && elapsed >= attack.WindupSeconds - (charge ? ChargeStartSeconds : Charger ? ChargerBite : BiteSeconds))
+            if (!_bit && elapsed >= attack.WindupSeconds - (charge ? ChargeStartSeconds : Charger ? ChargerBite : Laser ? LanMonsterView.LaserFireSeconds : BiteSeconds))
             {
                 _bit = true;
                 _charging = charge; // 여기서부터 끝날 때 Impact 가 있어야 돌진 반복 동작에서 빠져나옴
@@ -1003,7 +1002,7 @@ namespace N3.Client.Testing
                     if (_struck) break;
                     var length = attack.blockedByCover ? BattleMath.ClearDistance(mouth, transform.forward, attack.rangeUnits) : attack.rangeUnits;
                     var end = mouth + transform.forward * length;
-                    _line.Segment(mouth, end, aiming ? 0.05f : attack.fullWidthUnits, color);
+                    _line.Segment(Mouth, end, aiming ? 0.05f : attack.fullWidthUnits, color);
                     if (aiming) break;
                     _struck = true;
                     _lineUntil = _clock + attack.afterimageSeconds;
@@ -1017,7 +1016,7 @@ namespace N3.Client.Testing
             if (elapsed >= attack.WindupSeconds + attack.activeSeconds + attack.recoverySeconds) _attackAt = -1f;
         }
 
-        Vector3 Mouth => _mouth ? _mouth.position + transform.forward * 0.3f : SoloPlayer.Chest(transform);
+        Vector3 Mouth => _mouth ? _mouth.position + transform.forward * (Laser ? 0f : 0.3f) : SoloPlayer.Chest(transform);
 
         /// <summary>from 쪽 몸통 겉면에 맞은 이펙트. 산탄처럼 한꺼번에 맞으면 한 번만. bleed: 실제 피해(죽이는 피해 포함)일 때 몸에서 피가 튐.</summary>
         internal void ShowHit(Vector3 from, bool bleed = true)

@@ -12,12 +12,14 @@ using MonsterKind = N3.Protocol.V1.MonsterKind;
 
 namespace N3.Client.Testing
 {
-    /// <summary>명시한 로컬 -n3SmokeBattle fail|win 전용. 실제 입력·서버 상태·결과 UI를 확인하며 판정값은 바꾸지 않습니다.</summary>
+    /// <summary>명시한 로컬 -n3SmokeBattle fail|win|rage 전용. 실제 입력·서버 상태·결과 UI를 확인하며 판정값은 바꾸지 않습니다.</summary>
     static class BattleSmoke
     {
         internal static async Task<(bool ok, string message)> Run(string mode)
         {
-            if (mode != "fail" && mode != "win") return (false, "-n3SmokeBattle은 fail 또는 win");
+            var rage = mode == "rage"; // 승리 판처럼 싸우되 계속 멀리 떨어져 광폭화로 사망
+            if (rage) mode = "win";
+            if (mode != "fail" && mode != "win") return (false, "-n3SmokeBattle은 fail, win, rage");
             Application.runInBackground = true;
             var id = BattleClient.PlayerId;
             var view = UnityEngine.Object.FindAnyObjectByType<LanWorld>();
@@ -27,9 +29,10 @@ namespace N3.Client.Testing
             var input = new LanInput { WeaponSlot = 1 };
             float dashAt = 0f, reloadAt = 0f, ultimateAt = 0f, fightingSince = float.PositiveInfinity, clearedAt = 0f;
             var heading = Vector3.zero; // 사람처럼 보이게 방향·조준을 갑자기 꺾지 않음
-            bool attacked = false, moved = false;
+            bool attacked = false, moved = false, calm = false;
             Vector3? first = null;
             MateDown down = null;
+            int perfects = 0, tries = 0;
             var shots = new List<(Vector3 origin, Vector3 velocity, float born, float life)>(); // 피할 몬스터 탄
             void OnEvents(BattleEvents events)
             {
@@ -81,6 +84,9 @@ namespace N3.Client.Testing
                         var mate = state.Players.FirstOrDefault(p => p.PlayerId != id);
                         // 동료와 거리를 3.5~9.5m 사이에서 천천히 바꿈 (가까움·중간·멂 단계가 다 나옴). 서버 틱 기준이라 두 클라가 같은 값
                         var want = 6.5f + 3f * Mathf.Sin(state.Tick / 30f * 2f * Mathf.PI / 28f);
+                        calm = state.Players.Max(p => p.Rage) > (calm ? 25f : 60f); // 가득 차면 사망: 내려갈 때까지 붙어 있음
+                        if (rage) want = 9.5f;
+                        else if (calm) want = 2.6f;
                         var home = center + Vector3.right * ((index == 0 ? -0.5f : 0.5f) * want); // 각자 자기 쪽에 서서 겹쳐 도망가지 않게
                         goal = Safest(at, center, home, enemies, shots, mate == null ? at : V(mate.Position), want, heading);
                     }
@@ -106,12 +112,15 @@ namespace N3.Client.Testing
                     { input.UltimateCount++; ultimateAt = Time.realtimeSinceStartup + 1f; }
                     if ((me.Ammo == 0 || (mode == "win" && me.Ammo < 12 && gap > 8f)) && !me.Reloading && Time.realtimeSinceStartup >= reloadAt)
                     { input.ReloadCount++; reloadAt = Time.realtimeSinceStartup + 1f; }
+                    if (mode == "win" && view.ReloadInZone && UnityEngine.Random.value < 0.5f) { input.FireCount++; tries++; } // 타이밍 재장전. 구간 안 여러 지점에서
                     view.DriveSmoke(ref input);
+                    perfects = view.PerfectReloads;
                 }
                 await Task.Delay(50);
             }
             BattleClient.EventsReceived -= OnEvents;
             if (down != null) Debug.Log($"[Smoke] 동료 소생 실패: {down}");
+            Debug.Log($"[Smoke] 타이밍 재장전 성공 {perfects}/{tries}회, 왕복 {Mirror.NetworkTime.rtt * 1000:0}ms");
             var record = BattleClient.FinalResult;
             if (record == null) return (false, "실제 전투 결과 시간 초과: " + BattleClient.Status);
             var until = Time.realtimeSinceStartup + 8f;
@@ -127,7 +136,7 @@ namespace N3.Client.Testing
                     Label(prefix + "RescueCount") != "동료 구조 —") return (false, "결과 UI의 플레이어 기록 불일치");
             }
             if (!moved || !attacked) return (false, $"실제 이동/공격 미확인: move={moved}, attack={attacked}");
-            if ((mode == "win") != record.Cleared) return (false, "기대한 승패와 다름: " + record.Reason);
+            if (rage ? record.Reason != CharacterMotion.RageDeathReason : (mode == "win") != record.Cleared) return (false, "기대한 승패와 다름: " + record.Reason);
             return (true, $"서버 이동·공격·BattleEnd·ResultPanel: {string.Join(", ", record.Players.Select(p => p.Id + "=" + p.Kills))}, 팀 {record.TeamKills}, 시간 {record.TimeText}, 구조 —");
         }
 
@@ -208,7 +217,7 @@ namespace N3.Client.Testing
                 score -= 0.06f * BattleMath.Flat(next - home).sqrMagnitude; // 구석에 몰리지 않게
                 var apart = BattleMath.Flat(next - mate).magnitude;
                 score -= 2f * Mathf.Abs(apart - want);
-                if (apart < 3f) score -= 6f * (3f - apart) * (3f - apart); // 붙어 다니지 않게
+                if (apart < Mathf.Min(3f, want)) score -= 6f * (Mathf.Min(3f, want) - apart) * (Mathf.Min(3f, want) - apart); // 붙어 다니지 않게
                 score += Vector3.Dot(step, heading);
                 if (score <= bestScore) continue;
                 bestScore = score;

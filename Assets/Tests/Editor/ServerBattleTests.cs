@@ -53,6 +53,7 @@ namespace N3.Client.Tests
         }
 
         ServerPlayer P1 => _battle.Find(A);
+        ServerPlayer P2 => _battle.Find(B);
 
         static PlayerInput Toward(Vector3 from, Vector3 to)
         {
@@ -260,15 +261,25 @@ namespace N3.Client.Tests
             return setup;
         }
 
+        // 전투 단계(Waves)인데 몬스터는 안 나오는 맵
+        static MapDesignJson Quiet()
+        {
+            var map = Empty();
+            map.downedPolicy.rage.increasePerRealSecond = 20f;
+            map.spawnPolicy.waves = new[] { new MapDesignJson.Wave { waveNumber = 1, totalCount = 1, globalSpawnIntervalSeconds = 1f } };
+            return map;
+        }
+
         [Test]
         public void Rage_GoesIntoTheSnapshot()
         {
             var map = BattleRoom.ReadMap(MainServerMap());
             Assert.AreEqual(20f, map.downedPolicy.rage.increasePerRealSecond, "메인 서버가 보낸 맵의 값");
+            for (int i = 0; i < map.spawnPolicy.waves.Length; i++) map.spawnPolicy.waves[i].maxConcurrentMonsters = 0; // 게이지만 봄
             Begin(map);
             P1.Place(_stage.Arena.center);
             _battle.Find(B).Place(_stage.Arena.center + Vector3.right * 10f);
-            Run(0.5f); // 거리 단계 유지 시간
+            Run(map.startDelaySeconds + 0.5f); // 전투 시작 + 거리 단계 유지 시간
             var before = P1.Rage;
             Run(1f);
             Assert.AreEqual(before + 8f, P1.Rage, 0.01f, "멀면 초당 +8");
@@ -288,6 +299,68 @@ namespace N3.Client.Tests
             var sent = BattleSnapshot.Parser.ParseFrom(Google.Protobuf.MessageExtensions.ToByteArray(_battle.Snapshot(_tick)));
             Assert.AreEqual(P1.Rage, sent.Players[0].Rage);
             Assert.AreEqual(_battle.Find(B).Rage, sent.Players[1].Rage);
+        }
+
+        [Test]
+        public void Rage_FullGaugeKillsAndFails_NotOutsideCombat()
+        {
+            var max = _players.rage.maxGauge;
+            Begin(Empty());
+            P1.Place(_stage.Arena.center);
+            P2.Place(_stage.Arena.center + Vector3.right * 10f);
+            P1.Rage = P2.Rage = max - 1f;
+            Run(3f);
+            Assert.AreEqual(max - 1f, P1.Rage, "싸우지 않는 동안은 멀어도 오르지 않음");
+
+            Begin(Quiet());
+            P1.Place(_stage.Arena.center);
+            P2.Place(_stage.Arena.center + Vector3.right * 10f);
+            Run(1f);
+            Assert.AreEqual(BattlePhase.Waves, _battle.Phase);
+            P1.Rage = max - 4f;
+            P2.Rage = 0f;
+            Run(0.4f);
+            Assert.IsFalse(P1.Downed, "가득 차기 전");
+            Run(0.2f);
+            Assert.IsTrue(P1.Downed);
+            Assert.AreEqual(0f, P1.Hp);
+            Assert.AreEqual(0f, P1.ToState().ReviveSecondsLeft, "소생할 시간이 없음");
+            Assert.IsFalse(P2.Downed, "게이지가 안 찬 동료는 서 있음");
+            Assert.AreEqual(BattlePhase.Failed, _battle.Phase);
+            Assert.AreEqual(N3.Client.Battle.CharacterMotion.RageDeathReason, _battle.FailReason);
+        }
+
+        [Test]
+        public void ActiveReload_OneTryPerReload_FinishesOnlyInsideTheWindow()
+        {
+            Begin(Empty());
+            uint fires = 0, reloads = 0;
+            void Send() => P1.Receive(new PlayerInput { WeaponSlot = 1, FireCount = fires, ReloadCount = reloads });
+            void Click() { fires++; Send(); Run(0.04f); }
+            void ShootAndReload() { Click(); Run(0.5f); reloads++; Send(); Run(0.04f); Assert.IsTrue(P1.Reloading); }
+            var rifle = P1.Weapon;
+            Send(); // 첫 입력은 누름 횟수의 기준
+            Run(0.1f);
+
+            ShootAndReload();
+            Click();
+            Assert.IsTrue(P1.Reloading, "시작 직후 클릭은 시도로 안 셈");
+            Run(rifle.reloadSeconds * 0.57f - 0.08f);
+            Click();
+            Assert.IsFalse(P1.Reloading, "성공 구간에서 누르면 바로 끝남");
+            Assert.AreEqual(rifle.magazineSize, P1.Ammo);
+            Assert.AreEqual(1u, P1.AttackCount, "재장전 클릭은 발사가 아님");
+
+            ShootAndReload();
+            Run(rifle.reloadSeconds * 0.35f - 0.04f);
+            Click();
+            Run(rifle.reloadSeconds * 0.22f - 0.04f);
+            Click();
+            Assert.IsTrue(P1.Reloading, "놓친 뒤에는 구간 안에서 눌러도 안 됨");
+            Run(rifle.reloadSeconds * 0.43f + 0.1f);
+            Assert.IsFalse(P1.Reloading, "놓쳐도 원래 시간에 끝남");
+            Assert.AreEqual(rifle.magazineSize, P1.Ammo);
+            Assert.AreEqual(2u, P1.AttackCount);
         }
 
         // 1-1 (웨이브 → 문 자동 개방) → 1-2 방 JSON 웨이브(앵커 둘레 스폰, 레이저 포함) → 출구 개방 → 다리에 올라서면 성공

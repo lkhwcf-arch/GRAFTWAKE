@@ -81,7 +81,7 @@ namespace N3.EditorTools
             EditorGUILayout.HelpBox("조작: WASD 이동, Space 6m 안 가장 가까운 몬스터 처치, E 문 기믹(목표 단계, stage_01_01 제외).\n"
                 + "수치 JSON 이 있으면: 왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기(JSON slot 번호).\n"
                 + "화면 오른쪽 위 패널: 진행 상태, 웨이브 건너뛰기, 전부 처치, 처음부터 다시.\n"
-                + "임시: 소생·팀 거리·분노는 팀원이 있어야 해서 빠짐, 스폰 위치는 아레나 바닥 위 임의 위치(JSON 에 좌표 없음), 레이저 몬스터는 원거리 모델을 붉게 표시.", MessageType.None);
+                + "임시: 소생·팀 거리·분노는 팀원이 있어야 해서 빠짐, 스폰 위치는 아레나 바닥 위 임의 위치(JSON 에 좌표 없음).", MessageType.None);
             EditorGUILayout.EndScrollView();
         }
 

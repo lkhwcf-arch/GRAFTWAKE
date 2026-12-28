@@ -152,7 +152,7 @@ namespace N3.Client.Battle
 
     /// <summary>
     /// 실제 HP 감소 때 몸 전체를 잠깐 붉게. 몸 셰이더와 상관없게 이 몸의 렌더러 재질 배열 끝에 붉은 더하기 재질(HitFlash.shader)을 잠깐 붙였다 떼고,
-    /// 세기는 렌더러별 MaterialPropertyBlock 의 _FlashAmount 로만 바꿉니다. 공유 재질은 그대로, 원래 블록(레이저 몬스터 붉은 칠)은 유지.
+    /// 세기는 렌더러별 MaterialPropertyBlock 의 _FlashAmount 로만 바꿉니다. 공유 재질은 그대로, 원래 블록은 유지.
     /// </summary>
     sealed class HitFlash : MonoBehaviour
     {

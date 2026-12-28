@@ -139,6 +139,10 @@ PrefabInstance:
       propertyPath: previewLoop
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5773596513537609024, guid: 2b0fb8598edfdea43b355c1bb898e235, type: 3}
+      propertyPath: drawBeam
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7908577809191289186, guid: 2b0fb8598edfdea43b355c1bb898e235, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

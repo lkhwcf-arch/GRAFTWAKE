@@ -16,7 +16,7 @@ namespace N3.Client.Lan
     /// <summary>
     /// LAN 전투 화면. 두 PC 가 똑같이 씁니다: 내 입력을 방(LanHost)에 보내고, 받은 스냅샷을 0.1초 늦게 이어서 그립니다.
     /// 씬의 플레이어(CharacterController + PlayerWeapons, 테스트 큐브)는 카메라가 따라가는 기준점으로만 남기고(움직임·충돌 끔) 내 캐릭터 위치로 옮깁니다.
-    /// 조작: WASD 이동, 마우스 조준, 왼쪽 클릭 공격, R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기, E 문·소생(누르고 있기).
+    /// 조작: WASD 이동, 마우스 조준, 왼쪽 클릭 공격(재장전 중에는 타이밍 재장전), R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기, E 문·소생(누르고 있기).
     /// 이동은 스테이지 준비 확인(StageGate)을 통과한 뒤부터 받습니다. 그 전에도 스냅샷·이벤트 수신, 표시 초기화, 멈춤 입력 보내기는 계속합니다.
     /// 책임: 입력 LanInputReader, 탄 ShotTracers, 몬스터 MonsterViews. 여기서는 받기·재생·플레이어·HUD·스테이지 연출만.
     /// 전용 전투 서버 접속(BattleWorld)도 같은 화면을 씁니다: BattleWorld가 Send·LocalId를 정하고 서버 상태를 바꿔 넣습니다.
@@ -41,9 +41,13 @@ namespace N3.Client.Lan
                 input.UltimateCount = _reader.Input.UltimateCount;
                 return;
             }
+            if (input.FireCount != _reader.Input.FireCount) _reload.Click(Time.unscaledTime);
             _reader.Input = input;
             Send?.Invoke(input);
         }
+        /// <summary>스모크: 지금 누르면 타이밍 재장전 성공.</summary>
+        internal bool ReloadInZone => _reload.InZone(Time.unscaledTime);
+        internal int PerfectReloads => _reload.Perfects;
         /// <summary>Awake 를 끝까지 마침. Unity 는 AddComponent 중 Awake 예외를 부른 쪽에 넘기지 않아, 만든 쪽(SceneFlow·LanSession)이 이것으로 실패를 알아냄.</summary>
         internal bool Initialized { get; private set; }
 
@@ -65,6 +69,7 @@ namespace N3.Client.Lan
         Mesh _ball;
         Material _fleshBall;
         LanInputReader _reader;
+        readonly ReloadTimer _reload = new ReloadTimer(); // 내 재장전 게이지. 재생 지연 없이 받은 최신 상태로
         ShotTracers _shots;
         MonsterViews _monsters;
         StageGate _gate;
@@ -180,7 +185,22 @@ namespace N3.Client.Lan
             _latestTick = snapshot.Tick;
             // 순서 지난 것은 위에서 버림: 가장 최근 받은 상태에서 쓰러짐 또는 내 플레이어 없음. Players 가 null 이면 LocalDowned 결과 그대로
             _localDown = LocalDowned(snapshot.Players, LocalId) || snapshot.Players != null && IndexOf(snapshot.Players, LocalId) < 0;
+            FollowReload(snapshot.Players);
             _playback.Add(snapshot, snapshot.Tick, Time.unscaledTimeAsDouble);
+        }
+
+        void FollowReload(LanPlayerState[] players)
+        {
+            var index = players == null ? -1 : IndexOf(players, LocalId);
+            var now = Time.unscaledTime;
+            if (index < 0)
+            {
+                _reload.End(now);
+                return;
+            }
+            int slot = players[index].WeaponSlot;
+            var weapon = Array.Find(_playerData.weapons, w => w.slot == slot);
+            _reload.Follow(players[index].Reloading && weapon != null, slot, weapon == null ? 0f : weapon.reloadSeconds, now, Mathf.Clamp((float)NetworkTime.rtt, 0f, 0.5f));
         }
 
         internal void Receive(LanEvents events) => _events.Enqueue(events);
@@ -338,7 +358,10 @@ namespace N3.Client.Lan
             // 막힘: LocalBlocked, 창 포커스 없음.
             // 막힌 동안 키·마우스를 안 읽음 (이동 0, 누름 횟수·무기·조준 그대로). 보내기·Sequence 는 계속해 연결 유지
             var blocked = LocalBlocked || !Application.isFocused;
-            if (!_reader.Read(_view, _cube.position, blocked, NetworkClient.isConnected, Time.unscaledDeltaTime)) return;
+            var clicks = _reader.Input.FireCount;
+            var send = _reader.Read(_view, _cube.position, blocked, NetworkClient.isConnected, Time.unscaledDeltaTime);
+            if (_reader.Input.FireCount != clicks) _reload.Click(Time.unscaledTime);
+            if (!send) return;
             if (Lan) NetworkClient.Send(_reader.Input, Channels.Unreliable);
             else Send(_reader.Input);
         }
@@ -362,6 +385,7 @@ namespace N3.Client.Lan
             if (Lan) _hud.SetInfo((_players.Count < LanSession.MaxPlayers ? "상대를 기다리는 중\n" : "") + (LanSession.IsHost ? $"이 PC 의 IP: {_addresses}\nF5 다시 시작   " : "") + "F10 나가기");
             if (!_received || _now.Players == null) return;
             _hud.Show(_now, LocalId, _playerData, Time.time);
+            _hud.ShowReload(_reload, Time.unscaledTime);
             _hud.Flash(Time.unscaledTime - _combat.MilestoneAt);
             for (int id = 1; id <= LanSession.MaxPlayers; id++)
             {

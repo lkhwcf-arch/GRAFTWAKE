@@ -8,7 +8,7 @@ namespace N3.Client.Battle
     {
         static BattleAssets _loaded;
 
-        public GameObject meleeMonster, rangedMonster;
+        public GameObject meleeMonster, rangedMonster, laserMonster;
         [Header("Assets/GW_FX03")]
         public GameObject ember, furnace, afterlight, brass, crescent;
         [Tooltip("탄·살점 구슬에 쓰는 단색 재질")]
