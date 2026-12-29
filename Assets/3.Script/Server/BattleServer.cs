@@ -65,7 +65,11 @@ namespace N3.Server
 
         void Awake() => SceneManager.sceneLoaded += OnSceneLoaded;
 
-        void OnSceneLoaded(Scene scene, LoadSceneMode mode) => _stages.Loaded(scene);
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            ServerStage.StopPreviews(scene); // Start 전에 멈춰야 바닥이 움직이지 않음
+            _stages.Loaded(scene);
+        }
 
         public static void Run(ServerSettings settings)
         {

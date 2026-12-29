@@ -48,7 +48,7 @@ namespace N3.Client.Testing
             }
             if (mode == "win") BattleClient.EventsReceived += OnEvents;
             var phase = BattlePhase.Unspecified;
-            while (BattleClient.FinalResult == null && BattleClient.IsActive && Time.realtimeSinceStartup - since < (mode == "win" ? 720f : 180f))
+            while (BattleClient.FinalResult == null && BattleClient.IsActive && Time.realtimeSinceStartup - since < (mode == "win" ? 1800f : 180f))
             {
                 if (!view) // 승강기로 씬이 바뀜: 새 전투 화면으로 이어서
                 {
@@ -64,12 +64,13 @@ namespace N3.Client.Testing
                     moved |= (at - first.Value).sqrMagnitude > 4f;
                     attacked |= me.AttackCount > 0;
                     var index = BattleClient.LatestBattleStart.PlayerIds.IndexOf(id);
-                    var center = new Vector3(0f, at.y, state.Room >= 2 ? -54.6f : 0f); // 지금 방 가운데 (1-2 는 GW_Stage1_1_2)
+                    var center = new Vector3(0f, at.y, state.Room == 2 ? -54.6f : state.Room >= 3 ? N3.Shared.Maps.StageTwoLayout.RoomArena((int)state.Room).center.z : 0f); // 지금 방 가운데 (1-2 는 GW_Stage1_1_2)
+                    var inside = state.Room >= 3 ? Mathf.Abs(at.z - center.z) < 13f : at.z <= 16f; // 전투하는 방 안 (2스테이지는 도착 다리·연결 다리 밖)
                     var goal = center + new Vector3(index == 0 ? -3.5f : 3.5f, 0f, 0f);
                     var enemies = state.Monsters.Where(m => m.Emerged && m.Hp > 0f).OrderBy(m => (V(m.Position) - at).sqrMagnitude).ToList();
                     var enemy = enemies.FirstOrDefault();
                     var other = state.Players.FirstOrDefault(p => p.PlayerId != id && p.Hp <= 0f);
-                    var rescue = other != null && mode == "win" && at.z <= 16f; // 문이 열린 뒤에도 동료부터
+                    var rescue = other != null && mode == "win" && inside; // 문이 열린 뒤에도 동료부터
                     var before = down;
                     if (mode == "win") down = MateDown.Track(down, state, id, at);
                     if (before != null && down == null) rescues++;
@@ -96,6 +97,11 @@ namespace N3.Client.Testing
                     // 쏘기 전에 끊을 수 있게, 바로 앞에 근거리가 없으면 원거리 몬스터부터
                     if (mode == "win" && gap > 4.5f) enemy = enemies.FirstOrDefault(m => m.Kind != MonsterKind.Melee && (V(m.Position) - at).sqrMagnitude < 15f * 15f) ?? enemy;
                     if (rescue && !idle) goal = V(other.Position);
+                    else if (state.Phase == BattlePhase.Cleared && state.Room >= 3)
+                    {
+                        var lane = index == 0 ? -0.8f : 0.8f; // 2-1 북쪽 문 앞에 선 뒤 다리를 건너 2-2 로
+                        goal = at.z < 12f && Mathf.Abs(at.x - lane) > 0.8f ? new Vector3(lane, at.y, 11f) : new Vector3(lane, at.y, 50f);
+                    }
                     else if (state.Phase == BattlePhase.Cleared)
                     {
                         var lane = index == 0 ? -1.5f : 1.5f;
@@ -105,7 +111,7 @@ namespace N3.Client.Testing
                         if (at.z < -80f) goal.x = index == 0 ? -0.8f : 0.8f; // 승강기 위에 나란히
                         if (index == 1 && Time.realtimeSinceStartup - clearedAt < 1.5f) goal = at; // 둘째는 조금 늦게 따라감
                     }
-                    else if (mode == "win" && at.z <= 16f && state.Phase == BattlePhase.Waves)
+                    else if (mode == "win" && inside && state.Phase == BattlePhase.Waves)
                     {
                         shots.RemoveAll(x => Time.realtimeSinceStartup - x.born > x.life);
                         var mate = state.Players.FirstOrDefault(p => p.PlayerId != id);
@@ -120,8 +126,8 @@ namespace N3.Client.Testing
                     // 가운데 서서 맞고 동료는 가까이에서 피함: 쓰러진 동안 광폭화가 초당 20 올라, 미리 낮춰 두고 바로 소생받아야 함
                     if (bait) goal = center;
                     if (idle) goal = at;
-                    if (state.Room >= 3) goal = new Vector3(at.x, at.y, -20f); // 2스테이지: 도착한 승강기에서 앞으로
-                    if (at.z > 16f) goal = new Vector3(0f, at.y, 14f); // 시작방의 좁은 출입구를 통과한 뒤 양옆으로 이동
+                    if (state.Room >= 3 && !inside && state.Phase != BattlePhase.Cleared && !idle) goal = new Vector3(index == 0 ? -0.8f : 0.8f, at.y, center.z - 10f); // 도착 승강기·다리에서 방 안으로
+                    if (state.Room < 3 && at.z > 16f) goal = new Vector3(0f, at.y, 14f); // 시작방의 좁은 출입구를 통과한 뒤 양옆으로 이동
                     var direction = goal - at;
                     direction.y = 0f;
                     direction = direction.magnitude > 0.7f ? direction.normalized : Vector3.zero;

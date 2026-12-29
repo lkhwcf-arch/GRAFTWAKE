@@ -124,7 +124,7 @@ namespace N3.Server
         }
 
         /// <summary>2스테이지 씬(Scene, 다 불러온 상태)에서 판정을 이어 갑니다. 플레이어 상태는 그대로입니다.</summary>
-        internal void EnterStageTwo() => Battle.EnterStageTwo(ServerStage.PrepareStageTwo(Scene));
+        internal void EnterStageTwo() => Battle.EnterStageTwo(ServerStage.PrepareStageTwo(Scene), ReadRooms(Stage));
 
         /// <summary>메인 서버 맵을 판정이 읽는 형식으로 바꿉니다. 필드 이름이 같아(proto JSON camelCase) JSON 으로 옮깁니다. 쓸 수 없으면 예외.</summary>
         internal static MapDesignJson ReadMap(MapDefinition map)
@@ -144,9 +144,19 @@ namespace N3.Server
             if (stage == null || stage.Maps.Count == 0) throw new System.InvalidOperationException("stage 없음 (메인 서버가 스테이지 맵을 보내지 않음)");
             if (stage.Maps.Count == 1) return null;
             if (stage.Maps.Count > 2) throw new System.InvalidOperationException($"{stage.StageId} 의 방이 {stage.Maps.Count}개 (전투 서버는 한 씬에 2개까지 진행)");
-            var next = stage.Maps[1];
-            return StageMapJson.Parse(Google.Protobuf.JsonFormatter.Default.Format(MapDefinition.Parser.ParseFrom(next.MapData)), out var error)
-                   ?? throw new System.InvalidOperationException($"맵 {next.MapId}을 전투에 쓸 수 없음: {error}");
+            return ReadRoom(stage.Maps[1]);
+        }
+
+        /// <summary>2스테이지의 방 전부(2-1, 2-2, 2-3 …)를 받은 순서대로 읽습니다. 하나라도 쓸 수 없으면 예외.</summary>
+        internal static StageMapJson[] ReadRooms(StageMaps stage) => stage.Maps.Select(ReadRoom).ToArray();
+
+        static StageMapJson ReadRoom(StageMap map)
+        {
+            var room = StageMapJson.Parse(Google.Protobuf.JsonFormatter.Default.Format(MapDefinition.Parser.ParseFrom(map.MapData)), out var error)
+                       ?? throw new System.InvalidOperationException($"맵 {map.MapId}을 전투에 쓸 수 없음: {error}");
+            if (room.Skipped > 0)
+                UnityEngine.Debug.LogWarning($"[BattleServer] 맵 {map.MapId}: 판정이 없는 몬스터({string.Join("·", StageMapJson.PendingTypes)}) {room.Skipped}마리를 스폰하지 않습니다.");
+            return room;
         }
 
         // 값이 0·false인 필드도 JSON에 남깁니다. 빠지면 PlayerBalance의 기본값(예: 배율 1)이 대신 들어가는 항목이 있습니다.

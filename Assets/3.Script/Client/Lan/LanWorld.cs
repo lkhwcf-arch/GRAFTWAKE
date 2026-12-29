@@ -6,6 +6,7 @@ using N3.Client.Battle;
 using N3.Client.Testing;
 using N3.Client.View;
 using N3.Shared.Content;
+using N3.Shared.Maps;
 using N3.Shared.Gimmicks;
 using UnityEngine;
 using UnityEngine.Animations;
@@ -85,7 +86,7 @@ namespace N3.Client.Lan
         GWShadowPool _shadows;
         GraftLink _link;
         Stage.LiftRide _ride; // 1-2 → 2스테이지 승강기를 타는 중
-        bool _rode;
+        bool _rode, _hallOpened;
 
         void Awake()
         {
@@ -250,6 +251,11 @@ namespace N3.Client.Lan
                 StageDressing.Hide(_nextRoots, _nextArea); // 처음 찾아 둔 1-2 뿌리 재사용 (씬을 다시 훑지 않음)
             }
             if (done && to.Room >= 2) _preview?.OpenExit();
+            if (!_hallOpened && (to.Room > StageTwoLayout.Room || to.Room == StageTwoLayout.Room && to.Phase == LanPhase.Cleared))
+            {
+                _hallOpened = true;
+                Stage.StageTwo.OpenExit(gameObject.scene);
+            }
             if (to.Phase == LanPhase.Complete && to.Room == 2) Ride();
             _shots.Move(played, _timeScale);
             while (_events.Count > 0 && _playback.Reached(_events.Peek().Tick)) Show(_events.Dequeue());
@@ -415,10 +421,10 @@ namespace N3.Client.Lan
             }
             switch (_now.Phase)
             {
-                case LanPhase.Waiting: return _now.Room == 3 ? "2스테이지에 도착했습니다." : "아레나로 들어가면 시작합니다.";
+                case LanPhase.Waiting: return Lan && _now.Room == 3 ? "2스테이지에 도착했습니다." : "아레나로 들어가면 시작합니다.";
                 case LanPhase.StartDelay: return $"{_now.PhaseSecondsLeft:0.0}초 뒤 시작";
                 case LanPhase.Objective: return $"문 앞에서 E: 문 열기. 남은 시간 {_now.PhaseSecondsLeft:0.0}초";
-                case LanPhase.Cleared: return _now.Room >= 2 ? "출구가 열렸습니다. 둘 다 다리 끝 승강기에 타세요." : "문이 열렸습니다. 다음 방으로 가세요.";
+                case LanPhase.Cleared: return _now.Room == 2 ? "출구가 열렸습니다. 둘 다 다리 끝 승강기에 타세요." : "문이 열렸습니다. 다음 방으로 가세요.";
                 case LanPhase.Complete: return _now.Room == 2 ? "2스테이지로 내려갑니다." : "성공" + Again();
                 case LanPhase.Failed: return "실패: " + _now.FailReason + Again();
                 default: return "";

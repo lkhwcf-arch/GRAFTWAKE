@@ -584,7 +584,15 @@ namespace N3.Client.Tests
             try
             {
                 _stage = ServerStage.PrepareStageTwo(second);
-                _battle.EnterStageTwo(_stage);
+                StageMapJson Hall(string monsters) => StageMapJson.Parse("{\"map\":{\"mapId\":\"t\",\"waves\":[{\"waveNumber\":1,\"monsters\":[" + monsters + "]}]}}", out _);
+                var halls = new[]
+                {
+                    Hall("{\"monsterType\":\"melee\",\"spawnCount\":2,\"anchorName\":\"MonsterSpawn_West\"},{\"monsterType\":\"charger\",\"spawnCount\":4,\"anchorName\":\"MonsterSpawn_East\"}"),
+                    Hall("{\"monsterType\":\"laser\",\"spawnCount\":1,\"anchorName\":\"MonsterSpawn_North\"}"),
+                    Hall("{\"monsterType\":\"ranged\",\"spawnCount\":1,\"anchorName\":\"MonsterSpawn_NorthEast\"}"),
+                };
+                Assert.AreEqual(4, halls[0].Skipped, "판정이 없는 종류는 뺌");
+                _battle.EnterStageTwo(_stage, halls);
                 Assert.AreEqual(BattlePhase.Waiting, _battle.Phase);
                 P1.Receive(new PlayerInput { MoveZ = 1f, WeaponSlot = 1, FireCount = 0 });
                 Run(1f);
@@ -597,11 +605,79 @@ namespace N3.Client.Tests
                 Assert.AreEqual(before.TeamKills, after.TeamKills);
                 Assert.AreEqual(before.Players[0].Ammo, after.Players[0].Ammo, "탄 유지");
                 Assert.AreEqual(before.Players[0].AttackCount, after.Players[0].AttackCount, "저절로 쏘지 않음");
-                Run(ServerBattle.StageTwoSeconds);
-                Assert.AreEqual(BattlePhase.Complete, _battle.Phase, "도착하면 성공");
-                Assert.Throws<System.InvalidOperationException>(() => _battle.EnterStageTwo(_stage), "두 번 옮기지 않음");
+                Assert.AreEqual(BattlePhase.Waiting, _battle.Phase, "방에 들어가기 전에는 시작하지 않음");
+
+                // 2-1 → 문 → 다리 → 2-2 → 같은 자리에서 2-3 → 성공
+                var spawned = new System.Collections.Generic.List<(int room, N3.Protocol.V1.MonsterKind kind)>();
+                void StepAndWatch(bool kill)
+                {
+                    _battle.Step(++_tick);
+                    foreach (var monster in _battle.Monsters.ToArray())
+                    {
+                        if (seen.Add(monster.Id)) // 스폰된 스텝에 바로 자리를 잼
+                        {
+                            spawned.Add((_battle.Room, monster.Kind));
+                            var name = monster.Kind == N3.Protocol.V1.MonsterKind.Melee ? "MonsterSpawn_West" : monster.Kind == N3.Protocol.V1.MonsterKind.Laser ? "MonsterSpawn_North" : "MonsterSpawn_NorthEast";
+                            Assert.That(ServerMath.Flat(monster.Position - _stage.Anchor(_battle.Room, name)).magnitude, Is.LessThan(2.6f), $"방 {_battle.Room} {monster.Kind} 자리");
+                            Assert.That(monster.Position.y, Is.InRange(-0.1f, 2f), "바닥 위");
+                        }
+                        if (kill && !monster.Invulnerable) _battle.DamageMonster(P1, monster, 10000f, false);
+                    }
+                }
+                void Fight(System.Func<bool> until)
+                {
+                    for (int i = 0; i < 20 * Hz && !until(); i++) StepAndWatch(kill: true);
+                }
+                void Walk(float seconds)
+                {
+                    for (int i = 0; i < seconds * Hz; i++)
+                    {
+                        foreach (var player in _battle.Players) player.Receive(new PlayerInput { MoveZ = 1f, WeaponSlot = 1 });
+                        StepAndWatch(kill: false);
+                    }
+                }
+                void Stop() { foreach (var player in _battle.Players) player.Receive(new PlayerInput { WeaponSlot = 1 }); }
+                Walk(3f);
+                Stop();
+                Assert.AreNotEqual(BattlePhase.Waiting, _battle.Phase, "2-1 에 들어감 " + P1.Position);
+                foreach (var player in _battle.Players) player.Place(new Vector3(player.Index == 1 ? -0.8f : 0.8f, 0f, 12f));
+                Walk(0.6f);
+                Stop();
+                Assert.That(P1.Position.z, Is.LessThan(15f), "깨기 전에는 문이 막음");
+                Fight(() => _battle.Phase == BattlePhase.Cleared);
+                Assert.AreEqual(BattlePhase.Cleared, _battle.Phase, "2-1");
+                Assert.AreEqual(3, _battle.Room);
+                Walk(6f);
+                Stop();
+                Assert.AreEqual(4, _battle.Room, "걸어서 2-2 에 들어감 " + P1.Position);
+                Fight(() => _battle.Room == 5);
+                Assert.AreEqual(5, _battle.Room, "2-3 은 벽에 붙어 있어도 같은 자리에서 이어 함 " + P1.Position);
+                Assert.AreNotEqual(BattlePhase.Complete, _battle.Phase);
+                Fight(() => _battle.Finished);
+                Assert.AreEqual(BattlePhase.Complete, _battle.Phase, "마지막 방을 깨면 성공");
+                CollectionAssert.AreEqual(new[] { (3, N3.Protocol.V1.MonsterKind.Melee), (3, N3.Protocol.V1.MonsterKind.Melee), (4, N3.Protocol.V1.MonsterKind.Laser), (5, N3.Protocol.V1.MonsterKind.Ranged) }, spawned);
+                Assert.Throws<System.InvalidOperationException>(() => _battle.EnterStageTwo(_stage, halls), "두 번 옮기지 않음");
             }
             finally { EditorSceneManager.ClosePreviewScene(second); }
+        }
+
+        // 메인 서버의 실제 2스테이지 데이터가 옆 저장소에 있으면: 모든 방을 읽을 수 있고 앵커 자리가 있음
+        [Test]
+        public void StageTwoContent_IsReadable()
+        {
+            var folder = System.IO.Path.Combine(Application.dataPath, "../../N3_Server/content/n3.v1.MapDefinition");
+            if (!System.IO.Directory.Exists(folder)) Assert.Ignore("N3_Server 가 옆에 없음");
+            var stage = new StageMaps { StageId = "stage_02" };
+            foreach (var file in System.IO.Directory.GetFiles(folder, "stage_02_*.json").OrderBy(f => f))
+            {
+                var map = MapDefinition.Parser.ParseJson(System.IO.File.ReadAllText(file));
+                map.MapId = map.Map.MapId;
+                stage.Maps.Add(Packed(map));
+            }
+            var rooms = BattleRoom.ReadRooms(stage);
+            Assert.That(rooms.Length, Is.GreaterThan(0));
+            foreach (var spawn in rooms.SelectMany(r => r.map.waves).SelectMany(w => w.monsters))
+                Assert.IsNotNull(N3.Shared.Maps.StageTwoLayout.DefaultAnchor(spawn.anchorName), spawn.anchorName);
         }
 
         // 서버의 전환 순서: 맵 받기 → 새 씬 요청 → 연출 뒤 BattleStart → 모두 준비 + 씬 열림 → 이어서 판정, 이전 씬 내림
@@ -621,7 +697,7 @@ namespace N3.Client.Tests
             Assert.IsFalse(room.ReachedNextStage, "다음 스테이지가 없으면 그대로 성공");
             room.Stage.NextStageId = "stage_02";
 
-            var stageTwo = new StageMaps { StageId = "stage_02", NextStageId = "", Maps = { Packed(new MapDefinition { MapId = "stage_02_01" }) } };
+            var stageTwo = new StageMaps { StageId = "stage_02", NextStageId = "", Maps = { Packed(MapDefinition.Parser.ParseJson("{\"mapId\":\"stage_02_01\",\"map\":{\"mapId\":\"stage_02_01\",\"waves\":[{\"waveNumber\":1,\"monsters\":[{\"monsterType\":\"melee\",\"spawnCount\":1,\"anchorName\":\"MonsterSpawn_West\"}]}]}}")) } };
             var fetch = new System.Threading.Tasks.TaskCompletionSource<(SetupStatus, StageMaps)>();
             var started = new System.Collections.Generic.List<string>();
             var unloaded = new System.Collections.Generic.List<Scene>();
