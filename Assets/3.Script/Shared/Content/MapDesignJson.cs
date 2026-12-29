@@ -8,7 +8,7 @@ namespace N3.Shared.Content
     /// 기획 맵 설계 JSON(N3 content/n3.v1.MapDefinition/*_DESIGN_PROPOSAL_*.json) 중 로컬 1인 테스트와 LAN 전투에 쓰는 값만 읽습니다.
     /// proto 계약이 아니라(status: design_only_not_validated_against_proto) ContentStore 대신 JsonUtility 로 읽고, 모르는 필드는 무시합니다.
     /// 1인 테스트 등록 위치는 UserSettings/N3SoloTest/map.json (git 제외, 각자 PC 전용). 등록은 N3 > 로컬 1인 테스트 창에서 합니다.
-    /// LAN 전투는 빌드에 들어가는 Assets/Resources/Balance/map.json 을 씁니다 (Load).
+    /// LAN 전투는 빌드에 들어가는 Assets/Resources/Balance/stage_01_01.json 을 씁니다 (Load).
     /// </summary>
     [Serializable]
     public sealed class MapDesignJson
@@ -33,9 +33,9 @@ namespace N3.Shared.Content
         /// <summary>LAN 전투용. 파일이 없거나 틀리면 예외.</summary>
         public static MapDesignJson Load()
         {
-            var asset = Resources.Load<TextAsset>("Balance/map");
-            if (asset == null) throw new InvalidOperationException("맵 데이터가 없습니다: Resources/Balance/map.json");
-            return Parse(asset.text, out var error) ?? throw new InvalidOperationException("맵 데이터 오류 (map.json): " + error);
+            var asset = Resources.Load<TextAsset>("Balance/stage_01_01");
+            if (asset == null) throw new InvalidOperationException("맵 데이터가 없습니다: Resources/Balance/stage_01_01.json");
+            return Parse(asset.text, out var error) ?? throw new InvalidOperationException("맵 데이터 오류 (stage_01_01.json): " + error);
         }
 
         [Serializable]

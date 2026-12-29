@@ -5,7 +5,7 @@ Unity 에디터에서 서버 없이 1-1과 1-2를 확인하는 방법입니다. 
 ## 시작하기
 
 1. Unity 메뉴에서 **N3 → 로컬 1인 테스트**를 엽니다.
-2. **JSON 등록…** 에서 [Assets/Resources/Balance/map.json](../Assets/Resources/Balance/map.json)을 선택합니다. 등록된 맵 ID가 `stage_01_01`인지 확인합니다.
+2. **JSON 등록…** 에서 [Assets/Resources/Balance/stage_01_01.json](../Assets/Resources/Balance/stage_01_01.json)을 선택합니다. 등록된 맵 ID가 `stage_01_01`인지 확인합니다.
 3. **1인 테스트 시작 (Stage1 열고 Play)** 을 누릅니다. 시작방에서 다리를 건너 첫 아레나로 이동합니다.
 4. 테스트를 마치고 일반 씬 재생으로 돌아가려면 Play를 종료하고 **Stage1 Play 때 1인 테스트 켜기**를 해제합니다.
 
