@@ -12,7 +12,7 @@ namespace N3.Server
     /// </summary>
     public static class BattleSetupCheck
     {
-        /// <summary>맵 데이터 상한 (지금 1-1 맵은 약 10KB)</summary>
+        /// <summary>맵 데이터 상한 (지금 1-1 맵은 약 10KB). 스테이지 맵 묶음도 합쳐서 이 크기까지</summary>
         public const int MaxMapBytes = 512 * 1024;
 
         /// <summary>
@@ -46,9 +46,18 @@ namespace N3.Server
                 map = null;
                 return false;
             }
+            var stageError = FindStageError(setup.Stage);
+            if (stageError == null && !setup.Stage.Maps[0].MapData.Equals(setup.MapData)) stageError = "stage 의 첫 맵이 map_data 와 다름";
+            if (stageError != null)
+            {
+                error = "스테이지 맵 오류: " + stageError;
+                map = null;
+                return false;
+            }
             // 플레이어·몬스터 정의도 받을 때 확인합니다. 여기서 거절하지 않으면 플레이어가 입장해 씬까지 불러온 뒤 Begin에서 실패합니다.
             try
             {
+                BattleRoom.ReadNextRoom(setup.Stage);
                 BattleRoom.ReadPlayer(setup.PlayerInfo);
                 BattleRoom.ReadMonsters(setup.MonsterInfo);
             }
@@ -75,6 +84,30 @@ namespace N3.Server
             return null;
         }
 
+        /// <summary>
+        /// 스테이지 맵 묶음(전투 정보의 stage, 씬 전환 때 받는 StageMaps) 확인: 맵마다 해시가 맞고 MapDefinition 으로 읽히며 map_id 가 같아야 합니다.
+        /// 문제가 없으면 null.
+        /// </summary>
+        public static string FindStageError(StageMaps stage)
+        {
+            if (stage == null || stage.Maps.Count == 0) return "stage 가 비어 있음 (메인 서버가 스테이지 맵을 보내지 않음)";
+            if (stage.Maps.Sum(m => (long)m.MapData.Length) > MaxMapBytes) return $"{stage.StageId} 맵 데이터가 너무 큼";
+            foreach (var each in stage.Maps)
+            {
+                if (!Sha256(each.MapData).Equals(each.MapSha256)) return $"{each.MapId}: map_sha256이 map_data와 맞지 않음 (전달 중 손상)";
+                try
+                {
+                    var id = MapDefinition.Parser.ParseFrom(each.MapData).MapId;
+                    if (id.Length == 0 || id != each.MapId) return $"{each.MapId}: map_data 의 map_id({id})와 다름";
+                }
+                catch (InvalidProtocolBufferException e)
+                {
+                    return $"{each.MapId}: map_data를 MapDefinition으로 읽을 수 없음: {e.Message}";
+                }
+            }
+            return null;
+        }
+
         public static ByteString Sha256(ByteString data)
         {
             using var sha = SHA256.Create();
@@ -86,6 +119,7 @@ namespace N3.Server
             a.RoomId == b.RoomId
             && a.Seed == b.Seed
             && a.MapSha256.Equals(b.MapSha256)
+            && Equals(a.Stage, b.Stage)
             && a.PlayerIds.SequenceEqual(b.PlayerIds);
     }
 }

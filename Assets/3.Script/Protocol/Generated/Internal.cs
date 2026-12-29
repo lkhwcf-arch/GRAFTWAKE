@@ -26,31 +26,40 @@ namespace N3.Protocol.V1 {
           string.Concat(
             "ChRuMy92MS9pbnRlcm5hbC5wcm90bxIFbjMudjEaE24zL3YxL21vbnN0ZXIu",
             "cHJvdG8aEm4zL3YxL3BsYXllci5wcm90byIlChJCYXR0bGVTZXR1cFJlcXVl",
-            "c3QSDwoHcm9vbV9pZBgBIAEoCSLqAQoLQmF0dGxlU2V0dXASDwoHcm9vbV9p",
+            "c3QSDwoHcm9vbV9pZBgBIAEoCSKLAgoLQmF0dGxlU2V0dXASDwoHcm9vbV9p",
             "ZBgBIAEoCRISCgpwbGF5ZXJfaWRzGAIgAygJEg8KB3Jvb21fbm8YBSABKA0S",
             "DAoEc2VlZBgGIAEoDRIQCghtYXBfZGF0YRgHIAEoDBISCgptYXBfc2hhMjU2",
             "GAggASgMEhUKDXN0YXJ0ZWRfYXRfbXMYCSABKAMSJQoLcGxheWVyX2luZm8Y",
             "CiABKAsyEC5uMy52MS5QbGF5ZXJEZWYSJwoMbW9uc3Rlcl9pbmZvGAsgASgL",
-            "MhEubjMudjEuTW9uc3RlckRlZkoECAMQBEoECAQQBSI1Cg5CYXR0bGVTZXR1",
-            "cEFjaxIPCgdyb29tX2lkGAEgASgJEhIKCm1hcF9zaGEyNTYYAiABKAwiTAoO",
-            "QmF0dGxlUHJlc2VuY2USDwoHcm9vbV9pZBgBIAEoCRIpCgVwaGFzZRgCIAEo",
-            "DjIaLm4zLnYxLkJhdHRsZVByZXNlbmNlUGhhc2UiMwoMQmF0dGxlUmVzdWx0",
-            "Eg8KB3Jvb21faWQYASABKAkSEgoKd2lubmVyX2lkcxgCIAMoCSJYCgtCYXR0",
-            "bGVBYm9ydBIPCgdyb29tX2lkGAEgASgJEigKBnJlYXNvbhgCIAEoDjIYLm4z",
-            "LnYxLkJhdHRsZUFib3J0UmVhc29uEg4KBmRldGFpbBgDIAEoCSqDAQoTQmF0",
-            "dGxlUHJlc2VuY2VQaGFzZRIlCiFCQVRUTEVfUFJFU0VOQ0VfUEhBU0VfVU5T",
-            "UEVDSUZJRUQQABIiCh5CQVRUTEVfUFJFU0VOQ0VfUEhBU0VfUFJFUEFSRUQQ",
-            "ARIhCh1CQVRUTEVfUFJFU0VOQ0VfUEhBU0VfUlVOTklORxACKn8KEUJhdHRs",
-            "ZUFib3J0UmVhc29uEiMKH0JBVFRMRV9BQk9SVF9SRUFTT05fVU5TUEVDSUZJ",
-            "RUQQABIjCh9CQVRUTEVfQUJPUlRfUkVBU09OX0xPQURfRkFJTEVEEAESIAoc",
-            "QkFUVExFX0FCT1JUX1JFQVNPTl9BTExfTEVGVBACQhGqAg5OMy5Qcm90b2Nv",
-            "bC5WMWIGcHJvdG8z"));
+            "MhEubjMudjEuTW9uc3RlckRlZhIfCgVzdGFnZRgMIAEoCzIQLm4zLnYxLlN0",
+            "YWdlTWFwc0oECAMQBEoECAQQBSJTCglTdGFnZU1hcHMSEAoIc3RhZ2VfaWQY",
+            "ASABKAkSHQoEbWFwcxgCIAMoCzIPLm4zLnYxLlN0YWdlTWFwEhUKDW5leHRf",
+            "c3RhZ2VfaWQYAyABKAkiQAoIU3RhZ2VNYXASDgoGbWFwX2lkGAEgASgJEhAK",
+            "CG1hcF9kYXRhGAIgASgMEhIKCm1hcF9zaGEyNTYYAyABKAwiNwoSQmF0dGxl",
+            "U3RhZ2VSZXF1ZXN0Eg8KB3Jvb21faWQYASABKAkSEAoIc3RhZ2VfaWQYAiAB",
+            "KAkiTwoOQmF0dGxlU2V0dXBBY2sSDwoHcm9vbV9pZBgBIAEoCRISCgptYXBf",
+            "c2hhMjU2GAIgASgMEhgKEHN0YWdlX21hcF9zaGEyNTYYAyADKAwiTAoOQmF0",
+            "dGxlUHJlc2VuY2USDwoHcm9vbV9pZBgBIAEoCRIpCgVwaGFzZRgCIAEoDjIa",
+            "Lm4zLnYxLkJhdHRsZVByZXNlbmNlUGhhc2UiMwoMQmF0dGxlUmVzdWx0Eg8K",
+            "B3Jvb21faWQYASABKAkSEgoKd2lubmVyX2lkcxgCIAMoCSJYCgtCYXR0bGVB",
+            "Ym9ydBIPCgdyb29tX2lkGAEgASgJEigKBnJlYXNvbhgCIAEoDjIYLm4zLnYx",
+            "LkJhdHRsZUFib3J0UmVhc29uEg4KBmRldGFpbBgDIAEoCSqDAQoTQmF0dGxl",
+            "UHJlc2VuY2VQaGFzZRIlCiFCQVRUTEVfUFJFU0VOQ0VfUEhBU0VfVU5TUEVD",
+            "SUZJRUQQABIiCh5CQVRUTEVfUFJFU0VOQ0VfUEhBU0VfUFJFUEFSRUQQARIh",
+            "Ch1CQVRUTEVfUFJFU0VOQ0VfUEhBU0VfUlVOTklORxACKn8KEUJhdHRsZUFi",
+            "b3J0UmVhc29uEiMKH0JBVFRMRV9BQk9SVF9SRUFTT05fVU5TUEVDSUZJRUQQ",
+            "ABIjCh9CQVRUTEVfQUJPUlRfUkVBU09OX0xPQURfRkFJTEVEEAESIAocQkFU",
+            "VExFX0FCT1JUX1JFQVNPTl9BTExfTEVGVBACQhGqAg5OMy5Qcm90b2NvbC5W",
+            "MWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::N3.Protocol.V1.MonsterReflection.Descriptor, global::N3.Protocol.V1.PlayerReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.BattlePresencePhase), typeof(global::N3.Protocol.V1.BattleAbortReason), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetupRequest), global::N3.Protocol.V1.BattleSetupRequest.Parser, new[]{ "RoomId" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetup), global::N3.Protocol.V1.BattleSetup.Parser, new[]{ "RoomId", "PlayerIds", "RoomNo", "Seed", "MapData", "MapSha256", "StartedAtMs", "PlayerInfo", "MonsterInfo" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetupAck), global::N3.Protocol.V1.BattleSetupAck.Parser, new[]{ "RoomId", "MapSha256" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetup), global::N3.Protocol.V1.BattleSetup.Parser, new[]{ "RoomId", "PlayerIds", "RoomNo", "Seed", "MapData", "MapSha256", "StartedAtMs", "PlayerInfo", "MonsterInfo", "Stage" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.StageMaps), global::N3.Protocol.V1.StageMaps.Parser, new[]{ "StageId", "Maps", "NextStageId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.StageMap), global::N3.Protocol.V1.StageMap.Parser, new[]{ "MapId", "MapData", "MapSha256" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleStageRequest), global::N3.Protocol.V1.BattleStageRequest.Parser, new[]{ "RoomId", "StageId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleSetupAck), global::N3.Protocol.V1.BattleSetupAck.Parser, new[]{ "RoomId", "MapSha256", "StageMapSha256" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattlePresence), global::N3.Protocol.V1.BattlePresence.Parser, new[]{ "RoomId", "Phase" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleResult), global::N3.Protocol.V1.BattleResult.Parser, new[]{ "RoomId", "WinnerIds" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleAbort), global::N3.Protocol.V1.BattleAbort.Parser, new[]{ "RoomId", "Reason", "Detail" }, null, null, null, null)
@@ -335,6 +344,7 @@ namespace N3.Protocol.V1 {
       startedAtMs_ = other.startedAtMs_;
       playerInfo_ = other.playerInfo_ != null ? other.playerInfo_.Clone() : null;
       monsterInfo_ = other.monsterInfo_ != null ? other.monsterInfo_.Clone() : null;
+      stage_ = other.stage_ != null ? other.stage_.Clone() : null;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -389,7 +399,7 @@ namespace N3.Protocol.V1 {
     public const int SeedFieldNumber = 6;
     private uint seed_;
     /// <summary>
-    /// 이번 판의 난수 시드 (0 아님). 맵 선택에 썼고, 전투 서버의 무작위 요소(스폰 종류 뽑기 등)도 이 값으로 시작한다
+    /// 이번 판의 난수 시드 (0 아님). 전투 서버의 무작위 요소(스폰 종류 뽑기 등)를 이 값으로 시작한다
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -404,7 +414,7 @@ namespace N3.Protocol.V1 {
     public const int MapDataFieldNumber = 7;
     private pb::ByteString mapData_ = pb::ByteString.Empty;
     /// <summary>
-    /// MapDefinition 직렬화 바이트. 받은 바이트 그대로 해시를 확인한 뒤 읽는다
+    /// 첫 맵(stage.maps 의 첫 번째와 같음)의 MapDefinition 직렬화 바이트. 받은 바이트 그대로 해시를 확인한 뒤 읽는다
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -473,6 +483,21 @@ namespace N3.Protocol.V1 {
       }
     }
 
+    /// <summary>Field number for the "stage" field.</summary>
+    public const int StageFieldNumber = 12;
+    private global::N3.Protocol.V1.StageMaps stage_;
+    /// <summary>
+    /// 첫 스테이지의 맵 전부. 맵 콘텐츠가 없으면 없음
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.StageMaps Stage {
+      get { return stage_; }
+      set {
+        stage_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -497,6 +522,7 @@ namespace N3.Protocol.V1 {
       if (StartedAtMs != other.StartedAtMs) return false;
       if (!object.Equals(PlayerInfo, other.PlayerInfo)) return false;
       if (!object.Equals(MonsterInfo, other.MonsterInfo)) return false;
+      if (!object.Equals(Stage, other.Stage)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -513,6 +539,7 @@ namespace N3.Protocol.V1 {
       if (StartedAtMs != 0L) hash ^= StartedAtMs.GetHashCode();
       if (playerInfo_ != null) hash ^= PlayerInfo.GetHashCode();
       if (monsterInfo_ != null) hash ^= MonsterInfo.GetHashCode();
+      if (stage_ != null) hash ^= Stage.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -564,6 +591,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(90);
         output.WriteMessage(MonsterInfo);
       }
+      if (stage_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(Stage);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -607,6 +638,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(90);
         output.WriteMessage(MonsterInfo);
       }
+      if (stage_ != null) {
+        output.WriteRawTag(98);
+        output.WriteMessage(Stage);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -641,6 +676,9 @@ namespace N3.Protocol.V1 {
       }
       if (monsterInfo_ != null) {
         size += 1 + pb::CodedOutputStream.ComputeMessageSize(MonsterInfo);
+      }
+      if (stage_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Stage);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -684,6 +722,12 @@ namespace N3.Protocol.V1 {
           MonsterInfo = new global::N3.Protocol.V1.MonsterDef();
         }
         MonsterInfo.MergeFrom(other.MonsterInfo);
+      }
+      if (other.stage_ != null) {
+        if (stage_ == null) {
+          Stage = new global::N3.Protocol.V1.StageMaps();
+        }
+        Stage.MergeFrom(other.Stage);
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -744,6 +788,13 @@ namespace N3.Protocol.V1 {
               MonsterInfo = new global::N3.Protocol.V1.MonsterDef();
             }
             input.ReadMessage(MonsterInfo);
+            break;
+          }
+          case 98: {
+            if (stage_ == null) {
+              Stage = new global::N3.Protocol.V1.StageMaps();
+            }
+            input.ReadMessage(Stage);
             break;
           }
         }
@@ -807,6 +858,810 @@ namespace N3.Protocol.V1 {
             input.ReadMessage(MonsterInfo);
             break;
           }
+          case 98: {
+            if (stage_ == null) {
+              Stage = new global::N3.Protocol.V1.StageMaps();
+            }
+            input.ReadMessage(Stage);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// 한 스테이지(= 씬 하나)의 맵 전부
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class StageMaps : pb::IMessage<StageMaps>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<StageMaps> _parser = new pb::MessageParser<StageMaps>(() => new StageMaps());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<StageMaps> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[2]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public StageMaps() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public StageMaps(StageMaps other) : this() {
+      stageId_ = other.stageId_;
+      maps_ = other.maps_.Clone();
+      nextStageId_ = other.nextStageId_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public StageMaps Clone() {
+      return new StageMaps(this);
+    }
+
+    /// <summary>Field number for the "stage_id" field.</summary>
+    public const int StageIdFieldNumber = 1;
+    private string stageId_ = "";
+    /// <summary>
+    /// 예: stage_01, stage_02, stage_boss
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string StageId {
+      get { return stageId_; }
+      set {
+        stageId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "maps" field.</summary>
+    public const int MapsFieldNumber = 2;
+    private static readonly pb::FieldCodec<global::N3.Protocol.V1.StageMap> _repeated_maps_codec
+        = pb::FieldCodec.ForMessage(18, global::N3.Protocol.V1.StageMap.Parser);
+    private readonly pbc::RepeatedField<global::N3.Protocol.V1.StageMap> maps_ = new pbc::RepeatedField<global::N3.Protocol.V1.StageMap>();
+    /// <summary>
+    /// 진행 순서 (stage_01_01, stage_01_02, ...)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::N3.Protocol.V1.StageMap> Maps {
+      get { return maps_; }
+    }
+
+    /// <summary>Field number for the "next_stage_id" field.</summary>
+    public const int NextStageIdFieldNumber = 3;
+    private string nextStageId_ = "";
+    /// <summary>
+    /// 다음 씬 전환 때 요청할 스테이지. 비어 있으면 마지막 스테이지
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string NextStageId {
+      get { return nextStageId_; }
+      set {
+        nextStageId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as StageMaps);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(StageMaps other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (StageId != other.StageId) return false;
+      if(!maps_.Equals(other.maps_)) return false;
+      if (NextStageId != other.NextStageId) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (StageId.Length != 0) hash ^= StageId.GetHashCode();
+      hash ^= maps_.GetHashCode();
+      if (NextStageId.Length != 0) hash ^= NextStageId.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (StageId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(StageId);
+      }
+      maps_.WriteTo(output, _repeated_maps_codec);
+      if (NextStageId.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(NextStageId);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (StageId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(StageId);
+      }
+      maps_.WriteTo(ref output, _repeated_maps_codec);
+      if (NextStageId.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(NextStageId);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (StageId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(StageId);
+      }
+      size += maps_.CalculateSize(_repeated_maps_codec);
+      if (NextStageId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(NextStageId);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(StageMaps other) {
+      if (other == null) {
+        return;
+      }
+      if (other.StageId.Length != 0) {
+        StageId = other.StageId;
+      }
+      maps_.Add(other.maps_);
+      if (other.NextStageId.Length != 0) {
+        NextStageId = other.NextStageId;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            StageId = input.ReadString();
+            break;
+          }
+          case 18: {
+            maps_.AddEntriesFrom(input, _repeated_maps_codec);
+            break;
+          }
+          case 26: {
+            NextStageId = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            StageId = input.ReadString();
+            break;
+          }
+          case 18: {
+            maps_.AddEntriesFrom(ref input, _repeated_maps_codec);
+            break;
+          }
+          case 26: {
+            NextStageId = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class StageMap : pb::IMessage<StageMap>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<StageMap> _parser = new pb::MessageParser<StageMap>(() => new StageMap());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<StageMap> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[3]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public StageMap() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public StageMap(StageMap other) : this() {
+      mapId_ = other.mapId_;
+      mapData_ = other.mapData_;
+      mapSha256_ = other.mapSha256_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public StageMap Clone() {
+      return new StageMap(this);
+    }
+
+    /// <summary>Field number for the "map_id" field.</summary>
+    public const int MapIdFieldNumber = 1;
+    private string mapId_ = "";
+    /// <summary>
+    /// 예: stage_01_02
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string MapId {
+      get { return mapId_; }
+      set {
+        mapId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "map_data" field.</summary>
+    public const int MapDataFieldNumber = 2;
+    private pb::ByteString mapData_ = pb::ByteString.Empty;
+    /// <summary>
+    /// MapDefinition 직렬화 바이트
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pb::ByteString MapData {
+      get { return mapData_; }
+      set {
+        mapData_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "map_sha256" field.</summary>
+    public const int MapSha256FieldNumber = 3;
+    private pb::ByteString mapSha256_ = pb::ByteString.Empty;
+    /// <summary>
+    /// sha256(map_data), 32바이트
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pb::ByteString MapSha256 {
+      get { return mapSha256_; }
+      set {
+        mapSha256_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as StageMap);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(StageMap other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (MapId != other.MapId) return false;
+      if (MapData != other.MapData) return false;
+      if (MapSha256 != other.MapSha256) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (MapId.Length != 0) hash ^= MapId.GetHashCode();
+      if (MapData.Length != 0) hash ^= MapData.GetHashCode();
+      if (MapSha256.Length != 0) hash ^= MapSha256.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (MapId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(MapId);
+      }
+      if (MapData.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteBytes(MapData);
+      }
+      if (MapSha256.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteBytes(MapSha256);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (MapId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(MapId);
+      }
+      if (MapData.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteBytes(MapData);
+      }
+      if (MapSha256.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteBytes(MapSha256);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (MapId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(MapId);
+      }
+      if (MapData.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeBytesSize(MapData);
+      }
+      if (MapSha256.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeBytesSize(MapSha256);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(StageMap other) {
+      if (other == null) {
+        return;
+      }
+      if (other.MapId.Length != 0) {
+        MapId = other.MapId;
+      }
+      if (other.MapData.Length != 0) {
+        MapData = other.MapData;
+      }
+      if (other.MapSha256.Length != 0) {
+        MapSha256 = other.MapSha256;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            MapId = input.ReadString();
+            break;
+          }
+          case 18: {
+            MapData = input.ReadBytes();
+            break;
+          }
+          case 26: {
+            MapSha256 = input.ReadBytes();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            MapId = input.ReadString();
+            break;
+          }
+          case 18: {
+            MapData = input.ReadBytes();
+            break;
+          }
+          case 26: {
+            MapSha256 = input.ReadBytes();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// POST /internal/battles/stage (메인 서버) 요청 -> 200 StageMaps. 씬이 바뀔 때 전투 서버가 부른다.
+  /// 상태를 바꾸지 않으므로 응답을 못 받았거나 해시가 다르면 같은 요청을 다시 보내면 된다 (항상 같은 내용).
+  /// 시작된 방이 없으면 404 (BATTLE_NOT_FOUND), 이 방에 없는 stage_id 면 400.
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class BattleStageRequest : pb::IMessage<BattleStageRequest>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<BattleStageRequest> _parser = new pb::MessageParser<BattleStageRequest>(() => new BattleStageRequest());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<BattleStageRequest> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[4]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattleStageRequest() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattleStageRequest(BattleStageRequest other) : this() {
+      roomId_ = other.roomId_;
+      stageId_ = other.stageId_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public BattleStageRequest Clone() {
+      return new BattleStageRequest(this);
+    }
+
+    /// <summary>Field number for the "room_id" field.</summary>
+    public const int RoomIdFieldNumber = 1;
+    private string roomId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoomId {
+      get { return roomId_; }
+      set {
+        roomId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "stage_id" field.</summary>
+    public const int StageIdFieldNumber = 2;
+    private string stageId_ = "";
+    /// <summary>
+    /// 앞서 받은 StageMaps.next_stage_id
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string StageId {
+      get { return stageId_; }
+      set {
+        stageId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as BattleStageRequest);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(BattleStageRequest other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RoomId != other.RoomId) return false;
+      if (StageId != other.StageId) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
+      if (StageId.Length != 0) hash ^= StageId.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (StageId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(StageId);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RoomId.Length != 0) {
+        output.WriteRawTag(10);
+        output.WriteString(RoomId);
+      }
+      if (StageId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(StageId);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RoomId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoomId);
+      }
+      if (StageId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(StageId);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(BattleStageRequest other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RoomId.Length != 0) {
+        RoomId = other.RoomId;
+      }
+      if (other.StageId.Length != 0) {
+        StageId = other.StageId;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 18: {
+            StageId = input.ReadString();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            RoomId = input.ReadString();
+            break;
+          }
+          case 18: {
+            StageId = input.ReadString();
+            break;
+          }
         }
       }
     }
@@ -833,7 +1688,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[2]; }
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[5]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -855,6 +1710,7 @@ namespace N3.Protocol.V1 {
     public BattleSetupAck(BattleSetupAck other) : this() {
       roomId_ = other.roomId_;
       mapSha256_ = other.mapSha256_;
+      stageMapSha256_ = other.stageMapSha256_.Clone();
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -891,6 +1747,21 @@ namespace N3.Protocol.V1 {
       }
     }
 
+    /// <summary>Field number for the "stage_map_sha256" field.</summary>
+    public const int StageMapSha256FieldNumber = 3;
+    private static readonly pb::FieldCodec<pb::ByteString> _repeated_stageMapSha256_codec
+        = pb::FieldCodec.ForBytes(26);
+    private readonly pbc::RepeatedField<pb::ByteString> stageMapSha256_ = new pbc::RepeatedField<pb::ByteString>();
+    /// <summary>
+    /// stage.maps 의 map_data 마다 직접 계산한 값 (같은 순서). 메인 서버는 하나라도 다르면 손상으로 보고 다시 보낸다.
+    /// 비어 있으면 stage 를 아직 읽지 않는 예전 전투 서버로 보고 map_sha256 만 확인한다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<pb::ByteString> StageMapSha256 {
+      get { return stageMapSha256_; }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -908,6 +1779,7 @@ namespace N3.Protocol.V1 {
       }
       if (RoomId != other.RoomId) return false;
       if (MapSha256 != other.MapSha256) return false;
+      if(!stageMapSha256_.Equals(other.stageMapSha256_)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -917,6 +1789,7 @@ namespace N3.Protocol.V1 {
       int hash = 1;
       if (RoomId.Length != 0) hash ^= RoomId.GetHashCode();
       if (MapSha256.Length != 0) hash ^= MapSha256.GetHashCode();
+      hash ^= stageMapSha256_.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -943,6 +1816,7 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(18);
         output.WriteBytes(MapSha256);
       }
+      stageMapSha256_.WriteTo(output, _repeated_stageMapSha256_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -961,6 +1835,7 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(18);
         output.WriteBytes(MapSha256);
       }
+      stageMapSha256_.WriteTo(ref output, _repeated_stageMapSha256_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -977,6 +1852,7 @@ namespace N3.Protocol.V1 {
       if (MapSha256.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeBytesSize(MapSha256);
       }
+      size += stageMapSha256_.CalculateSize(_repeated_stageMapSha256_codec);
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -995,6 +1871,7 @@ namespace N3.Protocol.V1 {
       if (other.MapSha256.Length != 0) {
         MapSha256 = other.MapSha256;
       }
+      stageMapSha256_.Add(other.stageMapSha256_);
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -1020,6 +1897,10 @@ namespace N3.Protocol.V1 {
           }
           case 18: {
             MapSha256 = input.ReadBytes();
+            break;
+          }
+          case 26: {
+            stageMapSha256_.AddEntriesFrom(input, _repeated_stageMapSha256_codec);
             break;
           }
         }
@@ -1049,6 +1930,10 @@ namespace N3.Protocol.V1 {
             MapSha256 = input.ReadBytes();
             break;
           }
+          case 26: {
+            stageMapSha256_.AddEntriesFrom(ref input, _repeated_stageMapSha256_codec);
+            break;
+          }
         }
       }
     }
@@ -1075,7 +1960,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[3]; }
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[6]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1313,7 +2198,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[4]; }
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[7]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1545,7 +2430,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[5]; }
+      get { return global::N3.Protocol.V1.InternalReflection.Descriptor.MessageTypes[8]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]

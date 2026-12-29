@@ -84,7 +84,7 @@ namespace N3.Server
         public float? FinishedAt;
 
         /// <summary>
-        /// 방 씬(Scene, 다 불러온 상태)에서 판정을 만들고 참가자를 명단 순서대로 시작방에 세웁니다. 웨이브·목표·소생 값은 메인 서버가 보낸 맵(Map)을,
+        /// 방 씬(Scene, 다 불러온 상태)에서 판정을 만들고 참가자를 명단 순서대로 시작방에 세웁니다. 웨이브·목표·소생 값은 메인 서버가 보낸 맵(Map)을, 같은 씬의 다음 방(1-2) 웨이브는 Setup.Stage 를,
         /// 플레이어·몬스터 수치는 메인 서버가 보낸 정의(Setup.PlayerInfo·MonsterInfo)를 씁니다.
         /// 맵을 전투에 쓸 수 없거나 씬에 필요한 물체·수치 데이터가 없으면 예외.
         /// </summary>
@@ -95,9 +95,7 @@ namespace N3.Server
             var testGate = map.mapId == "stage_01_01" && (UnityEngine.Application.isEditor ||
                 N3.Shared.Config.AppBuild.Info.Version.StartsWith("local-", System.StringComparison.Ordinal));
             var stage = ServerStage.Prepare(Scene, map.GimmickKind, testGate);
-            // shortcut: 메인 서버에는 1-1 맵만 있어 1-2 방 JSON 은 전투 서버 빌드(Resources/Balance)에서 읽음, 메인 서버가 다음 방을 보내게 되면 그 값
-            var next = map.mapId == "stage_01_01" ? StageMapJson.Load("stage_01_02") : null;
-            Battle = new ServerBattle(map, ReadPlayer(Setup.PlayerInfo), ReadMonsters(Setup.MonsterInfo), stage, Random, next);
+            Battle = new ServerBattle(map, ReadPlayer(Setup.PlayerInfo), ReadMonsters(Setup.MonsterInfo), stage, Random, ReadNextRoom(Setup.Stage));
             var index = 0;
             foreach (var id in Setup.PlayerIds) Battle.AddPlayer(id, ++index);
         }
@@ -108,6 +106,21 @@ namespace N3.Server
             if (map == null) throw new System.InvalidOperationException("맵 데이터 없음");
             return MapDesignJson.Parse(Google.Protobuf.JsonFormatter.Default.Format(map), out var error)
                    ?? throw new System.InvalidOperationException($"맵 {map.MapId}을 전투에 쓸 수 없음: {error}");
+        }
+
+        /// <summary>
+        /// 같은 스테이지(씬)의 두 번째 방(1-2)을 메인 서버가 보낸 묶음에서 읽습니다. 방이 하나뿐이면 null, 쓸 수 없으면 예외.
+        /// 빌드 안 파일(StageMapJson.Load)은 LAN·1인·에디터 테스트용이고 전투 서버는 읽지 않습니다.
+        /// shortcut: 판정(ServerBattle)이 한 씬에 방 두 개까지만 진행함, 방이 더 있으면 조용히 건너뛰지 않고 거절. 여러 방을 진행하게 되면 목록으로 바꿈
+        /// </summary>
+        internal static StageMapJson ReadNextRoom(StageMaps stage)
+        {
+            if (stage == null || stage.Maps.Count == 0) throw new System.InvalidOperationException("stage 없음 (메인 서버가 스테이지 맵을 보내지 않음)");
+            if (stage.Maps.Count == 1) return null;
+            if (stage.Maps.Count > 2) throw new System.InvalidOperationException($"{stage.StageId} 의 방이 {stage.Maps.Count}개 (전투 서버는 한 씬에 2개까지 진행)");
+            var next = stage.Maps[1];
+            return StageMapJson.Parse(Google.Protobuf.JsonFormatter.Default.Format(MapDefinition.Parser.ParseFrom(next.MapData)), out var error)
+                   ?? throw new System.InvalidOperationException($"맵 {next.MapId}을 전투에 쓸 수 없음: {error}");
         }
 
         // 값이 0·false인 필드도 JSON에 남깁니다. 빠지면 PlayerBalance의 기본값(예: 배율 1)이 대신 들어가는 항목이 있습니다.

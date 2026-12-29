@@ -110,8 +110,12 @@ namespace N3.Server
 
             SetupResult(int status, string message, BattleSetupAck ack) { Status = status; Message = message; Ack = ack; }
 
-            public static SetupResult Ok(BattleSetup setup) =>
-                new(200, null, new BattleSetupAck { RoomId = setup.RoomId, MapSha256 = BattleSetupCheck.Sha256(setup.MapData) });
+            public static SetupResult Ok(BattleSetup setup)
+            {
+                var ack = new BattleSetupAck { RoomId = setup.RoomId, MapSha256 = BattleSetupCheck.Sha256(setup.MapData) };
+                ack.StageMapSha256.AddRange(setup.Stage.Maps.Select(m => BattleSetupCheck.Sha256(m.MapData)));
+                return new SetupResult(200, null, ack);
+            }
             public static SetupResult Fail(int status, string message) => new(status, message, null);
         }
 
@@ -541,6 +545,7 @@ namespace N3.Server
             _presence[room.RoomId] = new BattlePresenceSchedule();
             Debug.Log($"[BattleServer] 방 생성({source}): {room.RoomId} #{setup.RoomNo}, 참가자 {string.Join(", ", setup.PlayerIds)}, " +
                       $"시드 {setup.Seed}, 맵 {map.MapId} ({setup.MapData.Length}바이트, sha256 {Hex(setup.MapSha256, 8)}…), " +
+                      $"스테이지 {setup.Stage.StageId} [{string.Join(", ", setup.Stage.Maps.Select(m => m.MapId))}], " +
                       $"플레이어 {setup.PlayerInfo?.SourceRevision ?? "없음"}, 몬스터 {setup.MonsterInfo?.SourceRevision ?? "없음"}, 진행 중인 방 {_rooms.Count}개");
             if (_rooms.Count > _settings.RoomWarn)
             {
