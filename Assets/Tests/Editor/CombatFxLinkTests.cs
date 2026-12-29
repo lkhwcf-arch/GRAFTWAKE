@@ -393,12 +393,12 @@ namespace N3.Client.Tests
             try
             {
                 var shot = new N3.Client.Lan.LanShot { FirstId = 1, PlayerId = 1, Origin = new Vector3(500f, 1f, 500f), Yaws = new[] { -5f, 0f, 5f }, Speed = 10f, Range = 10f };
-                shots.Add(shot, null, 0f, 0f, 1f);
+                shots.Add(shot, null, 0f, 1f);
                 Assert.AreEqual(3, shots.Count);
                 shots.Clear();
                 Assert.AreEqual(0, shots.Count);
                 shot.FirstId = 4;
-                shots.Add(shot, null, 0f, 0f, 1f);
+                shots.Add(shot, null, 0f, 1f);
                 Assert.AreEqual(3, shots.Count);
             }
             finally { Object.DestroyImmediate(root); }
