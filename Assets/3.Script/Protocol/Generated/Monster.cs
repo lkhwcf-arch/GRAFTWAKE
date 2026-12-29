@@ -38,52 +38,60 @@ namespace N3.Protocol.V1 {
             "X2VtZXJnZW5jZV9hdHRhY2tfZGVsYXlfc2Vjb25kcxgKIAEoAhIkChxzcGF3",
             "bl9wbGF5ZXJfY2xlYXJhbmNlX3VuaXRzGAsgASgCEiIKGnNwYXduX2ZhbGxi",
             "YWNrX3JhZGlpX3VuaXRzGAwgAygCEiEKGXNwYXduX2ZhbGxiYWNrX2RpcmVj",
-            "dGlvbnMYDSABKAUSGwoTc3Bhd25fcmV0cnlfc2Vjb25kcxgOIAEoAiKPAgoM",
+            "dGlvbnMYDSABKAUSGwoTc3Bhd25fcmV0cnlfc2Vjb25kcxgOIAEoAiK3AgoM",
             "TW9uc3RlclN0YXRzEgoKAmlkGAEgASgJEg4KBm1heF9ocBgCIAEoAhIjChtt",
             "b3ZlX3NwZWVkX3VuaXRzX3Blcl9zZWNvbmQYAyABKAISIAoYYXR0YWNrX3N0",
             "YXJ0X3JhbmdlX3VuaXRzGAQgASgCEiMKFnJlcXVpcmVzX2xpbmVfb2Zfc2ln",
             "aHQYBSABKAhIAIgBARIfChJyZXRyZWF0X3doZW5fY2xvc2UYBiABKAhIAYgB",
-            "ARIkCgZhdHRhY2sYByABKAsyFC5uMy52MS5Nb25zdGVyQXR0YWNrQhkKF19y",
-            "ZXF1aXJlc19saW5lX29mX3NpZ2h0QhUKE19yZXRyZWF0X3doZW5fY2xvc2Ui",
-            "nAsKDU1vbnN0ZXJBdHRhY2sSDAoEa2luZBgBIAEoCRIYChByZWNvdmVyeV9z",
-            "ZWNvbmRzGAIgASgCEhsKDmRhbWFnZV9wZXJfaGl0GAMgASgCSACIAQESHQoQ",
-            "dHJhY2tpbmdfc2Vjb25kcxgEIAEoAkgBiAEBEiUKGGRpcmVjdGlvbl9sb2Nr",
-            "ZWRfc2Vjb25kcxgFIAEoAkgCiAEBEhkKDHJhZGl1c191bml0cxgGIAEoAkgD",
-            "iAEBEhgKC3JhbmdlX3VuaXRzGAcgASgCSASIAQESHQoQYmxvY2tlZF9ieV9j",
-            "b3ZlchgIIAEoCEgFiAEBEh8KEmJsb2NrYWJsZV9ieV9ibGFkZRgJIAEoCEgG",
-            "iAEBEhgKC2FyY19kZWdyZWVzGAogASgCSAeIAQESGwoOYWN0aXZlX3NlY29u",
-            "ZHMYCyABKAJICIgBARIgChNtYXhfaGl0c19wZXJfcGxheWVyGAwgASgNSAmI",
-            "AQESLgohbWluX3dpbmR1cF9zdGFydF90b19zdGFydF9zZWNvbmRzGA0gASgC",
-            "SAqIAQESIgoVZGFtYWdlX3Blcl9wcm9qZWN0aWxlGA4gASgCSAuIAQESJgoZ",
-            "aW5pdGlhbF9kZWxheV9taW5fc2Vjb25kcxgPIAEoAkgMiAEBEiYKGWluaXRp",
-            "YWxfZGVsYXlfbWF4X3NlY29uZHMYECABKAJIDYgBARIbCg53aW5kdXBfc2Vj",
-            "b25kcxgRIAEoAkgOiAEBEisKHmZpbmFsX2RpcmVjdGlvbl9sb2NrZWRfc2Vj",
-            "b25kcxgSIAEoAkgPiAEBEiEKGXByb2plY3RpbGVfYW5nbGVzX2RlZ3JlZXMY",
-            "EyADKAISIwoWc3BlZWRfdW5pdHNfcGVyX3NlY29uZBgUIAEoAkgQiAEBEhMK",
-            "BmhvbWluZxgVIAEoCEgRiAEBEiwKH21pbl9maXJlX3RvX25leHRfd2luZHVw",
-            "X3NlY29uZHMYFiABKAJIEogBARIdChBmdWxsX3dpZHRoX3VuaXRzGBcgASgC",
-            "SBOIAQESHwoSYWZ0ZXJpbWFnZV9zZWNvbmRzGBggASgCSBSIAQESJAoXYWZ0",
-            "ZXJpbWFnZV9kZWFsc19kYW1hZ2UYGSABKAhIFYgBARIlChhtaW5fZmlyZV90",
-            "b19maXJlX3NlY29uZHMYGiABKAJIFogBAUIRCg9fZGFtYWdlX3Blcl9oaXRC",
-            "EwoRX3RyYWNraW5nX3NlY29uZHNCGwoZX2RpcmVjdGlvbl9sb2NrZWRfc2Vj",
-            "b25kc0IPCg1fcmFkaXVzX3VuaXRzQg4KDF9yYW5nZV91bml0c0ITChFfYmxv",
-            "Y2tlZF9ieV9jb3ZlckIVChNfYmxvY2thYmxlX2J5X2JsYWRlQg4KDF9hcmNf",
-            "ZGVncmVlc0IRCg9fYWN0aXZlX3NlY29uZHNCFgoUX21heF9oaXRzX3Blcl9w",
-            "bGF5ZXJCJAoiX21pbl93aW5kdXBfc3RhcnRfdG9fc3RhcnRfc2Vjb25kc0IY",
-            "ChZfZGFtYWdlX3Blcl9wcm9qZWN0aWxlQhwKGl9pbml0aWFsX2RlbGF5X21p",
-            "bl9zZWNvbmRzQhwKGl9pbml0aWFsX2RlbGF5X21heF9zZWNvbmRzQhEKD193",
-            "aW5kdXBfc2Vjb25kc0IhCh9fZmluYWxfZGlyZWN0aW9uX2xvY2tlZF9zZWNv",
-            "bmRzQhkKF19zcGVlZF91bml0c19wZXJfc2Vjb25kQgkKB19ob21pbmdCIgog",
-            "X21pbl9maXJlX3RvX25leHRfd2luZHVwX3NlY29uZHNCEwoRX2Z1bGxfd2lk",
-            "dGhfdW5pdHNCFQoTX2FmdGVyaW1hZ2Vfc2Vjb25kc0IaChhfYWZ0ZXJpbWFn",
-            "ZV9kZWFsc19kYW1hZ2VCGwoZX21pbl9maXJlX3RvX2ZpcmVfc2Vjb25kc0IR",
-            "qgIOTjMuUHJvdG9jb2wuVjFiBnByb3RvMw=="));
+            "ARIkCgZhdHRhY2sYByABKAsyFC5uMy52MS5Nb25zdGVyQXR0YWNrEiYKB2Fj",
+            "dGlvbnMYCCABKAsyFS5uMy52MS5Nb25zdGVyQWN0aW9uc0IZChdfcmVxdWly",
+            "ZXNfbGluZV9vZl9zaWdodEIVChNfcmV0cmVhdF93aGVuX2Nsb3NlIs8BCg5N",
+            "b25zdGVyQWN0aW9ucxIiCgRpZGxlGAEgASgLMhQubjMudjEuTW9uc3RlckFj",
+            "dGlvbhIhCgNydW4YAiABKAsyFC5uMy52MS5Nb25zdGVyQWN0aW9uEisKDXdh",
+            "cm5pbmdfc2lnbnMYAyABKAsyFC5uMy52MS5Nb25zdGVyQWN0aW9uEiQKBmF0",
+            "dGFjaxgEIAEoCzIULm4zLnYxLk1vbnN0ZXJBY3Rpb24SIwoFZGVhdGgYBSAB",
+            "KAsyFC5uMy52MS5Nb25zdGVyQWN0aW9uIiMKDU1vbnN0ZXJBY3Rpb24SEgoK",
+            "YW5pbWF0aW9ucxgBIAMoCSKcCwoNTW9uc3RlckF0dGFjaxIMCgRraW5kGAEg",
+            "ASgJEhgKEHJlY292ZXJ5X3NlY29uZHMYAiABKAISGwoOZGFtYWdlX3Blcl9o",
+            "aXQYAyABKAJIAIgBARIdChB0cmFja2luZ19zZWNvbmRzGAQgASgCSAGIAQES",
+            "JQoYZGlyZWN0aW9uX2xvY2tlZF9zZWNvbmRzGAUgASgCSAKIAQESGQoMcmFk",
+            "aXVzX3VuaXRzGAYgASgCSAOIAQESGAoLcmFuZ2VfdW5pdHMYByABKAJIBIgB",
+            "ARIdChBibG9ja2VkX2J5X2NvdmVyGAggASgISAWIAQESHwoSYmxvY2thYmxl",
+            "X2J5X2JsYWRlGAkgASgISAaIAQESGAoLYXJjX2RlZ3JlZXMYCiABKAJIB4gB",
+            "ARIbCg5hY3RpdmVfc2Vjb25kcxgLIAEoAkgIiAEBEiAKE21heF9oaXRzX3Bl",
+            "cl9wbGF5ZXIYDCABKA1ICYgBARIuCiFtaW5fd2luZHVwX3N0YXJ0X3RvX3N0",
+            "YXJ0X3NlY29uZHMYDSABKAJICogBARIiChVkYW1hZ2VfcGVyX3Byb2plY3Rp",
+            "bGUYDiABKAJIC4gBARImChlpbml0aWFsX2RlbGF5X21pbl9zZWNvbmRzGA8g",
+            "ASgCSAyIAQESJgoZaW5pdGlhbF9kZWxheV9tYXhfc2Vjb25kcxgQIAEoAkgN",
+            "iAEBEhsKDndpbmR1cF9zZWNvbmRzGBEgASgCSA6IAQESKwoeZmluYWxfZGly",
+            "ZWN0aW9uX2xvY2tlZF9zZWNvbmRzGBIgASgCSA+IAQESIQoZcHJvamVjdGls",
+            "ZV9hbmdsZXNfZGVncmVlcxgTIAMoAhIjChZzcGVlZF91bml0c19wZXJfc2Vj",
+            "b25kGBQgASgCSBCIAQESEwoGaG9taW5nGBUgASgISBGIAQESLAofbWluX2Zp",
+            "cmVfdG9fbmV4dF93aW5kdXBfc2Vjb25kcxgWIAEoAkgSiAEBEh0KEGZ1bGxf",
+            "d2lkdGhfdW5pdHMYFyABKAJIE4gBARIfChJhZnRlcmltYWdlX3NlY29uZHMY",
+            "GCABKAJIFIgBARIkChdhZnRlcmltYWdlX2RlYWxzX2RhbWFnZRgZIAEoCEgV",
+            "iAEBEiUKGG1pbl9maXJlX3RvX2ZpcmVfc2Vjb25kcxgaIAEoAkgWiAEBQhEK",
+            "D19kYW1hZ2VfcGVyX2hpdEITChFfdHJhY2tpbmdfc2Vjb25kc0IbChlfZGly",
+            "ZWN0aW9uX2xvY2tlZF9zZWNvbmRzQg8KDV9yYWRpdXNfdW5pdHNCDgoMX3Jh",
+            "bmdlX3VuaXRzQhMKEV9ibG9ja2VkX2J5X2NvdmVyQhUKE19ibG9ja2FibGVf",
+            "YnlfYmxhZGVCDgoMX2FyY19kZWdyZWVzQhEKD19hY3RpdmVfc2Vjb25kc0IW",
+            "ChRfbWF4X2hpdHNfcGVyX3BsYXllckIkCiJfbWluX3dpbmR1cF9zdGFydF90",
+            "b19zdGFydF9zZWNvbmRzQhgKFl9kYW1hZ2VfcGVyX3Byb2plY3RpbGVCHAoa",
+            "X2luaXRpYWxfZGVsYXlfbWluX3NlY29uZHNCHAoaX2luaXRpYWxfZGVsYXlf",
+            "bWF4X3NlY29uZHNCEQoPX3dpbmR1cF9zZWNvbmRzQiEKH19maW5hbF9kaXJl",
+            "Y3Rpb25fbG9ja2VkX3NlY29uZHNCGQoXX3NwZWVkX3VuaXRzX3Blcl9zZWNv",
+            "bmRCCQoHX2hvbWluZ0IiCiBfbWluX2ZpcmVfdG9fbmV4dF93aW5kdXBfc2Vj",
+            "b25kc0ITChFfZnVsbF93aWR0aF91bml0c0IVChNfYWZ0ZXJpbWFnZV9zZWNv",
+            "bmRzQhoKGF9hZnRlcmltYWdlX2RlYWxzX2RhbWFnZUIbChlfbWluX2ZpcmVf",
+            "dG9fZmlyZV9zZWNvbmRzQhGqAg5OMy5Qcm90b2NvbC5WMWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterDef), global::N3.Protocol.V1.MonsterDef.Parser, new[]{ "SchemaVersion", "SourceRevision", "Common", "Monsters" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterCommon), global::N3.Protocol.V1.MonsterCommon.Parser, new[]{ "ContactDamage", "TargetCompareIntervalSeconds", "TargetSwitchAdvantageUnits", "LockTargetThroughRecovery", "HitStunSeconds", "KnockbackOnHit", "PreferredSeparationUnits", "SpawnWarningSeconds", "InvulnerableDuringEmergence", "PostEmergenceAttackDelaySeconds", "SpawnPlayerClearanceUnits", "SpawnFallbackRadiiUnits", "SpawnFallbackDirections", "SpawnRetrySeconds" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterStats), global::N3.Protocol.V1.MonsterStats.Parser, new[]{ "Id", "MaxHp", "MoveSpeedUnitsPerSecond", "AttackStartRangeUnits", "RequiresLineOfSight", "RetreatWhenClose", "Attack" }, new[]{ "RequiresLineOfSight", "RetreatWhenClose" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterStats), global::N3.Protocol.V1.MonsterStats.Parser, new[]{ "Id", "MaxHp", "MoveSpeedUnitsPerSecond", "AttackStartRangeUnits", "RequiresLineOfSight", "RetreatWhenClose", "Attack", "Actions" }, new[]{ "RequiresLineOfSight", "RetreatWhenClose" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterActions), global::N3.Protocol.V1.MonsterActions.Parser, new[]{ "Idle", "Run", "WarningSigns", "Attack", "Death" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterAction), global::N3.Protocol.V1.MonsterAction.Parser, new[]{ "Animations" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.MonsterAttack), global::N3.Protocol.V1.MonsterAttack.Parser, new[]{ "Kind", "RecoverySeconds", "DamagePerHit", "TrackingSeconds", "DirectionLockedSeconds", "RadiusUnits", "RangeUnits", "BlockedByCover", "BlockableByBlade", "ArcDegrees", "ActiveSeconds", "MaxHitsPerPlayer", "MinWindupStartToStartSeconds", "DamagePerProjectile", "InitialDelayMinSeconds", "InitialDelayMaxSeconds", "WindupSeconds", "FinalDirectionLockedSeconds", "ProjectileAnglesDegrees", "SpeedUnitsPerSecond", "Homing", "MinFireToNextWindupSeconds", "FullWidthUnits", "AfterimageSeconds", "AfterimageDealsDamage", "MinFireToFireSeconds" }, new[]{ "DamagePerHit", "TrackingSeconds", "DirectionLockedSeconds", "RadiusUnits", "RangeUnits", "BlockedByCover", "BlockableByBlade", "ArcDegrees", "ActiveSeconds", "MaxHitsPerPlayer", "MinWindupStartToStartSeconds", "DamagePerProjectile", "InitialDelayMinSeconds", "InitialDelayMaxSeconds", "WindupSeconds", "FinalDirectionLockedSeconds", "SpeedUnitsPerSecond", "Homing", "MinFireToNextWindupSeconds", "FullWidthUnits", "AfterimageSeconds", "AfterimageDealsDamage", "MinFireToFireSeconds" }, null, null, null)
           }));
     }
@@ -1130,6 +1138,7 @@ namespace N3.Protocol.V1 {
       requiresLineOfSight_ = other.requiresLineOfSight_;
       retreatWhenClose_ = other.retreatWhenClose_;
       attack_ = other.attack_ != null ? other.attack_.Clone() : null;
+      actions_ = other.actions_ != null ? other.actions_.Clone() : null;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -1143,7 +1152,7 @@ namespace N3.Protocol.V1 {
     public const int IdFieldNumber = 1;
     private string id_ = "";
     /// <summary>
-    /// 예: melee, ranged, laser
+    /// melee, ranged, laser, charger, grabber
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -1256,6 +1265,18 @@ namespace N3.Protocol.V1 {
       }
     }
 
+    /// <summary>Field number for the "actions" field.</summary>
+    public const int ActionsFieldNumber = 8;
+    private global::N3.Protocol.V1.MonsterActions actions_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MonsterActions Actions {
+      get { return actions_; }
+      set {
+        actions_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -1278,6 +1299,7 @@ namespace N3.Protocol.V1 {
       if (RequiresLineOfSight != other.RequiresLineOfSight) return false;
       if (RetreatWhenClose != other.RetreatWhenClose) return false;
       if (!object.Equals(Attack, other.Attack)) return false;
+      if (!object.Equals(Actions, other.Actions)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1292,6 +1314,7 @@ namespace N3.Protocol.V1 {
       if (HasRequiresLineOfSight) hash ^= RequiresLineOfSight.GetHashCode();
       if (HasRetreatWhenClose) hash ^= RetreatWhenClose.GetHashCode();
       if (attack_ != null) hash ^= Attack.GetHashCode();
+      if (actions_ != null) hash ^= Actions.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1338,6 +1361,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(58);
         output.WriteMessage(Attack);
       }
+      if (actions_ != null) {
+        output.WriteRawTag(66);
+        output.WriteMessage(Actions);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1376,6 +1403,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(58);
         output.WriteMessage(Attack);
       }
+      if (actions_ != null) {
+        output.WriteRawTag(66);
+        output.WriteMessage(Actions);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1406,6 +1437,9 @@ namespace N3.Protocol.V1 {
       }
       if (attack_ != null) {
         size += 1 + pb::CodedOutputStream.ComputeMessageSize(Attack);
+      }
+      if (actions_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Actions);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -1442,6 +1476,12 @@ namespace N3.Protocol.V1 {
           Attack = new global::N3.Protocol.V1.MonsterAttack();
         }
         Attack.MergeFrom(other.Attack);
+      }
+      if (other.actions_ != null) {
+        if (actions_ == null) {
+          Actions = new global::N3.Protocol.V1.MonsterActions();
+        }
+        Actions.MergeFrom(other.Actions);
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -1491,6 +1531,13 @@ namespace N3.Protocol.V1 {
               Attack = new global::N3.Protocol.V1.MonsterAttack();
             }
             input.ReadMessage(Attack);
+            break;
+          }
+          case 66: {
+            if (actions_ == null) {
+              Actions = new global::N3.Protocol.V1.MonsterActions();
+            }
+            input.ReadMessage(Actions);
             break;
           }
         }
@@ -1543,6 +1590,614 @@ namespace N3.Protocol.V1 {
             input.ReadMessage(Attack);
             break;
           }
+          case 66: {
+            if (actions_ == null) {
+              Actions = new global::N3.Protocol.V1.MonsterActions();
+            }
+            input.ReadMessage(Actions);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// 전투 동작 5가지. 종류마다 모두 적는다 (빠지면 메인 서버가 시작되지 않음).
+  /// 시간·범위·피해는 여기 두지 않고 attack 값을 쓴다. 예: 전조 시간 = windup_seconds, 없으면 tracking_seconds + direction_locked_seconds
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class MonsterActions : pb::IMessage<MonsterActions>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<MonsterActions> _parser = new pb::MessageParser<MonsterActions>(() => new MonsterActions());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<MonsterActions> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MonsterReflection.Descriptor.MessageTypes[3]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MonsterActions() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MonsterActions(MonsterActions other) : this() {
+      idle_ = other.idle_ != null ? other.idle_.Clone() : null;
+      run_ = other.run_ != null ? other.run_.Clone() : null;
+      warningSigns_ = other.warningSigns_ != null ? other.warningSigns_.Clone() : null;
+      attack_ = other.attack_ != null ? other.attack_.Clone() : null;
+      death_ = other.death_ != null ? other.death_.Clone() : null;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MonsterActions Clone() {
+      return new MonsterActions(this);
+    }
+
+    /// <summary>Field number for the "idle" field.</summary>
+    public const int IdleFieldNumber = 1;
+    private global::N3.Protocol.V1.MonsterAction idle_;
+    /// <summary>
+    /// 대기
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MonsterAction Idle {
+      get { return idle_; }
+      set {
+        idle_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "run" field.</summary>
+    public const int RunFieldNumber = 2;
+    private global::N3.Protocol.V1.MonsterAction run_;
+    /// <summary>
+    /// 이동·추적
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MonsterAction Run {
+      get { return run_; }
+      set {
+        run_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "warning_signs" field.</summary>
+    public const int WarningSignsFieldNumber = 3;
+    private global::N3.Protocol.V1.MonsterAction warningSigns_;
+    /// <summary>
+    /// 전조증상: 공격 시작부터 판정(발사) 전까지. 등장 경고(common.spawn_warning_seconds)와 다름
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MonsterAction WarningSigns {
+      get { return warningSigns_; }
+      set {
+        warningSigns_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "attack" field.</summary>
+    public const int AttackFieldNumber = 4;
+    private global::N3.Protocol.V1.MonsterAction attack_;
+    /// <summary>
+    /// 공격 판정(발사)과 그 뒤 회복
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MonsterAction Attack {
+      get { return attack_; }
+      set {
+        attack_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "death" field.</summary>
+    public const int DeathFieldNumber = 5;
+    private global::N3.Protocol.V1.MonsterAction death_;
+    /// <summary>
+    /// 사망
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::N3.Protocol.V1.MonsterAction Death {
+      get { return death_; }
+      set {
+        death_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as MonsterActions);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(MonsterActions other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (!object.Equals(Idle, other.Idle)) return false;
+      if (!object.Equals(Run, other.Run)) return false;
+      if (!object.Equals(WarningSigns, other.WarningSigns)) return false;
+      if (!object.Equals(Attack, other.Attack)) return false;
+      if (!object.Equals(Death, other.Death)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (idle_ != null) hash ^= Idle.GetHashCode();
+      if (run_ != null) hash ^= Run.GetHashCode();
+      if (warningSigns_ != null) hash ^= WarningSigns.GetHashCode();
+      if (attack_ != null) hash ^= Attack.GetHashCode();
+      if (death_ != null) hash ^= Death.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (idle_ != null) {
+        output.WriteRawTag(10);
+        output.WriteMessage(Idle);
+      }
+      if (run_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Run);
+      }
+      if (warningSigns_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(WarningSigns);
+      }
+      if (attack_ != null) {
+        output.WriteRawTag(34);
+        output.WriteMessage(Attack);
+      }
+      if (death_ != null) {
+        output.WriteRawTag(42);
+        output.WriteMessage(Death);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (idle_ != null) {
+        output.WriteRawTag(10);
+        output.WriteMessage(Idle);
+      }
+      if (run_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Run);
+      }
+      if (warningSigns_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(WarningSigns);
+      }
+      if (attack_ != null) {
+        output.WriteRawTag(34);
+        output.WriteMessage(Attack);
+      }
+      if (death_ != null) {
+        output.WriteRawTag(42);
+        output.WriteMessage(Death);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (idle_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Idle);
+      }
+      if (run_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Run);
+      }
+      if (warningSigns_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(WarningSigns);
+      }
+      if (attack_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Attack);
+      }
+      if (death_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Death);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(MonsterActions other) {
+      if (other == null) {
+        return;
+      }
+      if (other.idle_ != null) {
+        if (idle_ == null) {
+          Idle = new global::N3.Protocol.V1.MonsterAction();
+        }
+        Idle.MergeFrom(other.Idle);
+      }
+      if (other.run_ != null) {
+        if (run_ == null) {
+          Run = new global::N3.Protocol.V1.MonsterAction();
+        }
+        Run.MergeFrom(other.Run);
+      }
+      if (other.warningSigns_ != null) {
+        if (warningSigns_ == null) {
+          WarningSigns = new global::N3.Protocol.V1.MonsterAction();
+        }
+        WarningSigns.MergeFrom(other.WarningSigns);
+      }
+      if (other.attack_ != null) {
+        if (attack_ == null) {
+          Attack = new global::N3.Protocol.V1.MonsterAction();
+        }
+        Attack.MergeFrom(other.Attack);
+      }
+      if (other.death_ != null) {
+        if (death_ == null) {
+          Death = new global::N3.Protocol.V1.MonsterAction();
+        }
+        Death.MergeFrom(other.Death);
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            if (idle_ == null) {
+              Idle = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(Idle);
+            break;
+          }
+          case 18: {
+            if (run_ == null) {
+              Run = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(Run);
+            break;
+          }
+          case 26: {
+            if (warningSigns_ == null) {
+              WarningSigns = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(WarningSigns);
+            break;
+          }
+          case 34: {
+            if (attack_ == null) {
+              Attack = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(Attack);
+            break;
+          }
+          case 42: {
+            if (death_ == null) {
+              Death = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(Death);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            if (idle_ == null) {
+              Idle = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(Idle);
+            break;
+          }
+          case 18: {
+            if (run_ == null) {
+              Run = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(Run);
+            break;
+          }
+          case 26: {
+            if (warningSigns_ == null) {
+              WarningSigns = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(WarningSigns);
+            break;
+          }
+          case 34: {
+            if (attack_ == null) {
+              Attack = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(Attack);
+            break;
+          }
+          case 42: {
+            if (death_ == null) {
+              Death = new global::N3.Protocol.V1.MonsterAction();
+            }
+            input.ReadMessage(Death);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class MonsterAction : pb::IMessage<MonsterAction>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<MonsterAction> _parser = new pb::MessageParser<MonsterAction>(() => new MonsterAction());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<MonsterAction> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::N3.Protocol.V1.MonsterReflection.Descriptor.MessageTypes[4]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MonsterAction() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MonsterAction(MonsterAction other) : this() {
+      animations_ = other.animations_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public MonsterAction Clone() {
+      return new MonsterAction(this);
+    }
+
+    /// <summary>Field number for the "animations" field.</summary>
+    public const int AnimationsFieldNumber = 1;
+    private static readonly pb::FieldCodec<string> _repeated_animations_codec
+        = pb::FieldCodec.ForString(10);
+    private readonly pbc::RepeatedField<string> animations_ = new pbc::RepeatedField<string>();
+    /// <summary>
+    /// Unity Animator 상태 이름. 비어 있으면({}) 아직 정해지지 않음.
+    /// attack·warning_signs 는 이어서 재생하는 순서, death 는 쓰러지는 방향에 따라 하나를 고르는 후보 (순서 = DeathIndex)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> Animations {
+      get { return animations_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as MonsterAction);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(MonsterAction other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if(!animations_.Equals(other.animations_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      hash ^= animations_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      animations_.WriteTo(output, _repeated_animations_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      animations_.WriteTo(ref output, _repeated_animations_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      size += animations_.CalculateSize(_repeated_animations_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(MonsterAction other) {
+      if (other == null) {
+        return;
+      }
+      animations_.Add(other.animations_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 10: {
+            animations_.AddEntriesFrom(input, _repeated_animations_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 10: {
+            animations_.AddEntriesFrom(ref input, _repeated_animations_codec);
+            break;
+          }
         }
       }
     }
@@ -1566,7 +2221,7 @@ namespace N3.Protocol.V1 {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::N3.Protocol.V1.MonsterReflection.Descriptor.MessageTypes[3]; }
+      get { return global::N3.Protocol.V1.MonsterReflection.Descriptor.MessageTypes[5]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1626,7 +2281,7 @@ namespace N3.Protocol.V1 {
     public const int KindFieldNumber = 1;
     private string kind_ = "";
     /// <summary>
-    /// sector, projectileFan, instantBeam
+    /// sector, projectileFan, instantBeam, charge(돌진), grab(포획)
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
