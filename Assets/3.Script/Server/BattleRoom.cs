@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Mirror;
 using N3.Protocol.V1;
 using N3.Shared.Content;
+using N3.Shared.Maps;
 using N3.Shared.Network;
 using UnityEngine.SceneManagement;
 
@@ -13,6 +15,20 @@ namespace N3.Server
     /// → InBattle: 모두 준비 완료, 이동 계산·스냅샷 → Finished
     /// </summary>
     public enum BattleRoomState { WaitingPlayers, Loading, InBattle, Finished }
+
+    /// <summary>씬 전환(1-2 승강기 → 2스테이지) 진행 상태. 끝나면 BattleRoom.StageChange 가 null 로 돌아갑니다. 순서: BattleServer.UpdateStageChange</summary>
+    internal sealed class StageChange
+    {
+        /// <summary>승강기가 출발한 시각 (Time.realtimeSinceStartup)</summary>
+        public float Since;
+        /// <summary>메인 서버에서 다음 스테이지 맵을 받는 중 (해시 확인까지)</summary>
+        public Task<(SetupStatus Status, StageMaps Stage)> Fetch;
+        /// <summary>맵을 받아 새 씬을 불러오기 시작함. 이때부터 room.Scene 은 새 씬이고 OldScene 이 이전 씬</summary>
+        public bool Loading;
+        public Scene OldScene;
+        /// <summary>클라이언트에 새 BattleStart 를 보낸 시각. 아직이면 null</summary>
+        public float? SentAt;
+    }
 
     /// <summary>방 하나의 전투 상태. 방마다 씬(물리 포함)을 따로 가지며 방 사이에 상태를 공유하지 않습니다. 설계 3.3</summary>
     public sealed class BattleRoom
@@ -60,6 +76,12 @@ namespace N3.Server
         public readonly BattleSetup Setup;
         /// <summary>이번 판의 맵 (Setup.MapData를 읽은 것). 전투 담당은 이 데이터로 맵 구성·웨이브 진행을 합니다</summary>
         public readonly MapDefinition Map;
+        /// <summary>지금 씬의 맵 묶음. 처음에는 Setup.Stage, 씬이 바뀌면 메인 서버에서 새로 받은 것</summary>
+        public StageMaps Stage { get; internal set; }
+        /// <summary>씬 전환 중이면 진행 상태, 아니면 null</summary>
+        internal StageChange StageChange;
+        /// <summary>1-2 를 끝냈고 메인 서버에 2스테이지 맵이 있음: 전투를 끝내지 않고 씬을 바꿉니다</summary>
+        internal bool ReachedNextStage => Battle is { Phase: BattlePhase.Complete, Room: 2 } && Stage?.NextStageId == BattleScene.StageTwoId;
         /// <summary>이번 판의 난수. Setup.Seed로 시작하므로 같은 시드면 같은 순서로 나옵니다 (스폰 종류 뽑기 등은 이것만 쓰세요)</summary>
         public readonly System.Random Random;
         /// <summary>이 방만 쓰는 전투 씬 사본 (물리 분리). StageLoader 가 다 불러오면 채웁니다 (그 전에는 유효하지 않음)</summary>
@@ -73,6 +95,7 @@ namespace N3.Server
         {
             Setup = setup;
             Map = map;
+            Stage = setup.Stage;
             Random = new System.Random(unchecked((int)setup.Seed));
             Scene = scene;
             Players = setup.PlayerIds.ToDictionary(id => id, id => new PlayerSlot(id));
@@ -99,6 +122,9 @@ namespace N3.Server
             var index = 0;
             foreach (var id in Setup.PlayerIds) Battle.AddPlayer(id, ++index);
         }
+
+        /// <summary>2스테이지 씬(Scene, 다 불러온 상태)에서 판정을 이어 갑니다. 플레이어 상태는 그대로입니다.</summary>
+        internal void EnterStageTwo() => Battle.EnterStageTwo(ServerStage.PrepareStageTwo(Scene));
 
         /// <summary>메인 서버 맵을 판정이 읽는 형식으로 바꿉니다. 필드 이름이 같아(proto JSON camelCase) JSON 으로 옮깁니다. 쓸 수 없으면 예외.</summary>
         internal static MapDesignJson ReadMap(MapDefinition map)
@@ -200,6 +226,14 @@ namespace N3.Server
         public BattleStart CreateBattleStart()
         {
             var start = new BattleStart { MapData = Setup.MapData, MapSha256 = Setup.MapSha256, RoomNo = Setup.RoomNo };
+            start.PlayerIds.AddRange(Setup.PlayerIds);
+            return start;
+        }
+
+        /// <summary>씬 전환 때 보내는 시작 정보: 새 스테이지의 첫 맵과 방 번호 (2스테이지 = 3)</summary>
+        internal BattleStart CreateStageStart()
+        {
+            var start = new BattleStart { MapData = Stage.Maps[0].MapData, MapSha256 = Stage.Maps[0].MapSha256, RoomNo = Setup.RoomNo, FirstRoom = StageTwoLayout.Room };
             start.PlayerIds.AddRange(Setup.PlayerIds);
             return start;
         }

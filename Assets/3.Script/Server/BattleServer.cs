@@ -50,6 +50,8 @@ namespace N3.Server
         const int ReadyMaxBytes = 1024;
         const float ReadyTimeoutSeconds = 30f;
         const int ReadyReasonMaxLength = 200;
+        // 승강기 연출이 끝난 뒤 새 씬을 알림. 클라이언트는 스냅샷 지연(약 0.1초)만큼 늦게 출발함 (LanHost 와 같은 여유)
+        const float RideHoldSeconds = StageTwoLayout.RideSeconds + 0.3f;
         // 방을 만든 뒤 참가자 전원이 접속하기까지의 제한 시간. 넘기면 방을 무산 처리합니다.
         // 이 제한이 없으면 한 명이 들어오지 않을 때 남은 사람이 메인 서버 BATTLE_TIMEOUT_MS(1시간)까지 기다립니다
         // (전투 서버가 prepared 생존 신호를 계속 보내 메인 서버도 방을 정리하지 않음).
@@ -298,7 +300,8 @@ namespace N3.Server
             var slot = room.Players[entry.PlayerId];
             slot.Connection = null;
             // 판정이 끝난 방은 결과 보고(UpdateResult)가 닫음: 마지막 장면을 보다 끊겨도 승자에서 빼거나 무산으로 바꾸지 않음
-            if (room.State == BattleRoomState.Finished || room.Battle?.Finished == true) return;
+            // (씬 전환 중에는 전투가 이어지므로 바로 이탈 처리)
+            if (room.State == BattleRoomState.Finished || (room.Battle?.Finished == true && room.StageChange == null && !room.ReachedNextStage)) return;
             MarkLeft(room, slot, "연결 끊김");
         }
 
@@ -344,19 +347,20 @@ namespace N3.Server
             {
                 if (room.State != BattleRoomState.InBattle) continue;
                 if (room.Battle == null && !TryBegin(room)) continue;
+                if (room.StageChange != null)
+                {
+                    UpdateStageChange(room, now, snapshotDue);
+                    continue;
+                }
                 room.Advance(Time.deltaTime); // 고정 스텝, 스냅샷 전송 주기와 별개
                 while (room.Battle.TryTakeEvents(out var events))
                 {
                     var eventPacket = new BattleEventsPacket { Data = BattleNetwork.Pack(events) };
                     foreach (var each in room.Connections) each.Send(eventPacket);
                 }
-                if (room.Battle.Finished && UpdateResult(room, now)) continue;
-                if (!snapshotDue) continue;
-                var data = BattleNetwork.Pack(room.CreateSnapshot());
-                // 몬스터가 많아 비신뢰 패킷 하나를 넘으면 신뢰 채널 (Mirror는 비신뢰 메시지를 쪼개지 않음)
-                var channel = data.Length + PacketOverheadBytes > NetworkMessages.MaxContentSize(Channels.Unreliable) ? Channels.Reliable : Channels.Unreliable;
-                var packet = new BattleSnapshotPacket { Data = data };
-                foreach (var each in room.Connections) each.Send(packet, channel);
+                if (room.ReachedNextStage) StartStageChange(room, now);
+                else if (room.Battle.Finished && UpdateResult(room, now)) continue;
+                if (snapshotDue) SendSnapshot(room);
             }
 
             foreach (var room in _rooms.Values.ToList())
@@ -375,6 +379,82 @@ namespace N3.Server
                     CancelWaiting(room, $"참가자 입장 시간 초과 ({JoinTimeoutSeconds}초): {string.Join(", ", missing)}");
                 }
             }
+        }
+
+        static void SendSnapshot(BattleRoom room)
+        {
+            var data = BattleNetwork.Pack(room.CreateSnapshot());
+            // 몬스터가 많아 비신뢰 패킷 하나를 넘으면 신뢰 채널 (Mirror는 비신뢰 메시지를 쪼개지 않음)
+            var channel = data.Length + PacketOverheadBytes > NetworkMessages.MaxContentSize(Channels.Unreliable) ? Channels.Reliable : Channels.Unreliable;
+            var packet = new BattleSnapshotPacket { Data = data };
+            foreach (var each in room.Connections) each.Send(packet, channel);
+        }
+
+        /// <summary>1-2 를 끝내고 모두 승강기에 탐: 메인 서버에 다음 스테이지 맵을 요청합니다. 클라이언트는 같은 때 스냅샷(방 2, Complete)을 보고 승강기 연출을 시작합니다.</summary>
+        void StartStageChange(BattleRoom room, float now)
+        {
+            var next = room.Stage.NextStageId;
+            Debug.Log($"[BattleServer] 씬 전환 시작: 방 {room.RoomId}, {room.Stage.StageId} → {next}, 메인 서버에서 맵을 받습니다.");
+            foreach (var slot in room.Players.Values) slot.Ready = false;
+            room.StageChange = new StageChange { Since = now, Fetch = _api.FetchStageAsync(room.RoomId, next) };
+        }
+
+        /// <summary>
+        /// 씬 전환 진행 (매 프레임): 맵 받기 → 서버가 새 씬 불러오기 → 승강기 연출이 끝나면 새 BattleStart → 모두 준비(BattleReady)되고 서버 씬도 열리면 이어서 판정.
+        /// 하나라도 실패하면 전투 시작 때와 같이 맵 로드 실패로 방을 닫습니다.
+        /// </summary>
+        internal void UpdateStageChange(BattleRoom room, float now, bool snapshotDue)
+        {
+            var change = room.StageChange;
+            if (!change.Loading && change.Fetch.IsCompleted)
+            {
+                if (change.Fetch.Status != TaskStatus.RanToCompletion || change.Fetch.Result.Status != SetupStatus.Ok)
+                {
+                    FailLoading(room, "다음 스테이지 맵을 받지 못함: " + room.Stage.NextStageId);
+                    return;
+                }
+                room.Stage = change.Fetch.Result.Stage;
+                change.Loading = true;
+                change.OldScene = room.Scene; // 승강기를 타는 동안은 이전 씬의 자리를 계속 보냄
+                room.Scene = default;
+                var path = BattleScene.For(MapDefinition.Parser.ParseFrom(room.Stage.Maps[0].MapData));
+                _stages.Request(room, path);
+                Debug.Log($"[BattleServer] 다음 스테이지 맵 받음: 방 {room.RoomId}, {room.Stage.StageId} [{string.Join(", ", room.Stage.Maps.Select(m => m.MapId))}], 다음 {(room.Stage.NextStageId.Length > 0 ? room.Stage.NextStageId : "없음")}, 씬 {path}");
+            }
+            if (change.SentAt == null)
+            {
+                if (snapshotDue) SendSnapshot(room);
+                if (!change.Loading || now - change.Since < RideHoldSeconds) return;
+                change.SentAt = now;
+                var packet = new BattleStartPacket { Data = BattleNetwork.Pack(room.CreateStageStart()) };
+                foreach (var each in room.Connections) each.Send(packet);
+                return;
+            }
+            if (room.StageFailed)
+            {
+                FailLoading(room, "서버가 다음 스테이지 씬을 불러오지 못함: " + room.Stage.StageId);
+                return;
+            }
+            var waiting = room.Players.Values.Where(slot => slot.Connected && !slot.Ready).Select(slot => slot.PlayerId).ToList();
+            if (waiting.Count > 0)
+            {
+                if (now - change.SentAt.Value >= ReadyTimeoutSeconds) FailLoading(room, $"다음 스테이지 준비 응답 없음 ({ReadyTimeoutSeconds}초): {string.Join(", ", waiting)}");
+                return;
+            }
+            if (!room.Scene.IsValid() || !room.Scene.isLoaded) return; // 제한 시간은 StageLoader 가 셈
+            try
+            {
+                room.EnterStageTwo();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                FailLoading(room, "서버 다음 스테이지 준비 실패: " + e.Message);
+                return;
+            }
+            _stages.Discard(change.OldScene);
+            room.StageChange = null;
+            Debug.Log($"[BattleServer] 씬 전환 완료: 방 {room.RoomId}, {room.Stage.StageId}, 씬 {room.Scene.path} ({now - change.Since:0.0}초)");
         }
 
         /// <summary>
@@ -582,6 +662,7 @@ namespace N3.Server
                 slot.Connection = null;
             }
             _rooms.Remove(room.RoomId);
+            if (room.StageChange != null) _stages.Discard(room.StageChange.OldScene);
             _stages.Close(room);
             Debug.Log($"[BattleServer] 방 닫음: {room.RoomId}, 진행 중인 방 {_rooms.Count}개");
         }

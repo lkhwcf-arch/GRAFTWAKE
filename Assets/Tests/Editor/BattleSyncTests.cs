@@ -238,6 +238,36 @@ namespace N3.Client.Tests
             Assert.AreEqual(0f, BattleClient.SyncLostSeconds, "닫힌 뒤 재시도 창이 남지 않음");
         });
 
+        // 씬 전환: 새 BattleStart 뒤 첫 스냅샷까지는 끊김으로 세지 않고, 늦게 온 이전 씬 스냅샷은 버림
+        [Test]
+        public void NextStageStart_DropsOldSceneSnapshotsAndWaitsForTheLoad() => Session(manager =>
+        {
+            void Send(uint tick, uint room)
+            {
+                var snapshot = At(tick, 0);
+                snapshot.Room = room;
+                Call("HandleSnapshot", manager, Google.Protobuf.MessageExtensions.ToByteArray(snapshot));
+            }
+            Set("_joined", true);
+            Set("_battleActive", true);
+            Send(10, 2);
+            Assert.AreEqual(2u, BattleClient.LatestSnapshot.Room);
+
+            var map = Google.Protobuf.MessageExtensions.ToByteArray(new MapDefinition { MapId = "stage_02_01" });
+            byte[] hash;
+            using (var sha = System.Security.Cryptography.SHA256.Create()) hash = sha.ComputeHash(map);
+            var start = new BattleStart { FirstRoom = 3, MapData = Google.Protobuf.ByteString.CopyFrom(map), MapSha256 = Google.Protobuf.ByteString.CopyFrom(hash) };
+            start.PlayerIds.Add(new[] { "p1", "p2" });
+            Call("HandleBattleStart", manager, Google.Protobuf.MessageExtensions.ToByteArray(start));
+            Assert.AreEqual(N3.Shared.Maps.BattleScene.StageTwo, N3.Shared.Maps.BattleScene.For(BattleClient.LatestMap));
+            Send(11, 2);
+            Assert.IsNull(BattleClient.LatestSnapshot, "이전 씬 상태");
+            Wait(manager, 25f);
+            Assert.IsTrue(Alive(manager), "씬을 불러오는 중");
+            Send(12, 3);
+            Assert.AreEqual(3u, BattleClient.LatestSnapshot.Room);
+        });
+
         [Test]
         public void ConnectingExpiresButWaitingForOthersDoesNot() => Session(manager =>
         {

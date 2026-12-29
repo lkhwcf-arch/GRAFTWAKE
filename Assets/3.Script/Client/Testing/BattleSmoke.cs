@@ -50,6 +50,11 @@ namespace N3.Client.Testing
             var phase = BattlePhase.Unspecified;
             while (BattleClient.FinalResult == null && BattleClient.IsActive && Time.realtimeSinceStartup - since < (mode == "win" ? 720f : 180f))
             {
+                if (!view) // 승강기로 씬이 바뀜: 새 전투 화면으로 이어서
+                {
+                    view = UnityEngine.Object.FindAnyObjectByType<LanWorld>();
+                    if (view) view.SmokeInput = true;
+                }
                 var state = BattleClient.LatestSnapshot;
                 var me = state?.Players.FirstOrDefault(p => p.PlayerId == id);
                 if (me != null && view)
@@ -95,8 +100,9 @@ namespace N3.Client.Testing
                     {
                         var lane = index == 0 ? -1.5f : 1.5f;
                         var door = center.z - 6f; // 1-1 연결문·1-2 출구 앞 (각 방 가운데에서 6m 앞)
-                        var beyond = state.Room >= 2 ? -82f : -54.6f; // 1-2 가운데 / 출구 너머 다리
+                        var beyond = state.Room >= 2 ? -96.2f : -54.6f; // 1-2 가운데 / 다리 끝 승강기
                         goal = at.z > door - 1f && Mathf.Abs(at.x - lane) > 1f ? new Vector3(lane, at.y, door) : new Vector3(lane, at.y, beyond); // 문 앞에 선 뒤 곧장
+                        if (at.z < -80f) goal.x = index == 0 ? -0.8f : 0.8f; // 승강기 위에 나란히
                         if (index == 1 && Time.realtimeSinceStartup - clearedAt < 1.5f) goal = at; // 둘째는 조금 늦게 따라감
                     }
                     else if (mode == "win" && at.z <= 16f && state.Phase == BattlePhase.Waves)
@@ -114,6 +120,7 @@ namespace N3.Client.Testing
                     // 가운데 서서 맞고 동료는 가까이에서 피함: 쓰러진 동안 광폭화가 초당 20 올라, 미리 낮춰 두고 바로 소생받아야 함
                     if (bait) goal = center;
                     if (idle) goal = at;
+                    if (state.Room >= 3) goal = new Vector3(at.x, at.y, -20f); // 2스테이지: 도착한 승강기에서 앞으로
                     if (at.z > 16f) goal = new Vector3(0f, at.y, 14f); // 시작방의 좁은 출입구를 통과한 뒤 양옆으로 이동
                     var direction = goal - at;
                     direction.y = 0f;
@@ -138,7 +145,7 @@ namespace N3.Client.Testing
                     { input.ReloadCount++; reloadAt = Time.realtimeSinceStartup + 1f; }
                     if (mode == "win" && view.ReloadInZone && UnityEngine.Random.value < 0.5f) { input.FireCount++; tries++; } // 타이밍 재장전. 구간 안 여러 지점에서
                     view.DriveSmoke(ref input);
-                    perfects = view.PerfectReloads;
+                    perfects = Math.Max(perfects, view.PerfectReloads);
                 }
                 await Task.Delay(50);
             }

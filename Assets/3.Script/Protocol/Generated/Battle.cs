@@ -28,68 +28,68 @@ namespace N3.Protocol.V1 {
             "dG8iWAoRSm9pbkJhdHRsZVJlcXVlc3QSIwoGdGlja2V0GAMgASgLMhMubjMu",
             "djEuQmF0dGxlVGlja2V0SgQIARACSgQIAhADUgdyb29tX2lkUglwbGF5ZXJf",
             "aWQiPQoSSm9pbkJhdHRsZVJlc3BvbnNlEicKBnJlc3VsdBgBIAEoDjIXLm4z",
-            "LnYxLkpvaW5CYXR0bGVSZXN1bHQiXgoLQmF0dGxlU3RhcnQSEgoKcGxheWVy",
+            "LnYxLkpvaW5CYXR0bGVSZXN1bHQicgoLQmF0dGxlU3RhcnQSEgoKcGxheWVy",
             "X2lkcxgBIAMoCRIQCghtYXBfZGF0YRgDIAEoDBISCgptYXBfc2hhMjU2GAQg",
-            "ASgMEg8KB3Jvb21fbm8YBSABKA1KBAgCEAMiKQoLQmF0dGxlUmVhZHkSCgoC",
-            "b2sYASABKAgSDgoGcmVhc29uGAIgASgJIi8KCUJhdHRsZUVuZBISCgp3aW5u",
-            "ZXJfaWRzGAEgAygJEg4KBnJlYXNvbhgCIAEoCSInCgRWZWMzEgkKAXgYASAB",
-            "KAISCQoBeRgCIAEoAhIJCgF6GAMgASgCIuMBCgtQbGF5ZXJJbnB1dBIOCgZt",
-            "b3ZlX3gYASABKAISDgoGbW92ZV96GAIgASgCEhAKA3NlcRgDIAEoDUgAiAEB",
-            "Eg8KB2FpbV95YXcYBCABKAISDAoEZmlyZRgFIAEoCBIQCghpbnRlcmFjdBgG",
-            "IAEoCBITCgt3ZWFwb25fc2xvdBgHIAEoDRISCgpmaXJlX2NvdW50GAggASgN",
-            "EhQKDHJlbG9hZF9jb3VudBgJIAEoDRISCgpkYXNoX2NvdW50GAogASgNEhYK",
-            "DnVsdGltYXRlX2NvdW50GAsgASgNQgYKBF9zZXEijAIKC1BsYXllclN0YXRl",
-            "EhEKCXBsYXllcl9pZBgBIAEoCRIdCghwb3NpdGlvbhgCIAEoCzILLm4zLnYx",
-            "LlZlYzMSCwoDeWF3GAMgASgCEgoKAmhwGAQgASgCEg8KB3N0YW1pbmEYBSAB",
-            "KAISEwoLd2VhcG9uX3Nsb3QYBiABKA0SDAoEYW1tbxgHIAEoDRIRCglyZWxv",
-            "YWRpbmcYCCABKAgSFAoMYXR0YWNrX2NvdW50GAkgASgNEg0KBWtpbGxzGAog",
-            "ASgNEhsKE3Jldml2ZV9zZWNvbmRzX2xlZnQYCyABKAISGwoTcmV2aXZlX3Nl",
-            "Y29uZHNfZG9uZRgMIAEoAhIMCgRyYWdlGA0gASgCIpsBCgxNb25zdGVyU3Rh",
-            "dGUSCgoCaWQYASABKA0SIAoEa2luZBgCIAEoDjISLm4zLnYxLk1vbnN0ZXJL",
-            "aW5kEh0KCHBvc2l0aW9uGAMgASgLMgsubjMudjEuVmVjMxILCgN5YXcYBCAB",
-            "KAISCgoCaHAYBSABKAISDwoHZW1lcmdlZBgGIAEoCBIUCgxhdHRhY2tfY291",
-            "bnQYByABKA0imAIKDkJhdHRsZVNuYXBzaG90EgwKBHRpY2sYASABKA0SIwoH",
-            "cGxheWVycxgCIAMoCzISLm4zLnYxLlBsYXllclN0YXRlEiUKCG1vbnN0ZXJz",
-            "GAMgAygLMhMubjMudjEuTW9uc3RlclN0YXRlEiEKBXBoYXNlGAQgASgOMhIu",
-            "bjMudjEuQmF0dGxlUGhhc2USGgoScGhhc2Vfc2Vjb25kc19sZWZ0GAUgASgC",
-            "EhIKCnRlYW1fa2lsbHMYBiABKA0SFwoPdWx0aW1hdGVfcG9pbnRzGAcgASgC",
-            "Eh0KFXVsdGltYXRlX3NlY29uZHNfbGVmdBgIIAEoAhITCgtmYWlsX3JlYXNv",
-            "bhgJIAEoCRIMCgRyb29tGAogASgNIqYBCgxCYXR0bGVFdmVudHMSDAoEdGlj",
-            "axgBIAEoDRIfCgVzaG90cxgCIAMoCzIQLm4zLnYxLlNob3RGaXJlZBIjCglz",
-            "aG90X2VuZHMYAyADKAsyEC5uMy52MS5TaG90RW5kZWQSIQoFZmxlc2gYBCAD",
-            "KAsyEi5uMy52MS5GbGVzaFBpY2t1cBIfCgViZWFtcxgFIAMoCzIQLm4zLnYx",
-            "LkJlYW1GaXJlZCKNAQoJU2hvdEZpcmVkEhAKCGZpcnN0X2lkGAEgASgNEhEK",
-            "CXBsYXllcl9pZBgCIAEoCRISCgptb25zdGVyX2lkGAMgASgNEhsKBm9yaWdp",
-            "bhgEIAEoCzILLm4zLnYxLlZlYzMSDAoEeWF3cxgFIAMoAhINCgVzcGVlZBgG",
-            "IAEoAhINCgVyYW5nZRgHIAEoAiJMCglTaG90RW5kZWQSDwoHc2hvdF9pZBgB",
-            "IAEoDRIdCghwb3NpdGlvbhgCIAEoCzILLm4zLnYxLlZlYzMSDwoHZ3VhcmRl",
-            "ZBgDIAEoCCJOCgtGbGVzaFBpY2t1cBIRCglwbGF5ZXJfaWQYASABKAkSHQoI",
-            "cG9zaXRpb24YAiABKAsyCy5uMy52MS5WZWMzEg0KBWNvdW50GAMgASgNIlYK",
-            "CUJlYW1GaXJlZBISCgptb25zdGVyX2lkGAEgASgNEhsKBm9yaWdpbhgCIAEo",
-            "CzILLm4zLnYxLlZlYzMSGAoDZW5kGAMgASgLMgsubjMudjEuVmVjMyrjAgoQ",
-            "Sm9pbkJhdHRsZVJlc3VsdBIiCh5KT0lOX0JBVFRMRV9SRVNVTFRfVU5TUEVD",
-            "SUZJRUQQABIfChtKT0lOX0JBVFRMRV9SRVNVTFRfQUNDRVBURUQQARIlCiFK",
-            "T0lOX0JBVFRMRV9SRVNVTFRfUk9PTV9OT1RfRk9VTkQQAhIoCiRKT0lOX0JB",
-            "VFRMRV9SRVNVTFRfTk9UX0FfUEFSVElDSVBBTlQQAxIoCiRKT0lOX0JBVFRM",
-            "RV9SRVNVTFRfQUxSRUFEWV9DT05ORUNURUQQBBIbChdKT0lOX0JBVFRMRV9S",
-            "RVNVTFRfTEVGVBAFEiYKIkpPSU5fQkFUVExFX1JFU1VMVF9CQVRUTEVfRklO",
-            "SVNIRUQQBhIjCh9KT0lOX0JBVFRMRV9SRVNVTFRfU0VSVkVSX0VSUk9SEAcS",
-            "JQohSk9JTl9CQVRUTEVfUkVTVUxUX0lOVkFMSURfVElDS0VUEAgqdAoLTW9u",
-            "c3RlcktpbmQSHAoYTU9OU1RFUl9LSU5EX1VOU1BFQ0lGSUVEEAASFgoSTU9O",
-            "U1RFUl9LSU5EX01FTEVFEAESFwoTTU9OU1RFUl9LSU5EX1JBTkdFRBACEhYK",
-            "Ek1PTlNURVJfS0lORF9MQVNFUhADKuUBCgtCYXR0bGVQaGFzZRIcChhCQVRU",
-            "TEVfUEhBU0VfVU5TUEVDSUZJRUQQABIYChRCQVRUTEVfUEhBU0VfV0FJVElO",
-            "RxABEhwKGEJBVFRMRV9QSEFTRV9TVEFSVF9ERUxBWRACEhYKEkJBVFRMRV9Q",
-            "SEFTRV9XQVZFUxADEhoKFkJBVFRMRV9QSEFTRV9PQkpFQ1RJVkUQBBIYChRC",
-            "QVRUTEVfUEhBU0VfQ0xFQVJFRBAFEhkKFUJBVFRMRV9QSEFTRV9DT01QTEVU",
-            "RRAGEhcKE0JBVFRMRV9QSEFTRV9GQUlMRUQQB0IRqgIOTjMuUHJvdG9jb2wu",
-            "VjFiBnByb3RvMw=="));
+            "ASgMEg8KB3Jvb21fbm8YBSABKA0SEgoKZmlyc3Rfcm9vbRgGIAEoDUoECAIQ",
+            "AyIpCgtCYXR0bGVSZWFkeRIKCgJvaxgBIAEoCBIOCgZyZWFzb24YAiABKAki",
+            "LwoJQmF0dGxlRW5kEhIKCndpbm5lcl9pZHMYASADKAkSDgoGcmVhc29uGAIg",
+            "ASgJIicKBFZlYzMSCQoBeBgBIAEoAhIJCgF5GAIgASgCEgkKAXoYAyABKAIi",
+            "4wEKC1BsYXllcklucHV0Eg4KBm1vdmVfeBgBIAEoAhIOCgZtb3ZlX3oYAiAB",
+            "KAISEAoDc2VxGAMgASgNSACIAQESDwoHYWltX3lhdxgEIAEoAhIMCgRmaXJl",
+            "GAUgASgIEhAKCGludGVyYWN0GAYgASgIEhMKC3dlYXBvbl9zbG90GAcgASgN",
+            "EhIKCmZpcmVfY291bnQYCCABKA0SFAoMcmVsb2FkX2NvdW50GAkgASgNEhIK",
+            "CmRhc2hfY291bnQYCiABKA0SFgoOdWx0aW1hdGVfY291bnQYCyABKA1CBgoE",
+            "X3NlcSKMAgoLUGxheWVyU3RhdGUSEQoJcGxheWVyX2lkGAEgASgJEh0KCHBv",
+            "c2l0aW9uGAIgASgLMgsubjMudjEuVmVjMxILCgN5YXcYAyABKAISCgoCaHAY",
+            "BCABKAISDwoHc3RhbWluYRgFIAEoAhITCgt3ZWFwb25fc2xvdBgGIAEoDRIM",
+            "CgRhbW1vGAcgASgNEhEKCXJlbG9hZGluZxgIIAEoCBIUCgxhdHRhY2tfY291",
+            "bnQYCSABKA0SDQoFa2lsbHMYCiABKA0SGwoTcmV2aXZlX3NlY29uZHNfbGVm",
+            "dBgLIAEoAhIbChNyZXZpdmVfc2Vjb25kc19kb25lGAwgASgCEgwKBHJhZ2UY",
+            "DSABKAIimwEKDE1vbnN0ZXJTdGF0ZRIKCgJpZBgBIAEoDRIgCgRraW5kGAIg",
+            "ASgOMhIubjMudjEuTW9uc3RlcktpbmQSHQoIcG9zaXRpb24YAyABKAsyCy5u",
+            "My52MS5WZWMzEgsKA3lhdxgEIAEoAhIKCgJocBgFIAEoAhIPCgdlbWVyZ2Vk",
+            "GAYgASgIEhQKDGF0dGFja19jb3VudBgHIAEoDSKYAgoOQmF0dGxlU25hcHNo",
+            "b3QSDAoEdGljaxgBIAEoDRIjCgdwbGF5ZXJzGAIgAygLMhIubjMudjEuUGxh",
+            "eWVyU3RhdGUSJQoIbW9uc3RlcnMYAyADKAsyEy5uMy52MS5Nb25zdGVyU3Rh",
+            "dGUSIQoFcGhhc2UYBCABKA4yEi5uMy52MS5CYXR0bGVQaGFzZRIaChJwaGFz",
+            "ZV9zZWNvbmRzX2xlZnQYBSABKAISEgoKdGVhbV9raWxscxgGIAEoDRIXCg91",
+            "bHRpbWF0ZV9wb2ludHMYByABKAISHQoVdWx0aW1hdGVfc2Vjb25kc19sZWZ0",
+            "GAggASgCEhMKC2ZhaWxfcmVhc29uGAkgASgJEgwKBHJvb20YCiABKA0ipgEK",
+            "DEJhdHRsZUV2ZW50cxIMCgR0aWNrGAEgASgNEh8KBXNob3RzGAIgAygLMhAu",
+            "bjMudjEuU2hvdEZpcmVkEiMKCXNob3RfZW5kcxgDIAMoCzIQLm4zLnYxLlNo",
+            "b3RFbmRlZBIhCgVmbGVzaBgEIAMoCzISLm4zLnYxLkZsZXNoUGlja3VwEh8K",
+            "BWJlYW1zGAUgAygLMhAubjMudjEuQmVhbUZpcmVkIo0BCglTaG90RmlyZWQS",
+            "EAoIZmlyc3RfaWQYASABKA0SEQoJcGxheWVyX2lkGAIgASgJEhIKCm1vbnN0",
+            "ZXJfaWQYAyABKA0SGwoGb3JpZ2luGAQgASgLMgsubjMudjEuVmVjMxIMCgR5",
+            "YXdzGAUgAygCEg0KBXNwZWVkGAYgASgCEg0KBXJhbmdlGAcgASgCIkwKCVNo",
+            "b3RFbmRlZBIPCgdzaG90X2lkGAEgASgNEh0KCHBvc2l0aW9uGAIgASgLMgsu",
+            "bjMudjEuVmVjMxIPCgdndWFyZGVkGAMgASgIIk4KC0ZsZXNoUGlja3VwEhEK",
+            "CXBsYXllcl9pZBgBIAEoCRIdCghwb3NpdGlvbhgCIAEoCzILLm4zLnYxLlZl",
+            "YzMSDQoFY291bnQYAyABKA0iVgoJQmVhbUZpcmVkEhIKCm1vbnN0ZXJfaWQY",
+            "ASABKA0SGwoGb3JpZ2luGAIgASgLMgsubjMudjEuVmVjMxIYCgNlbmQYAyAB",
+            "KAsyCy5uMy52MS5WZWMzKuMCChBKb2luQmF0dGxlUmVzdWx0EiIKHkpPSU5f",
+            "QkFUVExFX1JFU1VMVF9VTlNQRUNJRklFRBAAEh8KG0pPSU5fQkFUVExFX1JF",
+            "U1VMVF9BQ0NFUFRFRBABEiUKIUpPSU5fQkFUVExFX1JFU1VMVF9ST09NX05P",
+            "VF9GT1VORBACEigKJEpPSU5fQkFUVExFX1JFU1VMVF9OT1RfQV9QQVJUSUNJ",
+            "UEFOVBADEigKJEpPSU5fQkFUVExFX1JFU1VMVF9BTFJFQURZX0NPTk5FQ1RF",
+            "RBAEEhsKF0pPSU5fQkFUVExFX1JFU1VMVF9MRUZUEAUSJgoiSk9JTl9CQVRU",
+            "TEVfUkVTVUxUX0JBVFRMRV9GSU5JU0hFRBAGEiMKH0pPSU5fQkFUVExFX1JF",
+            "U1VMVF9TRVJWRVJfRVJST1IQBxIlCiFKT0lOX0JBVFRMRV9SRVNVTFRfSU5W",
+            "QUxJRF9USUNLRVQQCCp0CgtNb25zdGVyS2luZBIcChhNT05TVEVSX0tJTkRf",
+            "VU5TUEVDSUZJRUQQABIWChJNT05TVEVSX0tJTkRfTUVMRUUQARIXChNNT05T",
+            "VEVSX0tJTkRfUkFOR0VEEAISFgoSTU9OU1RFUl9LSU5EX0xBU0VSEAMq5QEK",
+            "C0JhdHRsZVBoYXNlEhwKGEJBVFRMRV9QSEFTRV9VTlNQRUNJRklFRBAAEhgK",
+            "FEJBVFRMRV9QSEFTRV9XQUlUSU5HEAESHAoYQkFUVExFX1BIQVNFX1NUQVJU",
+            "X0RFTEFZEAISFgoSQkFUVExFX1BIQVNFX1dBVkVTEAMSGgoWQkFUVExFX1BI",
+            "QVNFX09CSkVDVElWRRAEEhgKFEJBVFRMRV9QSEFTRV9DTEVBUkVEEAUSGQoV",
+            "QkFUVExFX1BIQVNFX0NPTVBMRVRFEAYSFwoTQkFUVExFX1BIQVNFX0ZBSUxF",
+            "RBAHQhGqAg5OMy5Qcm90b2NvbC5WMWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::N3.Protocol.V1.TicketReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::N3.Protocol.V1.JoinBattleResult), typeof(global::N3.Protocol.V1.MonsterKind), typeof(global::N3.Protocol.V1.BattlePhase), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinBattleRequest), global::N3.Protocol.V1.JoinBattleRequest.Parser, new[]{ "Ticket" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.JoinBattleResponse), global::N3.Protocol.V1.JoinBattleResponse.Parser, new[]{ "Result" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleStart), global::N3.Protocol.V1.BattleStart.Parser, new[]{ "PlayerIds", "MapData", "MapSha256", "RoomNo" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleStart), global::N3.Protocol.V1.BattleStart.Parser, new[]{ "PlayerIds", "MapData", "MapSha256", "RoomNo", "FirstRoom" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleReady), global::N3.Protocol.V1.BattleReady.Parser, new[]{ "Ok", "Reason" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.BattleEnd), global::N3.Protocol.V1.BattleEnd.Parser, new[]{ "WinnerIds", "Reason" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::N3.Protocol.V1.Vec3), global::N3.Protocol.V1.Vec3.Parser, new[]{ "X", "Y", "Z" }, null, null, null, null),
@@ -592,7 +592,8 @@ namespace N3.Protocol.V1 {
   }
 
   /// <summary>
-  /// 전투 서버 -> 클라이언트: 참가자가 모두 모임. 클라이언트는 맵·씬을 준비하고 BattleReady로 결과를 알린다 (재접속한 플레이어에게도 다시 보냄)
+  /// 전투 서버 -> 클라이언트: 참가자가 모두 모임. 클라이언트는 맵·씬을 준비하고 BattleReady로 결과를 알린다.
+  /// 씬이 바뀔 때(1-2 승강기 -> 2스테이지)도 새 스테이지의 첫 맵과 first_room 을 넣어 다시 보낸다. 플레이어 상태(체력·탄·처치 수)는 서버가 이어서 쓴다.
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class BattleStart : pb::IMessage<BattleStart>
@@ -633,6 +634,7 @@ namespace N3.Protocol.V1 {
       mapData_ = other.mapData_;
       mapSha256_ = other.mapSha256_;
       roomNo_ = other.roomNo_;
+      firstRoom_ = other.firstRoom_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -695,6 +697,22 @@ namespace N3.Protocol.V1 {
       }
     }
 
+    /// <summary>Field number for the "first_room" field.</summary>
+    public const int FirstRoomFieldNumber = 6;
+    private uint firstRoom_;
+    /// <summary>
+    /// 이 맵이 시작하는 방 번호 (BattleSnapshot.room 과 같은 번호). 0·1 = 전투 시작, 3 = 2스테이지 도착.
+    /// 클라이언트는 room 이 이보다 작은 스냅샷을 버린다 (비신뢰 채널로 늦게 온 이전 씬 상태)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint FirstRoom {
+      get { return firstRoom_; }
+      set {
+        firstRoom_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -714,6 +732,7 @@ namespace N3.Protocol.V1 {
       if (MapData != other.MapData) return false;
       if (MapSha256 != other.MapSha256) return false;
       if (RoomNo != other.RoomNo) return false;
+      if (FirstRoom != other.FirstRoom) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -725,6 +744,7 @@ namespace N3.Protocol.V1 {
       if (MapData.Length != 0) hash ^= MapData.GetHashCode();
       if (MapSha256.Length != 0) hash ^= MapSha256.GetHashCode();
       if (RoomNo != 0) hash ^= RoomNo.GetHashCode();
+      if (FirstRoom != 0) hash ^= FirstRoom.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -756,6 +776,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(40);
         output.WriteUInt32(RoomNo);
       }
+      if (FirstRoom != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(FirstRoom);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -779,6 +803,10 @@ namespace N3.Protocol.V1 {
         output.WriteRawTag(40);
         output.WriteUInt32(RoomNo);
       }
+      if (FirstRoom != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(FirstRoom);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -798,6 +826,9 @@ namespace N3.Protocol.V1 {
       }
       if (RoomNo != 0) {
         size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RoomNo);
+      }
+      if (FirstRoom != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(FirstRoom);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -820,6 +851,9 @@ namespace N3.Protocol.V1 {
       }
       if (other.RoomNo != 0) {
         RoomNo = other.RoomNo;
+      }
+      if (other.FirstRoom != 0) {
+        FirstRoom = other.FirstRoom;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -856,6 +890,10 @@ namespace N3.Protocol.V1 {
             RoomNo = input.ReadUInt32();
             break;
           }
+          case 48: {
+            FirstRoom = input.ReadUInt32();
+            break;
+          }
         }
       }
     #endif
@@ -889,6 +927,10 @@ namespace N3.Protocol.V1 {
           }
           case 40: {
             RoomNo = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            FirstRoom = input.ReadUInt32();
             break;
           }
         }
@@ -3560,7 +3602,7 @@ namespace N3.Protocol.V1 {
     public const int RoomFieldNumber = 10;
     private uint room_;
     /// <summary>
-    /// 지금 전투 중인 방 (1 = 1-1, 2 = 1-2). 0 이면 1-1 만 있는 예전 서버
+    /// 지금 전투 중인 방 (1 = 1-1, 2 = 1-2, 3 = 2스테이지). room 2 의 COMPLETE 는 전투 끝이 아니라 승강기 출발일 수 있다 (끝은 BattleEnd). 0 이면 1-1 만 있는 예전 서버
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using N3.Shared.Gimmicks;
+using N3.Shared.Maps;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -17,7 +18,7 @@ namespace N3.Server
     {
         const string ArenaDeck = "GW_S1_01_Arena_Deck", StartDeck = "ModulePart_Start_room_Walkable_deck", SecondArea = "GW_Stage1_1_2";
         const string ConnectorDoor = "Door_ConnectorGate", ExitDoor = "Door_ExitGate"; // 1-1 → 1-2 문(기믹을 풀면 열림), 1-2 → 다리 문(1-2 를 깨면 열림)
-        const string SecondDeck = "GW_S1_1_2_ArenaDeck", ExitFloor = "Floor_Bridge", AnchorPrefix = "MonsterSpawn_";
+        const string SecondDeck = "GW_S1_1_2_ArenaDeck", LiftFloor = "Floor_Lift", AnchorPrefix = "MonsterSpawn_";
         const string TrialMonsters = "GW_Stage1_1_1_Monsters_Trial"; // 씬에 세워 둔 시범 몬스터
 
         /// <summary>판정용 몸통을 두는 곳.</summary>
@@ -31,17 +32,18 @@ namespace N3.Server
 
         Bounds _nextRoom;
         Vector3 _start;
-        Bounds _exit;
+        Bounds _lift;
+        bool _two;
         Collider[] _connector, _exitDoor;
         readonly Dictionary<string, Vector3> _anchors = new Dictionary<string, Vector3>();
 
         /// <summary>참가자 순서(1, 2)별로 서는 바닥 위치.</summary>
-        public Vector3 PlayerStart(int index) => _start + Vector3.right * (index == 1 ? -1.5f : 1.5f);
+        public Vector3 PlayerStart(int index) => _two ? StageTwoLayout.PlayerStart(index) : _start + Vector3.right * (index == 1 ? -1.5f : 1.5f);
         public bool InArena(Vector3 p) => Inside(Arena, p, 0.9f);
         public bool InNextRoom(Vector3 p) => Inside(_nextRoom, p, 1f);
         public bool InSecondArena(Vector3 p) => Inside(SecondArena, p, 0.9f);
-        /// <summary>1-2 출구 문을 지나 다리에 올라섬.</summary>
-        public bool PastExit(Vector3 p) => Inside(_exit, p, 1f);
+        /// <summary>1-2 다리 끝, 2스테이지로 가는 승강기 위.</summary>
+        public bool OnLift(Vector3 p) => Inside(_lift, p, 1f);
 
         /// <summary>1-2 스폰 앵커의 바닥 위치. 씬에 없으면 예외.</summary>
         public Vector3 Anchor(string name) =>
@@ -73,6 +75,15 @@ namespace N3.Server
                 else union = box;
             }
             return union ?? default;
+        }
+
+        /// <summary>승강기로 도착한 2스테이지. 씬에 충돌이 없어 도착 바닥·벽을 놓습니다 (클라이언트 StageTwo.Install 과 같은 충돌).</summary>
+        public static ServerStage PrepareStageTwo(Scene scene)
+        {
+            StageTwoLayout.Ground(scene);
+            var root = new GameObject("Server Battle Bodies");
+            SceneManager.MoveGameObjectToScene(root, scene);
+            return new ServerStage { Root = root.transform, Arena = StageTwoLayout.Arena, _two = true, _connector = new Collider[0], _exitDoor = new Collider[0] };
         }
 
         /// <summary>필요한 물체가 없으면 예외. 몸통을 만들기 전에 한 번 부릅니다.</summary>
@@ -112,7 +123,7 @@ namespace N3.Server
                 _start = Deck(StartDeck, "Floor_StartRoom", collision).center,
                 _connector = Named(ConnectorDoor).GetComponents<Collider>(),
                 _exitDoor = Named(ExitDoor).GetComponents<Collider>(),
-                _exit = Union(secondCollision.GetComponentsInChildren<Collider>().Where(c => c.name == ExitFloor).Select(c => c.bounds)),
+                _lift = Named(LiftFloor).GetComponent<Collider>().bounds,
             };
             foreach (var anchor in second.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith(AnchorPrefix, StringComparison.Ordinal)))
                 stage._anchors[anchor.name] = anchor.position;
