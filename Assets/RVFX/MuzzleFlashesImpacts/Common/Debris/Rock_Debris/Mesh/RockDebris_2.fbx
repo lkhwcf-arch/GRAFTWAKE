@@ -1,0 +1,323 @@
+; FBX 7.7.0 project file
+; ----------------------------------------------------
+
+FBXHeaderExtension:  {
+	FBXHeaderVersion: 1004
+	FBXVersion: 7700
+	CreationTimeStamp:  {
+		Version: 1000
+		Year: 2026
+		Month: 1
+		Day: 11
+		Hour: 15
+		Minute: 57
+		Second: 40
+		Millisecond: 715
+	}
+	Creator: "FBX SDK/FBX Plugins version 2020.0.1"
+	OtherFlags:  {
+		TCDefinition: 127
+	}
+	SceneInfo: "SceneInfo::GlobalInfo", "UserData" {
+		Type: "UserData"
+		Version: 100
+		MetaData:  {
+			Version: 100
+			Title: ""
+			Subject: ""
+			Author: ""
+			Keywords: ""
+			Revision: ""
+			Comment: ""
+		}
+		Properties70:  {
+			P: "DocumentUrl", "KString", "Url", "", "D:\UnityAssetStore\UnityProject\MuzzleFlashesImpacts\MuzzleFlashesImpacts\Assets\Art\RockDebris\RockDebris_2.fbx"
+			P: "SrcDocumentUrl", "KString", "Url", "", "D:\UnityAssetStore\UnityProject\MuzzleFlashesImpacts\MuzzleFlashesImpacts\Assets\Art\RockDebris\RockDebris_2.fbx"
+			P: "Original", "Compound", "", ""
+			P: "Original|ApplicationVendor", "KString", "", "", "SideFX Software"
+			P: "Original|ApplicationName", "KString", "", "", "Houdini"
+			P: "Original|ApplicationVersion", "KString", "", "", "21.0.559"
+			P: "Original|DateTime_GMT", "DateTime", "", "", "11/01/2026 23:57:40.714"
+			P: "Original|FileName", "KString", "", "", "D:\UnityAssetStore\UnityProject\MuzzleFlashesImpacts\MuzzleFlashesImpacts\Assets\Art\RockDebris\RockDebris_2.fbx"
+			P: "LastSaved", "Compound", "", ""
+			P: "LastSaved|ApplicationVendor", "KString", "", "", "SideFX Software"
+			P: "LastSaved|ApplicationName", "KString", "", "", "Houdini"
+			P: "LastSaved|ApplicationVersion", "KString", "", "", "21.0.559"
+			P: "LastSaved|DateTime_GMT", "DateTime", "", "", "11/01/2026 23:57:40.714"
+			P: "Original|ApplicationActiveProject", "KString", "", "", "D:\Applications\Steam_Installation\steamapps\common\Houdini Indie\bin"
+			P: "Original|ApplicationNativeFile", "KString", "", "", "D:\UnityAssetStore\UnityProject\MuzzleFlashesImpacts\MuzzleFlashesImpacts\Assets\Art\RockDebris\RockDebris_01.hiplc"
+		}
+	}
+}
+GlobalSettings:  {
+	Version: 1000
+	Properties70:  {
+		P: "UpAxis", "int", "Integer", "",1
+		P: "UpAxisSign", "int", "Integer", "",1
+		P: "FrontAxis", "int", "Integer", "",2
+		P: "FrontAxisSign", "int", "Integer", "",1
+		P: "CoordAxis", "int", "Integer", "",0
+		P: "CoordAxisSign", "int", "Integer", "",1
+		P: "OriginalUpAxis", "int", "Integer", "",-1
+		P: "OriginalUpAxisSign", "int", "Integer", "",1
+		P: "UnitScaleFactor", "double", "Number", "",1
+		P: "OriginalUnitScaleFactor", "double", "Number", "",1
+		P: "AmbientColor", "ColorRGB", "Color", "",0,0,0
+		P: "DefaultCamera", "KString", "", "", "Producer Perspective"
+		P: "TimeMode", "enum", "", "",0
+		P: "TimeProtocol", "enum", "", "",2
+		P: "SnapOnFrameMode", "enum", "", "",0
+		P: "TimeSpanStart", "KTime", "Time", "",0
+		P: "TimeSpanStop", "KTime", "Time", "",46186158000
+		P: "CustomFrameRate", "double", "Number", "",-1
+		P: "TimeMarker", "Compound", "", ""
+		P: "CurrentTimeMarker", "int", "Integer", "",-1
+	}
+}
+
+; Documents Description
+;------------------------------------------------------------------
+
+Documents:  {
+	Count: 1
+	Document: 1612303104, "", "Scene" {
+		Properties70:  {
+			P: "SourceObject", "object", "", ""
+			P: "ActiveAnimStackName", "KString", "", "", ""
+		}
+		RootNode: 0
+	}
+}
+
+; Document References
+;------------------------------------------------------------------
+
+References:  {
+}
+
+; Object definitions
+;------------------------------------------------------------------
+
+Definitions:  {
+	Version: 100
+	Count: 3
+	ObjectType: "GlobalSettings" {
+		Count: 1
+	}
+	ObjectType: "Model" {
+		Count: 1
+		PropertyTemplate: "FbxNode" {
+			Properties70:  {
+				P: "QuaternionInterpolate", "enum", "", "",0
+				P: "RotationOffset", "Vector3D", "Vector", "",0,0,0
+				P: "RotationPivot", "Vector3D", "Vector", "",0,0,0
+				P: "ScalingOffset", "Vector3D", "Vector", "",0,0,0
+				P: "ScalingPivot", "Vector3D", "Vector", "",0,0,0
+				P: "TranslationActive", "bool", "", "",0
+				P: "TranslationMin", "Vector3D", "Vector", "",0,0,0
+				P: "TranslationMax", "Vector3D", "Vector", "",0,0,0
+				P: "TranslationMinX", "bool", "", "",0
+				P: "TranslationMinY", "bool", "", "",0
+				P: "TranslationMinZ", "bool", "", "",0
+				P: "TranslationMaxX", "bool", "", "",0
+				P: "TranslationMaxY", "bool", "", "",0
+				P: "TranslationMaxZ", "bool", "", "",0
+				P: "RotationOrder", "enum", "", "",0
+				P: "RotationSpaceForLimitOnly", "bool", "", "",0
+				P: "RotationStiffnessX", "double", "Number", "",0
+				P: "RotationStiffnessY", "double", "Number", "",0
+				P: "RotationStiffnessZ", "double", "Number", "",0
+				P: "AxisLen", "double", "Number", "",10
+				P: "PreRotation", "Vector3D", "Vector", "",0,0,0
+				P: "PostRotation", "Vector3D", "Vector", "",0,0,0
+				P: "RotationActive", "bool", "", "",0
+				P: "RotationMin", "Vector3D", "Vector", "",0,0,0
+				P: "RotationMax", "Vector3D", "Vector", "",0,0,0
+				P: "RotationMinX", "bool", "", "",0
+				P: "RotationMinY", "bool", "", "",0
+				P: "RotationMinZ", "bool", "", "",0
+				P: "RotationMaxX", "bool", "", "",0
+				P: "RotationMaxY", "bool", "", "",0
+				P: "RotationMaxZ", "bool", "", "",0
+				P: "InheritType", "enum", "", "",0
+				P: "ScalingActive", "bool", "", "",0
+				P: "ScalingMin", "Vector3D", "Vector", "",0,0,0
+				P: "ScalingMax", "Vector3D", "Vector", "",1,1,1
+				P: "ScalingMinX", "bool", "", "",0
+				P: "ScalingMinY", "bool", "", "",0
+				P: "ScalingMinZ", "bool", "", "",0
+				P: "ScalingMaxX", "bool", "", "",0
+				P: "ScalingMaxY", "bool", "", "",0
+				P: "ScalingMaxZ", "bool", "", "",0
+				P: "GeometricTranslation", "Vector3D", "Vector", "",0,0,0
+				P: "GeometricRotation", "Vector3D", "Vector", "",0,0,0
+				P: "GeometricScaling", "Vector3D", "Vector", "",1,1,1
+				P: "MinDampRangeX", "double", "Number", "",0
+				P: "MinDampRangeY", "double", "Number", "",0
+				P: "MinDampRangeZ", "double", "Number", "",0
+				P: "MaxDampRangeX", "double", "Number", "",0
+				P: "MaxDampRangeY", "double", "Number", "",0
+				P: "MaxDampRangeZ", "double", "Number", "",0
+				P: "MinDampStrengthX", "double", "Number", "",0
+				P: "MinDampStrengthY", "double", "Number", "",0
+				P: "MinDampStrengthZ", "double", "Number", "",0
+				P: "MaxDampStrengthX", "double", "Number", "",0
+				P: "MaxDampStrengthY", "double", "Number", "",0
+				P: "MaxDampStrengthZ", "double", "Number", "",0
+				P: "PreferedAngleX", "double", "Number", "",0
+				P: "PreferedAngleY", "double", "Number", "",0
+				P: "PreferedAngleZ", "double", "Number", "",0
+				P: "LookAtProperty", "object", "", ""
+				P: "UpVectorProperty", "object", "", ""
+				P: "Show", "bool", "", "",1
+				P: "NegativePercentShapeSupport", "bool", "", "",1
+				P: "DefaultAttributeIndex", "int", "Integer", "",-1
+				P: "Freeze", "bool", "", "",0
+				P: "LODBox", "bool", "", "",0
+				P: "Lcl Translation", "Lcl Translation", "", "A",0,0,0
+				P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+				P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+				P: "Visibility", "Visibility", "", "A",1
+				P: "Visibility Inheritance", "Visibility Inheritance", "", "",1
+			}
+		}
+	}
+	ObjectType: "Geometry" {
+		Count: 1
+		PropertyTemplate: "FbxMesh" {
+			Properties70:  {
+				P: "Color", "ColorRGB", "Color", "",0.8,0.8,0.8
+				P: "BBoxMin", "Vector3D", "Vector", "",0,0,0
+				P: "BBoxMax", "Vector3D", "Vector", "",0,0,0
+				P: "Primary Visibility", "bool", "", "",1
+				P: "Casts Shadows", "bool", "", "",1
+				P: "Receive Shadows", "bool", "", "",1
+			}
+		}
+	}
+}
+
+; Object properties
+;------------------------------------------------------------------
+
+Objects:  {
+	Geometry: 4099025216, "Geometry::RockDebris_2", "Mesh" {
+		Vertices: *72 {
+			a: 0.325199365615845,-0.0487847626209259,-0.22968977689743,-0.216362804174423,0.189702957868576,0.00555962324142456,-0.364181339740753,-0.324884802103043,-0.22968977689743,-0.364560633897781,-0.323704034090042,-0.221132040023804,-0.0847510620951653,-0.386177897453308,-0.22968977689743,-0.341270565986633,-0.373681336641312,-0.22968977689743,-0.345047980546951,-0.364955961704254,-0.214080214500427,0.303414762020111,-0.169461518526077,0.138593763113022,0.282057672739029,-0.192267745733261,0.157336294651031,-0.109169855713844,0.3494693338871,-0.22968977689743,-0.113893337547779,0.348145663738251,-0.148376375436783,-0.167208015918732,0.307982265949249,-0.109745264053345,-0.154312431812286,0.314523726701736,-0.22968977689743,0.328979194164276,0.0472225248813629,0.140542685985565,0.344374924898148,0.160507559776306,0.0421938300132751,0.316057652235031,0.0465366244316101,0.153570622205734,0.363831162452698,0.278148949146271,-0.22968977689743,0.364560633897781,0.306607633829117,-0.100810676813126,0.285256952047348,0.385967046022415,-0.22968977689743,0.293403208255768,0.386177748441696,-0.179866850376129,0.106890797615051,-0.0248225033283234,0.22057443857193,0.14984630048275,-0.146235376596451,0.229689925909042,0.216388702392578,-0.149586647748947,0.229489803314209,0.242567285895348,-0.0216412544250488,0.219389945268631
+		} 
+		PolygonVertexIndex: *72 {
+			a: 16,17,14,13,7,-1,6,21,20,1,-4,0,7,8,-5,5,2,12,9,18,16,0,-5,6,3,2,-6,22,21,6,5,4,-9,11,1,20,23,15,14,17,19,-11,2,3,1,11,-13,9,12,11,-11,13,15,23,22,8,-8,14,15,-14,9,10,19,-19,16,18,19,-18,21,22,23,-21
+		} 
+		GeometryVersion: 124
+		LayerElementNormal: 0 {
+			Version: 102
+			Name: "N"
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "Direct"
+			Normals: *216 {
+				a: 0.992886543273926,-0.117323406040668,0.0202870164066553,0.992886424064636,-0.117323525249958,0.0202870462089777,0.992886483669281,-0.117323838174343,0.0202867798507214,0.992886543273926,-0.117323458194733,0.0202871970832348,0.992886483669281,-0.117323443293571,0.0202871654182673,0.992886543273926,-0.117323406040668,0.0202871710062027,-0.618478417396545,-0.161071017384529,0.769116580486298,-0.618478298187256,-0.16107165813446,0.769116759300232,-0.618478536605835,-0.16107177734375,0.769116520881653,-0.618478357791901,-0.161071360111237,0.769116580486298,-0.618478715419769,-0.161071166396141,0.769116461277008,0.621217846870422,-0.75481253862381,-0.210585922002792,0.62122106552124,-0.754810035228729,-0.210584938526154,0.621219098567963,-0.754810810089111,-0.210588201880455,0.621217787265778,-0.75481241941452,-0.210586220026016,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,-0.905037224292755,-0.424929440021515,0.0185110177844763,-0.9050372838974,-0.42492887377739,0.0185138620436192,-0.905036985874176,-0.424929827451706,0.0185139998793602,-0.905036926269531,-0.424929767847061,0.0185112841427326,-0.0426984541118145,-0.876453757286072,0.479589253664017,-0.0426983311772346,-0.87645149230957,0.479593247175217,-0.0426908768713474,-0.876455366611481,0.479586780071259,-0.0426972769200802,-0.876455724239349,0.479585438966751,-0.0426970943808556,-0.876452207565308,0.479592114686966,-0.0426957421004772,-0.876452684402466,0.479591131210327,-0.0101807741448283,0.700175940990448,0.71389764547348,-0.0101856924593449,0.700176894664764,0.713896632194519,-0.0101847760379314,0.700177788734436,0.713895916938782,-0.0101847741752863,0.700177609920502,0.713895857334137,-0.010184089653194,0.700177252292633,0.713896334171295,-0.0101839555427432,0.700177311897278,0.71389639377594,-0.0101846465840936,0.700177431106567,0.71389627456665,-0.0101848794147372,0.700177252292633,0.713896453380585,-0.0101851606741548,0.700178980827332,0.713894665241241,-0.946704387664795,0.310730576515198,-0.0848369151353836,-0.946704208850861,0.310730755329132,-0.0848369151353836,
+-0.946704387664795,0.310730576515198,-0.0848364531993866,-0.94670444726944,0.310730576515198,-0.084836445748806,-0.94670432806015,0.31073060631752,-0.0848364531993866,-0.611977517604828,0.790549993515015,-0.0226806085556746,-0.611977458000183,0.790549874305725,-0.0226809177547693,-0.611977159976959,0.790550112724304,-0.0226808674633503,-0.611977159976959,0.790550172328949,-0.0226805731654167,0.709483921527863,-0.0899916514754295,0.698951959609985,0.709483861923218,-0.0899955257773399,0.698951661586761,0.709481835365295,-0.089990645647049,0.698954403400421,0.709482908248901,-0.0899909660220146,0.698953211307526,0.709483087062836,-0.0899904891848564,0.698953151702881,0.709483683109283,-0.0899916365742683,0.698952317237854,0.615208864212036,0.467493414878845,0.634797394275665,0.615208864212036,0.467493414878845,0.634797394275665,0.615208864212036,0.467493414878845,0.634797394275665,-0.0921344757080078,0.995687365531921,0.0108563415706158,-0.0921348333358765,0.995687365531921,0.0108563238754869,-0.0921350196003914,0.995687246322632,0.0108536453917623,-0.092134490609169,0.995687484741211,0.0108535578474402,0.800935864448547,0.583695113658905,-0.133423238992691,0.800935745239258,0.583694994449615,-0.133424565196037,0.800936758518219,0.583693504333496,-0.133424714207649,0.800936222076416,0.583694577217102,-0.133423119783401,0.00689093116670847,0.0772900432348251,0.996984839439392,0.00689097074791789,0.0772908478975296,0.996984720230103,0.00689169391989708,0.0772907063364983,0.996984779834747,0.00689170276746154,0.077290304005146,0.996984779834747
+			} 
+			NormalsW: *72 {
+				a: 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+			} 
+		}
+		LayerElementUV: 0 {
+			Version: 101
+			Name: "uv"
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "IndexToDirect"
+			UV: *110 {
+				a: 0.677776396274567,0.897311747074127,0.645272374153137,0.940633237361908,0.561314940452576,0.933057188987732,0.500122666358948,0.923835933208466,0.442325800657272,0.855453968048096,0.589655637741089,0.794921875,0.297527521848679,0.673082411289215,0.188165232539177,0.407572984695435,0.236867606639862,0.38671875,0.408111929893494,0.448394149541855,0.31576868891716,0.667955636978149,0.0029296875,0.538271725177765,0.109603866934776,0.419988840818405,0.124524682760239,0.41903892159462,0.195104137063026,0.640911459922791,0.872640609741211,0.112873964011669,0.864408731460571,0.133104622364044,0.619392514228821,0.248374879360199,0.595545947551727,0.242651373147964,0.467890977859497,0.128388077020645,0.481117278337479,0.0761623084545135,0.591878831386566,0.001953125,0.805144667625427,0.0333880633115768,0.876987099647522,0.11884743720293,0.867424488067627,0.134869799017906,0.162665069103241,0.397712886333466,0.293267279863358,0.67925488948822,0.851623475551605,0.778774678707123,0.818295538425446,0.84114807844162,0.636343717575073,0.836458921432495,0.59765625,0.796398639678955,0.603562772274017,0.74754524230957,0.64128839969635,0.692885100841522,0.694396793842316,0.627419590950012,0.747524738311768,0.615234375,0.85215038061142,0.747132182121277,0.865489900112152,0.136420756578445,0.709614336490631,0.31113076210022,0.64317375421524,0.29087245464325,0.605165839195251,0.302485942840576,0.581811249256134,0.275320023298264,0.493854433298111,0.928017020225525,0.444653391838074,0.928914844989777,0.4052734375,0.892333209514618,0.427396446466446,0.854649424552917,0.601515054702759,0.74029403924942,0.44921875,0.142120346426964,0.504278242588043,0.0521395057439804,0.462890625,0.0163059718906879,0.477829068899155,0.001953125,0.532205045223236,0.00573520176112652,0.405097424983978,0.515136063098907,0.39453125,0.489920347929001,0.440407633781433,0.4619140625,0.458075344562531,0.514728784561157
+			} 
+			UVIndex: *72 {
+				a: 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,16,15,25,7,6,26,14,13,27,28,29,30,31,32,33,34,35,16,36,37,38,17,18,17,39,40,3,41,42,43,44,4,32,31,45,18,40,46,19,47,48,49,50,51,52,53,54
+			} 
+		}
+		LayerElementUserData: 0 {
+			Version: 101
+			Name: "UserDataLayer0"
+			MappingInformationType: "ByPolygon"
+			ReferenceInformationType: "Direct"
+			UserDataId: 0
+			UserDataArray:  {
+				UserDataType: "Integer"
+				UserDataName: "group1"
+				UserData: *14 {
+					a: 0,0,0,0,0,0,0,0,0,0,0,0,0,0
+				} 
+			}
+			UserDataArray:  {
+				UserDataType: "Integer"
+				UserDataName: "group2"
+				UserData: *14 {
+					a: 1,1,1,1,1,1,1,1,1,1,1,1,1,1
+				} 
+			}
+			UserDataArray:  {
+				UserDataType: "Integer"
+				UserDataName: "group3"
+				UserData: *14 {
+					a: 0,0,0,0,0,0,0,0,0,0,0,0,0,0
+				} 
+			}
+			UserDataArray:  {
+				UserDataType: "Integer"
+				UserDataName: "inside"
+				UserData: *14 {
+					a: 1,1,1,0,1,1,1,1,1,1,1,1,1,1
+				} 
+			}
+			UserDataArray:  {
+				UserDataType: "Integer"
+				UserDataName: "outside"
+				UserData: *14 {
+					a: 0,0,0,1,0,0,0,0,0,0,0,0,0,0
+				} 
+			}
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementNormal"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementUserData"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementUV"
+				TypedIndex: 0
+			}
+		}
+	}
+	Model: 4100213632, "Model::RockDebris_2", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "ScalingMax", "Vector3D", "Vector", "",0,0,0
+			P: "DefaultAttributeIndex", "int", "Integer", "",0
+			P: "Visibility Inheritance", "Visibility Inheritance", "", "",0
+		}
+		Shading: Y
+		Culling: "CullingOff"
+	}
+}
+
+; Object connections
+;------------------------------------------------------------------
+
+Connections:  {
+	
+	;Model::RockDebris_2, Model::RootNode
+	C: "OO",4100213632,0
+	
+	;Geometry::RockDebris_2, Model::RockDebris_2
+	C: "OO",4099025216,4100213632
+}
+;Takes section
+;----------------------------------------------------
+
+Takes:  {
+	Current: ""
+}

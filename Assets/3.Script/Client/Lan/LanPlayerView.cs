@@ -78,7 +78,11 @@ namespace N3.Client.Lan
                 BattleFx.Dash(Root, Root.position + Vector3.down * (LanPlayer.Height * 0.5f), to.Position - from.Position);
             var attacked = _shown && to.AttackCount != before.AttackCount;
             _shown = true;
-            if (attacked && Weapon.IsBlade) BattleFx.Slash(Chest, Root.forward, Weapon.radiusUnits);
+            if (attacked && Weapon.IsBlade)
+            {
+                BattleFx.Slash(Chest, Root.forward, Weapon.radiusUnits);
+                Weapons.Swing(); // 오른팔 휘두르기 (쓰러짐·사망이면 PlayerWeapons 가 꺼져 무시)
+            }
             return attacked;
         }
 

@@ -12,7 +12,7 @@ namespace N3.Client.View
     /// 카메라 위치·각도(씬의 PositionConstraint, 추적 완화는 CameraFollow)는 건드리지 않고 투영 행렬만 바꿉니다: 흔들림 = 화면 평행 이동, 줌 = 배율, 초점 = 화면 중심 이동. 회전 없음.
     /// - 피격: 내 HP 감소. 공격 방향은 스냅샷에 없어 화면 아래(중립)로.
     /// - 타격: 내 처치 수(Kills) 증가. 같은 공격(AttackCount)은 한 번, 방향은 내가 보는 방향의 반대.
-    /// - 반동: 내 공격마다 무기별 크기·복귀 시간 (Kick). 부르는 쪽이 공격 시작 때 한 번.
+    /// - 반동: 내 공격마다 무기별 크기·복귀 시간 (Kick). 부르는 쪽이 공격 시작 때 한 번. 산탄총은 짧고 강한 모션 블러도 (BlurShare).
     /// - 50킬: 팀 처치 수(TeamKills)의 50 단위가 오르면 MilestoneAt(HUD 색 전환)은 항상, 줌은 상위 상태가 없을 때만.
     /// - 사망 확정: Phase Failed. 쓰러진 사람들의 중점(없으면 나)으로 첫 프레임부터 바로 1.6배·초점(보간 없음), 1초 유지 뒤 1.5초에 걸쳐 천천히 원위치. 실패 화면 동안 흔들림 없음.
     /// 전투 화면(LanWorld)과 따로 카메라에 붙어 결과 화면에서 전투 화면이 꺼져도 유지되고, 이 컴포넌트가 꺼지면 기본 투영으로 돌아갑니다.
@@ -29,8 +29,10 @@ namespace N3.Client.View
     {
         const float HurtAmplitude = 0.0045f, HurtSeconds = 0.16f, HurtPushSeconds = 0.03f; // 화면 높이 대비
         const float HitAmplitude = 0.0015f, HitSeconds = 0.08f, HitGap = 0.10f;
-        // 무기 반동 (화면 높이 대비 크기, 원위치까지 초): 소총은 발사 간격(0.1초) 안에 돌아와 쌓이지 않음, 산탄총은 크고 길게, 칼은 그 사이
-        static readonly (float amplitude, float seconds) RifleKick = (0.0009f, 0.08f), ShotgunKick = (0.0042f, 0.24f), BladeKick = (0.0020f, 0.15f);
+        // 무기 반동 (화면 높이 대비 크기, 원위치까지 초): 소총은 발사 간격(0.1초) 안에 돌아와 쌓이지 않음, 산탄총은 크고 길게, 칼은 시간만 둘 사이 (크기는 소총보다 작음)
+        static readonly (float amplitude, float seconds) RifleKick = (0.0027f, 0.08f), ShotgunKick = (0.013f, 0.26f), BladeKick = (0.0020f, 0.15f);
+        // 산탄총 실제 사격: 모션 블러를 강하게 켰다가 짧게 원복 (최대 유지, 사라지는 시간)
+        const float BlurIntensity = 1f, BlurClamp = 0.15f, BlurHold = 0.03f, BlurFade = 0.1f;
         const float DeathZoom = 1.6f, DeathHold = 1f, DeathReturn = 1.5f;
         const uint KillStep = 50;
         const float KillWidth = 1.08f, KillIn = 0.18f, KillHoldUntil = 0.26f, KillOutUntil = 0.41f;
@@ -52,9 +54,9 @@ namespace N3.Client.View
         float _bloodAt = float.NegativeInfinity, _grayAt = float.NegativeInfinity;
         Vector3 _shakeDirection, _focus, _kickDirection;
         (float amplitude, float seconds) _kick;
-        float _kickAt = float.NegativeInfinity;
+        float _kickAt = float.NegativeInfinity, _blurAt = float.NegativeInfinity;
         GameObject _post;
-        Volume _gray;
+        Volume _gray, _blur;
 
         /// <summary>피·흑백·쓰러짐 안내를 그릴지. 결과 화면에서 끕니다.</summary>
         internal bool Overlay { get; set; } = true;
@@ -130,6 +132,15 @@ namespace N3.Client.View
             _kick = weapon.IsBlade ? BladeKick : weapon.Pellets > 1 ? ShotgunKick : RifleKick;
             _kickDirection = BattleMath.Flat(weapon.IsBlade ? forward : -forward);
             _kickAt = now;
+            if (!weapon.IsBlade && weapon.Pellets > 1) _blurAt = now;
+        }
+
+        /// <summary>산탄총 모션 블러 가중치 (1 → 0). 사망·쓰러짐 확대 중에는 없음.</summary>
+        internal float BlurShare(float now)
+        {
+            var t = now - _blurAt;
+            if (t < 0f || Focusing(now)) return 0f;
+            return t < BlurHold ? 1f : 1f - Smooth((t - BlurHold) / BlurFade);
         }
 
         /// <summary>지금 반동 크기 (화면 높이 대비).</summary>
@@ -154,7 +165,8 @@ namespace N3.Client.View
             _has = false;
             _kind = Kind.None;
             _dying = false;
-            _killAt = _bloodAt = _grayAt = _kickAt = float.NegativeInfinity;
+            _killAt = _bloodAt = _grayAt = _kickAt = _blurAt = float.NegativeInfinity;
+            if (_blur) _blur.weight = 0f; // 꺼진 채 불리면 LateUpdate 가 없어 직접 0
         }
 
         /// <summary>미리보기 (1인 테스트 버튼): 0 = 타격, 1 = 피격(화면 피 포함), 2 = 50킬, 3 = 궁극기 흑백. 처치 수·HP·공격 번호 기준은 건드리지 않습니다.</summary>
@@ -294,30 +306,33 @@ namespace N3.Client.View
             Destroy(_post);
         }
 
-        // 전역 볼륨 둘 (씬 볼륨보다 우선): 비네트 조정(항상), 흑백(비율만큼 가중치)
+        // 전역 볼륨 셋 (씬 볼륨보다 우선): 비네트 조정(항상), 산탄총 모션 블러·흑백(비율만큼 가중치). 프로필은 OnDestroy 가 함께 지움
         void Post(float now)
         {
             if (!_post)
             {
                 _post = new GameObject("CombatCamera Post");
-                var vignette = Global(50f).Add<Vignette>();
+                var vignette = Global(50f).sharedProfile.Add<Vignette>();
                 vignette.intensity.Override(VignetteIntensity);
                 vignette.smoothness.Override(VignetteSmoothness);
-                _gray = _post.AddComponent<Volume>();
-                _gray.isGlobal = true;
-                _gray.priority = 60f;
-                _gray.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+                _blur = Global(55f);
+                var blur = _blur.sharedProfile.Add<MotionBlur>();
+                blur.intensity.Override(BlurIntensity);
+                blur.clamp.Override(BlurClamp);
+                _gray = Global(60f);
                 _gray.sharedProfile.Add<ColorAdjustments>().saturation.Override(-100f);
             }
+            _blur.weight = BlurShare(now);
             _gray.weight = Overlay ? GrayShare(now) : 0f;
         }
 
-        VolumeProfile Global(float priority)
+        Volume Global(float priority)
         {
             var volume = _post.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = priority;
-            return volume.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            volume.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            return volume;
         }
 
         void OnGUI()
@@ -346,6 +361,15 @@ namespace N3.Client.View
 
         internal void OnDisable()
         {
+            ResetProjection();
+            // 전역 볼륨이라 카메라가 꺼져도 남음: 발사 직후 꺼지면 블러가 걸린 채 멈추지 않게 즉시 끔
+            _blurAt = float.NegativeInfinity;
+            if (_blur) _blur.weight = 0f;
+        }
+
+        // Apply 는 연출이 없을 때마다 부름: 발사 첫 프레임(반동 0)에도 블러 시각을 지우지 않게 투영만 되돌림
+        void ResetProjection()
+        {
             ShakePixels = Vector2.zero;
             if (_custom && _camera) _camera.ResetProjectionMatrix();
             _custom = false;
@@ -368,7 +392,7 @@ namespace N3.Client.View
             var share = Focusing(now) && _focused ? DeathShare(now) : 0f;
             if (zoom == 1f && shake == 0f && kick == 0f && share == 0f)
             {
-                OnDisable();
+                ResetProjection();
                 return;
             }
             _camera.ResetProjectionMatrix();

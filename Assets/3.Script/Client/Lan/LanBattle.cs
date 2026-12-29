@@ -24,6 +24,9 @@ namespace N3.Client.Lan
         const float FallLimit = 10f;      // 아레나보다 이만큼 아래면 맵 밖으로 떨어진 것
         const float Tiny = 0.0001f;
         const float AnchorSpread = 2f; // 스폰 앵커 둘레 반지름 (미터, 데이터에 없음)
+        internal const float ShotgunKnockback = 1.2f; // 산탄 한 발의 펠릿이 다 맞았을 때 밀리는 거리 합 (ServerBattle 과 같음). 펠릿 하나는 이 값 / 펠릿 수
+        // 플레이어 탄 비행 한도 (미터, ServerBattle 과 같음). rangeUnits 는 피해 감쇠 기준만이고, 탄은 첫 벽·적까지 감. 최소값은 스테이지 전체를 덮는 유한 거리, 여유는 움직이는 벽·문 몫
+        internal const float ShotFlightMin = 300f, ShotFlightMargin = 50f;
 
         sealed class WaveEntry
         {
@@ -124,6 +127,7 @@ namespace N3.Client.Lan
             StepMonsters();
             for (int i = _shots.Count - 1; i >= 0; i--)
                 if (!Advance(_shots[i])) _shots.RemoveAt(i);
+            foreach (var monster in _monsters) monster.ApplyKnock(); // 이번 스텝 펠릿 판정이 다 끝난 뒤 한 번에
             foreach (var monster in _monsters)
                 if (monster.Dead) monster.Remove();
             _monsters.RemoveAll(m => m.Dead);
@@ -382,8 +386,19 @@ namespace N3.Client.Lan
         internal void Fire(LanPlayer shooter, float[] yaws)
         {
             var weapon = shooter.Weapon;
-            AddShots(shooter.Chest, yaws, weapon.projectileSpeedUnitsPerSecond, weapon.rangeUnits,
+            var origin = shooter.Chest;
+            AddShots(origin, yaws, weapon.projectileSpeedUnitsPerSecond, FlightRange(origin, yaws),
                 shot => { shot.Owner = shooter; shot.Weapon = weapon; }, shooter.Id, 0);
+        }
+
+        /// <summary>플레이어 탄 하나의 유한 비행 한도: 펠릿 방향마다 맵의 첫 벽 중 가장 먼 거리 + 여유, 최소 ShotFlightMin. 탄과 LanShot.Range 가 같이 씀.</summary>
+        float FlightRange(Vector3 origin, float[] yaws)
+        {
+            var range = ShotFlightMin;
+            foreach (var yaw in yaws)
+                if (_physics.Raycast(origin, BattleMath.Forward(yaw), out var hit, float.PositiveInfinity, _coverMask, QueryTriggerInteraction.Ignore))
+                    range = Mathf.Max(range, hit.distance + ShotFlightMargin);
+            return range;
         }
 
         internal void Fire(LanMonster shooter, Vector3 origin, float[] yaws, MonsterBalance.Attack attack) =>
@@ -417,7 +432,11 @@ namespace N3.Client.Lan
         {
             var dt = StepSeconds * (shot.Owner == null && UltimateActive ? _playerData.ultimate.monsterTimeScale : 1f);
             var step = Mathf.Min(shot.Speed * dt, shot.Range - shot.Travelled);
-            var clear = ClearDistance(shot.Position, shot.Direction, step);
+            // 플레이어 탄은 조금 더 멀리 봐서 스텝 끝에 딱 붙은 벽(clear == step)도 벽으로 침. 몬스터 탄은 그대로
+            var far = shot.Owner != null ? step + Tiny : step;
+            var reach = ClearDistance(shot.Position, shot.Direction, far);
+            var clear = Mathf.Min(reach, step);
+            var wall = shot.Owner != null ? reach < far : clear < step - Tiny;
             var next = shot.Position + shot.Direction * clear;
             if (shot.Owner == null)
             {
@@ -445,12 +464,13 @@ namespace N3.Client.Lan
                 {
                     var flown = Mathf.Clamp(nearest - first.Radius, 0f, clear);
                     DamageMonster(shot.Owner, first, shot.Weapon.DamageAt(shot.Travelled + flown), false);
+                    if (shot.Weapon.Pellets > 1) first.Knock(shot.Direction * (ShotgunKnockback / shot.Weapon.Pellets)); // 산탄만, 맞은 방향으로
                     return End(shot, shot.Position + shot.Direction * flown, false);
                 }
             }
             shot.Position = next;
             shot.Travelled += clear;
-            if (clear < step - Tiny) return End(shot, next, false); // 벽
+            if (wall) return End(shot, next, false); // 벽
             return shot.Travelled < shot.Range - Tiny;
         }
 

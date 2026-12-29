@@ -71,10 +71,15 @@ MonoBehaviour:
   laserMonster: {fileID: 3350366320570317110, guid: 2b0fb8598edfdea43b355c1bb898e235, type: 3}
   ember: {fileID: 8139122672733581983, guid: be4d4c410a98fc14086a1a0cb30ac026, type: 3}
   furnace: {fileID: 4982787179398947148, guid: 2b54eccd7152ff3439d50c0df2dd0092, type: 3}
-  afterlight: {fileID: 6212781999663248812, guid: f72960b142dd27d49833f1ff1c366455, type: 3}
-  brass: {fileID: 6285643735593907198, guid: 0a124facec99e2a4083db3e2daa859bd, type: 3}
   crescent: {fileID: 1253900422828790860, guid: a9603b8f047b91a43a206f861d5253c5, type: 3}
   ball: {fileID: -5540453291250642549}
+  rifleFlash: {fileID: 5236845816217307619, guid: 8066f3348b7ab5f41a3fc0de085e34d5, type: 3}
+  shotgunFlash: {fileID: 8203417708162774564, guid: 9c549a9c4edab1f4c90fa62ba5f93130, type: 3}
+  rifleShell: {fileID: 6299801420339933890, guid: 519eff157aca13545aca2c9be834c521, type: 3}
+  shotgunShell: {fileID: 6299801420339933890, guid: fff25d60347e84640beee810c3bd8514, type: 3}
+  gunImpact: {fileID: 8135875047387895122, guid: 05672c5835215dc41a893593309c11e2, type: 3}
+  gunDecal: {fileID: 2217861451425581658, guid: aef37562dd1b04947a0bd422fc000b37, type: 3}
+  gunTrail: {fileID: 2100000, guid: 9a94a64fff161ab439ef657f6aa61300, type: 2}
   dashBurst: {fileID: 6848702734374755121, guid: fa91151985690f44f9dc05b8cd0f49a1, type: 3}
   monsterOrb: {fileID: 4425941075539524170, guid: e9c7ab73c0beff048ba0d710917e739a, type: 3}
   bloodGush:

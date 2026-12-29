@@ -765,6 +765,7 @@ namespace N3.Client.Testing
         float _hitShownAt = -1f;
 
         MonsterArrival _arrival;
+        Vector3 _knock; // 이번 프레임 산탄 넉백 합 (ApplyKnock 에서 한 번에)
 
         internal void Init(Transform target, string kind, bool pressure, MonsterArrival arrival)
         {
@@ -1040,6 +1041,16 @@ namespace N3.Client.Testing
             }
             Kill();
             return true;
+        }
+
+        /// <summary>산탄 넉백을 쌓습니다. 같은 프레임의 다른 펠릿이 옮기기 전 자리로 판정되게 바로 옮기지 않습니다. (LanMonster 와 같음)</summary>
+        internal void Knock(Vector3 offset) => _knock += BattleMath.Flat(offset);
+
+        /// <summary>쌓인 넉백을 CharacterController 로 옮겨 벽을 지나지 않습니다. 죽었으면(몸통 꺼짐) 버림.</summary>
+        internal void ApplyKnock()
+        {
+            if (!Dead && _body.enabled && _knock.sqrMagnitude > 0f) _body.Move(_knock);
+            _knock = Vector3.zero;
         }
 
         /// <summary>두 몸통이 겹치면 player에게서 먼 쪽이 비켜섭니다. 가까운 쪽까지 밀면 뒤에서 오는 몬스터가 앞줄을 플레이어 쪽으로 밀어 넣습니다.</summary>
