@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using N3.Client.Battle;
 using N3.Client.Testing;
 using NUnit.Framework;
@@ -115,6 +116,69 @@ namespace N3.Client.Tests
                 if (PlayerWeapons.SwingWeight(t) < 1f) continue;
                 Assert.GreaterOrEqual(hand - chest, -50f, $"{t:0.000}초: 오른팔이 가슴 앞을 지나지 않음");
                 Assert.LessOrEqual(Mathf.Abs(hand - (yaw - 30f)), 45f, $"{t:0.000}초: 손목이 과하게 꺾이지 않음");
+            }
+        }
+
+        // 전투 무기 교체: 총은 손이 닿을 때까지 등에 있고, 그 전에 쏘면 바로 조준 자세. 칼은 들지 않으면 오른쪽 허벅지 칼집
+        [Test]
+        public void Equip_TakesGunFromTheBack_BladeReturnsToTheRightSheath()
+        {
+            var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/2.Model/Prefabs/Player_Character/Player_Character.prefab"));
+            try
+            {
+                var weapons = player.GetComponentInChildren<PlayerWeapons>();
+                typeof(PlayerWeapons).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(weapons, null);
+                var parts = player.GetComponentsInChildren<Transform>(true);
+                Transform knife = parts.First(t => t.name == "Knife_Visual"), rifle = parts.First(t => t.name == "Rifle_Visual");
+                Transform sheath = knife.parent, back = rifle.parent;
+                var stowed = knife.localPosition;
+
+                weapons.Equip(PlayerWeapons.Kind.Blade, 0f);
+                Assert.AreEqual("mixamorig:RightHand", knife.parent.name);
+
+                weapons.Equip(PlayerWeapons.Kind.Rifle, 0.15f);
+                Assert.AreSame(sheath, knife.parent);
+                Assert.AreEqual("mixamorig:RightUpLeg", sheath.parent.name);
+                Assert.Greater(weapons.transform.InverseTransformPoint(sheath.position).x, 0f, "칼집은 오른쪽");
+                Assert.AreSame(back, rifle.parent, "손이 닿기 전에는 총이 등에 있음");
+
+                Assert.IsTrue(weapons.TryGetMuzzle(out var muzzle), "교체 중에 쏘면 총을 서둘러 올림");
+                Assert.AreEqual("mixamorig:Spine2", rifle.parent.name);
+                Assert.Less((knife.localPosition - stowed).magnitude, 1e-5f, "칼이 칼집 자리로 돌아감");
+                typeof(PlayerWeapons).GetMethod("FinishGlide", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(weapons, null);
+                Assert.IsTrue(weapons.TryGetMuzzle(out var raised));
+                Assert.Less((raised - muzzle).magnitude, 1e-3f, "올리는 중에 쏴도 총구 화염은 다 올린 총구 자리");
+            }
+            finally
+            {
+                Object.DestroyImmediate(player);
+            }
+        }
+
+        // 교체 번짐: 지나온 자리만 잠깐 남고, 멈추면 사라짐. 달리기만으로는 번지지 않음
+        [Test]
+        public void WeaponTrail_KeepsRecentPath_InCharacterSpace_ThenFades()
+        {
+            var root = new GameObject("Root").transform;
+            var item = GameObject.CreatePrimitive(PrimitiveType.Cube).transform;
+            try
+            {
+                item.SetParent(root, false);
+                var trail = new N3.Client.View.WeaponTrail();
+                trail.Step(item, root, 1f);
+                root.position = Vector3.forward * 5f; // 캐릭터가 달린 거리는 빼고
+                item.localPosition = Vector3.right;
+                trail.Step(item, root, 1.02f);
+                Assert.IsTrue(trail.Find(1.01f, out var middle, out _));
+                Assert.Less((middle - Vector3.right * 0.5f).magnitude, 1e-4f, "무기가 움직인 만큼만");
+                trail.Step(null, root, 1.05f);
+                Assert.IsTrue(trail.Find(1.01f, out _, out _), "멈춘 직후에는 남아 있음");
+                trail.Step(null, root, 1.2f);
+                Assert.IsFalse(trail.Find(1.01f, out _, out _), "곧 사라짐");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root.gameObject);
             }
         }
 

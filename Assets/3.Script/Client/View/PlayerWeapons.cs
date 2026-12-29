@@ -65,8 +65,13 @@ namespace N3.Client.Testing
         // The 06_* clips hold one still pose, so there is no recoil motion to play.
         private static readonly (float back, float muzzle, float chest, float seconds) RifleKick = (0.08f, 4f, 3f, 0.06f), ShotgunKick = (0.15f, 12f, 9f, 0.13f);
         private const float LegTurnSpeed = 600f; // degrees per second
-        // Gun change (Equip with a switch time): the new gun does one full flip around the grip, drawn after the hands are placed so they stay put.
-        private const float SpinSeconds = 0.3f;
+        // Weapon change in battle (Equip), seconds: the right hand puts the old weapon away, moves over to the new one and brings it up.
+        // Longer than weaponSwitchSeconds (when attacks are allowed again): an attack before the end hurries the rest (HurryDraw).
+        private const float StowSeconds = 0.2f, GrabSeconds = 0.1f, CarrySeconds = 0.32f, HurrySeconds = 0.07f;
+        private const float LetGoSeconds = 0.1f; // the left hand leaves the old gun
+        // Guns lie on the back with the handle against the body: the hand holds them there from behind (right at least, forward at most),
+        // and they go around the right side of the body by this much (character is 1 high).
+        private const float GrabRight = 0.02f, GrabForward = -0.15f, CarrySide = 0.25f;
         // The 05_Blade clip keeps both hands close to the body: hold them this much further out (right, up, forward; character is 1 high).
         private static readonly Vector3 BladeExtend = new(0.035f, 0f, 0.06f), BladeGuardExtend = new(-0.01f, -0.03f, 0.085f);
         // 칼 휘두르기 (공격부터 초). 판정(0.08~0.18, balance)은 그대로 두고 동작은 베기 VFX(05_Crescent)에 맞춤:
@@ -106,7 +111,8 @@ namespace N3.Client.Testing
         private Transform _gliding;
         private Vector3 _glideFromPosition, _glideToPosition, _glideFromScale, _glideToScale;
         private Quaternion _glideFromRotation, _glideToRotation;
-        private float _glideTime, _glideSeconds, _glideSide;
+        private float _glideTime, _glideSeconds, _glideSide, _glideShare; // share 0..1: how far the glide is
+        private readonly N3.Client.View.WeaponTrail _trail = new();
         // Clip finger poses are open hands; fingers are closed around the handle after the Animator each frame.
         private HandGrip _rightGrip, _leftGrip;
         private Slot _inHand, _reachSlot;
@@ -116,18 +122,26 @@ namespace N3.Client.Testing
         private float _aim, _legTurn;
         private float _reloadTime, _reloadSeconds; // seconds 0: not reloading
         private float _kick; // 1 right after a shot, falls to 0
-        private float _spin; // seconds of the gun-change flip left; visual only
+        private Slot _stowing, _grab; // battle weapon change: put away by the right hand / to be taken next, still on the body
+        private bool _carrying, _hurried; // the new weapon is on its way up / faster, because of an attack
+        private float _grabTime;
+        private float _handSeconds = ReachSeconds; // time for the hands to move onto a weapon
+        private (Vector3 position, Quaternion rotation) _handPose; // where the right hand holds, in character space (rotation: fingers forward, thumb side up)
+        private (Vector3 position, Quaternion rotation)? _grabFrom; // hand pose when it left the old weapon
         private float _swing = -1f; // 휘두른 뒤 지난 초. 음수: 휘두르지 않음
 
         public Kind Armed => _armed;
 
-        /// <summary>Front end of the barrel of the gun in hand. False with the blade or empty hands.</summary>
+        /// <summary>Front end of the barrel of the gun in hand, for a shot. A gun still being drawn is hurried up, and the point is where its barrel ends up. False with the blade or empty hands.</summary>
         public bool TryGetMuzzle(out Vector3 point)
         {
+            HurryDraw();
             point = default;
             if (_inHand == null || !_inHand.twoHanded) return false;
             _inHand.muzzle ??= FindMuzzle(_inHand);
-            point = _inHand.item.TransformPoint(_inHand.muzzle.Value);
+            point = _carrying && _gliding != null
+                ? _inHand.hand.TransformPoint(_inHand.gripPosition + _inHand.gripRotation * Vector3.Scale(_inHand.gripScale, _inHand.muzzle.Value))
+                : _inHand.item.TransformPoint(_inHand.muzzle.Value);
             return true;
         }
 
@@ -182,6 +196,12 @@ namespace N3.Client.Testing
         {
             Advance(Time.deltaTime);
             Glide(Time.deltaTime);
+            if (_stowing != null && _gliding == null)
+            {
+                _stowing = null;
+                _grabFrom = _handPose;
+            }
+            if (_grab != null && _stowing == null && (_grabTime += Time.deltaTime) >= GrabSeconds) TakeGrabbed();
             BlendArms(Time.deltaTime);
             if (_reloadSeconds > 0f && (_reloadTime += Time.deltaTime) >= _reloadSeconds) StopReload();
         }
@@ -203,14 +223,16 @@ namespace N3.Client.Testing
 
             // Guns: the right hand takes the handle just before the gun leaves the body and stays on it until it is put back.
             // Blade: the hand only meets the handle in the sheath, then the blade follows the hand.
-            bool right = holding ? gun : _busy != null && (_drawing
+            bool right = _stowing != null || _grab != null || (holding ? gun : _busy != null && (_drawing
                 ? _elapsed >= SwapTime - ReachSeconds && (gun || !_swapped)
-                : gun ? !_swapped || _gliding != null : !_swapped && _elapsed >= SwapTime - ReachSeconds);
+                : gun ? !_swapped || _gliding != null : !_swapped && _elapsed >= SwapTime - ReachSeconds));
             bool reloading = _reloadSeconds > 0f;
             bool left = gun && (holding || (_drawing && _swapped && _gliding == null)) && !(reloading && _reloadTime < ReloadHandBack * _reloadSeconds);
-            if (right) _reachSlot = _busy ?? _inHand;
+            if (right) _reachSlot = _stowing ?? _grab ?? _busy ?? _inHand;
 
-            float step = Time.deltaTime / ReachSeconds;
+            float step = Time.deltaTime / _handSeconds;
+            if (_grab == null && _gliding == null) _handSeconds = ReachSeconds;
+            if (_stowing != null) _leftReach = Mathf.MoveTowards(_leftReach, 0f, Time.deltaTime / LetGoSeconds);
             _rightReach = Mathf.MoveTowards(_rightReach, right ? 1f : 0f, step);
             _leftReach = Mathf.MoveTowards(_leftReach, left ? 1f : 0f, step);
             _tip = Mathf.MoveTowards(_tip, holding && !gun ? 1f : 0f, step);
@@ -234,27 +256,44 @@ namespace N3.Client.Testing
             }
             if (_reachSlot != null)
             {
-                Matrix4x4 handle = _reachSlot.twoHanded ? _reachSlot.item.localToWorldMatrix
-                    : _reachSlot.stowParent.localToWorldMatrix * Matrix4x4.TRS(_reachSlot.stowPosition, _reachSlot.stowRotation, _reachSlot.stowScale);
-                _rightGrip.Reach(handle.MultiplyPoint3x4(_reachSlot.rightPoint), handle.MultiplyVector(_reachSlot.rightAcross), handle.MultiplyVector(_reachSlot.rightStraight), _rightReach);
+                Matrix4x4 handle = _reachSlot.twoHanded || _reachSlot == _stowing ? _reachSlot.item.localToWorldMatrix : Stowed(_reachSlot);
+                HoldPose(handle, out Vector3 grip, out Vector3 across, out Vector3 straight);
+                _rightGrip.Reach(grip, across, straight, Mathf.SmoothStep(0f, 1f, _rightReach));
                 if (_reachSlot.twoHanded)
                     _leftGrip.Reach(handle.MultiplyPoint3x4(_reachSlot.leftPoint), handle.MultiplyVector(_reachSlot.leftAcross), handle.MultiplyVector(_reachSlot.leftStraight), _leftReach);
             }
-            Spin(Time.deltaTime);
+            // Motion blur: battle weapon change (Equip), and the blade while it cuts (not on the way back)
+            bool cutting = swingAt >= 0f && swingAt <= SwingHold && _inHand != null;
+            _trail.Step(_stowing != null || _carrying ? _gliding : cutting ? _inHand.item : null, transform, Time.time, _swing >= 0f ? 2.5f : 1f);
         }
 
-        // Guns only: Glide (while moving to the hand) or KickGun (once held) rewrite the local pose every frame, so the flip never accumulates.
-        private void Spin(float deltaTime)
+        private static Matrix4x4 Stowed(Slot slot) => slot.stowParent.localToWorldMatrix * Matrix4x4.TRS(slot.stowPosition, slot.stowRotation, slot.stowScale);
+
+        // Right hand on the handle of _reachSlot. During a battle weapon change also: behind the gun while it is on the back,
+        // and on the way from the old weapon to the new one.
+        private void HoldPose(Matrix4x4 handle, out Vector3 grip, out Vector3 across, out Vector3 straight)
         {
-            if (_spin <= 0f) return;
-            _spin -= deltaTime;
-            if (_inHand == null || !_inHand.twoHanded || (_gliding != _inHand.item && !(_armed != Kind.None && _busy == null)))
+            grip = handle.MultiplyPoint3x4(_reachSlot.rightPoint);
+            across = handle.MultiplyVector(_reachSlot.rightAcross);
+            straight = handle.MultiplyVector(_reachSlot.rightStraight);
+            float onBack = _stowing != null ? _glideShare : _grab != null ? 1f : _carrying ? 1f - _glideShare : 0f;
+            if (_reachSlot.twoHanded && onBack > 0f)
             {
-                _spin = 0f;
-                return;
+                Vector3 stowed = transform.InverseTransformPoint(Stowed(_reachSlot).MultiplyPoint3x4(_reachSlot.rightPoint));
+                grip += transform.TransformVector(new Vector3(Mathf.Max(0f, GrabRight - stowed.x), 0f, Mathf.Min(0f, GrabForward - stowed.z)) * onBack);
             }
-            float t = Mathf.SmoothStep(0f, 1f, 1f - Mathf.Max(0f, _spin) / SpinSeconds);
-            _inHand.item.RotateAround(_inHand.item.TransformPoint(_inHand.rightPoint), transform.right, -360f * t);
+            Vector3 position = transform.InverseTransformPoint(grip);
+            Quaternion rotation = Quaternion.Inverse(transform.rotation) * Quaternion.LookRotation(straight, across);
+            if (_grab != null && _stowing == null && _grabFrom.HasValue)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, _grabTime / GrabSeconds);
+                position = Vector3.Lerp(_grabFrom.Value.position, position, t);
+                rotation = Quaternion.Slerp(_grabFrom.Value.rotation, rotation, t);
+                grip = transform.TransformPoint(position);
+                across = transform.rotation * rotation * Vector3.up;
+                straight = transform.rotation * rotation * Vector3.forward;
+            }
+            _handPose = (position, rotation);
         }
 
         private (float back, float muzzle, float chest, float seconds) Kick => _inHand != null && _inHand.kind == Kind.Shotgun ? ShotgunKick : RifleKick;
@@ -310,7 +349,7 @@ namespace N3.Client.Testing
         /// <summary>Draws the weapon, stows it if already in hand, or swaps (stow, then draw).</summary>
         public void Toggle(Kind kind)
         {
-            if (_busy != null || Find(kind) == null) return;
+            if (_busy != null || _grab != null || Find(kind) == null) return;
             if (_armed == kind)
             {
                 Begin(Find(kind), false);
@@ -335,11 +374,16 @@ namespace N3.Client.Testing
         /// <summary>칼 한 번 휘두르기 (오른팔). 공격 시작 때 한 번. 칼을 들고 있지 않거나 꺼진 동안(쓰러짐·사망)은 무시합니다.</summary>
         public void Swing()
         {
+            if (isActiveAndEnabled) HurryDraw();
             if (isActiveAndEnabled && _busy == null && _inHand != null && !_inHand.twoHanded) _swing = 0f;
         }
 
-        // 쓰러짐·사망(CharacterMotion 이 끔): 휘두르던 팔은 이어지지 않음
-        private void OnDisable() => _swing = -1f;
+        // 쓰러짐·사망(CharacterMotion 이 끔): 휘두르던 팔은 이어지지 않고, 옮기던 무기는 공중에 멈추지 않게 제자리로
+        private void OnDisable()
+        {
+            _swing = -1f;
+            FinishGlide();
+        }
 
         /// <summary>휘두르기 t 초의 자세 비중: 0 = 대기 자세(시작 프레임·끝·휘두르지 않음), 1 = 칼끝이 SwingYaw 를 따라감.</summary>
         internal static float SwingWeight(float t) =>
@@ -397,6 +441,7 @@ namespace N3.Client.Testing
         /// <summary>Plays the reload motion (left hand only, the gun stays aimed) stretched to the given time.</summary>
         public void Reload(float seconds)
         {
+            HurryDraw();
             float length = ClipLength(ReloadClip);
             if (seconds <= 0f || length <= 0f || _armsLayer < 0 || _busy != null || _inHand == null || !_inHand.twoHanded) return;
             _reloadTime = 0f;
@@ -413,7 +458,10 @@ namespace N3.Client.Testing
             animator.CrossFadeInFixedTime($"Hold_{_armed}", FadeSeconds, _armsLayer);
         }
 
-        /// <summary>Puts the weapon in hand within the given time, without the draw/stow motion (balance data: weaponSwitchSeconds).</summary>
+        /// <summary>
+        /// Weapon change in battle: the right hand puts the old weapon back, takes the new one from the back or the sheath and brings it up.
+        /// seconds is the balance weaponSwitchSeconds: only 0 matters here (first equip, resync: in hand at once).
+        /// </summary>
         public void Equip(Kind kind, float seconds)
         {
             Slot next = Find(kind);
@@ -421,19 +469,69 @@ namespace N3.Client.Testing
             StopReload();
             _kick = 0f;
             _swing = -1f; // 무기 교체: 휘두르기 중단
-            _spin = seconds > 0f ? SpinSeconds : 0f; // 0 = first equip / resync, no flip
-            _busy = null;
             _pending = Kind.None;
-            if (_inHand != null && _inHand != next)
-            {
-                Attach(_inHand, false);
-                FinishGlide();
-            }
+            if (_busy != null) FinishGlide();
+            _busy = null;
             SetWeapon(kind);
-            if (_inHand != next) Attach(next, true);
-            _glideSeconds = Mathf.Max(0.01f, seconds);
             _armed = kind;
-            if (_armsLayer >= 0) animator.CrossFadeInFixedTime($"Hold_{kind}", seconds, _armsLayer, 0f);
+            if (_armsLayer >= 0) animator.CrossFadeInFixedTime($"Hold_{kind}", seconds > 0f ? StowSeconds : 0f, _armsLayer, 0f);
+
+            if (seconds <= 0f)
+            {
+                _stowing = _grab = null;
+                FinishGlide();
+                if (_inHand == next) return;
+                if (_inHand != null) Attach(_inHand, false);
+                Attach(next, true);
+                FinishGlide();
+                return;
+            }
+            _grab = null;
+            if (_inHand == next) return;
+            if (_stowing == next) // changed back before it was put away: up again from where it is
+            {
+                _grab = next;
+                TakeGrabbed();
+                return;
+            }
+            _grab = next;
+            _grabTime = 0f;
+            _grabFrom = _rightReach > 0f ? _handPose : null;
+            _handSeconds = GrabSeconds;
+            if (_inHand == null) return;
+            Slot old = _inHand;
+            _gliding = null; // still being drawn: back from where it is
+            Attach(old, false);
+            _stowing = old;
+            _glideSeconds = StowSeconds;
+            _glideSide = old.twoHanded ? CarrySide * transform.lossyScale.x : 0f;
+            _rightReach = 1f; // the hand goes with it
+        }
+
+        // The hand is on the weapon on the body: it now comes up with the hand.
+        private void TakeGrabbed()
+        {
+            Slot slot = _grab;
+            if (_stowing == slot) _gliding = null;
+            _grab = _stowing = null;
+            Attach(slot, true);
+            _carrying = true;
+            _handSeconds = _glideSeconds = CarrySeconds;
+            _glideSide = slot.twoHanded ? CarrySide * transform.lossyScale.x : 0f;
+        }
+
+        // Attack or reload before the draw has ended: the rest of the way to the hold pose takes HurrySeconds.
+        private void HurryDraw()
+        {
+            if (_grab != null) TakeGrabbed(); // Attach puts the old weapon in its place
+            if (!_carrying || _hurried || _gliding == null) return;
+            _hurried = true;
+            _glideSide *= 1f - _glideShare;
+            _glideFromPosition = _gliding.localPosition;
+            _glideFromRotation = _gliding.localRotation;
+            _glideFromScale = _gliding.localScale;
+            _glideTime = 0f;
+            _handSeconds = _glideSeconds = HurrySeconds;
         }
 
         private Slot Find(Kind kind) => slots.FirstOrDefault(s => s.kind == kind && s.item != null && s.hand != null);
@@ -504,6 +602,8 @@ namespace N3.Client.Testing
             item.SetParent(toHand ? slot.hand : slot.stowParent, true);
             _gliding = item;
             _glideTime = 0f;
+            _glideShare = 0f;
+            _carrying = _hurried = false;
             _glideSeconds = slot.twoHanded ? GunGlideSeconds : BladeGlideSeconds;
             _glideSide = slot.twoHanded ? GunGlideSide : 0f;
             _glideFromPosition = item.localPosition;
@@ -518,18 +618,20 @@ namespace N3.Client.Testing
         {
             if (_gliding == null) return;
             _glideTime += deltaTime;
-            float t = Mathf.SmoothStep(0f, 1f, _glideTime / _glideSeconds);
+            float t = _glideShare = Mathf.SmoothStep(0f, 1f, _glideTime / _glideSeconds);
             Vector3 side = transform.right * (_glideSide * Mathf.Sin(t * Mathf.PI));
             _gliding.localPosition = Vector3.Lerp(_glideFromPosition, _glideToPosition, t) + _gliding.parent.InverseTransformVector(side);
             _gliding.localRotation = Quaternion.Slerp(_glideFromRotation, _glideToRotation, t);
             _gliding.localScale = Vector3.Lerp(_glideFromScale, _glideToScale, t);
-            if (t >= 1f) _gliding = null;
+            if (t < 1f) return;
+            _gliding = null;
+            _carrying = _hurried = false;
         }
 
         private void FinishGlide()
         {
             if (_gliding == null) return;
-            _glideTime = _glideSeconds;
+            _glideTime = _glideSeconds = 1f;
             Glide(0f);
         }
 

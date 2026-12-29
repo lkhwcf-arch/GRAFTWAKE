@@ -311,7 +311,11 @@ namespace N3.Client.Battle
             prefab ? FxPool.Take(prefab, 0, at, rotation, size, Seconds) : null;
 
         /// <summary>대시가 실제로 받아들여졌을 때 한 번 (Assets/GW_CombatFX/01_DashBurst). feet: 발 위치, direction: 이동 방향.</summary>
-        internal static GameObject Dash(Transform body, Vector3 feet, Vector3 direction) => Dash(BattleAssets.Get.dashBurst, body, feet, direction);
+        internal static GameObject Dash(Transform body, Vector3 feet, Vector3 direction)
+        {
+            N3.Client.View.BodyTrail.Play(body, DashFollow.FollowSeconds);
+            return Dash(BattleAssets.Get.dashBurst, body, feet, direction);
+        }
 
         // 프리팹 +Z 가 앞 (잔상 판이 -Z 로 밀려남). 몸을 따라가야 꼬리(Trail)가 그려지고, 방향은 처음 그대로
         internal static GameObject Dash(GameObject prefab, Transform body, Vector3 feet, Vector3 direction)

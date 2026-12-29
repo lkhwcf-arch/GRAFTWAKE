@@ -155,7 +155,9 @@ namespace N3.EditorTools
                     var parent = filter.transform.parent;
                     if (parent == null || parent.GetComponent<MeshFilter>() != null || !bones.TryGetValue(parent.name, out var bone)) continue;
                     filter.transform.SetParent(bone, false);
-                    if (filter.name == "Sheath_Visual") filter.transform.localScale *= KnifeScale; // 칼은 칼집 자식이라 같이 커짐
+                    if (filter.name != "Sheath_Visual") continue;
+                    filter.transform.localScale *= KnifeScale; // 칼은 칼집 자식이라 같이 커짐
+                    filter.transform.position -= player.transform.right * SheathInset;
                 }
             }
             finally
@@ -188,6 +190,8 @@ namespace N3.EditorTools
         const string ShotgunBone = "mixamorig:Spine2", HandBone = "mixamorig:RightHand", ChestBone = "mixamorig:Spine2";
         // GH 원본 칼은 키의 약 13% 라 손에 들면 작아 보임. 칼집째 키움(칼집이 넓적다리 길이의 약 80%)
         const float KnifeScale = 1.4f;
+        // 칼집이 오른쪽 허벅지에서 떠 있어 몸 안쪽으로 옮기는 거리 (캐릭터 키 1 기준, 더 옮기면 다리 보호대에 닿음)
+        const float SheathInset = 0.012f;
         // 손에 든 칼만 더 키움(꺼낼 때 0.15초 동안 커짐). 칼집까지 더 키우면 넓적다리보다 길어짐. shortcut: GH 가 큰 칼·칼집을 주면 1 로
         const float KnifeInHand = 1.25f;
         // 손목을 편 채 칼끝이 앞을 향하도록 칼을 주먹 안에서 앞으로(손가락 방향) 기울이는 각도
