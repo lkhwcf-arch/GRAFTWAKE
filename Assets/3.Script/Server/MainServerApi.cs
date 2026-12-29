@@ -86,26 +86,43 @@ namespace N3.Server
         /// 예비 경로: 밀어 넣기를 받지 못한 방(전투 서버 재시작 등)의 전투 정보를 가져옵니다. 연결 실패·5xx·읽을 수 없는 응답은 짧게 재시도합니다.
         /// 내용 확인(해시·명단·시드)은 호출하는 쪽(BattleServer)이 BattleSetupCheck로 합니다.
         /// </summary>
-        public async Task<(SetupStatus Status, BattleSetup Setup)> FetchSetupAsync(string roomId)
+        public Task<(SetupStatus Status, BattleSetup Setup)> FetchSetupAsync(string roomId) =>
+            FetchAsync("internal/battles/setup", new BattleSetupRequest { RoomId = roomId }, BattleSetup.Parser, null, "전투 준비 정보", roomId);
+
+        /// <summary>
+        /// 씬 전환: 다음 스테이지의 맵 전부(예: stage_02_01 ~ stage_02_마지막)를 가져옵니다. stageId 는 지금 스테이지의 StageMaps.NextStageId (비어 있으면 마지막 스테이지라 부르지 않음).
+        /// 해시·map_id 확인(BattleSetupCheck.FindStageError)까지 마친 것만 Ok 로 돌려주고, 손상됐으면 연결 실패와 같이 다시 가져옵니다.
+        /// </summary>
+        public Task<(SetupStatus Status, StageMaps Stage)> FetchStageAsync(string roomId, string stageId) =>
+            FetchAsync("internal/battles/stage", new BattleStageRequest { RoomId = roomId, StageId = stageId }, StageMaps.Parser,
+                stage => stage.StageId != stageId ? $"요청한 스테이지({stageId})와 다름 ({stage.StageId})" : BattleSetupCheck.FindStageError(stage),
+                $"스테이지 {stageId} 맵", roomId);
+
+        // check: 받은 내용 확인. 문제가 있으면 이유를 돌려주고, 그러면 다시 가져옵니다 (null 이면 확인하지 않음)
+        async Task<(SetupStatus Status, T Value)> FetchAsync<T>(string path, IMessage request, MessageParser<T> parser, Func<T, string> check, string label, string roomId)
+            where T : class, IMessage<T>
         {
-            var request = new BattleSetupRequest { RoomId = roomId };
             for (var attempt = 0; ; attempt++)
             {
-                var (code, body) = await PostAsync("internal/battles/setup", request);
+                var (code, body) = await PostAsync(path, request);
                 if (code == HttpStatusCode.OK)
                 {
+                    string problem;
                     try
                     {
-                        return (SetupStatus.Ok, BattleSetup.Parser.ParseFrom(body));
+                        var value = parser.ParseFrom(body);
+                        problem = check?.Invoke(value);
+                        if (problem == null) return (SetupStatus.Ok, value);
                     }
                     catch (InvalidProtocolBufferException e)
                     {
-                        // 응답이 잘렸거나 손상됨: 연결 문제와 같이 재시도합니다
-                        Debug.LogWarning($"[MainServerApi] 전투 준비 정보 응답을 읽을 수 없습니다: 방 {roomId}, {e.Message}");
-                        if (attempt >= SetupRetryDelaysMs.Length) return (SetupStatus.Failed, null);
-                        await Task.Delay(SetupRetryDelaysMs[attempt]);
-                        continue;
+                        problem = e.Message;
                     }
+                    // 응답이 잘렸거나 손상됨: 연결 문제와 같이 재시도합니다
+                    Debug.LogWarning($"[MainServerApi] {label} 응답을 쓸 수 없습니다: 방 {roomId}, {problem}");
+                    if (attempt >= SetupRetryDelaysMs.Length) return (SetupStatus.Failed, null);
+                    await Task.Delay(SetupRetryDelaysMs[attempt]);
+                    continue;
                 }
                 if (code == HttpStatusCode.NotFound) return (SetupStatus.NotFound, null);
                 if (code == HttpStatusCode.Unauthorized)
@@ -115,7 +132,7 @@ namespace N3.Server
                 }
                 if (!IsRetryable(code) || attempt >= SetupRetryDelaysMs.Length)
                 {
-                    Debug.LogError($"[MainServerApi] 전투 준비 정보 조회 실패: 방 {roomId}, 응답 {Describe(code)}");
+                    Debug.LogError($"[MainServerApi] {label} 조회 실패: 방 {roomId}, 응답 {Describe(code)}");
                     return (SetupStatus.Failed, null);
                 }
                 await Task.Delay(SetupRetryDelaysMs[attempt]);

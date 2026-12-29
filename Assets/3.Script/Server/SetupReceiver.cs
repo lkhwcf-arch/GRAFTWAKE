@@ -24,7 +24,7 @@ namespace N3.Server
     {
         public const string Path = "/battles/setup";
         const string ContentType = "application/x-protobuf";
-        const int MaxBodyBytes = BattleSetupCheck.MaxMapBytes + 4096;
+        const int MaxBodyBytes = BattleSetupCheck.MaxMapBytes * 2 + 64 * 1024; // 첫 맵 + 스테이지 맵 묶음 + 플레이어·몬스터 정의
 
         readonly HttpListener _listener;
         readonly BattleServer _server;

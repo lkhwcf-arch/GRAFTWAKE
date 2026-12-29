@@ -352,7 +352,65 @@ namespace N3.Client.Tests
         {
             setup.PlayerInfo = PlayerDef.Parser.ParseJson(Resources.Load<TextAsset>("Balance/player").text);
             setup.MonsterInfo = MonsterDef.Parser.ParseJson(Resources.Load<TextAsset>("Balance/monster").text);
+            // 첫 스테이지: 1-1, 1-2. 메인 서버처럼 간단 형식(1-2)에도 최상위 map_id 를 채움
+            var second = MapDefinition.Parser.ParseJson(Resources.Load<TextAsset>("Balance/stage_01_02").text);
+            second.MapId = second.Map.MapId;
+            setup.Stage = new StageMaps { StageId = "stage_01", NextStageId = "stage_02", Maps = { Packed(MainServerMap()), Packed(second) } };
+            setup.MapData = setup.Stage.Maps[0].MapData;
+            setup.MapSha256 = setup.Stage.Maps[0].MapSha256;
             return setup;
+        }
+
+        static StageMap Packed(MapDefinition map)
+        {
+            var data = Google.Protobuf.MessageExtensions.ToByteString(map);
+            return new StageMap { MapId = map.MapId, MapData = data, MapSha256 = BattleSetupCheck.Sha256(data) };
+        }
+
+        static BattleSetup FullSetup()
+        {
+            var setup = WithDefs(new BattleSetup { RoomId = "full", RoomNo = 1, Seed = 7 });
+            setup.PlayerIds.Add(new[] { A, B });
+            return setup;
+        }
+
+        // 1-2 도 빌드 안 파일이 아니라 메인 서버가 보낸 묶음에서 읽음
+        [Test]
+        public void SecondRoom_ComesFromTheMainServer()
+        {
+            var setup = FullSetup();
+            Assert.AreEqual(JsonUtility.ToJson(StageMapJson.Load("stage_01_02")), JsonUtility.ToJson(BattleRoom.ReadNextRoom(setup.Stage)), "변환 중 값이 빠지지 않음");
+            var changed = MapDefinition.Parser.ParseFrom(setup.Stage.Maps[1].MapData);
+            changed.Map.Waves[0].Monsters[0].SpawnCount = 3;
+            setup.Stage.Maps[1] = Packed(changed);
+            Assert.AreEqual(3, BattleRoom.ReadNextRoom(setup.Stage).map.waves[0].monsters[0].spawnCount, "빌드 파일이 아니라 받은 값");
+            setup.Stage.Maps.RemoveAt(1);
+            Assert.IsNull(BattleRoom.ReadNextRoom(setup.Stage), "방이 하나뿐인 스테이지");
+            Assert.Throws<System.InvalidOperationException>(() => BattleRoom.ReadNextRoom(null), "빌드 파일로 대신하지 않음");
+        }
+
+        [Test]
+        public void SetupCheck_RejectsBadStageMaps()
+        {
+            Assert.IsTrue(BattleSetupCheck.TryVerify(FullSetup(), null, out _, out var error), error);
+            void Rejected(System.Action<BattleSetup> edit, string why)
+            {
+                var setup = FullSetup();
+                edit(setup);
+                Assert.IsFalse(BattleSetupCheck.TryVerify(setup, null, out var map, out var reason), why);
+                Assert.IsNull(map);
+                Assert.IsNotEmpty(reason);
+            }
+            Rejected(s => s.Stage = null, "stage 없음");
+            Rejected(s => s.Stage.Maps[1].MapSha256 = s.Stage.Maps[0].MapSha256, "해시 불일치");
+            Rejected(s => s.Stage.Maps[1].MapId = "stage_01_03", "map_id 불일치");
+            Rejected(s => s.Stage.Maps.RemoveAt(0), "첫 맵이 map_data 와 다름");
+            Rejected(s => s.Stage.Maps.Add(s.Stage.Maps[1].Clone()), "한 씬에 방 3개");
+            var other = FullSetup();
+            other.Stage.NextStageId = "";
+            Assert.IsFalse(BattleSetupCheck.SameContent(FullSetup(), other));
+            Assert.IsTrue(BattleSetupCheck.SameContent(FullSetup(), FullSetup()));
+            Assert.AreEqual(2, BattleServer.SetupResult.Ok(FullSetup()).Ack.StageMapSha256.Count, "ack 에 맵마다 해시");
         }
 
         // 전투 단계(Waves)인데 몬스터는 안 나오는 맵
