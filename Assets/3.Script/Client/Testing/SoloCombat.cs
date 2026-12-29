@@ -270,15 +270,14 @@ namespace N3.Client.Testing
                 BattleFx.Shoot(tip, transform.forward, Weapon.Pellets > 1, _visual.transform);
             }
             if (_visual) _visual.Recoil();
-            var aim = _mover && _mover.Aim.HasValue ? BattleMath.Flat(_mover.Aim.Value - origin).magnitude : ShotTrail.DefaultJoin;
             var range = ShotFlightMin;
             var firstShot = _shots.Count;
             for (int i = 0; i < Weapon.Pellets; i++)
             {
                 var angle = Weapon.Pellets > 1 ? Mathf.Lerp(-0.5f, 0.5f, i / (Weapon.Pellets - 1f)) * Weapon.spreadFullAngleDegrees : 0f;
                 var direction = Quaternion.AngleAxis(angle, Vector3.up) * transform.forward;
-                var (offset, join) = ShotTrail.Start(origin, direction, muzzle, aim);
                 var wall = BattleMath.ClearDistance(origin, direction, float.PositiveInfinity); // 이 방향 맵의 첫 벽 (없으면 무한)
+                var (offset, join) = ShotTrail.Start(origin, direction, muzzle, wall);
                 if (!float.IsInfinity(wall)) range = Mathf.Max(range, wall + ShotFlightMargin);
                 _shots.Add(new Shot
                 {

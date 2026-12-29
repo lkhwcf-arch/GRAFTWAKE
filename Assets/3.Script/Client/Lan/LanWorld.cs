@@ -319,9 +319,7 @@ namespace N3.Client.Lan
                 Vector3? muzzle = null;
                 if (shot.PlayerId > 0 && _players.TryGetValue(shot.PlayerId, out var player)) muzzle = player.ShowShot();
                 if (shot.PlayerId == 0 && _monsters.TryGet(shot.MonsterId, out var monster)) monster.ShowShot();
-                // 내 탄은 지금 커서 거리에서, 상대 탄은 기본 거리에서 판정 탄도에 합류
-                var aim = shot.PlayerId == LocalId && _reader.Aim.HasValue ? BattleMath.Flat(_reader.Aim.Value - shot.Origin).magnitude : ShotTrail.DefaultJoin;
-                _shots.Add(shot, muzzle, aim, since, _timeScale);
+                _shots.Add(shot, muzzle, since, _timeScale);
             }
             foreach (var end in events.ShotEnds) _shots.End(end);
             foreach (var flesh in events.Flesh)
@@ -443,8 +441,6 @@ namespace N3.Client.Lan
         enum Hold { None = 0, Move = 1, Fire = 2, Interact = 4, All = Move | Fire | Interact }
 
         internal LanInput Input;
-        /// <summary>마지막 조준점 (탄 높이).</summary>
-        internal Vector3? Aim { get; private set; }
 
         readonly PlayerBalance _data;
         float _timer;
@@ -520,7 +516,6 @@ namespace N3.Client.Lan
         void Point(Camera view, Vector2 pointer, Vector3 body)
         {
             if (!BattleMath.AimPoint(view, pointer, body.y + LanPlayer.ShotHeight - LanPlayer.Height * 0.5f, out var aim)) return;
-            Aim = aim;
             var look = BattleMath.Flat(aim - body);
             if (look.sqrMagnitude > 0.01f) Input.AimYaw = Quaternion.LookRotation(look).eulerAngles.y;
         }
@@ -581,13 +576,14 @@ namespace N3.Client.Lan
         }
 
         /// <param name="since">발사 스텝 시작부터 지금 재생 시각까지의 서버 시간</param>
-        internal void Add(in LanShot shot, Vector3? muzzle, float aim, float since, float timeScale)
+        internal void Add(in LanShot shot, Vector3? muzzle, float since, float timeScale)
         {
             var fromMonster = shot.PlayerId == 0;
             for (int i = 0; i < shot.Yaws.Length; i++)
             {
                 var direction = BattleMath.Forward(shot.Yaws[i]);
-                var (offset, join) = ShotTrail.Start(shot.Origin, direction, muzzle, aim);
+                var wall = muzzle.HasValue ? BattleMath.ClearDistance(shot.Origin, direction, float.PositiveInfinity) : 0f; // 몬스터 탄은 합류 없음
+                var (offset, join) = ShotTrail.Start(shot.Origin, direction, muzzle, wall);
                 var tracer = _spare.Count > 0 ? _spare.Pop() : new Tracer();
                 tracer.Id = shot.FirstId + (uint)i;
                 tracer.Position = shot.Origin;

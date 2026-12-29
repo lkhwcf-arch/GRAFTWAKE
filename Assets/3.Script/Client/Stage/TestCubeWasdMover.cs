@@ -188,9 +188,6 @@ namespace N3.Client.Testing
             else if (keys.digit3Key.wasPressedThisFrame) _weapons.Toggle(PlayerWeapons.Kind.Shotgun);
         }
 
-        /// <summary>Last point under the mouse at shot height (BattleMath.AimPoint). The solo test joins the visible bullet to the shot path there.</summary>
-        internal Vector3? Aim { get; private set; }
-
         // Turns the character toward the mouse cursor at the height bullets fly (feet + shot height), so shots pass under the cursor.
         private void FaceMouse()
         {
@@ -201,7 +198,6 @@ namespace N3.Client.Testing
                 return;
             }
 
-            Aim = aim;
             Vector3 look = aim - transform.position;
             look.y = 0f;
             if (look.sqrMagnitude > 0.01f)

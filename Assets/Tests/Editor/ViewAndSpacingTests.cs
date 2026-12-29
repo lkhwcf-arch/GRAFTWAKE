@@ -75,15 +75,19 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void ShotTrail_LeavesTheMuzzle_JoinsTheShotPathAtTheAim()
+        public void ShotTrail_LeavesTheMuzzle_FliesStraightToTheWall()
         {
             var origin = new Vector3(5000f, 1.3f, 0f); // 씬 콜라이더와 떨어진 곳(X), 거리 검증 축(Z)은 0 주변이라 float 정밀도 유지
             var direction = Vector3.forward;
             var muzzle = origin + new Vector3(0.2f, -0.15f, 0.7f);
             var (offset, join) = ShotTrail.Start(origin, direction, muzzle, 5f);
-            Assert.AreEqual(5f, join, "조준점 거리에서 합류");
+            Assert.AreEqual(5f, join, "첫 벽에서 합류");
             Assert.Less((ShotTrail.At(origin, offset, 0f, join) - muzzle).magnitude, 1e-4f, "보이는 탄은 총구에서 출발");
-            Assert.AreEqual(origin + direction * 5f, ShotTrail.At(origin + direction * 5f, offset, 5f, join), "조준점부터는 판정 탄 그대로");
+            Assert.AreEqual(origin + direction * 5f, ShotTrail.At(origin + direction * 5f, offset, 5f, join), "벽에서는 판정 탄 자리(탄흔)");
+            Assert.Less(Vector3.Angle(ShotTrail.At(origin + direction, offset, 1f, join) - muzzle, origin + direction * 5f - muzzle), 0.1f, "총구에서 벽까지 꺾이지 않음");
+            Assert.Less(Vector3.Angle(ShotTrail.At(origin + direction * 4f, offset, 4f, join) - muzzle, origin + direction * 5f - muzzle), 0.1f, "총구에서 벽까지 꺾이지 않음");
+            var (_, open) = ShotTrail.Start(origin, direction, muzzle, float.PositiveInfinity);
+            Assert.AreEqual(muzzle + direction * 20f, ShotTrail.At(origin + direction * 20f, offset, 20f, open), "벽이 없으면 판정 탄도와 나란히 직진");
             var last = float.NegativeInfinity;
             for (var s = 0f; s <= 6f; s += 0.25f)
             {
@@ -93,7 +97,7 @@ namespace N3.Client.Tests
             }
 
             var (_, close) = ShotTrail.Start(origin, direction, muzzle, 0.2f);
-            Assert.AreEqual(0.7f + ShotTrail.MinJoin, close, 1e-4f, "총구 뒤 조준: 총구 바로 앞에서 합류");
+            Assert.AreEqual(0.7f + ShotTrail.MinJoin, close, 1e-4f, "총구보다 가까운 벽: 총구 바로 앞에서 합류");
             var (none, _) = ShotTrail.Start(origin, direction, null, 5f);
             Assert.AreEqual(Vector3.zero, none, "칼·맨손: 판정 탄 그대로");
             Assert.AreEqual(origin, ShotTrail.At(origin, none, 0f, 0f));
