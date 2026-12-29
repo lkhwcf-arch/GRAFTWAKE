@@ -74,18 +74,18 @@ namespace N3.Client.Testing
         private const float GrabRight = 0.02f, GrabForward = -0.15f, CarrySide = 0.25f;
         // The 05_Blade clip keeps both hands close to the body: hold them this much further out (right, up, forward; character is 1 high).
         private static readonly Vector3 BladeExtend = new(0.035f, 0f, 0.06f), BladeGuardExtend = new(-0.01f, -0.03f, 0.085f);
-        // 칼 휘두르기 (공격부터 초). 판정(0.08~0.18, balance)은 그대로 두고 동작은 베기 VFX(05_Crescent)에 맞춤:
-        // 05_Cut1..5 가 0.023초 간격으로 +53,+11,-29,-56,-78도(캐릭터 정면 기준, 오른쪽 +)에 뜨고 0.20초까지 잔광.
-        // 05_Blade 는 멈춘 대기 자세 하나뿐이라 오른손 HandGrip IK 로 칼끝을 그 방향 수평으로 돌리고, 상체를 조금 비틀어 팔이 몸을 가로지르지 않게 함
+        // 칼 휘두르기 (공격부터 초). GW_SwordSlash.fbx (60fps, 0~76프레임) 의 상체만 씀: 팔은 Arms 레이어의 Blade_Swing, 상체 방향은 swingChest.
+        // 다리와 골반은 원래 이동·대기 동작 그대로. 원본은 1.27초라 그대로 재생하면 판정(0.08~0.18, balance)보다 늦음:
+        // 오른쪽 위로 든 자세(28프레임)부터 시작해 판정 동안 정면을 베고, 왼쪽 아래(48)에서 잔광 끝까지 머문 뒤 대기 자세로 복귀
         internal const float SwingHitStart = 0.08f, SwingHitEnd = 0.18f, SwingSeconds = 0.38f;
-        internal const float SwingRise = 0.023f, SwingHold = 0.20f; // 첫 조각까지 대기 자세에서 들어감, 잔광 끝까지 유지 후 SwingSeconds 까지 복귀
-        // 칼끝 방향 키 (초, 도). 첫 키는 오른편 시작, 마지막은 잔광 끝에서 멈춤 (그 사이는 Hermite: 점점 느려짐)
-        private static readonly float[] SwingKeyTimes = { 0f, 0.023f, 0.046f, 0.069f, 0.092f, 0.115f, 0.20f };
-        private static readonly float[] SwingKeyYaws = { 92f, 53f, 11f, -29f, -56f, -78f, -88f }; // 마지막 구간이 넘쳤다 돌아오지 않는 값
-        // 상체 비틀기 = 칼끝 × 0.3 - 3 (도). 오른손은 오른 어깨에서 칼끝보다 20도 왼쪽(손가락 쪽, 손목이 덜 꺾임), 가슴 기준 -45~50도로 제한(몸을 가로지르지 않게),
-        // 팔 길이 × 0.8 앞, × 0.3 아래
-        private const float SwingChestShare = 0.3f, SwingChestBias = -3f, SwingHandLag = 20f, SwingHandMin = -45f, SwingHandMax = 50f, SwingReach = 0.8f, SwingDrop = 0.3f;
-        private const float SwingForearmRoll = 0.5f; // 손바닥을 위로 돌리는 몫 중 아래팔이 맡는 비율: 손목 뼈만 비틀리지 않게
+        internal const float SwingRise = 0.04f, SwingHold = 0.20f;
+        internal const int SwingFrames = 76;
+        private static readonly float[] SwingKeyTimes = { 0f, 0.04f, 0.06f, 0.08f, 0.115f, 0.20f, 0.38f };
+        private static readonly float[] SwingKeyFrames = { 28f, 32f, 35f, 38f, 42f, 48f, 66f };
+        // 원본은 골반까지 돌며 상체가 좌우 90도 가까이 돎. 골반을 안 쓰므로 상체 좌우 돌기는 이만큼만, 다리 방향과는 SwingWaist 도 이내
+        private const float SwingTurn = 0.6f, SwingWaist = 90f;
+        private const string SwingClip = "Blade_Swing";
+        private static readonly int SwingTime = Animator.StringToHash("SwingTime"); // Blade_Swing 의 재생 위치 (0~1)
 
         [SerializeField] private Animator animator;
         [SerializeField] private Slot[] slots = Array.Empty<Slot>();
@@ -94,6 +94,8 @@ namespace N3.Client.Testing
         [Tooltip("Size of the shotgun (back and hand) and the point of it that stays in place on the back, in shotgunBone space.")]
         [SerializeField] private float shotgunScale = 1f;
         [SerializeField] private Vector3 shotgunPivot;
+        [Tooltip("Chest rotation of GW_SwordSlash relative to the character root, one per frame. Filled in by PlayerSetup.")]
+        [SerializeField] private Quaternion[] swingChest = Array.Empty<Quaternion>();
 
         // Every player shares one split of the same shotgun mesh.
         private static readonly Dictionary<Mesh, (Mesh gun, Mesh strap)> SplitCache = new();
@@ -203,6 +205,7 @@ namespace N3.Client.Testing
             }
             if (_grab != null && _stowing == null && (_grabTime += Time.deltaTime) >= GrabSeconds) TakeGrabbed();
             BlendArms(Time.deltaTime);
+            if (_swing >= 0f) animator.SetFloat(SwingTime, SwingFrame(_swing) / SwingFrames);
             if (_reloadSeconds > 0f && (_reloadTime += Time.deltaTime) >= _reloadSeconds) StopReload();
         }
 
@@ -214,11 +217,12 @@ namespace N3.Client.Testing
             if (!(holding && !gun)) _swing = -1f;
             float swingAt = _swing;
             if (_swing >= 0f && (_swing += Time.deltaTime) >= SwingSeconds) _swing = -1f;
-            float swingWeight = SwingWeight(swingAt), swingYaw = SwingYaw(swingAt);
+            if (swingAt >= 0f && swingAt < SwingHold && !(_swing >= 0f && _swing < SwingHold)) EndSwing(SwingSeconds - SwingHold);
+            float swingWeight = SwingWeight(swingAt);
 
             _kick *= Mathf.Exp(-Time.deltaTime / Kick.seconds);
             if (_kick < 0.01f) _kick = 0f;
-            PoseBody(Time.deltaTime, SwingChest(swingAt));
+            PoseBody(Time.deltaTime, swingAt);
             if (holding && _inHand.twoHanded && _gliding == null) KickGun();
 
             // Guns: the right hand takes the handle just before the gun leaves the body and stays on it until it is put back.
@@ -242,17 +246,16 @@ namespace N3.Client.Testing
 
             if (_tip > 0f && _rightGrip.Fist(out Vector3 fist, out _, out _) && _leftGrip.Fist(out Vector3 guard, out Vector3 guardAcross, out _))
             {
-                bool swinging = swingWeight > 0f && _rightHand.parent != null && _rightHand.parent.parent != null;
                 fist += transform.TransformVector(BladeExtend);
-                if (swinging) fist = Vector3.Lerp(fist, SwingFist(swingYaw), swingWeight);
                 guard += transform.TransformVector(BladeGuardExtend);
                 // Wrists stay straight (hand in line with the forearm). Moving the hand turns the forearm, so a second pass settles it.
+                // 휘두르는 동안은 클립의 팔·손목 그대로
+                float hold = _tip * (1f - swingWeight);
                 for (int pass = 0; pass < 2; pass++)
                 {
-                    _rightGrip.Reach(fist, Vector3.ProjectOnPlane(transform.up, _rightGrip.Forearm), _rightGrip.Forearm, _tip);
-                    _leftGrip.Reach(guard, guardAcross, _leftGrip.Forearm, _tip);
+                    _rightGrip.Reach(fist, Vector3.ProjectOnPlane(transform.up, _rightGrip.Forearm), _rightGrip.Forearm, hold);
+                    _leftGrip.Reach(guard, guardAcross, _leftGrip.Forearm, hold);
                 }
-                if (swinging) AimBlade(swingYaw, swingWeight * _tip);
             }
             if (_reachSlot != null)
             {
@@ -263,7 +266,7 @@ namespace N3.Client.Testing
                     _leftGrip.Reach(handle.MultiplyPoint3x4(_reachSlot.leftPoint), handle.MultiplyVector(_reachSlot.leftAcross), handle.MultiplyVector(_reachSlot.leftStraight), _leftReach);
             }
             // Motion blur: battle weapon change (Equip), and the blade while it cuts (not on the way back)
-            bool cutting = swingAt >= 0f && swingAt <= SwingHold && _inHand != null;
+            bool cutting = swingAt >= SwingRise && swingAt <= SwingHold && _inHand != null;
             _trail.Step(_stowing != null || _carrying ? _gliding : cutting ? _inHand.item : null, transform, Time.time, _swing >= 0f ? 2.5f : 1f);
         }
 
@@ -310,8 +313,8 @@ namespace N3.Client.Testing
         }
 
         // Legs turn toward the movement; chest and head keep the aim pose of the weapon (also while swapping), so only the arms act.
-        // twist: 칼 휘두르기 상체 비틀기 (도, 오른쪽 +). 머리는 그대로 정면
-        private void PoseBody(float deltaTime, float twist)
+        // swingAt: 칼 휘두른 뒤 지난 초 (음수: 휘두르지 않음). 머리는 그대로 정면
+        private void PoseBody(float deltaTime, float swingAt)
         {
             if (_hips == null || _chest == null || _head == null) return;
             Slot aimed = _weapon != Kind.None ? Find(_weapon) : null;
@@ -324,8 +327,10 @@ namespace N3.Client.Testing
             _aim = Mathf.MoveTowards(_aim, aimed != null ? 1f : 0f, deltaTime / ArmsBlendSeconds);
             _legTurn = Mathf.MoveTowards(_legTurn, LegTurn, LegTurnSpeed * deltaTime);
 
-            Quaternion chest = Quaternion.AngleAxis(-Kick.chest * _kick, transform.right) * Quaternion.AngleAxis(twist, transform.up)
+            Quaternion chest = Quaternion.AngleAxis(-Kick.chest * _kick, transform.right)
                 * Quaternion.Slerp(_chest.rotation, transform.rotation * _aimChest, _aim);
+            float swing = SwingWeight(swingAt);
+            if (swing > 0f && swingChest.Length > SwingFrames) chest = Quaternion.Slerp(chest, transform.rotation * SwingChest(SwingFrame(swingAt)), swing);
             Quaternion head = Quaternion.Slerp(_head.rotation, transform.rotation * _aimHead, _aim);
             _hips.rotation = Quaternion.AngleAxis(_legTurn, transform.up) * _hips.rotation;
             // Spread the twist between hips and chest over the three spine bones
@@ -375,27 +380,40 @@ namespace N3.Client.Testing
         public void Swing()
         {
             if (isActiveAndEnabled) HurryDraw();
-            if (isActiveAndEnabled && _busy == null && _inHand != null && !_inHand.twoHanded) _swing = 0f;
+            if (isActiveAndEnabled && _busy == null && _inHand != null && !_inHand.twoHanded)
+            {
+                _swing = 0f;
+                if (_armsLayer < 0) return;
+                animator.SetFloat(SwingTime, SwingFrame(0f) / SwingFrames);
+                animator.CrossFadeInFixedTime(SwingClip, SwingRise, _armsLayer);
+            }
+        }
+
+        // 팔을 칼 든 대기 자세로
+        private void EndSwing(float seconds)
+        {
+            if (_armsLayer >= 0 && _armed == Kind.Blade && _busy == null) animator.CrossFadeInFixedTime("Hold_Blade", seconds, _armsLayer);
         }
 
         // 쓰러짐·사망(CharacterMotion 이 끔): 휘두르던 팔은 이어지지 않고, 옮기던 무기는 공중에 멈추지 않게 제자리로
         private void OnDisable()
         {
+            if (_swing >= 0f && animator != null && animator.isActiveAndEnabled) EndSwing(0f);
             _swing = -1f;
             FinishGlide();
         }
 
-        /// <summary>휘두르기 t 초의 자세 비중: 0 = 대기 자세(시작 프레임·끝·휘두르지 않음), 1 = 칼끝이 SwingYaw 를 따라감.</summary>
+        /// <summary>휘두르기 t 초의 자세 비중: 0 = 대기 자세(시작 프레임·끝·휘두르지 않음), 1 = 베기 클립 그대로.</summary>
         internal static float SwingWeight(float t) =>
             t < 0f || t >= SwingSeconds ? 0f
             : t < SwingRise ? Mathf.SmoothStep(0f, 1f, t / SwingRise)
             : t <= SwingHold ? 1f
             : Mathf.SmoothStep(1f, 0f, (t - SwingHold) / (SwingSeconds - SwingHold));
 
-        /// <summary>휘두르기 t 초의 칼끝 수평 방향 (캐릭터 정면 기준 도, 오른쪽 +). 키 사이는 Hermite, 범위 밖은 양 끝 값.</summary>
-        internal static float SwingYaw(float t)
+        /// <summary>휘두르기 t 초에 보일 원본 클립의 프레임. 키 사이는 Hermite, 범위 밖은 양 끝 값.</summary>
+        internal static float SwingFrame(float t)
         {
-            float[] k = SwingKeyTimes, y = SwingKeyYaws;
+            float[] k = SwingKeyTimes, y = SwingKeyFrames;
             int last = k.Length - 1, i = 0;
             t = Mathf.Clamp(t, 0f, k[last]);
             while (i < last - 1 && t > k[i + 1]) i++;
@@ -405,37 +423,14 @@ namespace N3.Client.Testing
             return (2f * s3 - 3f * s2 + 1f) * y[i] + (s3 - 2f * s2 + s) * h * Slope(i) + (3f * s2 - 2f * s3) * y[i + 1] + (s3 - s2) * h * Slope(i + 1);
         }
 
-        /// <summary>휘두르기 t 초의 상체 비틀기 (도, 오른쪽 +).</summary>
-        internal static float SwingChest(float t) => SwingWeight(t) * (SwingChestShare * SwingYaw(t) + SwingChestBias);
-
-        /// <summary>칼끝이 yaw 일 때 오른 어깨에서 주먹으로 가는 수평 방향 (캐릭터 정면 기준 도). 완전히 휘두른 자세의 상체 기준으로 제한.</summary>
-        internal static float SwingHandYaw(float yaw)
+        // 원본 frame 의 상체 방향 (캐릭터 기준). 좌우로 도는 몫만 줄이고, 숙임·기울기는 그대로
+        private Quaternion SwingChest(float frame)
         {
-            float chest = SwingChestShare * yaw + SwingChestBias;
-            return chest + Mathf.Clamp(yaw - SwingHandLag - chest, SwingHandMin, SwingHandMax);
-        }
-
-        // 휘두르는 주먹 자리: 오른 어깨(비틀린 상체 기준 위치)에서 SwingHandYaw 방향 수평으로 팔 길이 × SwingReach, 아래로 × SwingDrop
-        private Vector3 SwingFist(float yaw)
-        {
-            Transform forearm = _rightHand.parent, upper = forearm.parent;
-            float arm = (forearm.position - upper.position).magnitude + (_rightHand.position - forearm.position).magnitude;
-            return upper.position + Quaternion.AngleAxis(SwingHandYaw(yaw), transform.up) * transform.forward * (SwingReach * arm) - transform.up * (SwingDrop * arm);
-        }
-
-        // 칼끝(아이템 축 rightAcross)을 수평 yaw 방향으로, 날(rightStraight)을 베는 쪽(칼끝의 왼쪽 수평)으로. 매 프레임 애니메이터 자세에서 다시 계산해 쌓이지 않음.
-        // 손바닥이 위로 도는 몫(팔 축 비틀기)의 SwingForearmRoll 만큼은 아래팔이 먼저 돌고, 나머지는 손목 IK(Reach)가 맞춤. 주먹 중심은 그대로
-        private void AimBlade(float yaw, float weight)
-        {
-            Transform item = _inHand.item, forearm = _rightHand.parent;
-            Vector3 tip = Quaternion.AngleAxis(yaw, transform.up) * transform.forward;
-            Quaternion turn = Quaternion.LookRotation(tip, Quaternion.AngleAxis(-90f, transform.up) * tip)
-                * Quaternion.Inverse(Quaternion.LookRotation(item.TransformDirection(_inHand.rightAcross), item.TransformDirection(_inHand.rightStraight)));
-            _rightGrip.Fist(out Vector3 center, out Vector3 across, out Vector3 fingers);
-            Vector3 axis = _rightGrip.Forearm;
-            float roll = Mathf.DeltaAngle(0f, 2f * Mathf.Atan2(Vector3.Dot(new Vector3(turn.x, turn.y, turn.z), axis), turn.w) * Mathf.Rad2Deg);
-            forearm.rotation = Quaternion.AngleAxis(roll * SwingForearmRoll * weight, axis) * forearm.rotation;
-            _rightGrip.Reach(center, turn * across, turn * fingers, weight);
+            int at = Mathf.Min((int)frame, SwingFrames - 1);
+            Quaternion chest = Quaternion.Slerp(swingChest[at], swingChest[at + 1], frame - at);
+            Vector3 forward = chest * Vector3.forward;
+            float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            return Quaternion.AngleAxis(Mathf.Clamp(yaw * SwingTurn, _legTurn - SwingWaist, _legTurn + SwingWaist) - yaw, Vector3.up) * chest;
         }
 
         /// <summary>Plays the reload motion (left hand only, the gun stays aimed) stretched to the given time.</summary>
