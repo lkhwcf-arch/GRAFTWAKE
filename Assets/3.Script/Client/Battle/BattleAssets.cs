@@ -10,9 +10,22 @@ namespace N3.Client.Battle
 
         public GameObject meleeMonster, rangedMonster, laserMonster;
         [Header("Assets/GW_FX03")]
-        public GameObject ember, furnace, afterlight, brass, crescent;
+        public GameObject ember, furnace, crescent;
         [Tooltip("탄·살점 구슬에 쓰는 단색 재질")]
         public Material ball;
+        [Header("Assets/RVFX (Gun VFX Pack)")]
+        [Tooltip("MuzzleFlash_01 (Trail 없는 것): 소총 총구 화염. 로컬 +Z 앞, +Y 위. 비우면 생략")]
+        public GameObject rifleFlash;
+        [Tooltip("MuzzleFlash_02 (Trail 없는 것): 산탄총 총구 화염. 로컬 +Z 앞, +Y 위. 비우면 생략")]
+        public GameObject shotgunFlash;
+        [Tooltip("탄피: 루트가 WorldSpace ParticleSystem. 한 발에 Emit(1) 하나. 로컬 +Z 사격 방향, +X 무기 위. 비우면 생략")]
+        public GameObject rifleShell, shotgunShell;
+        [Tooltip("금속 명중 불꽃 (+Z 가 면 바깥). 맵 콜라이더에 맞았을 때만. 비우면 생략")]
+        public GameObject gunImpact;
+        [Tooltip("Simple 금속 탄흔 데칼 (+Z 가 면 바깥, 단면 메시). 맵 콜라이더에 맞았을 때만. 비우면 생략")]
+        public GameObject gunDecal;
+        [Tooltip("MuzzleFlash_BulletTrail.mat: 플레이어 탄 선 (복사해서 씀). 비우면 단색 구")]
+        public Material gunTrail;
         [Header("Assets/GW_CombatFX")]
         [Tooltip("01_DashBurst: 대시 1회 (0.59초, +Z 가 대시 방향, 발 기준)")]
         public GameObject dashBurst;

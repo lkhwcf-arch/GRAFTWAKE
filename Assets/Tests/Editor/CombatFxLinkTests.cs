@@ -23,6 +23,165 @@ namespace N3.Client.Tests
         }
 
         [Test]
+        public void BattleAssets_LinksGunVfxPack()
+        {
+            var assets = BattleAssets.Get;
+            Assert.AreEqual("MuzzleFlash_01", assets.rifleFlash ? assets.rifleFlash.name : null, "rifleFlash: Trail 없는 MuzzleFlash_01");
+            Assert.AreEqual("MuzzleFlash_02", assets.shotgunFlash ? assets.shotgunFlash.name : null, "shotgunFlash: Trail 없는 MuzzleFlash_02");
+            foreach (var shell in new[] { assets.rifleShell, assets.shotgunShell })
+            {
+                Assert.IsNotNull(shell, "rifleShell·shotgunShell 연결 필요");
+                Assert.IsTrue(shell.TryGetComponent(out ParticleSystem particles), shell.name + ": 루트가 ParticleSystem (Emit(1))");
+                Assert.AreEqual(ParticleSystemSimulationSpace.World, particles.main.simulationSpace, shell.name + ": 날던 탄피가 다음 발사 자리로 끌려가지 않게");
+            }
+            Assert.IsNotNull(assets.gunImpact, "gunImpact 에 금속 Impact 연결 필요");
+            Assert.IsNotNull(assets.gunDecal, "gunDecal 에 Simple 금속 데칼 연결 필요");
+            foreach (var fx in new[] { assets.rifleFlash, assets.shotgunFlash, assets.rifleShell, assets.shotgunShell, assets.gunImpact, assets.gunDecal })
+                Assert.IsEmpty(fx.GetComponentsInChildren<Collider>(true), fx.name + ": 보이기만, 판정·탄흔 확인에 끼지 않음");
+            foreach (var flash in new[] { assets.rifleFlash, assets.shotgunFlash })
+                Assert.IsEmpty(flash.GetComponentsInChildren<Light>(true), flash.name + ": 프리팹 원본에 빛 없음 (MuzzleLight 는 복제본에만)");
+            Assert.AreEqual("MuzzleFlash_BulletTrail", assets.gunTrail ? assets.gunTrail.name : null, "gunTrail 에 MuzzleFlash_BulletTrail.mat 연결 필요");
+            foreach (var property in new[] { "_TrailLength", "_Mask_Blur", "_Mask_Value", "_Color", "_HueShift" })
+                Assert.IsTrue(assets.gunTrail.HasProperty(property), "탄 선 셰이더에 " + property);
+        }
+
+        [Test]
+        public void Shell_EmitsExactlyOnePerShot_FacesShot_WeaponUpIsX_KeepsPrefab()
+        {
+            var prefab = new GameObject("FakeShell", typeof(ParticleSystem));
+            var source = prefab.GetComponent<ParticleSystem>();
+            var main = source.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            ParticleSystem shell = null;
+            try
+            {
+                shell = BattleFx.Shell(prefab, new Vector3(500f, 1f, 500f), Vector3.right);
+                Assert.AreNotSame(source, shell, "원본이 아니라 복사본에서");
+                Assert.AreEqual(1, shell.particleCount, "한 발에 탄피 하나 (Emission·첫 분출 없음)");
+                Assert.Less(Vector3.Angle(Vector3.right, shell.transform.forward), 0.01f, "+Z 가 사격 방향");
+                Assert.Less(Vector3.Angle(Vector3.up, shell.transform.right), 0.01f, "+X 가 무기 위");
+                Assert.AreSame(shell, BattleFx.Shell(prefab, new Vector3(501f, 1f, 500f), Vector3.forward), "하나를 옮겨 다시 씀");
+                Assert.AreEqual(2, shell.particleCount);
+                Assert.IsTrue(source.emission.enabled, "원본 프리팹은 그대로");
+                Assert.IsNull(BattleFx.Shell(null, Vector3.zero, Vector3.forward), "미연결: 생략");
+            }
+            finally
+            {
+                if (shell) Object.DestroyImmediate(shell.gameObject);
+                Object.DestroyImmediate(prefab);
+            }
+        }
+
+        [Test]
+        public void BulletTrails_CopiesMaterial_FollowsShotPath_ReusesAndFallsBack()
+        {
+            Assert.IsNull(new BulletTrails(null, null).Take(), "재질 미연결: 단색 구 폴백");
+            var source = new Material(Shader.Find("Sprites/Default"));
+            var owner = new GameObject("Owner");
+            var trails = new BulletTrails(owner.transform, source);
+            try
+            {
+                var a = trails.Take();
+                Assert.AreNotSame(source, a.sharedMaterial, "원본 재질은 바꾸지 않음");
+                Assert.AreSame(owner.transform, trails.Root.parent, "주인과 함께 사라짐");
+                Assert.AreEqual(0.10f, a.widthMultiplier, 1e-5f, "가는 탄");
+                Assert.AreEqual(1.4f, BulletTrails.Length, 1e-5f, "짧은 탄");
+                var tint = a.sharedMaterial.GetVector("_Color");
+                Assert.That(tint.x >= tint.y && tint.y > tint.z * 4f, "노란색 (B 거의 0): " + tint);
+                Assert.Less(tint.x, 16f, "원본 HDR 16 보다 낮아 하얗게 날아가지 않음");
+                Assert.AreEqual(new Vector4(1f, 1f, 1f, 1f), source.GetVector("_Color"), "원본 재질 색은 그대로");
+                var origin = new Vector3(500f, 1f, 500f);
+                var props = new MaterialPropertyBlock();
+
+                trails.Show(a, origin + Vector3.forward * 5f, Vector3.forward, Vector3.zero, 5f, 0f);
+                Assert.Less(Vector3.Distance(origin + Vector3.forward * 5f, a.GetPosition(0)), 1e-4f, "머리 = 탄 자리");
+                Assert.Less(Vector3.Distance(origin + Vector3.forward * (5f - BulletTrails.Length), a.GetPosition(1)), 1e-4f);
+                a.GetPropertyBlock(props);
+                Assert.AreEqual(BulletTrails.Length, props.GetFloat("_TrailLength"), 1e-4f, "실제 길이");
+
+                trails.Show(a, origin + Vector3.forward * 0.2f, Vector3.forward, Vector3.zero, 0.2f, 0f);
+                Assert.Less(Vector3.Distance(origin, a.GetPosition(1)), 1e-4f, "출발점 뒤로 나가지 않음");
+                a.GetPropertyBlock(props);
+                Assert.AreEqual(0.2f, props.GetFloat("_TrailLength"), 1e-4f);
+
+                // 총구 합류: 머리·꼬리 모두 ShotTrail.At 위
+                var offset = new Vector3(0.3f, 0.2f, 0f);
+                trails.Show(a, origin + Vector3.forward * 2f, Vector3.forward, offset, 2f, 3f);
+                Assert.Less(Vector3.Distance(ShotTrail.At(origin + Vector3.forward * 2f, offset, 2f, 3f), a.GetPosition(0)), 1e-4f);
+                // 꼬리 = 머리 이동거리 2 에서 탄 길이만큼 뒤
+                var tail = 2f - BulletTrails.Length;
+                Assert.Less(Vector3.Distance(ShotTrail.At(origin + Vector3.forward * tail, offset, tail, 3f), a.GetPosition(1)), 1e-4f);
+
+                trails.Give(a);
+                Assert.IsFalse(a.gameObject.activeSelf);
+                trails.Give(a); // 두 번 돌려줘도 한 번만
+                var b = trails.Take();
+                var c = trails.Take();
+                Assert.AreSame(a, b, "돌려받은 것을 재사용");
+                Assert.AreNotSame(b, c);
+                Assert.IsFalse(b.enabled, "Show 전에는 지난 자리를 그리지 않음");
+
+                trails.Visible(false);
+                Assert.IsFalse(trails.Root.gameObject.activeSelf);
+                var root = trails.Root.gameObject;
+                trails.Dispose();
+                Assert.IsTrue(root == null, "정리: 모두 지움");
+            }
+            finally
+            {
+                Object.DestroyImmediate(owner);
+                Object.DestroyImmediate(source);
+            }
+        }
+
+        [Test]
+        public void MuzzleLight_PeaksFirst_FadesOffWithinSeconds_ReusesOneLight()
+        {
+            var flash = new GameObject("FakeFlash");
+            try
+            {
+                var glow = MuzzleLight.On(flash, 0f);
+                var light = glow.Light;
+                Assert.AreEqual(LightType.Spot, light.type, "총구 앞을 비추는 원뿔");
+                Assert.AreEqual(80f, light.spotAngle, 1e-3f);
+                Assert.AreEqual(40f, light.innerSpotAngle, 1e-3f);
+                Assert.AreEqual(LightShadows.None, light.shadows, "그림자 없음");
+                Assert.That(light.range, Is.InRange(3f, 3.5f));
+                Assert.That(MuzzleLight.Peak, Is.InRange(1.6f, 2f));
+                Assert.IsTrue(light.enabled);
+                Assert.AreEqual(MuzzleLight.Peak, light.intensity, 1e-5f, "첫 프레임 최고 밝기");
+                glow.Step(MuzzleLight.Seconds * 0.5f);
+                Assert.That(light.intensity, Is.GreaterThan(0f).And.LessThan(MuzzleLight.Peak), "부드럽게 줄어듦");
+                glow.Step(MuzzleLight.Seconds);
+                Assert.IsFalse(light.enabled, "0.08초 뒤 꺼짐");
+                Assert.IsFalse(glow.enabled, "꺼진 뒤 매 프레임 비용 없음");
+
+                Assert.AreSame(glow, MuzzleLight.On(flash, 10f), "매 발 새로 만들지 않음");
+                Assert.AreSame(light, glow.Light);
+                Assert.AreEqual(1, flash.GetComponentsInChildren<Light>(true).Length);
+                Assert.IsTrue(light.enabled && glow.enabled, "재사용: 다시 켜짐");
+                Assert.AreEqual(MuzzleLight.Peak, light.intensity, 1e-5f, "재사용도 최고 밝기부터 (지난 수명 초기화)");
+            }
+            finally { Object.DestroyImmediate(flash); }
+        }
+
+        [Test]
+        public void GunHit_NothingInAirOrOnCharacters()
+        {
+            var at = new Vector3(500f, 1f, 500f); // 열린 씬과 떨어진 자리
+            Assert.IsFalse(BattleFx.GunHit(at, Vector3.forward, 5f), "허공: 탄흔 없음");
+            var monster = new GameObject("Monster").AddComponent<BoxCollider>();
+            try
+            {
+                monster.gameObject.layer = LayerMask.NameToLayer("Character");
+                monster.transform.position = at + Vector3.forward * 2f;
+                Physics.SyncTransforms();
+                Assert.IsFalse(BattleFx.GunHit(at, Vector3.forward, 5f), "몬스터·캐릭터: 탄흔 없음");
+            }
+            finally { Object.DestroyImmediate(monster.gameObject); }
+        }
+
+        [Test]
         public void GraftLink_TierHoldsNearBorders()
         {
             Assert.AreEqual(0, GraftLink.TierAt(4.4f, 0), "가까움은 4.5 까지 버팀");

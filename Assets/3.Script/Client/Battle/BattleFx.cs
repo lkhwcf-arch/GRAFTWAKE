@@ -223,13 +223,58 @@ namespace N3.Client.Battle
         /// <summary>큰 폭발: 사망, 레이저 발사.</summary>
         internal static void Burst(Vector3 at, Vector3 forward, float size, float lift = 0f) => Play(BattleAssets.Get.furnace, at - View * lift, Along(forward), size);
 
-        /// <summary>총구 화염(움직여도 총구를 따라감), 궤적, 탄피.</summary>
+        /// <summary>총구 화염(움직여도 총구를 따라감)과 탄피 하나 (Assets/RVFX). heavy: 산탄총. 탄 선은 BulletTrails, 명중은 GunHit.</summary>
         internal static void Shoot(Vector3 muzzle, Vector3 forward, bool heavy, Transform shooter)
         {
-            var flash = Play(heavy ? BattleAssets.Get.furnace : BattleAssets.Get.ember, muzzle, Along(forward), 0.75f);
-            if (flash) flash.transform.SetParent(shooter, true);
-            Play(BattleAssets.Get.afterlight, muzzle + forward * 1.7f, Along(forward), 0.75f);
-            Play(BattleAssets.Get.brass, muzzle - forward * 0.5f, Along(forward), 0.6f);
+            var assets = BattleAssets.Get;
+            var flash = Play(heavy ? assets.shotgunFlash : assets.rifleFlash, muzzle, Quaternion.LookRotation(forward), GunSize * FlashScale); // +Z 앞, +Y 위
+            if (flash)
+            {
+                flash.transform.SetParent(shooter, true);
+                MuzzleLight.On(flash, Time.time); // 풀 화염 복제본의 빛 하나를 다시 켬
+            }
+            Shell(heavy ? assets.shotgunShell : assets.rifleShell, muzzle - forward * ShellBack, forward);
+        }
+
+        // 에셋은 사람 키 기준이라 몸(2.55배)에 맞춤 (피 줄기와 같음)
+        const float GunSize = GushSize, ShellBack = 0.5f, DecalSeconds = 6f;
+        /// <summary>총구 화염만 더 크게 (탄피·명중·탄흔은 GunSize 그대로).</summary>
+        internal const float FlashScale = 1.2f;
+        /// <summary>LAN ShotEnd 끝점 앞뒤로 맵을 확인하는 거리 (미터).</summary>
+        internal const float WallProbe = 0.3f;
+        static readonly System.Collections.Generic.Dictionary<GameObject, ParticleSystem> Shells = new System.Collections.Generic.Dictionary<GameObject, ParticleSystem>();
+
+        /// <summary>
+        /// 탄피 하나: 프리팹마다 하나 만든 WorldSpace 파티클을 옮겨 루트에서 Emit(1). 날던 탄피는 그 자리에 남음.
+        /// 만든 것(복사본)만 첫 분출을 지우고 Emission 을 꺼 정확히 하나씩. 씬과 함께 지워지면 다시 만듦. 루트가 파티클이 아니면 생략.
+        /// </summary>
+        internal static ParticleSystem Shell(GameObject prefab, Vector3 at, Vector3 forward)
+        {
+            if (!prefab) return null;
+            if (!Shells.TryGetValue(prefab, out var shell) || !shell)
+            {
+                if (!prefab.TryGetComponent(out ParticleSystem _)) return null;
+                shell = Object.Instantiate(prefab).GetComponent<ParticleSystem>();
+                shell.transform.localScale = prefab.transform.localScale * GunSize;
+                shell.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // Play On Awake 분출 없이
+                var emission = shell.emission;
+                emission.enabled = false;
+                Shells[prefab] = shell;
+            }
+            shell.transform.SetPositionAndRotation(at, Facing(Vector3.up, forward)); // +Z 사격 방향, +X 위
+            shell.Emit(1);
+            return shell;
+        }
+
+        /// <summary>플레이어 탄이 맵 콜라이더(CoverMask: 캐릭터·몬스터 제외)에 맞았으면 맞은 면에 금속 불꽃과 탄흔. 허공·몬스터면 false, 아무것도 없음.</summary>
+        internal static bool GunHit(Vector3 from, Vector3 direction, float distance)
+        {
+            if (!Physics.Raycast(from, direction, out var hit, distance, BattleMath.CoverMask, QueryTriggerInteraction.Ignore)) return false;
+            var assets = BattleAssets.Get;
+            Play(assets.gunImpact, hit.point, Quaternion.LookRotation(hit.normal), GunSize); // +Z 가 면 바깥
+            // +Z 가 면 바깥 (단면 메시, RVFX 예제도 hit.normal 을 앞으로). 살짝 띄워 면과 겹쳐 깜빡이지 않게
+            if (assets.gunDecal) FxPool.Take(assets.gunDecal, 0, hit.point + hit.normal * 0.01f, Quaternion.LookRotation(hit.normal), GunSize, DecalSeconds);
+            return true;
         }
 
         /// <summary>바닥과 나란한 베기. radius 는 호의 반지름(미터).</summary>
@@ -333,7 +378,7 @@ namespace N3.Client.Battle
     }
 
     /// <summary>
-    /// 반복 이펙트(총구 화염·궤적·탄피·불꽃·폭발·베기·피 줄기·대시 잔상) 재사용 풀. 수명이 끝나면 꺼서 프리팹·변형별로 보관했다가 다시 켭니다
+    /// 반복 이펙트(총구 화염·명중 불꽃·탄흔·불꽃·폭발·베기·피 줄기·대시 잔상) 재사용 풀. 수명이 끝나면 꺼서 프리팹·변형별로 보관했다가 다시 켭니다
     /// (켜질 때 파티클 Play On Awake·VFX·BFX 가 처음부터, 꼬리는 지움). 씬이 바뀌어 지워진 것은 건너뜀. 편집 모드(테스트)는 예전처럼 새로 만들고 부른 쪽이 지움.
     /// </summary>
     static class FxPool
@@ -390,6 +435,58 @@ namespace N3.Client.Battle
         internal static void Give(FxReturn effect)
         {
             if (Free.TryGetValue(effect.Key, out var free)) free.Push(effect);
+        }
+    }
+
+    /// <summary>
+    /// 총구 화염 순간 총구 앞(화염 +Z)을 잠깐 밝히는 따뜻한 원뿔(spot) 빛 (그림자 없음). FxPool 화염 복제본에 처음 한 번만 붙여 계속 다시 씀(프리팹은 그대로).
+    /// 켤 때 최고 밝기, Seconds 동안 부드럽게 줄고 꺼짐. 꺼지면 이 컴포넌트도 멈춰 남은 비용 없음. 풀로 돌아가며 꺼질 때 잔광 없음.
+    /// </summary>
+    sealed class MuzzleLight : MonoBehaviour
+    {
+        internal const float Seconds = 0.08f, Peak = 1.8f, Range = 3.2f;
+        static readonly Color Warm = new Color(1f, 0.8f, 0.45f);
+        float _start;
+        internal Light Light { get; private set; }
+
+        internal static MuzzleLight On(GameObject flash, float now)
+        {
+            if (!flash.TryGetComponent(out MuzzleLight glow)) glow = flash.AddComponent<MuzzleLight>();
+            // 편집 모드는 Awake 가 불리지 않아 여기서 만듦
+            if (!glow.Light)
+            {
+                glow.Light = flash.AddComponent<Light>();
+                glow.Light.type = LightType.Spot; // 화염 +Z(Shoot 의 LookRotation(forward)) 방향
+                glow.Light.spotAngle = 80f;
+                glow.Light.innerSpotAngle = 40f;
+                glow.Light.shadows = LightShadows.None;
+                glow.Light.range = Range;
+                glow.Light.color = Warm;
+            }
+            glow._start = now;
+            glow.Light.intensity = Peak; // 첫 프레임 최고 밝기
+            glow.Light.enabled = true;
+            glow.enabled = true;
+            return glow;
+        }
+
+        void LateUpdate() => Step(Time.time);
+
+        internal void Step(float now)
+        {
+            var t = (now - _start) / Seconds;
+            if (t < 1f)
+            {
+                Light.intensity = Peak * (1f - t) * (1f - t);
+                return;
+            }
+            Light.enabled = false;
+            enabled = false;
+        }
+
+        void OnDisable()
+        {
+            if (Light) Light.enabled = false; // 풀 반환·무기 꺼짐: 다음 재사용 전까지 잔광 없음
         }
     }
 
@@ -472,6 +569,97 @@ namespace N3.Client.Battle
             if (!Root) return;
             if (Application.isPlaying) Object.Destroy(Root.gameObject);
             else Object.DestroyImmediate(Root.gameObject);
+        }
+    }
+
+    /// <summary>
+    /// 플레이어 탄 선 (Assets/RVFX MuzzleFlash_BulletTrail.mat) 재사용 풀. 판정 탄(펠릿) 하나에 짧은 선 하나를 빌려, 보이는 탄 경로(ShotTrail.At)의
+    /// 지금 자리에서 같은 경로를 Length 만큼(총구 뒤로는 안 감) 되짚어 긋고, 탄이 끝나면 꺼서 돌려받습니다.
+    /// 재질은 복사본에만 마스크를 바꾸고(원본 그대로), 선마다 실제 길이를 _TrailLength 로. 재질이 없으면 Take 가 null: 부른 쪽이 단색 구를 그림.
+    /// </summary>
+    sealed class BulletTrails
+    {
+        internal const float Length = 1.4f, Width = 0.10f; // 가늘고 짧게: 날렵한 탄
+        // 노란 탄: 원본 HDR 흰색(16,16,16)은 블룸에서 하얗게 날아가므로 노란 끼가 남는 밝기로 낮춤 (리니어 값, B 는 거의 0)
+        internal static readonly Vector4 Tint = new Vector4(2.4f, 1.6f, 0.1f, 1f);
+        static readonly int TrailLengthId = Shader.PropertyToID("_TrailLength");
+        readonly System.Collections.Generic.Stack<LineRenderer> _free = new System.Collections.Generic.Stack<LineRenderer>();
+        readonly MaterialPropertyBlock _props = new MaterialPropertyBlock();
+        readonly Material _material;
+        internal Transform Root { get; }
+
+        internal BulletTrails(Transform parent, Material source)
+        {
+            if (!source) return;
+            _material = new Material(source);
+            _material.SetFloat("_Mask_Blur", 1f);
+            _material.SetFloat("_Mask_Value", 0f);
+            _material.SetVector("_Color", Tint); // SetColor 는 감마→리니어 변환으로 HDR 값이 커짐: 리니어 그대로
+            _material.SetFloat("_HueShift", 0f); // 색 이동 없이 노란색 그대로
+            Root = new GameObject("BulletTrails").transform;
+            Root.SetParent(parent, false);
+        }
+
+        internal LineRenderer Take()
+        {
+            if (!Root) return null;
+            LineRenderer line = null;
+            while (!line && _free.Count > 0) line = _free.Pop(); // 밖에서 지워진 것은 건너뜀
+            if (!line)
+            {
+                line = new GameObject("BulletTrail").AddComponent<LineRenderer>();
+                line.transform.SetParent(Root, false);
+                line.sharedMaterial = _material;
+                line.positionCount = 2;
+                line.widthMultiplier = Width;
+                line.textureMode = LineTextureMode.Stretch;
+                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                line.receiveShadows = false;
+            }
+            line.enabled = false; // 첫 Show 전에 지난 탄 자리가 보이지 않게
+            line.gameObject.SetActive(true);
+            return line;
+        }
+
+        /// <summary>판정 탄(path·travelled)과 총구 합류(offset·join) 그대로. 점 0 = 탄 머리, 점 1 = 꼬리.</summary>
+        internal void Show(LineRenderer line, Vector3 path, Vector3 direction, Vector3 offset, float travelled, float join)
+        {
+            var head = ShotTrail.At(path, offset, travelled, join);
+            var back = Mathf.Min(Length, travelled);
+            var tail = ShotTrail.At(path - direction * back, offset, travelled - back, join);
+            line.SetPosition(0, head);
+            line.SetPosition(1, tail);
+            _props.SetFloat(TrailLengthId, Vector3.Distance(head, tail));
+            line.SetPropertyBlock(_props);
+            line.enabled = true;
+        }
+
+        /// <summary>탄 끝. 두 번 불러도 한 번만 돌려받음.</summary>
+        internal void Give(LineRenderer line)
+        {
+            if (!line || !line.gameObject.activeSelf) return;
+            line.gameObject.SetActive(false);
+            _free.Push(line);
+        }
+
+        internal void Visible(bool on)
+        {
+            if (Root) Root.gameObject.SetActive(on);
+        }
+
+        internal void Dispose()
+        {
+            _free.Clear();
+            if (Application.isPlaying)
+            {
+                if (_material) Object.Destroy(_material);
+                if (Root) Object.Destroy(Root.gameObject);
+            }
+            else
+            {
+                if (_material) Object.DestroyImmediate(_material);
+                if (Root) Object.DestroyImmediate(Root.gameObject);
+            }
         }
     }
 }

@@ -33,6 +33,7 @@ namespace N3.Server
         ServerPlayer _target;
         float _clock, _attackAt = -1f, _readyAt, _compareAt, _fallSpeed;
         bool _fired;
+        Vector3 _knock; // 이번 스텝 산탄 넉백 합 (ApplyKnock 에서 한 번에)
 
         internal ServerMonster(uint id, MonsterKind kind, bool pressure, ServerBattle battle, MonsterBalance balance, Vector3 floor)
         {
@@ -189,6 +190,16 @@ namespace N3.Server
             if (Dead || Invulnerable) return false;
             Hp -= amount;
             return Dead = Hp <= 0f;
+        }
+
+        /// <summary>산탄 넉백을 쌓습니다. 같은 스텝의 다른 펠릿이 옮기기 전 자리로 판정되게 바로 옮기지 않습니다.</summary>
+        internal void Knock(Vector3 offset) => _knock += ServerMath.Flat(offset);
+
+        /// <summary>쌓인 넉백을 CharacterController 로 옮겨 벽을 지나지 않습니다. 죽었으면 버림.</summary>
+        internal void ApplyKnock()
+        {
+            if (!Dead && _knock.sqrMagnitude > 0f) _body.Move(_knock);
+            _knock = Vector3.zero;
         }
 
         /// <summary>두 몸통이 겹치면 플레이어에게서 먼 쪽이 비켜섭니다. 가까운 쪽까지 밀면 뒤에서 오는 몬스터가 앞줄을 플레이어 쪽으로 밀어 넣습니다.</summary>

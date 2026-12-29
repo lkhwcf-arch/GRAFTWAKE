@@ -208,6 +208,7 @@ namespace N3.Server
             for (int i = 0; i < yaws.Length; i++)
                 yaws[i] = Yaw + (yaws.Length > 1 ? Mathf.Lerp(-0.5f, 0.5f, i / (yaws.Length - 1f)) * Weapon.spreadFullAngleDegrees : 0f);
             _battle.Fire(this, yaws);
+            if (Ammo <= 0) Reload(); // 마지막 탄: 발사(탄·공격 수)는 그대로 두고 추가 입력 없이 바로 재장전. 타이밍 클릭은 다음 스텝부터의 새 누름만
         }
 
         // 판정 구간 동안 몬스터마다 한 번. 스텝이 구간을 건너뛰지 않게 지난 스텝부터의 구간으로 봄

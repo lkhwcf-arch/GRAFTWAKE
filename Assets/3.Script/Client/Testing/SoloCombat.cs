@@ -16,6 +16,8 @@ namespace N3.Client.Testing
     sealed class SoloPlayer : MonoBehaviour
     {
         internal const float BodyRadius = 0.4f, ShotHeight = 1.3f; // 미터. JSON 에 없는 값
+        const float ShotgunKnockback = 1.2f; // 산탄 한 발 펠릿 전부의 넉백 합 (LanBattle·ServerBattle 과 같음)
+        const float ShotFlightMin = 300f, ShotFlightMargin = 50f; // 플레이어 탄 유한 비행 한도 (LanBattle·ServerBattle 과 같음). rangeUnits 는 피해 감쇠 기준만
 
         sealed class Shot
         {
@@ -24,6 +26,7 @@ namespace N3.Client.Testing
             internal PlayerBalance.Weapon Weapon; // null 이면 몬스터 탄
             internal bool Blockable;
             internal GameObject Orb; // 몬스터 탄 모습 (OrbPool). 없으면 단색 구
+            internal LineRenderer Trail; // 플레이어 탄 선 (BulletTrails). 없으면 단색 구
         }
 
         internal PlayerBalance Data { get; private set; }
@@ -65,6 +68,7 @@ namespace N3.Client.Testing
         Mesh _ball;
         Material _playerShot, _monsterShot, _fleshBall;
         OrbPool _orbs;
+        BulletTrails _trails;
         int[] _ammo;
         int _weapon;
         float _readyAt, _reloadUntil, _stunUntil, _invulnerableUntil, _staminaSpentAt = -100f, _dashUntil, _dashReadyAt, _ultimateUntil;
@@ -90,6 +94,7 @@ namespace N3.Client.Testing
             _monsterShot = new Material(shader) { color = new Color(1f, 0.2f, 0.15f) };
             _fleshBall = new Material(shader) { color = new Color(0.8f, 0.1f, 0.35f) };
             _orbs = new OrbPool(null, BattleAssets.Get.monsterOrb); // 플레이어 몸 밖: 피격 점멸(HitFlash)이 붉게 칠하지 않게
+            _trails = new BulletTrails(null, BattleAssets.Get.gunTrail);
             var first = System.Array.FindIndex(data.weapons, w => w.slot == 1);
             _weapon = Mathf.Max(0, first);
             Show(Weapon, 0f);
@@ -101,11 +106,18 @@ namespace N3.Client.Testing
             Destroy(_monsterShot);
             Destroy(_fleshBall);
             _orbs?.Dispose();
+            _trails?.Dispose();
             SoloMonster.TimeScale = 1f;
         }
 
-        void OnEnable() => _orbs?.Visible(true);
-        void OnDisable() => _orbs?.Visible(false);
+        void OnEnable() => Visible(true);
+        void OnDisable() => Visible(false);
+
+        void Visible(bool on)
+        {
+            _orbs?.Visible(on);
+            _trails?.Visible(on);
+        }
 
         /// <summary>입력 방향(길이 0~1)을 이번 프레임 속도로. TestCubeWasdMover 가 부릅니다.</summary>
         internal Vector3 Velocity(Vector3 direction)
@@ -246,6 +258,7 @@ namespace N3.Client.Testing
                 _swingSeen = 0f;
                 _swingHits.Clear();
                 BattleFx.Slash(Chest(transform), transform.forward, Weapon.radiusUnits);
+                if (_visual) _visual.Swing();
                 return;
             }
             _ammo[_weapon]--;
@@ -258,17 +271,23 @@ namespace N3.Client.Testing
             }
             if (_visual) _visual.Recoil();
             var aim = _mover && _mover.Aim.HasValue ? BattleMath.Flat(_mover.Aim.Value - origin).magnitude : ShotTrail.DefaultJoin;
+            var range = ShotFlightMin;
+            var firstShot = _shots.Count;
             for (int i = 0; i < Weapon.Pellets; i++)
             {
                 var angle = Weapon.Pellets > 1 ? Mathf.Lerp(-0.5f, 0.5f, i / (Weapon.Pellets - 1f)) * Weapon.spreadFullAngleDegrees : 0f;
                 var direction = Quaternion.AngleAxis(angle, Vector3.up) * transform.forward;
                 var (offset, join) = ShotTrail.Start(origin, direction, muzzle, aim);
+                var wall = BattleMath.ClearDistance(origin, direction, float.PositiveInfinity); // 이 방향 맵의 첫 벽 (없으면 무한)
+                if (!float.IsInfinity(wall)) range = Mathf.Max(range, wall + ShotFlightMargin);
                 _shots.Add(new Shot
                 {
                     Position = origin, Direction = direction, Offset = offset, Join = join,
-                    Speed = Weapon.projectileSpeedUnitsPerSecond, Range = Weapon.rangeUnits, Weapon = Weapon,
+                    Speed = Weapon.projectileSpeedUnitsPerSecond, Weapon = Weapon, Trail = _trails?.Take(),
                 });
             }
+            for (int i = firstShot; i < _shots.Count; i++) _shots[i].Range = range; // 펠릿 모두 같은 유한 비행 한도 (가장 먼 벽 + 여유)
+            if (Ammo <= 0) Reload(); // 마지막 탄: 발사 연출·탄은 그대로 두고 추가 입력 없이 바로 재장전 (LanPlayer 와 같음)
         }
 
         // 발 높이 + 가슴 높이. 플레이어와 몬스터는 기준점 높이가 달라 콜라이더 바닥을 씀
@@ -319,21 +338,28 @@ namespace N3.Client.Testing
                 if (!Advance(shot))
                 {
                     _orbs?.Give(shot.Orb);
+                    _trails?.Give(shot.Trail);
                     _shots.RemoveAt(i);
                     continue;
                 }
                 var at = ShotTrail.At(shot.Position, shot.Offset, shot.Travelled, shot.Join);
                 if (shot.Orb) shot.Orb.transform.position = at;
+                else if (shot.Trail) _trails.Show(shot.Trail, shot.Position, shot.Direction, shot.Offset, shot.Travelled, shot.Join);
                 else Graphics.DrawMesh(_ball, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * (shot.Weapon == null ? 0.3f : 0.12f)),
                     shot.Weapon == null ? _monsterShot : _playerShot, 0);
             }
+            foreach (var monster in _monsters) if (monster) monster.ApplyKnock(); // 이번 프레임 펠릿 판정이 다 끝난 뒤 한 번에
         }
 
         bool Advance(Shot shot)
         {
             var dt = Time.deltaTime * (shot.Weapon == null ? SoloMonster.TimeScale : 1f);
             var step = Mathf.Min(shot.Speed * dt, shot.Range - shot.Travelled);
-            var clear = BattleMath.ClearDistance(shot.Position, shot.Direction, step);
+            // 플레이어 탄은 조금 더 멀리 봐서 스텝 끝에 딱 붙은 벽(clear == step)도 벽으로 침. 몬스터 탄은 그대로
+            var far = shot.Weapon != null ? step + 0.0001f : step;
+            var reach = BattleMath.ClearDistance(shot.Position, shot.Direction, far);
+            var clear = Mathf.Min(reach, step);
+            var wall = shot.Weapon != null ? reach < far : clear < step - 0.0001f;
             var next = shot.Position + shot.Direction * clear;
             if (shot.Weapon == null)
             {
@@ -366,12 +392,14 @@ namespace N3.Client.Testing
                 if (first)
                 {
                     Damage(first, shot.Weapon.DamageAt(shot.Travelled + Mathf.Clamp(nearest - first.Radius, 0f, clear)), false);
+                    if (shot.Weapon.Pellets > 1) first.Knock(shot.Direction * (ShotgunKnockback / shot.Weapon.Pellets)); // 산탄만, 맞은 방향으로
                     return false;
                 }
+                if (wall) BattleFx.GunHit(shot.Position, shot.Direction, far); // 맵에 막힘 (비행 한도 끝은 step 이 이미 짧음)
             }
             shot.Position = next;
             shot.Travelled += clear;
-            return clear >= step - 0.0001f && shot.Travelled < shot.Range - 0.0001f;
+            return !wall && shot.Travelled < shot.Range - 0.0001f;
         }
 
         void Damage(SoloMonster monster, float amount, bool blade)

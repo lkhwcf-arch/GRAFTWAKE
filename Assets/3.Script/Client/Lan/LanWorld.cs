@@ -539,6 +539,7 @@ namespace N3.Client.Lan
             public float Speed, Left, Travelled, Join;
             public bool FromMonster;
             public GameObject Orb; // 몬스터 탄 모습 (OrbPool). 없으면 단색 구
+            public LineRenderer Trail; // 플레이어 탄 선 (BulletTrails). 없으면 단색 구
         }
 
         readonly List<Tracer> _tracers = new List<Tracer>();
@@ -546,6 +547,7 @@ namespace N3.Client.Lan
         readonly Mesh _ball;
         readonly Material _playerShot, _monsterShot;
         readonly OrbPool _orbs;
+        readonly BulletTrails _trails;
 
         internal ShotTracers(Transform parent, Mesh ball)
         {
@@ -553,9 +555,14 @@ namespace N3.Client.Lan
             _playerShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.85f, 0.3f) };
             _monsterShot = new Material(BattleAssets.Get.ball) { color = new Color(1f, 0.2f, 0.15f) };
             _orbs = new OrbPool(parent, BattleAssets.Get.monsterOrb);
+            _trails = new BulletTrails(parent, BattleAssets.Get.gunTrail);
         }
 
-        internal void Visible(bool on) => _orbs.Visible(on);
+        internal void Visible(bool on)
+        {
+            _orbs.Visible(on);
+            _trails.Visible(on);
+        }
 
         internal int Count => _tracers.Count;
 
@@ -570,6 +577,7 @@ namespace N3.Client.Lan
             UnityEngine.Object.Destroy(_playerShot);
             UnityEngine.Object.Destroy(_monsterShot);
             _orbs.Dispose();
+            _trails.Dispose();
         }
 
         /// <param name="since">발사 스텝 시작부터 지금 재생 시각까지의 서버 시간</param>
@@ -591,6 +599,7 @@ namespace N3.Client.Lan
                 tracer.Travelled = 0f;
                 tracer.FromMonster = fromMonster;
                 tracer.Orb = fromMonster ? _orbs.Take(shot.Origin, direction) : null;
+                tracer.Trail = fromMonster ? null : _trails.Take();
                 _tracers.Add(tracer);
             }
             Advance(_tracers.Count - shot.Yaws.Length, Mathf.Max(0f, since), timeScale);
@@ -601,8 +610,11 @@ namespace N3.Client.Lan
         {
             for (int i = 0; i < _tracers.Count; i++)
             {
-                if (_tracers[i].Id != end.ShotId) continue;
-                if (end.Guarded) BattleFx.Spark(end.Position, -_tracers[i].Direction);
+                var tracer = _tracers[i];
+                if (tracer.Id != end.ShotId) continue;
+                if (end.Guarded) BattleFx.Spark(end.Position, -tracer.Direction);
+                // ShotEnd 에 벽 여부가 없어 끝점 앞뒤만 맵 콜라이더 확인: 몬스터 명중(캐릭터 레이어)·허공은 탄흔 없음
+                else if (!tracer.FromMonster) BattleFx.GunHit(end.Position - tracer.Direction * BattleFx.WallProbe, tracer.Direction, BattleFx.WallProbe * 2f);
                 Remove(i);
                 return;
             }
@@ -627,6 +639,7 @@ namespace N3.Client.Lan
                 }
                 var at = ShotTrail.At(tracer.Position, tracer.Offset, tracer.Travelled, tracer.Join);
                 if (tracer.Orb) tracer.Orb.transform.position = at;
+                else if (tracer.Trail) _trails.Show(tracer.Trail, tracer.Position, tracer.Direction, tracer.Offset, tracer.Travelled, tracer.Join);
                 else Ball(_ball, at, tracer.FromMonster ? 0.3f : 0.12f, tracer.FromMonster ? _monsterShot : _playerShot);
             }
         }
@@ -635,7 +648,9 @@ namespace N3.Client.Lan
         {
             var tracer = _tracers[index];
             _orbs.Give(tracer.Orb);
+            _trails.Give(tracer.Trail);
             tracer.Orb = null;
+            tracer.Trail = null;
             _tracers.RemoveAt(index);
             _spare.Push(tracer);
         }

@@ -369,19 +369,51 @@ namespace N3.Client.Tests
                 return peak;
             }
             float rifle = Peak(1, out var rifleSeconds), shotgun = Peak(2, out var shotgunSeconds), blade = Peak(3, out var bladeSeconds);
+            Assert.AreEqual(0.0027f, rifle, 1e-5f, "소총 최대 0.27%");
+            Assert.AreEqual(0.0020f, blade, 1e-5f, "칼 최대 0.20%");
+            Assert.AreEqual(0.013f, shotgun, 1e-5f, "산탄총 최대 1.3%");
             Assert.That(shotgun, Is.GreaterThan(blade * 1.5f));
-            Assert.That(blade, Is.GreaterThan(rifle * 1.5f));
+            Assert.That(rifle, Is.GreaterThan(blade));
             Assert.That(shotgunSeconds, Is.GreaterThan(bladeSeconds));
             Assert.That(bladeSeconds, Is.GreaterThan(rifleSeconds));
 
             var rifleData = System.Array.Find(weapons, w => w.slot == 1);
             var now = 20f;
             for (int i = 0; i < 30; i++, now += rifleData.attackIntervalSeconds) _a.Combat.Kick(rifleData, Vector3.forward, now); // 연사
+            Assert.AreEqual(0.0027f, _a.Combat.KickAmount(now - rifleData.attackIntervalSeconds + 0.012f), 1e-5f, "30발 뒤에도 같은 최대치 (쌓이지 않음)");
             _a.Combat.Apply(now - rifleData.attackIntervalSeconds + 0.012f);
             Assert.AreNotEqual(_a.Default, _a.Camera.projectionMatrix);
             Assert.That(_a.OnScreen(Vector3.zero).y, Is.Not.EqualTo(Center.y).Within(0.1f));
             _a.Combat.Apply(now + 0.1f);
             Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "멈추면 원래 구도");
+        }
+
+        // 산탄총 실제 사격: 흔들림이 크고, 모션 블러가 짧고 강하게 켰다가 원복. 소총·칼은 블러 없음
+        [Test]
+        public void ShotgunKick_BigShake_ShortMotionBlur_OnlyShotgun()
+        {
+            var weapons = N3.Shared.Content.BalanceJson.LoadPlayer().weapons;
+            var rifle = System.Array.Find(weapons, w => w.slot == 1);
+            var shotgun = System.Array.Find(weapons, w => w.slot == 2);
+            var blade = System.Array.Find(weapons, w => w.slot == 3);
+            _a.Combat.Kick(rifle, Vector3.forward, 1f);
+            Assert.AreEqual(0f, _a.Combat.BlurShare(1.01f), "소총: 블러 없음");
+            _a.Combat.Kick(blade, Vector3.forward, 2f);
+            Assert.AreEqual(0f, _a.Combat.BlurShare(2.01f), "칼: 블러 없음");
+
+            _a.Combat.Kick(shotgun, Vector3.forward, 3f);
+            var peak = 0f;
+            for (int ms = 0; ms < 300; ms++) peak = Mathf.Max(peak, _a.Combat.KickAmount(3f + ms * 0.001f));
+            Assert.Greater(peak, 0.009f, "산탄총 흔들림 1080p 약 14px (화면 높이 0.9% 이상)");
+            Assert.AreEqual(1f, _a.Combat.BlurShare(3.02f), "쏜 순간 최대");
+            Assert.That(_a.Combat.BlurShare(3.08f), Is.GreaterThan(0f).And.LessThan(1f), "빠르게 사라지는 중");
+            Assert.AreEqual(0f, _a.Combat.BlurShare(3.14f), "0.13초 뒤 원복");
+            _a.Combat.Apply(3.5f);
+            Assert.AreEqual(_a.Default, _a.Camera.projectionMatrix, "끝나면 기본 투영");
+
+            _a.Combat.Kick(shotgun, Vector3.forward, 4f);
+            _a.Combat.Restart();
+            Assert.AreEqual(0f, _a.Combat.BlurShare(4.01f), "다시 시작하면 지움");
         }
 
         [Test]

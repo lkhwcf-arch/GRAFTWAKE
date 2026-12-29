@@ -178,6 +178,48 @@ namespace N3.Client.Tests
             Assert.AreEqual(8, events.Shots.Single().Yaws.Length);
         }
 
+        // 산탄 자동: 누르고 있으면 연사, 마지막 탄을 쏘면 추가 입력 없이 재장전. 누르고 있는 것은 타이밍 클릭이 아님 (ServerBattleTests 와 같음)
+        [Test]
+        public void Shotgun_HeldFiresAndReloadsRightAfterTheLastShell()
+        {
+            var shotgun = _players.weapons.First(w => w.slot == 2);
+            Assert.IsTrue(shotgun.Automatic, "실제 player.json 설정이 자동 연사"); // _players 는 실제 player.json
+            Begin(Empty());
+            P1.Receive(new LanInput { WeaponSlot = 2 });
+            Run(0.5f);
+            P1.Receive(new LanInput { WeaponSlot = 2, Fire = true, FireCount = 1 });
+            for (int i = 0; i < 30 * Hz && P1.AttackCount < shotgun.magazineSize; i++) _battle.Step(++_tick);
+            Assert.AreEqual((uint)shotgun.magazineSize, P1.AttackCount, "누르고 있으면 연사");
+            Assert.AreEqual(0, P1.Ammo, "마지막 탄은 쏜 그대로");
+            Assert.IsTrue(P1.Reloading, "마지막 탄과 같은 스텝에 재장전 시작");
+            Run(shotgun.reloadSeconds - 0.1f);
+            Assert.IsTrue(P1.Reloading, "누르고만 있으면 타이밍 성공으로 안 끝남");
+            Run(0.2f);
+            Assert.IsFalse(P1.Reloading);
+            Assert.That(P1.AttackCount, Is.GreaterThan((uint)shotgun.magazineSize), "장전 뒤에도 누르고 있으면 이어서 연사");
+        }
+
+        [Test]
+        public void Shotgun_KnocksTheMonsterBackALittle_NotThroughWalls()
+        {
+            _monsters.common.invulnerableDuringEmergence = false;
+            foreach (var m in _monsters.monsters) m.maxHp = 100000;
+            Begin(Empty());
+            P1.Receive(new LanInput { WeaponSlot = 2, AimYaw = 180f });
+            Run(0.3f);
+            var monster = _battle.Spawn(P1.Position + Vector3.back * 5f, MonsterKind.Melee, false); // 등장 전이라 스스로 안 움직임
+            var start = monster.Position;
+            P1.Receive(new LanInput { WeaponSlot = 2, AimYaw = 180f, FireCount = 1 });
+            Run(0.4f);
+            Assert.AreEqual(1u, P1.AttackCount);
+            Assert.That(start.z - monster.Position.z, Is.InRange(0.5f, LanBattle.ShotgunKnockback + 0.01f), "맞은 방향으로 펠릿 합쳐 1.2m 안");
+            Assert.That(Mathf.Abs(monster.Position.x - start.x), Is.LessThan(0.3f));
+
+            monster.Knock(Vector3.right * 100f);
+            monster.ApplyKnock();
+            Assert.That(monster.Position.x, Is.LessThan(18f), "벽에 막힘");
+        }
+
         [Test]
         public void Shots_KillAndGiveCredit_WhileWallsBlock()
         {
@@ -196,6 +238,60 @@ namespace N3.Client.Tests
             var ended = 0;
             while (_battle.TryTakeEvents(out var events)) ended += events.ShotEnds.Count;
             Assert.That(ended, Is.GreaterThan(0), "벽에서 끝남");
+        }
+
+        // 플레이어 탄은 rangeUnits(피해 감쇠 기준, 소총 30·산탄 15)를 넘어 펠릿마다 첫 벽까지 가서 끝남. LanShot.Range 는 유한한 비행 한도 (ServerBattleTests 와 같음)
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PlayerShots_FlyPastDamageRangeToTheFirstWall(bool shotgun)
+        {
+            var weapon = _players.weapons.First(w => w.slot == (shotgun ? 2 : 1));
+            Begin(Empty());
+            var physics = PhysicsSceneExtensions.GetPhysicsScene(_scene);
+            var mask = ~(LayerMask.GetMask("Character") | Physics.IgnoreRaycastLayer);
+            float Wall(Vector3 from, float yaw) =>
+                physics.Raycast(from, Quaternion.Euler(0f, yaw, 0f) * Vector3.forward, out var hit, float.PositiveInfinity, mask, QueryTriggerInteraction.Ignore) ? hit.distance : 0f;
+            // 시작 자리와 아레나 가운데 중 가장 먼 벽 쪽 (고르기만 하므로 가슴 높이는 대략)
+            var arena = false;
+            float yaw = 0f, farthest = 0f;
+            for (var y = 0f; y < 360f; y += 10f)
+            {
+                var start = Wall(P1.Position + Vector3.up * 0.3f, y);
+                var middle = Wall(_stage.Arena.center + Vector3.up * 1.3f, y);
+                if (start > farthest) (arena, yaw, farthest) = (false, y, start);
+                if (middle > farthest) (arena, yaw, farthest) = (true, y, middle);
+            }
+            Assert.That(farthest, Is.GreaterThan(weapon.rangeUnits + 1f), "테스트 자리: 피해 사거리보다 먼 벽");
+            if (arena) P1.Place(_stage.Arena.center);
+            var input = shotgun ? new LanInput { WeaponSlot = 2 } : new LanInput { WeaponSlot = 1 };
+            input.AimYaw = yaw;
+            P1.Receive(input); // 첫 입력은 누름 기준
+            Run(0.5f);
+            while (_battle.TryTakeEvents(out _)) { }
+            input.FireCount = 1;
+            P1.Receive(input);
+            Run(LanBattle.ShotFlightMin / weapon.projectileSpeedUnitsPerSecond + 1f); // 펠릿마다 벽 거리가 달라 최소 한도를 다 날 시간
+            var fired = new System.Collections.Generic.List<LanShot>();
+            var ends = new System.Collections.Generic.Dictionary<uint, Vector3>();
+            while (_battle.TryTakeEvents(out var events))
+            {
+                fired.AddRange(events.Shots);
+                foreach (var end in events.ShotEnds) ends[end.ShotId] = end.Position;
+            }
+            Assert.AreEqual(1, fired.Count, "한 번 발사");
+            var shot = fired[0];
+            Assert.AreEqual(weapon.Pellets, shot.Yaws.Length);
+            var reached = 0f;
+            for (int i = 0; i < shot.Yaws.Length; i++)
+            {
+                var wall = Wall(shot.Origin, shot.Yaws[i]);
+                if (wall <= 0f) continue; // 벽이 없는 쪽은 유한 한도에서 사라짐
+                Assert.IsTrue(ends.TryGetValue(shot.FirstId + (uint)i, out var end), $"펠릿 {i} 끝 이벤트");
+                Assert.That(Vector3.Distance(shot.Origin, end), Is.EqualTo(wall).Within(0.05f), $"펠릿 {i} 는 첫 벽에서 끝남");
+                reached = Mathf.Max(reached, wall);
+            }
+            Assert.That(reached, Is.GreaterThan(weapon.rangeUnits), "피해 사거리 너머 벽까지 감");
+            Assert.That(shot.Range, Is.GreaterThanOrEqualTo(LanBattle.ShotFlightMin).And.GreaterThan(reached).And.LessThan(10000f), "유한한 비행 한도");
         }
 
         [Test]
@@ -435,11 +531,12 @@ namespace N3.Client.Tests
             var shotgun = _players.weapons.First(w => w.id == "shotgun");
             Assert.AreEqual(0.10f, rifle.attackIntervalSeconds, 0.0001f, "소총 0.125초에서 25% 빨라짐");
             Assert.AreEqual(0.60f, shotgun.attackIntervalSeconds, 0.0001f, "산탄총 0.75초에서 25% 빨라짐");
-            Assert.AreEqual(36f, rifle.projectileSpeedUnitsPerSecond, 0.0001f);
-            Assert.AreEqual(36f, shotgun.projectileSpeedUnitsPerSecond, 0.0001f);
-            Assert.AreEqual(24f, rifle.rangeUnits, 0.0001f);
-            Assert.AreEqual(12f, shotgun.rangeUnits, 0.0001f);
-            Assert.AreEqual(4f, shotgun.DamageAt(12f), 0.0001f, "최대 사거리에서 8의 50%");
+            Assert.AreEqual(45f, rifle.projectileSpeedUnitsPerSecond, 0.0001f);
+            Assert.AreEqual(45f, shotgun.projectileSpeedUnitsPerSecond, 0.0001f);
+            Assert.AreEqual(30f, rifle.rangeUnits, 0.0001f);
+            Assert.AreEqual(15f, shotgun.rangeUnits, 0.0001f);
+            Assert.AreEqual(4f, shotgun.DamageAt(15f), 0.0001f, "최대 사거리에서 8의 50%");
+            Assert.IsTrue(shotgun.Automatic, "산탄총은 자동 연사");
         }
 
         void SetUpAgain()
