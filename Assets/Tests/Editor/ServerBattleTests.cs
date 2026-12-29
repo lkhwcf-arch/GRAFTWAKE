@@ -344,8 +344,8 @@ namespace N3.Client.Tests
             Assert.AreEqual(!autoOpen, sawObjective, "기믹 없는 테스트만 상호작용 단계를 건너뜀");
         }
 
-        // Resources/Balance/map.json 은 메인 서버 content 의 1-1 맵과 같은 파일
-        static MapDefinition MainServerMap() => MapDefinition.Parser.ParseJson(Resources.Load<TextAsset>("Balance/map").text);
+        // Resources/Balance/stage_01_01.json 은 메인 서버 content 의 1-1 맵과 같은 파일
+        static MapDefinition MainServerMap() => MapDefinition.Parser.ParseJson(Resources.Load<TextAsset>("Balance/stage_01_01").text);
 
         // 메인 서버가 BattleSetup 에 넣어 보내는 플레이어·몬스터 정의 (N3_Server content 와 같은 내용인 빌드 안 파일로 만듦)
         static BattleSetup WithDefs(BattleSetup setup)

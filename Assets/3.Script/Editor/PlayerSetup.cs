@@ -204,6 +204,8 @@ namespace N3.EditorTools
         const float ShoulderPocket = 0.5f, ShoulderForward = 0.9f;
         // 무기를 든 동안 상체(Spine1 부터 위, 팔·손가락 포함)만 대기 자세로 덮어쓰는 레이어. 다리는 Run·뒤로 걷기 그대로
         const string ArmsLayer = "Arms";
+        // 칼 베기: Mixamo 뼈대 그대로인 FBX. 뼈 경로에 Armature 가 없어 플레이어용 클립(SwingClipPath)으로 옮겨 씀
+        const string SwingFbx = "Assets/5.Animation/Player_Animation/GW_SwordSlash.fbx", SwingClipPath = "Assets/5.Animation/Player_Animation/Blade_Swing.anim";
         const string ArmsMaskPath = "Assets/5.Animation/Player_Animation/Player_Arms.mask";
 
         // PlayerWeapons(N3.Client) 를 붙이고 무기별 손 위치·꺼내기/넣기 교체 시점을 채움.
@@ -274,7 +276,65 @@ namespace N3.EditorTools
             {
                 Object.DestroyImmediate(probe);
             }
+            ConfigureSwing(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static AnimationClip SwingSource() =>
+            AssetDatabase.LoadAllAssetsAtPath(SwingFbx).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+
+        // 베기 클립의 상체 방향(캐릭터 기준)을 프레임마다 저장. 골반은 이동 동작이 움직이므로 상체 레이어 클립만으로는 방향이 나오지 않음
+        static void ConfigureSwing(SerializedObject weapons)
+        {
+            var clip = SwingSource();
+            if (clip == null) return;
+            var probe = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(SwingFbx), Vector3.zero, Quaternion.identity);
+            try
+            {
+                var chest = Bones(probe)[ChestBone];
+                var poses = weapons.FindProperty("swingChest");
+                poses.arraySize = Mathf.RoundToInt(clip.length * clip.frameRate) + 1;
+                for (int i = 0; i < poses.arraySize; i++)
+                {
+                    clip.SampleAnimation(probe, i / clip.frameRate);
+                    poses.GetArrayElementAtIndex(i).quaternionValue = chest.rotation;
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe);
+            }
+        }
+
+        // 상체 레이어에 베기 상태를 더함. 재생 위치는 PlayerWeapons 가 SwingTime 으로 정함 (판정 시간에 맞춰 빠르기가 바뀜)
+        static void AddSwing(AnimatorController controller)
+        {
+            var source = SwingSource();
+            if (source == null) return;
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(SwingClipPath);
+            if (clip == null) AssetDatabase.CreateAsset(clip = new AnimationClip(), SwingClipPath);
+            clip.ClearCurves();
+            clip.frameRate = source.frameRate;
+            var bindings = AnimationUtility.GetCurveBindings(source);
+            for (int i = 0; i < bindings.Length; i++)
+            {
+                var binding = bindings[i];
+                // 뼈 길이는 플레이어 것을 쓰므로 회전만, 상체(ArmsMask 와 같은 범위)만
+                if (!binding.propertyName.StartsWith("m_LocalRotation") || !binding.path.Split('/').Contains("mixamorig:Spine1")) continue;
+                var moved = binding;
+                moved.path = "Armature/" + binding.path;
+                AnimationUtility.SetEditorCurve(clip, moved, AnimationUtility.GetEditorCurve(source, binding));
+            }
+            clip.EnsureQuaternionContinuity();
+            EditorUtility.SetDirty(clip);
+
+            if (controller.parameters.All(p => p.name != "SwingTime")) controller.AddParameter("SwingTime", AnimatorControllerParameterType.Float);
+            var arms = controller.layers.First(l => l.name == ArmsLayer).stateMachine;
+            var state = arms.states.Select(s => s.state).FirstOrDefault(s => s.name == "Blade_Swing") ?? AddState(arms, "Blade_Swing", clip);
+            state.motion = clip;
+            state.timeParameter = "SwingTime";
+            state.timeParameterActive = true;
+            EditorUtility.SetDirty(controller);
         }
 
         static Dictionary<string, Transform> Bones(GameObject root) =>
@@ -537,6 +597,7 @@ namespace N3.EditorTools
             var empty = AddState(arms, IdleClip, clips[IdleClip]);
             arms.defaultState = empty;
             AddReload(arms, clips[ReloadClip]);
+            AddSwing(controller);
             foreach (var weapon in Weapons)
             {
                 var hold = AddState(arms, "Hold_" + weapon.kind, clips[weapon.hold]);
