@@ -15,7 +15,7 @@ namespace N3.Server
     /// 흐름(맵 JSON 순서): 생존 플레이어가 아레나에 들어옴 → startDelaySeconds → 일반 웨이브 → 목표 제한 시간과 압박 스폰 → 문 기믹 해결(통로 열림) → 다음 방(1-2)에 들어가면 성공.
     /// 실패: 전원 쓰러짐, 소생 제한 시간 초과, 목표 시간 초과.
     /// 1-2 데이터(방 JSON)가 있으면 1-1 문을 지나 1-2 에 들어갈 때 1-2 웨이브를 이어 하고, 다 깨면 출구 문이 열려 다리에 올라서면 성공. 없으면 1-2 에 들어갈 때 성공.
-    /// shortcut: 1-2 다음 방(2-1) 데이터가 없어 1-2 출구에서 전투를 끝냄, 다음 방이 오면 이어감
+    /// 2스테이지(EnterStageTwo): 2-1 → 2-2 → 2-3 웨이브를 차례로 하고, 마지막 방을 다 깨면 성공.
     /// 맵(웨이브·목표·소생)은 메인 서버가 보낸 MapDefinition, 플레이어·몬스터 수치는 서버 빌드의 Resources/Balance JSON 입니다.
     /// shortcut: 플레이어·몬스터 수치는 빌드에 든 JSON, 메인 서버가 수치를 내려주게 되면 그 값으로 바꿈
     /// </summary>
@@ -53,6 +53,7 @@ namespace N3.Server
         readonly List<WaveEntry> _left = new List<WaveEntry>();
         readonly PlayerBalance _playerData;
         readonly MonsterBalance _monsterData;
+        StageMapJson[] _rooms = new StageMapJson[0]; // 2스테이지의 방 (방 번호 3부터)
         ServerStage _stage;
         PhysicsScene _physics;
         readonly System.Random _random;
@@ -87,7 +88,7 @@ namespace N3.Server
         public bool Finished => Phase == BattlePhase.Complete || Phase == BattlePhase.Failed;
         public string FailReason { get; private set; } = "";
         public int Wave => _wave;
-        /// <summary>지금 방 (1 = 1-1, 2 = 1-2, 3 = 2스테이지).</summary>
+        /// <summary>지금 방 (1 = 1-1, 2 = 1-2, 3 = 2-1, 4 = 2-2, 5 = 2-3).</summary>
         public int Room => _room;
         public uint TeamKills => _teamKills;
         public IReadOnlyList<ServerPlayer> Players => _players;
@@ -105,26 +106,24 @@ namespace N3.Server
             return player;
         }
 
-        // 도착해 성공으로 끝나기 전까지 움직일 수 있는 시간. 끝나면 틱이 멈춰 화면도 멈추므로, 두 화면에 도착한 모습이 나올 만큼 둠
-        internal const float StageTwoSeconds = 3f;
-
         /// <summary>
-        /// 1-2 를 끝내고(Complete) 승강기로 2스테이지에 도착: 같은 판정을 새 씬에서 이어 갑니다. 플레이어 상태·팀 처치 수·궁극기 점수·시간은 그대로, 몬스터·탄은 지웁니다.
+        /// 1-2 를 끝내고(Complete) 승강기로 2스테이지에 도착: 같은 판정을 새 씬에서 이어 갑니다. 플레이어 상태·팀 처치 수·궁극기 점수·시간은 그대로, 몬스터·탄은 지웁니다. rooms 는 2-1 부터 차례대로.
         /// </summary>
-        public void EnterStageTwo(ServerStage stage)
+        public void EnterStageTwo(ServerStage stage, StageMapJson[] rooms)
         {
+            if (rooms.Length == 0) throw new System.InvalidOperationException("2스테이지 방 없음");
             if (_room != 2 || Phase != BattlePhase.Complete) throw new System.InvalidOperationException($"1-2 를 끝내지 않음 (방 {_room}, {Phase})");
             foreach (var monster in _monsters) monster.Remove();
             _monsters.Clear();
             _left.Clear();
             _shots.Clear();
             _flesh.Clear();
+            _rooms = rooms;
             _stage = stage;
             _physics = PhysicsSceneExtensions.GetPhysicsScene(stage.Root.gameObject.scene);
             foreach (var player in _players) player.MoveTo(stage.Root, stage.PlayerStart(player.Index));
             _room = N3.Shared.Maps.StageTwoLayout.Room;
             _wave = 0;
-            _phaseUntil = Now + StageTwoSeconds;
             Phase = BattlePhase.Waiting;
         }
 
@@ -148,7 +147,7 @@ namespace N3.Server
             foreach (var player in _players)
             {
                 player.Step(StepSeconds);
-                if (Fell(player.Position)) player.Place(_room != 2 ? _stage.PlayerStart(player.Index) : RoomArena.center + Vector3.right * (player.Index == 1 ? -1.5f : 1.5f));
+                if (Fell(player.Position)) player.Place(_room == 1 || _room == FirstStageTwoRoom ? _stage.PlayerStart(player.Index) : RoomArena.center + Vector3.right * (player.Index == 1 ? -1.5f : 1.5f));
             }
             StepMonsters();
             for (int i = _shots.Count - 1; i >= 0; i--)
@@ -201,13 +200,7 @@ namespace N3.Server
             switch (Phase)
             {
                 case BattlePhase.Waiting:
-                    if (_room == N3.Shared.Maps.StageTwoLayout.Room)
-                    {
-                        // shortcut: 2스테이지 웨이브(씬 스폰 앵커·돌진형·포획형 판정)가 없어 도착하면 성공으로 끝냄, 준비되면 여기서 2-1 웨이브를 시작
-                        if (Now >= _phaseUntil) Phase = BattlePhase.Complete;
-                        return;
-                    }
-                    if (WaveCount == 0 || !_players.Exists(p => !p.Downed && (_room == 1 ? _stage.InArena(p.Position) : _stage.InSecondArena(p.Position)))) return;
+                    if (WaveCount == 0 || !_players.Exists(p => !p.Downed && _stage.InRoom(_room, p.Position))) return;
                     Phase = BattlePhase.StartDelay;
                     _phaseUntil = Now + _map.startDelaySeconds;
                     break;
@@ -226,11 +219,17 @@ namespace N3.Server
                         // 한 사람만 타고 내려가지 않게 둘 다 서서 타야 함 (LanBattle 과 같음. 쓰러진 사람은 소생하거나 시간 초과로 실패)
                         if (_players.Count > 0 && _players.TrueForAll(p => !p.Downed && _stage.OnLift(p.Position))) Phase = BattlePhase.Complete;
                     }
+                    else if (_room >= FirstStageTwoRoom)
+                    {
+                        if (!_players.Exists(p => !p.Downed && _stage.InRoom(_room + 1, p.Position))) break;
+                        _room++;
+                        Phase = BattlePhase.Waiting;
+                    }
                     else if (_next == null)
                     {
                         if (_players.Exists(p => !p.Downed && _stage.InNextRoom(p.Position))) Phase = BattlePhase.Complete;
                     }
-                    else if (_players.Exists(p => !p.Downed && _stage.InSecondArena(p.Position)))
+                    else if (_players.Exists(p => !p.Downed && _stage.InRoom(2, p.Position)))
                     {
                         _room = 2; // 다음 스텝부터 1-2 시작 대기
                         Phase = BattlePhase.Waiting;
@@ -245,9 +244,12 @@ namespace N3.Server
             FailReason = reason;
         }
 
-        int WaveCount => _room == 1 ? _map.spawnPolicy.waves.Length : _room == 2 ? _next.map.waves.Length : 0;
-        Bounds RoomArena => _room == 2 ? _stage.SecondArena : _stage.Arena;
-        // shortcut: 1-2 방 JSON 에 스폰 간격·동시 수가 없어 1-1 의 같은 번호 웨이브 값(없으면 마지막)을 씀, 값이 오면 그 값
+        const int FirstStageTwoRoom = N3.Shared.Maps.StageTwoLayout.Room;
+        /// <summary>1-1 이 아닌 방의 데이터.</summary>
+        StageMapJson RoomJson => _room == 2 ? _next : _rooms[_room - FirstStageTwoRoom];
+        int WaveCount => _room == 1 ? _map.spawnPolicy.waves.Length : RoomJson.map.waves.Length;
+        Bounds RoomArena => _stage.RoomArena(_room);
+        // shortcut: 1-2 부터의 방 JSON 에 스폰 간격·동시 수가 없어 1-1 의 같은 번호 웨이브 값(없으면 마지막)을 씀, 값이 오면 그 값
         MapDesignJson.Wave Pace => _map.spawnPolicy.waves[Mathf.Min(_wave, _map.spawnPolicy.waves.Length - 1)];
 
         void BeginWave(int index)
@@ -262,7 +264,7 @@ namespace N3.Server
                 _left.Add(new WaveEntry { Kind = MonsterKind.Ranged, Left = ranged });
             }
             else
-                foreach (var spawn in _next.map.waves[index].monsters)
+                foreach (var spawn in RoomJson.map.waves[index].monsters)
                     _left.Add(new WaveEntry { Kind = ServerMonster.KindOf(spawn.monsterType), Left = spawn.spawnCount, Anchor = spawn.anchorName });
             _spawnAt = Now;
             _phaseUntil = float.PositiveInfinity;
@@ -308,6 +310,23 @@ namespace N3.Server
             if (Now < _phaseUntil) return;
             if (!last) BeginWave(_wave + 1);
             else if (_room == 1) BeginObjective();
+            else if (_room >= FirstStageTwoRoom)
+            {
+                if (_room - FirstStageTwoRoom + 1 >= _rooms.Length)
+                {
+                    Phase = BattlePhase.Complete; // shortcut: 2-2 → 3-1 승강기와 스테이지 3 씬이 연결되지 않아 마지막 방을 깨면 성공, 연결되면 승강기로 이어감
+                    return;
+                }
+                if (_stage.RoomArena(_room + 1) == RoomArena)
+                {
+                    _room++; // 같은 자리에서 이어 하는 방(2-3): 이동할 곳이 없으니 어디에 서 있든 바로 시작 대기
+                    Phase = BattlePhase.StartDelay;
+                    _phaseUntil = Now + _map.startDelaySeconds;
+                    return;
+                }
+                Phase = BattlePhase.Cleared;
+                _stage.OpenHallExit();
+            }
             else
             {
                 Phase = BattlePhase.Cleared; // shortcut: 1-2 방 JSON 에 기믹이 없어 웨이브를 다 깨면 바로 출구를 엶, 기믹이 오면 목표 단계를 거침
@@ -374,7 +393,7 @@ namespace N3.Server
             return arena.center + ServerMath.Forward(RandomValue() * 360f) * (Mathf.Min(arena.extents.x, arena.extents.z) * Mathf.Lerp(0.4f, 0.7f, RandomValue()));
         }
 
-        Vector3 AnchorPoint(string anchor) => _stage.Anchor(anchor) + ServerMath.Forward(RandomValue() * 360f) * (RandomValue() * AnchorSpread);
+        Vector3 AnchorPoint(string anchor) => _stage.Anchor(_room, anchor) + ServerMath.Forward(RandomValue() * 360f) * (RandomValue() * AnchorSpread);
 
         internal ServerMonster Spawn(Vector3 position, MonsterKind kind, bool pressure)
         {

@@ -35,15 +35,28 @@ namespace N3.Server
         Bounds _lift;
         bool _two;
         Collider[] _connector, _exitDoor;
+        readonly List<(string name, Vector3 at)> _hallAnchors = new List<(string, Vector3)>(); // 2스테이지: 방마다 같은 이름이 있을 수 있음
         readonly Dictionary<string, Vector3> _anchors = new Dictionary<string, Vector3>();
 
         /// <summary>참가자 순서(1, 2)별로 서는 바닥 위치.</summary>
         public Vector3 PlayerStart(int index) => _two ? StageTwoLayout.PlayerStart(index) : _start + Vector3.right * (index == 1 ? -1.5f : 1.5f);
         public bool InArena(Vector3 p) => Inside(Arena, p, 0.9f);
         public bool InNextRoom(Vector3 p) => Inside(_nextRoom, p, 1f);
-        public bool InSecondArena(Vector3 p) => Inside(SecondArena, p, 0.9f);
+        /// <summary>방 번호별 바닥 (1 = 1-1, 2 = 1-2, 3부터 2스테이지).</summary>
+        public Bounds RoomArena(int room) => _two ? StageTwoLayout.RoomArena(room) : room == 1 ? Arena : SecondArena;
+        public bool InRoom(int room, Vector3 p) => Inside(RoomArena(room), p, 0.9f);
         /// <summary>1-2 다리 끝, 2스테이지로 가는 승강기 위.</summary>
         public bool OnLift(Vector3 p) => Inside(_lift, p, 1f);
+
+        /// <summary>방의 스폰 앵커 바닥 위치. 2스테이지는 그 방 바닥 안의 씬 앵커, 없으면 임시 자리(StageTwoLayout.DefaultAnchor). 둘 다 없으면 예외.</summary>
+        public Vector3 Anchor(int room, string name)
+        {
+            if (!_two) return Anchor(name);
+            var arena = RoomArena(room);
+            foreach (var (anchor, at) in _hallAnchors)
+                if (anchor == name && Inside(arena, at, 1f)) return at;
+            return arena.center + (StageTwoLayout.DefaultAnchor(name) ?? throw new InvalidOperationException($"스폰 앵커 '{name}' 이 씬에도 임시 자리에도 없습니다."));
+        }
 
         /// <summary>1-2 스폰 앵커의 바닥 위치. 씬에 없으면 예외.</summary>
         public Vector3 Anchor(string name) =>
@@ -64,6 +77,16 @@ namespace N3.Server
             foreach (var collider in _exitDoor) collider.enabled = false;
         }
 
+        /// <summary>2-1 을 깨면: 2-2 로 가는 문 충돌을 끔.</summary>
+        public void OpenHallExit() => StageTwoLayout.OpenExit(Root.gameObject.scene);
+
+        /// <summary>씬을 연 직후(Start 전): Stage2 의 검수용 반복 재생(바닥을 움직이고 충돌을 껐다 켬)을 멈춥니다. 플레이 어셈블리 밖이라 이름으로 찾습니다 (클라이언트 StageTwo.Install 과 같음).</summary>
+        internal static void StopPreviews(Scene scene)
+        {
+            foreach (var part in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)))
+                if (part.GetComponent("PerfusionHallPreview") is MonoBehaviour preview) preview.enabled = false;
+        }
+
         static bool Usable(Bounds b) => b.size.x >= 1f && b.size.z >= 1f;
 
         static Bounds Union(IEnumerable<Bounds> boxes)
@@ -80,10 +103,14 @@ namespace N3.Server
         /// <summary>승강기로 도착한 2스테이지. 씬에 충돌이 없어 도착 바닥·벽을 놓습니다 (클라이언트 StageTwo.Install 과 같은 충돌).</summary>
         public static ServerStage PrepareStageTwo(Scene scene)
         {
+            StopPreviews(scene);
             StageTwoLayout.Ground(scene);
             var root = new GameObject("Server Battle Bodies");
             SceneManager.MoveGameObjectToScene(root, scene);
-            return new ServerStage { Root = root.transform, Arena = StageTwoLayout.Arena, _two = true, _connector = new Collider[0], _exitDoor = new Collider[0] };
+            var stage = new ServerStage { Root = root.transform, Arena = StageTwoLayout.Arena, _two = true, _connector = new Collider[0], _exitDoor = new Collider[0] };
+            foreach (var anchor in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith(AnchorPrefix, StringComparison.Ordinal)))
+                stage._hallAnchors.Add((anchor.name, anchor.position));
+            return stage;
         }
 
         /// <summary>필요한 물체가 없으면 예외. 몸통을 만들기 전에 한 번 부릅니다.</summary>

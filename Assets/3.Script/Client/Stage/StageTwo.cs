@@ -64,6 +64,15 @@ namespace N3.Client.Stage
             return body.transform;
         }
 
+        /// <summary>2-1 을 깸: 2-2 로 가는 문을 엽니다 (2-1 출구와 2-2 입구 문짝을 숨기고 충돌을 끔). 여러 번 불러도 됩니다.</summary>
+        internal static void OpenExit(Scene scene)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var part in root.GetComponentsInChildren<Transform>())
+                    if (part.name == "GW_S2_Exit_Doors" && part.position.z < 1f || part.name == "GW_S2_Entry_Doors" && part.position.z > 1f) part.gameObject.SetActive(false);
+            StageTwoLayout.OpenExit(scene);
+        }
+
         static Transform FindPlayer(GameObject[] roots)
         {
             for (int i = 0; i < roots.Length; i++)

@@ -12,7 +12,13 @@ namespace N3.Shared.Content
     {
         public static readonly string[] MonsterTypes = { "melee", "ranged", "laser" };
 
+        /// <summary>데이터에는 있지만 판정(돌진·포획)이 아직 없는 종류. 틀린 값으로 보지 않고 스폰에서만 뺍니다.</summary>
+        // shortcut: 판정과 화면이 준비되면 MonsterTypes 로 옮김
+        public static readonly string[] PendingTypes = { "charger", "grabber" };
+
         public MapInfo map = new MapInfo();
+        /// <summary>PendingTypes 라서 뺀 몬스터 수 (모든 웨이브 합). 0 이면 없음</summary>
+        [NonSerialized] public int Skipped;
 
         [Serializable]
         public sealed class MapInfo
@@ -65,9 +71,12 @@ namespace N3.Shared.Content
             {
                 if (wave.monsters.Length == 0) error = $"웨이브 {wave.waveNumber}: monsters 가 없습니다.";
                 foreach (var spawn in wave.monsters)
-                    if (Array.IndexOf(MonsterTypes, spawn.monsterType) < 0 || spawn.spawnCount <= 0 || spawn.anchorName.Length == 0)
+                    if (Array.IndexOf(MonsterTypes, spawn.monsterType) < 0 && Array.IndexOf(PendingTypes, spawn.monsterType) < 0 || spawn.spawnCount <= 0 || spawn.anchorName.Length == 0)
                         error = $"웨이브 {wave.waveNumber}: monsterType(melee·ranged·laser)·spawnCount(>0)·anchorName 을 확인하세요 ({spawn.monsterType} {spawn.spawnCount} {spawn.anchorName}).";
                 if (error != null) return null;
+                foreach (var spawn in wave.monsters)
+                    if (Array.IndexOf(PendingTypes, spawn.monsterType) >= 0) data.Skipped += spawn.spawnCount;
+                wave.monsters = Array.FindAll(wave.monsters, spawn => Array.IndexOf(PendingTypes, spawn.monsterType) < 0);
             }
             return data;
         }

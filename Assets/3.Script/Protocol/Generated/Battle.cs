@@ -3602,7 +3602,7 @@ namespace N3.Protocol.V1 {
     public const int RoomFieldNumber = 10;
     private uint room_;
     /// <summary>
-    /// 지금 전투 중인 방 (1 = 1-1, 2 = 1-2, 3 = 2스테이지). room 2 의 COMPLETE 는 전투 끝이 아니라 승강기 출발일 수 있다 (끝은 BattleEnd). 0 이면 1-1 만 있는 예전 서버
+    /// 지금 전투 중인 방 (1 = 1-1, 2 = 1-2, 3부터 = 2스테이지의 방 순서: 3 = 2-1, 4 = 2-2, 5 = 2-3). room 2 의 COMPLETE 는 전투 끝이 아니라 승강기 출발일 수 있다 (끝은 BattleEnd). 0 이면 1-1 만 있는 예전 서버
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
