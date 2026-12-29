@@ -106,6 +106,20 @@ namespace N3.Server
             _fallSpeed = 0f;
         }
 
+        /// <summary>다음 스테이지 씬으로 몸통을 옮겨 시작 위치에 세웁니다. 체력·탄·게이지·처치 수는 그대로이고, 하던 동작과 이전 씬에서 받은 입력만 지웁니다.</summary>
+        internal void MoveTo(Transform root, Vector3 floor)
+        {
+            _body.enabled = false;
+            _body.transform.SetParent(root, false); // 다른 씬의 부모로 옮기면 물리 씬도 따라감
+            Place(floor);
+            _move = Vector2.zero;
+            _dash = Vector3.zero;
+            _dashUntil = 0f;
+            _swingHits.Clear();
+            _counted = false; // 새 화면은 누름 횟수를 0부터 셈: 첫 입력을 기준으로만 씀
+            _fireHeld = Interacting = _firePressed = _reloadPressed = _dashPressed = _ultimatePressed = false;
+        }
+
         internal void Remove() => ServerBattle.DestroyBody(_body);
 
         internal void Step(float dt)

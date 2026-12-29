@@ -220,7 +220,8 @@ namespace N3.Client.Battle
             }
             _latestStart = start.Clone();
             _latestMap = map;
-            _latestSnapshot = null; // 새 전투: 이전 tick 기준을 버림
+            _latestSnapshot = null; // 새 전투·씬 전환: 이전 tick 기준을 버림
+            _synced = false; // 씬을 불러오는 동안은 스냅샷이 오지 않음: 첫 스냅샷부터 다시 셈
             _battleActive = true;
             _syncLost = 0f;
             SetStatus("전투 중: " + string.Join(", ", start.PlayerIds));
@@ -266,6 +267,7 @@ namespace N3.Client.Battle
                 Debug.LogWarning("[BattleClient] 잘못된 스냅샷 무시: " + e.Message);
                 return; // 비신뢰 채널이라 다음 스냅샷을 기다림
             }
+            if (_latestStart != null && snapshot.Room < _latestStart.FirstRoom) return; // 씬이 바뀐 뒤 늦게 온 이전 씬 상태
             // 늦게 도착했거나 중복된 tick은 조용히 버립니다 (비신뢰 채널의 정상 상황).
             if (_latestSnapshot != null && !IsNewerTick(snapshot.Tick, _latestSnapshot.Tick)) return;
             var invalid = BattleValidation.FindSnapshotError(snapshot, _latestStart?.PlayerIds);

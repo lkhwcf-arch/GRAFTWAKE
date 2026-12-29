@@ -114,7 +114,10 @@ namespace N3.Client.Flow
         // 확인을 통과한 BattleStart만 옵니다 (맵 데이터 오류면 BattleClient가 실패를 알림).
         static void OnBattleStarted(BattleStart start)
         {
-            if (!_active || _loading || _sceneReady) return; // 전투마다 한 번만
+            if (!_active || _loading) return;
+            var nextStage = start.FirstRoom > 1; // 승강기로 다음 스테이지에 도착: 씬을 바꿔 다시 준비
+            if (_sceneReady && !nextStage) return; // 전투 시작은 한 번만
+            _sceneReady = false;
             LoadBattleScene(BattleSceneFor(BattleClient.LatestMap));
         }
 
@@ -132,6 +135,8 @@ namespace N3.Client.Flow
                     {
                         await Load(path);
                         if (!_active) return; // 불러오는 동안 연결이 닫힘: 로비로 가는 중
+                        var scene = SceneManager.GetActiveScene();
+                        if (Stage.StageTwo.Is(scene)) Stage.StageTwo.Install(scene, BattleClient.LatestBattleStart.PlayerIds.IndexOf(PlayerSession.PlayerId) + 1);
                         var world = new GameObject("N3 BattleWorld").AddComponent<BattleWorld>(); // 켜질 때 마지막 스냅샷으로 표시를 만들고, 입력을 보냄
                         if (!world.Initialized) // 플레이어·카메라 등 필수 참조 누락: 준비 성공으로 알리지 않음
                         {

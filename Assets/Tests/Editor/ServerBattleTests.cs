@@ -568,9 +568,101 @@ namespace N3.Client.Tests
             Assert.AreEqual(2u, _battle.Snapshot(_tick).Room);
             var exit = _scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>()).First(t => t.name == "Door_ExitGate");
             Assert.IsFalse(exit.GetComponent<Collider>().enabled, "출구 문 열림");
-            P1.Place(new Vector3(0f, _stage.SecondArena.center.y, -82f));
+            P1.Place(new Vector3(-0.8f, _stage.SecondArena.center.y, -96.2f));
             Run(0.1f);
-            Assert.AreEqual(BattlePhase.Complete, _battle.Phase, "다리에 올라서면 성공");
+            Assert.AreEqual(BattlePhase.Cleared, _battle.Phase, "한 명만 타면 기다림");
+            mate.Place(new Vector3(0.8f, _stage.SecondArena.center.y, -96.2f));
+            Run(0.1f);
+            Assert.AreEqual(BattlePhase.Complete, _battle.Phase, "둘 다 타면 끝");
+
+            // 2스테이지: 상태는 이어지고 새 씬에서 다시 움직임
+            P1.Hit(10f);
+            var hp = P1.Hp;
+            var before = _battle.Snapshot(_tick);
+            Assert.That(hp, Is.LessThan(_players.health.initialHp));
+            var second = EditorSceneManager.OpenPreviewScene(N3.Shared.Maps.BattleScene.StageTwo);
+            try
+            {
+                _stage = ServerStage.PrepareStageTwo(second);
+                _battle.EnterStageTwo(_stage);
+                Assert.AreEqual(BattlePhase.Waiting, _battle.Phase);
+                P1.Receive(new PlayerInput { MoveZ = 1f, WeaponSlot = 1, FireCount = 0 });
+                Run(1f);
+                Assert.That(P1.Position.z, Is.GreaterThan(_stage.PlayerStart(1).z + 1f), "새 씬에서 이동");
+                foreach (var player in _battle.Players)
+                    Assert.That(player.Position.y, Is.InRange(0.5f, 1.5f), "새 바닥에 섬 " + player.Position);
+                var after = _battle.Snapshot(_tick);
+                Assert.AreEqual(3u, after.Room);
+                Assert.AreEqual(hp, P1.Hp, 0.001f, "체력 유지");
+                Assert.AreEqual(before.TeamKills, after.TeamKills);
+                Assert.AreEqual(before.Players[0].Ammo, after.Players[0].Ammo, "탄 유지");
+                Assert.AreEqual(before.Players[0].AttackCount, after.Players[0].AttackCount, "저절로 쏘지 않음");
+                Run(ServerBattle.StageTwoSeconds);
+                Assert.AreEqual(BattlePhase.Complete, _battle.Phase, "도착하면 성공");
+                Assert.Throws<System.InvalidOperationException>(() => _battle.EnterStageTwo(_stage), "두 번 옮기지 않음");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(second); }
+        }
+
+        // 서버의 전환 순서: 맵 받기 → 새 씬 요청 → 연출 뒤 BattleStart → 모두 준비 + 씬 열림 → 이어서 판정, 이전 씬 내림
+        [Test]
+        public void StageChange_WaitsForMapRideReadyAndScene()
+        {
+            var setup = FullSetup();
+            var room = new BattleRoom(setup, MainServerMap(), _scene) { State = BattleRoomState.InBattle };
+            room.Begin();
+            _battle = room.Battle;
+            Assert.IsFalse(room.ReachedNextStage);
+            void Private(string name, object value) => typeof(ServerBattle).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(_battle, value);
+            Private("_room", 2);
+            typeof(ServerBattle).GetProperty("Phase").SetValue(_battle, BattlePhase.Complete);
+            Assert.IsTrue(room.ReachedNextStage);
+            room.Stage.NextStageId = "";
+            Assert.IsFalse(room.ReachedNextStage, "다음 스테이지가 없으면 그대로 성공");
+            room.Stage.NextStageId = "stage_02";
+
+            var stageTwo = new StageMaps { StageId = "stage_02", NextStageId = "", Maps = { Packed(new MapDefinition { MapId = "stage_02_01" }) } };
+            var fetch = new System.Threading.Tasks.TaskCompletionSource<(SetupStatus, StageMaps)>();
+            var started = new System.Collections.Generic.List<string>();
+            var unloaded = new System.Collections.Generic.List<Scene>();
+            var loader = new StageLoader(path => { started.Add(path); return true; }, unloaded.Add);
+            var holder = new GameObject("test server");
+            var second = EditorSceneManager.OpenPreviewScene(N3.Shared.Maps.BattleScene.StageTwo);
+            try
+            {
+                var server = holder.AddComponent<BattleServer>();
+                typeof(BattleServer).GetField("_stages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(server, loader);
+                room.StageChange = new StageChange { Since = 0f, Fetch = fetch.Task };
+                server.UpdateStageChange(room, 10f, false);
+                Assert.IsNull(room.StageChange.SentAt, "맵을 받기 전에는 알리지 않음");
+
+                fetch.SetResult((SetupStatus.Ok, stageTwo));
+                server.UpdateStageChange(room, 1f, false);
+                loader.Update(1f);
+                CollectionAssert.AreEqual(new[] { N3.Shared.Maps.BattleScene.StageTwo }, started, "맵 ID 로 2스테이지 씬");
+                Assert.IsNull(room.StageChange.SentAt, "승강기 연출 중");
+                var start = room.CreateStageStart();
+                Assert.AreEqual(3u, start.FirstRoom);
+                Assert.AreEqual(stageTwo.Maps[0].MapSha256, start.MapSha256);
+                CollectionAssert.AreEqual(new[] { A, B }, start.PlayerIds);
+
+                server.UpdateStageChange(room, 6f, false);
+                Assert.IsNotNull(room.StageChange.SentAt);
+                server.UpdateStageChange(room, 6.1f, false);
+                Assert.AreEqual(2, room.Battle.Room, "서버 씬이 열리기 전");
+                room.Scene = second;
+                server.UpdateStageChange(room, 7f, false);
+                Assert.IsNull(room.StageChange);
+                Assert.AreEqual(3, room.Battle.Room);
+                Assert.IsFalse(room.ReachedNextStage);
+                loader.Update(7f);
+                CollectionAssert.AreEqual(new[] { _scene }, unloaded, "이전 씬만 내림");
+            }
+            finally
+            {
+                Object.DestroyImmediate(holder);
+                EditorSceneManager.ClosePreviewScene(second);
+            }
         }
 
         [Test]

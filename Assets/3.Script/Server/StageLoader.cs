@@ -42,6 +42,12 @@ namespace N3.Server
             room.Scene = default;
         }
 
+        /// <summary>방이 다음 씬으로 옮겨 가 더 쓰지 않는 씬을 내립니다.</summary>
+        public void Discard(Scene scene)
+        {
+            if (scene.IsValid()) _unloadLater.Add(scene);
+        }
+
         /// <summary>매 프레임: 내릴 씬을 내리고, 앞 씬이 끝났으면 다음 방의 씬을 불러오기 시작합니다.</summary>
         public void Update(float now)
         {
