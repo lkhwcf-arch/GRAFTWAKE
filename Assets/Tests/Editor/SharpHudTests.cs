@@ -136,31 +136,26 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void PlayerLabels_AreFontText_ArrowIsCrisp_MarkersHaveOwnCanvas()
+        public void PlayerLabelsAndMarkers_UseIngameSprites_MarkersHaveOwnCanvas()
         {
             var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 hud.Prepare(8f);
-                var font = Panels.Child<Text>(hud, "Info").font;
                 for (int i = 1; i <= 2; i++)
                 {
                     var marker = Panels.Child<RectTransform>(hud, $"Marker_{i}P");
                     var canvas = marker.GetComponent<Canvas>();
                     Assert.IsNotNull(canvas, "머리 위 표시는 따로 캔버스");
                     Assert.IsTrue(canvas.overridePixelPerfect && canvas.pixelPerfect, "정수 픽셀에 맞춤");
-                    foreach (var label in new[] { marker.Find("Label").GetComponent<Text>(), Panels.Child<Text>(hud, $"Label_{i}P") })
+                    foreach (var label in new[] { marker.Find("Label").GetComponent<Image>(), Panels.Child<Image>(hud, $"Label_{i}P") })
                     {
-                        Assert.AreEqual($"{i}P", label.text);
-                        Assert.AreEqual(font, label.font, "HUD 폰트");
-                        Assert.IsNull(label.GetComponent<Image>(), "흐린 1P/2P 그림은 쓰지 않음");
+                        Assert.AreEqual($"Label_{i}P", label.sprite.texture.name);
+                        Assert.Greater(label.sprite.texture.mipmapCount, 1, "크게 줄여도 깨지지 않게 밉맵");
                         Assert.IsNotNull(label.GetComponent<Shadow>(), "얇은 그림자");
                     }
-                    var chevron = marker.Find("Chevron").GetComponent<Image>();
-                    Assert.AreEqual("Player_Chevron_Crisp", chevron.sprite.texture.name, "또렷한 화살표 그림");
-                    Assert.AreEqual(new Vector2(25f, 19f), chevron.rectTransform.rect.size, "칸 크기 그대로");
+                    Assert.AreEqual($"Marker_{i}P", marker.Find("Chevron").GetComponent<Image>().sprite.texture.name, "1P/2P 색이 다른 화살표");
                 }
-                Assert.AreNotEqual(Panels.Child<Text>(hud, "Label_1P").color, Panels.Child<Text>(hud, "Label_2P").color, "1P/2P 색 구분");
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
         }

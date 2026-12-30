@@ -2,6 +2,7 @@ using System;
 using N3.Client.Lan;
 using N3.Client.UI;
 using N3.Shared.Content;
+using N3.Shared.Network;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,9 +32,12 @@ namespace N3.Client.Battle
         readonly RectTransform[] _markers = new RectTransform[LanSession.MaxPlayers];
         readonly TMP_Text[] _keys = new TMP_Text[WeaponCount];
         Image _rage, _combo;
-        RectTransform _rageMarker, _messageBox, _area;
+        RectTransform _messageBox, _area;
         TMP_Text _ammo, _kills, _elapsed;
         Text _ultimate, _message, _info, _escape;
+        const int Unset = int.MinValue;
+        int _shownUltimate, _shownAmmo, _shownSlot, _shownSeconds; // 화면에 적힌 값. 바뀔 때만 글자를 새로 만듦
+        uint _shownKills;
         float _comboSeconds, _comboUntil = float.NegativeInfinity;
         Color _killsColor, _comboColor;
         uint _lastKills, _comboKills; // _lastKills: 마지막 누적 팀 처치, _comboKills: 표시하는 연속 처치
@@ -74,7 +78,6 @@ namespace N3.Client.Battle
             }
             _info = Panels.Child<Text>(this, "Info");
             _rage = Panels.Child<Image>(this, "Rage_Fill");
-            _rageMarker = Panels.Child<RectTransform>(this, "Rage_Marker");
             _combo = Panels.Child<Image>(this, "Kills_Ring_Fill");
             _ammo = Panels.Child<TMP_Text>(this, "Ammo");
             _kills = Panels.Child<TMP_Text>(this, "Kills");
@@ -88,6 +91,8 @@ namespace N3.Client.Battle
             _info.text = _ammo.text = _ultimate.text = "";
             _combo.fillAmount = 0f;
             _kills.text = "0"; // 첫 상태 전에도 콤보 0 표시
+            _shownKills = 0;
+            _shownUltimate = _shownAmmo = _shownSlot = _shownSeconds = Unset;
             _killsColor = _kills.color;
             _comboColor = _combo.color;
         }
@@ -100,11 +105,7 @@ namespace N3.Client.Battle
             _combo.color = Color.Lerp(_comboColor, FlashColor, share);
         }
 
-        void SetRage(float share)
-        {
-            _rage.fillAmount = share = Mathf.Clamp01(share);
-            _rageMarker.anchoredPosition = new Vector2(_rage.rectTransform.rect.width * share, _rageMarker.anchoredPosition.y);
-        }
+        void SetRage(float share) => _rage.fillAmount = Mathf.Clamp01(share);
 
         internal void SetMessage(string text)
         {
@@ -149,8 +150,13 @@ namespace N3.Client.Battle
                 if (player.Id >= 1 && player.Id <= _health.Length) _health[player.Id - 1].fillAmount = player.Hp / data.health.maxHp;
                 if (player.Id == localId) ShowMine(player, data, now, dashLocked);
             }
-            _ultimate.text = state.UltimateSecondsLeft > 0f ? $"Q 궁극기 {state.UltimateSecondsLeft:0.0}초"
-                : $"Q 궁극기 {Mathf.FloorToInt(state.UltimatePoints)} / {data.ultimate.cost:0}";
+            // 남은 시간은 0.1초 단위, 모으는 중이면 점수를 음수로 (둘이 겹치지 않게 -1 부터)
+            var ultimate = state.UltimateSecondsLeft > 0f ? Mathf.RoundToInt(state.UltimateSecondsLeft * 10f) : -1 - Mathf.FloorToInt(state.UltimatePoints);
+            if (_shownUltimate != ultimate)
+            {
+                _shownUltimate = ultimate;
+                _ultimate.text = ultimate >= 0 ? $"Q 궁극기 {ultimate / 10}.{ultimate % 10}초" : $"Q 궁극기 {-1 - ultimate} / {data.ultimate.cost:0}";
+            }
             // 숫자·물결: 콤보 시간(맵 JSON) 안에 이어진 팀 처치 수. 링: 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간
             var kills = state.TeamKills;
             // 방 사이(문 열림~다음 웨이브 전)에는 잡을 몬스터가 없어 콤보 시간을 멈춤
@@ -183,7 +189,7 @@ namespace N3.Client.Battle
                 _rideCombo = _comboKills;
             }
             _combo.fillAmount = _comboKills > 0 ? Mathf.Clamp01((_comboUntil - now) / _comboSeconds) : 0f;
-            _kills.text = _comboKills.ToString(); // 끊겨도 "0" 을 보여 줌
+            if (_shownKills != _comboKills) _kills.text = (_shownKills = _comboKills).ToString(); // 끊겨도 "0" 을 보여 줌
             if (_wave)
             {
                 _wave.enabled = _comboKills > 0; // 켜기 먼저: 켜질 때 ResetKills 가 처치 반동을 지우지 않게
@@ -195,6 +201,9 @@ namespace N3.Client.Battle
                 }
             }
             _waveReady = true;
+            var seconds = (int)(state.Tick / BattleNetwork.SimulationHz);
+            if (_shownSeconds == seconds) return;
+            _shownSeconds = seconds;
             _elapsed.text = BattleResult.TimeLabel(state.Tick);
         }
 
@@ -233,9 +242,13 @@ namespace N3.Client.Battle
                 var at = _ammo.rectTransform.anchoredPosition;
                 _ammo.rectTransform.anchoredPosition = new Vector2(at.x, _keys[i].rectTransform.anchoredPosition.y);
             }
-            var slot = player.WeaponSlot;
-            var weapon = Array.Find(data.weapons, w => w.slot == slot);
-            _ammo.text = weapon == null || weapon.IsBlade ? "" : $"{player.Ammo}/{weapon.magazineSize}";
+            if (_shownAmmo != player.Ammo || _shownSlot != player.WeaponSlot)
+            {
+                _shownAmmo = player.Ammo;
+                _shownSlot = player.WeaponSlot;
+                var weapon = data.InSlot(player.WeaponSlot);
+                _ammo.text = weapon == null || weapon.IsBlade ? "" : $"{player.Ammo}/{weapon.magazineSize}";
+            }
             Fade(_ammo, player.Reloading ? HolsteredAlpha : 1f);
         }
 

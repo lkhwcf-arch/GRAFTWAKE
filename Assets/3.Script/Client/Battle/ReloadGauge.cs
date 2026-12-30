@@ -7,12 +7,12 @@ namespace N3.Client.Battle
 {
     /// <summary>
     /// 전투 HUD 아래 가운데 재장전 게이지 (BattleHud.prefab 의 Reload). 재장전하는 동안만 보입니다.
-    /// 금색 띠가 성공 구간(ActiveReload)이고, 표식이 띠 위에 있을 때 클릭하면 바로 끝납니다. 성공하면 연두색으로 번쩍이고, 놓치면 끝날 때까지 어둡게 채워집니다.
+    /// 주황 띠가 성공 구간(ActiveReload)이고, 표식이 띠 위에 있을 때 클릭하면 바로 끝납니다. 성공하면 연두색으로 번쩍이고, 놓치면 끝날 때까지 어둡게 채워집니다.
     /// </summary>
     sealed class ReloadGauge
     {
         const float FlashSeconds = 0.3f;
-        static readonly Color PerfectColor = new Color(1f, 0.85f, 0.45f) /* 청록 그림에 곱해 연두 */, MissColor = new Color(0.55f, 0.45f, 0.45f), MissZone = new Color(1f, 1f, 1f, 0.25f);
+        static readonly Color PerfectColor = new Color(0.6f, 1f, 0.45f), MissColor = new Color(0.55f, 0.45f, 0.45f), MissZone = new Color(1f, 1f, 1f, 0.25f);
 
         readonly CanvasGroup _group;
         readonly Image _fill, _zone;

@@ -776,4 +776,5 @@ flowchart LR
 | `Dash_n/Dash_n_Fill` | 부모 칸을 꽉 채우는 Image. 부모와 같은 그림, 가로 채우기(Filled·Horizontal), 처음 채움 0 |
 | `Marker_nP` | Canvas (Pixel Perfect 켬). 매 프레임 움직여도 HUD 전체를 다시 그리지 않고, 정수 픽셀에 맞춰 글자가 흐리지 않게 |
 
+- 2026-12-30: `Label`·`Label_nP`는 다시 Image(`4.Sprite/UI/Ingame/Parts/Label_nP.png`, 높이 350px라 또렷함)이고, `Chevron`은 `Marker_1P.png`(파랑)·`Marker_2P.png`(빨강)입니다. 위 표의 해당 줄은 그 전 상태이고, `Player_Chevron_Crisp.png` 등 교체된 옛 HUD 그림 20장은 지웠습니다.
 - 예전 1P/2P 그림(24px 추출본 `Label_1P.png`·`Label_2P.png`·`Player_Label_1P.png`)과 `Player_Chevron.png`는 쓰는 곳이 없어 지웠습니다.
