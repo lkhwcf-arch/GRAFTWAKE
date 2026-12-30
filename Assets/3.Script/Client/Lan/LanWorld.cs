@@ -318,20 +318,26 @@ namespace N3.Client.Lan
             return -1;
         }
 
+        const int LateMs = 300;
+
+        // 화면이 끊겼다 이어지면 밀린 이벤트가 한 프레임에 몰려 옴: 늦은 것의 순간 연출(화염·광선·탄흔)은 건너뛰고, 날아가는 탄은 지금 자리에 맞춤
+        internal static bool Late(float since) => since * 1000 > LateMs;
+
         void Show(LanEvents events)
         {
             var since = (float)_playback.Since(events.Tick - 1); // 판정 탄은 발사 스텝에 이미 한 스텝 날아감: 그 시작부터 지금까지
+            var late = Late(since);
             foreach (var shot in events.Shots)
             {
                 Vector3? muzzle = null;
-                if (shot.PlayerId > 0 && _players.TryGetValue(shot.PlayerId, out var player)) muzzle = player.ShowShot();
-                if (shot.PlayerId == 0 && _monsters.TryGet(shot.MonsterId, out var monster)) monster.ShowShot();
+                if (!late && shot.PlayerId > 0 && _players.TryGetValue(shot.PlayerId, out var player)) muzzle = player.ShowShot();
+                if (!late && shot.PlayerId == 0 && _monsters.TryGet(shot.MonsterId, out var monster)) monster.ShowShot();
                 _shots.Add(shot, muzzle, since, _timeScale);
             }
-            foreach (var end in events.ShotEnds) _shots.End(end);
+            foreach (var end in events.ShotEnds) _shots.End(end, !late);
             foreach (var flesh in events.Flesh)
-                for (int i = 0; i < flesh.Count; i++) _flesh.Add((flesh.PlayerId, flesh.Position, Time.time));
-            if (events.Beams != null)
+                for (int i = 0; i < flesh.Count; i++) _flesh.Add((flesh.PlayerId, flesh.Position, Time.time - Mathf.Max(0f, since)));
+            if (events.Beams != null && !late)
                 foreach (var beam in events.Beams)
                     if (_monsters.TryGet(beam.MonsterId, out var laser)) laser.ShowBeam(beam.Origin, beam.End);
         }
@@ -642,15 +648,16 @@ namespace N3.Client.Lan
         }
 
         /// <summary>서버가 끝낸 탄 (맞음·벽·가드). 그 자리에서 지움.</summary>
-        internal void End(in LanShotEnd end)
+        /// <param name="show">튀는 불꽃·탄흔을 보일지 (늦게 온 이벤트면 탄만 지움)</param>
+        internal void End(in LanShotEnd end, bool show = true)
         {
             for (int i = 0; i < _tracers.Count; i++)
             {
                 var tracer = _tracers[i];
                 if (tracer.Id != end.ShotId) continue;
-                if (end.Guarded) BattleFx.Spark(end.Position, -tracer.Direction);
+                if (show && end.Guarded) BattleFx.Spark(end.Position, -tracer.Direction);
                 // ShotEnd 에 벽 여부가 없어 끝점 앞뒤만 맵 콜라이더 확인: 몬스터 명중(캐릭터 레이어)·허공은 탄흔 없음
-                else if (!tracer.FromMonster) BattleFx.GunHit(end.Position - tracer.Direction * BattleFx.WallProbe, tracer.Direction, BattleFx.WallProbe * 2f, tracer.Offset);
+                else if (show && !tracer.FromMonster) BattleFx.GunHit(end.Position - tracer.Direction * BattleFx.WallProbe, tracer.Direction, BattleFx.WallProbe * 2f, tracer.Offset);
                 Remove(i);
                 return;
             }

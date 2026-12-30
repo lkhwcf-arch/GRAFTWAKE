@@ -102,6 +102,7 @@ namespace N3.Client.View
                 }
                 if (s.UltimateSecondsLeft > 0f && before.UltimateSecondsLeft <= 0f) _grayAt = now;
                 var stage = s.TeamKills / KillStep;
+                if (stage < _killStage) _killStage = stage; // 누적이 되돌아가면 거기서부터 다시 (옛 단계에 막혀 50킬 연출이 빠지지 않게)
                 if (stage > _killStage)
                 {
                     _killStage = stage;

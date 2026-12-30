@@ -37,7 +37,8 @@ namespace N3.Client.Tests
                 string Number(string name) => Panels.Child<TMP_Text>(hud, name).text;
                 Assert.AreEqual(0.5f, Fill("Health_1P_Fill"), 0.001f);
                 Assert.AreEqual(1f, Fill("Health_2P_Fill"), 0.001f);
-                Assert.AreEqual(0.5f, Fill("Kills_Ring_Fill"), 0.001f, "콤보 8초 중 4초 남음");
+                var wave = hud.GetComponentInChildren<KillWave>(true);
+                Assert.AreEqual(500, wave.Share, "콤보 8초 중 4초 남음");
                 Assert.AreEqual(0.25f, Fill("Rage_Fill"), 0.001f, "내 게이지");
                 Assert.AreEqual(1f, Alpha("Dash_1"));
                 Assert.Less(Alpha("Dash_2"), 1f, "스태미나가 한 번치뿐");
@@ -49,7 +50,7 @@ namespace N3.Client.Tests
 
                 hud.Show(state, 2, data, 20f);
                 Assert.AreEqual("", Number("Ammo"), "칼은 탄이 없음");
-                Assert.AreEqual(0f, Fill("Kills_Ring_Fill"));
+                Assert.AreEqual(0, wave.Share);
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
         }
@@ -126,33 +127,35 @@ namespace N3.Client.Tests
                 hud.Prepare(8f);
                 var wave = hud.GetComponentInChildren<KillWave>(true);
                 Assert.IsNotNull(wave, "BattleHud 프리팹에 킬 물결이 있어야 함");
+                var track = Panels.Child<Image>(hud, "Kills_Ring_Track");
+                Assert.IsTrue(track.isActiveAndEnabled && track.sprite, "금속 눈금 고리는 늘 보임");
+                Assert.Less(track.transform.GetSiblingIndex(), wave.transform.GetSiblingIndex(), "붉은 고리 뒤에");
                 var data = BalanceJson.LoadPlayer();
                 string shown = null;
-                float ring = 0f;
-                int aura = 0;
+                int ring = 0, aura = 0;
                 void Show(uint teamKills, float now)
                 {
                     hud.Show(new LanSnapshot { TeamKills = teamKills, Phase = LanPhase.Waves, Players = new LanPlayerState[0] }, 1, data, now);
                     shown = Panels.Child<TMP_Text>(hud, "Kills").text;
-                    ring = Panels.Child<Image>(hud, "Kills_Ring_Fill").fillAmount;
+                    ring = wave.Share;
                     aura = wave.Kills;
                 }
 
                 Assert.AreEqual("0", Panels.Child<TMP_Text>(hud, "Kills").text, "시작: 첫 상태 전에도 0");
                 Show(0, 0f);
-                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "처치 전: 0");
+                Assert.AreEqual(("0", 0, 0), (shown, ring, aura), "처치 전: 0");
                 Show(185, 1f);
                 Assert.AreEqual(("185", 185), (shown, aura), "첫 상태의 처치는 그대로 콤보");
                 Show(185, 5f);
                 Assert.AreEqual("185", shown, "같은 수: 갱신 없이 유지");
-                Assert.AreEqual(0.5f, ring, 0.001f, "같은 수는 링을 다시 채우지 않음");
+                Assert.AreEqual(500, ring, "같은 수는 링을 다시 채우지 않음");
                 Show(185, 9f);
-                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "8초 정확히: 같은 수여도 숫자 0, 링·물결 지움");
+                Assert.AreEqual(("0", 0, 0), (shown, ring, aura), "8초 정확히: 같은 수여도 숫자 0, 링·물결 지움");
                 Assert.IsFalse(wave.enabled, "물결 숨김");
                 Show(186, 10f);
                 Assert.AreEqual(("1", 1), (shown, aura), "끊긴 뒤 누적 186 은 콤보 1");
                 Assert.IsTrue(wave.enabled);
-                Assert.AreEqual(1f, ring, 0.001f);
+                Assert.AreEqual(1000, ring);
 
                 Show(189, 11f);
                 Assert.AreEqual(("4", 4), (shown, aura), "여러 마리 한꺼번에: 늘어난 만큼");
@@ -160,14 +163,14 @@ namespace N3.Client.Tests
                 Assert.AreEqual("6", shown, "중간 0 프레임 없이 시간 초과 뒤 처치: 늘어난 만큼부터");
 
                 Show(0, 20f);
-                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "누적이 줄면(다시 시작) 0");
+                Assert.AreEqual(("0", 0, 0), (shown, ring, aura), "누적이 줄면(다시 시작) 0");
                 Show(1, 21f);
                 Assert.AreEqual(("1", 1), (shown, aura), "185->0->1");
 
                 Show(3, 22f);
                 hud.ResetKills();
                 Show(40, 23f);
-                Assert.AreEqual(("0", 0f, 0), (shown, ring, aura), "복귀: 누적을 새 콤보로 보지 않고 옛 콤보도 0");
+                Assert.AreEqual(("0", 0, 0), (shown, ring, aura), "복귀: 누적을 새 콤보로 보지 않고 옛 콤보도 0");
                 Show(41, 24f);
                 Assert.AreEqual(("1", 1), (shown, aura));
                 hud.ResetKills();
@@ -198,7 +201,7 @@ namespace N3.Client.Tests
                 Assert.AreEqual("30", Show(hud, LanPhase.Cleared, 30, 5f));
                 Assert.AreEqual("30", Show(hud, LanPhase.Cleared, 30, 60f), "문이 열린 뒤 다음 방까지: 멈춤");
                 Assert.AreEqual("30", Show(hud, LanPhase.StartDelay, 30, 62f));
-                Assert.AreEqual(1f, Panels.Child<Image>(hud, "Kills_Ring_Fill").fillAmount, 0.001f, "링은 가득 찬 채");
+                Assert.AreEqual(1000, hud.GetComponentInChildren<KillWave>(true).Share, "링은 가득 찬 채");
                 Assert.AreEqual("30", Show(hud, LanPhase.Waves, 30, 77f), "첫 몬스터에게 닿을 16초");
                 Assert.AreEqual("33", Show(hud, LanPhase.Waves, 33, 77.5f));
                 Assert.AreEqual("0", Show(hud, LanPhase.Waves, 33, 85.5f), "웨이브 중에는 그대로 8초");
@@ -342,22 +345,20 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void Flash_ChangesKillTextAndRingColor_ThenRestores()
+        public void Flash_ChangesKillTextColor_ThenRestores()
         {
             var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
             try
             {
                 hud.Prepare(8f);
                 var text = Panels.Child<TMP_Text>(hud, "Kills");
-                var ring = Panels.Child<Image>(hud, "Kills_Ring_Fill");
-                var (textColor, ringColor) = (text.color, ring.color);
+                var textColor = text.color;
                 hud.Flash(0f);
                 Assert.AreNotEqual(textColor, text.color, "50킬 순간 숫자 색이 바뀜");
-                Assert.AreNotEqual(ringColor, ring.color, "링 색도 같이");
                 hud.Flash(1f);
-                Assert.AreEqual((textColor, ringColor), (text.color, ring.color), "끝나면 원래 색");
+                Assert.AreEqual(textColor, text.color, "끝나면 원래 색");
                 hud.Flash(float.PositiveInfinity);
-                Assert.AreEqual((textColor, ringColor), (text.color, ring.color), "달성한 적 없음");
+                Assert.AreEqual(textColor, text.color, "달성한 적 없음");
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
         }

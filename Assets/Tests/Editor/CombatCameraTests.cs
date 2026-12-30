@@ -178,6 +178,16 @@ namespace N3.Client.Tests
         }
 
         [Test]
+        public void Milestone_WhenTeamKillsGoBack_CountsFromThere()
+        {
+            _a.Feed(K(1, 160, P(1), P(2)), 1f);
+            _a.Feed(K(2, 10, P(1), P(2)), 2f);
+            Assert.AreEqual(float.NegativeInfinity, _a.Combat.MilestoneAt, "줄어든 것은 달성이 아님");
+            _a.Feed(K(3, 50, P(1), P(2)), 3f);
+            Assert.AreEqual(3f, _a.Combat.MilestoneAt, "옛 단계(150)에 막히지 않음");
+        }
+
+        [Test]
         public void Milestone_SuppressedByDownedOrUltimate_HudOnly_NotReplayed_Cancelled()
         {
             _a.Feed(K(1, 99, P(1), P(2)), 1f);

@@ -16,30 +16,34 @@ namespace N3.Client.Battle
     /// </summary>
     public sealed class BattleHud : MonoBehaviour
     {
-        const float SpentAlpha = 0.25f, HolsteredAlpha = 0.4f;
+        // 시간은 정수 ms, 비율은 천분율(Full), 투명도는 0~255
+        const int Full = 1000;
+        const byte Solid = 255, SpentAlpha = 64, HolsteredAlpha = 102;
         // 대시 채움: 회복 중 / 회복 대기. 스냅샷이 30Hz 라 프레임 사이에 값이 그대로여도 이 시간 동안은 회복 중으로 봄
-        const float RechargeAlpha = 0.75f, WaitAlpha = 0.4f, RisingHold = 0.25f;
+        const byte RechargeAlpha = 191, WaitAlpha = 102;
+        const int RisingHoldMs = 250;
         const int WeaponCount = 3, DashCount = 2;
-        const float FlashSeconds = 0.45f; // 50킬 줌과 같은 길이
-        static readonly Color FlashColor = new Color(1f, 0.3f, 0.2f);
+        const int FlashMs = 450; // 50킬 줌과 같은 길이
+        static readonly Color32 FlashColor = new Color32(255, 77, 51, 255);
 
         ReloadGauge _reload;
-        KillWave _wave; // 킬 숫자 뒤 물결. 프리팹에 없으면 생략
-        bool _waveReady; // false: 다음 상태의 누적 처치 수로 물결을 다시 맞춤 (처음·미리보기 복귀)
+        KillWave _wave; // 킬 숫자 둘레의 콤보 시간 고리. 프리팹에 없으면 생략
+        bool _waveReady; // false: 다음 상태의 누적 처치 수로 고리를 다시 맞춤 (처음·미리보기 복귀)
 
         readonly Image[] _health = new Image[LanSession.MaxPlayers], _weapons = new Image[WeaponCount], _dash = new Image[DashCount], _dashFill = new Image[DashCount];
-        float _stamina = float.PositiveInfinity, _risingUntil = float.NegativeInfinity; // 처음 값은 회복으로 보지 않음
+        float _stamina = float.PositiveInfinity; // 처음 값은 회복으로 보지 않음
+        int _risingUntil = Unset;
         readonly RectTransform[] _markers = new RectTransform[LanSession.MaxPlayers];
         readonly TMP_Text[] _keys = new TMP_Text[WeaponCount];
-        Image _rage, _combo;
+        Image _rage;
         RectTransform _messageBox, _area;
         TMP_Text _ammo, _kills, _elapsed;
         Text _ultimate, _message, _info, _escape;
         const int Unset = int.MinValue;
         int _shownUltimate, _shownAmmo, _shownSlot, _shownSeconds; // 화면에 적힌 값. 바뀔 때만 글자를 새로 만듦
         uint _shownKills;
-        float _comboSeconds, _comboUntil = float.NegativeInfinity;
-        Color _killsColor, _comboColor;
+        int _comboMs, _comboUntil = Unset;
+        Color _killsColor;
         uint _lastKills, _comboKills; // _lastKills: 마지막 누적 팀 처치, _comboKills: 표시하는 연속 처치
         bool _rebaseKills; // ResetKills 뒤 첫 상태: 누적값을 기준으로만 삼음
         const int MoveGrace = 2; // 다음 방 웨이브가 시작되면 콤보 시간의 이 배만큼 남기고 다시 셈 (첫 몬스터에게 닿을 시간)
@@ -56,7 +60,7 @@ namespace N3.Client.Battle
 
         internal void Prepare(float comboSeconds)
         {
-            _comboSeconds = Mathf.Max(0.1f, comboSeconds);
+            _comboMs = Mathf.Max(100, Ms(comboSeconds));
             _area = (RectTransform)transform;
             _wave = GetComponentInChildren<KillWave>(true);
             for (int i = 0; i < _health.Length; i++)
@@ -78,15 +82,12 @@ namespace N3.Client.Battle
             }
             _info = Panels.Child<Text>(this, "Info");
             _rage = Panels.Child<Image>(this, "Rage_Fill");
-            _combo = Panels.Child<Image>(this, "Kills_Ring_Fill");
             _ammo = Panels.Child<TMP_Text>(this, "Ammo");
             _kills = Panels.Child<TMP_Text>(this, "Kills");
-            if (_wave && Application.isPlaying)
+            if (_wave)
             {
-                _wave.BindTimer(_combo, _kills.rectTransform);
-                _combo.enabled = false; // 시간과 50킬 플래시 값은 기존처럼 갱신
-                var track = transform.Find("Kills_Ring_Track");
-                if (track && track.TryGetComponent<Image>(out var frame)) frame.enabled = false;
+                _wave.Bind(_kills.rectTransform);
+                _wave.Share = 0;
             }
             _elapsed = Panels.Child<TMP_Text>(this, "Elapsed");
             _ultimate = Panels.Child<Text>(this, "Ultimate");
@@ -96,20 +97,19 @@ namespace N3.Client.Battle
             SetRage(0f);
             SetMessage("");
             _info.text = _ammo.text = _ultimate.text = "";
-            _combo.fillAmount = 0f;
             _kills.text = "0"; // 첫 상태 전에도 콤보 0 표시
             _shownKills = 0;
             _shownUltimate = _shownAmmo = _shownSlot = _shownSeconds = Unset;
             _killsColor = _kills.color;
-            _comboColor = _combo.color;
         }
 
         /// <summary>50킬 달성 색 전환. since = 달성 뒤 지난 실시간(초). 줌이 생략돼도 부릅니다.</summary>
         internal void Flash(float since)
         {
-            var share = since >= 0f && since < FlashSeconds ? 1f - since / FlashSeconds : 0f;
-            _kills.color = Color.Lerp(_killsColor, FlashColor, share);
-            _combo.color = Color.Lerp(_comboColor, FlashColor, share);
+            var past = Ms(since);
+            var share = past >= 0 && past < FlashMs ? Full - past * Full / FlashMs : 0;
+            _kills.color = Color.Lerp(_killsColor, FlashColor, (float)share / Full);
+            if (_wave) _wave.Flash(share);
         }
 
         void SetRage(float share) => _rage.fillAmount = Mathf.Clamp01(share);
@@ -142,7 +142,7 @@ namespace N3.Client.Battle
         /// <summary>내 재장전 게이지. now 는 timer 와 같은 시계.</summary>
         internal void ShowReload(ReloadTimer timer, float now) => _reload.Show(timer, now);
 
-        /// <summary>새 화면·미리보기 복귀: 다음 상태의 누적 처치 수를 기준으로만 삼아 콤보·물결을 0 에서 반동 없이 다시 시작. 승강기로 내려온 직후면 타기 전 콤보를 이어감.</summary>
+        /// <summary>새 화면·미리보기 복귀: 다음 상태의 누적 처치 수를 기준으로만 삼아 콤보·고리를 0 에서 반동 없이 다시 시작. 승강기로 내려온 직후면 타기 전 콤보를 이어감.</summary>
         internal void ResetKills()
         {
             _waveReady = false;
@@ -152,10 +152,11 @@ namespace N3.Client.Battle
         /// <summary>서버(또는 방장)가 보낸 상태 그대로 표시합니다. dashLocked: 스냅샷에 없는 대시 잠금(대시 후딜·미리보기 홀드)을 아는 쪽(1인 판정)만 넘김.</summary>
         internal void Show(in LanSnapshot state, int localId, PlayerBalance data, float now, bool dashLocked = false)
         {
+            var nowMs = Ms(now);
             foreach (var player in state.Players)
             {
                 if (player.Id >= 1 && player.Id <= _health.Length) _health[player.Id - 1].fillAmount = player.Hp / data.health.maxHp;
-                if (player.Id == localId) ShowMine(player, data, now, dashLocked);
+                if (player.Id == localId) ShowMine(player, data, nowMs, dashLocked);
             }
             // 남은 시간은 0.1초 단위, 모으는 중이면 점수를 음수로 (둘이 겹치지 않게 -1 부터)
             var ultimate = state.UltimateSecondsLeft > 0f ? Mathf.RoundToInt(state.UltimateSecondsLeft * 10f) : -1 - Mathf.FloorToInt(state.UltimatePoints);
@@ -164,7 +165,7 @@ namespace N3.Client.Battle
                 _shownUltimate = ultimate;
                 _ultimate.text = ultimate >= 0 ? $"Q 궁극기 {ultimate / 10}.{ultimate % 10}초" : $"Q 궁극기 {-1 - ultimate} / {data.ultimate.cost:0}";
             }
-            // 숫자·물결: 콤보 시간(맵 JSON) 안에 이어진 팀 처치 수. 링: 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간
+            // 숫자: 콤보 시간(맵 JSON) 안에 이어진 팀 처치 수. 고리: 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간
             var kills = state.TeamKills;
             // 방 사이(문 열림~다음 웨이브 전)에는 잡을 몬스터가 없어 콤보 시간을 멈춤
             var moving = state.Phase != LanPhase.Waves && state.Phase != LanPhase.Objective && state.Phase != LanPhase.Failed;
@@ -176,10 +177,10 @@ namespace N3.Client.Battle
                 moving |= _comboKills > 0;
                 _rebaseKills = false;
             }
-            if (moving) _comboUntil = now + _comboSeconds * MoveGrace;
+            if (moving) _comboUntil = nowMs + _comboMs * MoveGrace;
             var before = _comboKills;
             var broken = false;
-            if (kills < _lastKills || now >= _comboUntil) // 끊김(시간 초과·다시 시작). 같은 수가 이어져도 지움
+            if (kills < _lastKills || nowMs >= _comboUntil) // 끊김(시간 초과·다시 시작). 같은 수가 이어져도 지움
             {
                 broken = _comboKills > 0;
                 _comboKills = 0;
@@ -187,7 +188,7 @@ namespace N3.Client.Battle
             if (kills > _lastKills)
             {
                 _comboKills += kills - _lastKills; // 끊긴 뒤 처음 받은 상태면 늘어난 만큼부터
-                _comboUntil = now + _comboSeconds;
+                _comboUntil = nowMs + _comboMs;
             }
             _lastKills = kills;
             if (state.Phase == LanPhase.Complete)
@@ -195,10 +196,10 @@ namespace N3.Client.Battle
                 _rideKills = kills;
                 _rideCombo = _comboKills;
             }
-            _combo.fillAmount = _comboKills > 0 ? Mathf.Clamp01((_comboUntil - now) / _comboSeconds) : 0f;
             if (_shownKills != _comboKills) _kills.text = (_shownKills = _comboKills).ToString(); // 끊겨도 "0" 을 보여 줌
             if (_wave)
             {
+                _wave.Share = _comboKills > 0 ? (int)Math.Min(Full, (_comboUntil - nowMs) * (long)Full / _comboMs) : 0;
                 _wave.enabled = _comboKills > 0; // 켜기 먼저: 켜질 때 ResetKills 가 처치 반동을 지우지 않게
                 if (!_waveReady) _wave.ResetKills((int)_comboKills); // 처음·복귀: 반동 없이 맞춤
                 else
@@ -219,9 +220,9 @@ namespace N3.Client.Battle
         /// 지금 대시할 수 없으면(쓰러짐·HP 0, 또는 locked) 두 칸 모두 흐린 바탕만 (채움도 지워 잔상 없음).
         /// LAN 은 스냅샷의 스태미나·쓰러짐만 씀: 대시 재사용 대기(cooldownAfterEndSeconds)는 서버 값이 없어 표시하지 않음.
         /// </summary>
-        void ShowDash(in LanPlayerState player, PlayerBalance data, float now, bool locked)
+        void ShowDash(in LanPlayerState player, PlayerBalance data, int now, bool locked)
         {
-            if (player.Stamina > _stamina + 1e-4f) _risingUntil = now + RisingHold;
+            if (player.Stamina > _stamina + 1e-4f) _risingUntil = now + RisingHoldMs;
             _stamina = player.Stamina;
             var recharging = now < _risingUntil;
             var cost = Mathf.Max(1e-4f, data.dash.cost);
@@ -230,21 +231,21 @@ namespace N3.Client.Battle
             {
                 var share = Mathf.Clamp01((player.Stamina - cost * i) / cost);
                 var ready = share >= 1f && !locked;
-                Fade(_dash[i], ready ? 1f : SpentAlpha);
+                Fade(_dash[i], ready ? Solid : SpentAlpha);
                 _dashFill[i].fillAmount = ready || locked ? 0f : share;
                 Fade(_dashFill[i], recharging ? RechargeAlpha : WaitAlpha);
             }
         }
 
-        void ShowMine(in LanPlayerState player, PlayerBalance data, float now, bool dashLocked)
+        void ShowMine(in LanPlayerState player, PlayerBalance data, int now, bool dashLocked)
         {
             SetRage(player.Rage / data.rage.maxGauge);
             ShowDash(player, data, now, dashLocked);
             for (int i = 0; i < _weapons.Length; i++)
             {
                 var held = player.WeaponSlot == i + 1;
-                Fade(_weapons[i], held ? 1f : HolsteredAlpha);
-                Fade(_keys[i], held ? 1f : HolsteredAlpha);
+                Fade(_weapons[i], held ? Solid : HolsteredAlpha);
+                Fade(_keys[i], held ? Solid : HolsteredAlpha);
                 if (!held) continue;
                 var at = _ammo.rectTransform.anchoredPosition;
                 _ammo.rectTransform.anchoredPosition = new Vector2(at.x, _keys[i].rectTransform.anchoredPosition.y);
@@ -256,7 +257,7 @@ namespace N3.Client.Battle
                 var weapon = data.InSlot(player.WeaponSlot);
                 _ammo.text = weapon == null || weapon.IsBlade ? "" : $"{player.Ammo}/{weapon.magazineSize}";
             }
-            Fade(_ammo, player.Reloading ? HolsteredAlpha : 1f);
+            Fade(_ammo, player.Reloading ? HolsteredAlpha : Solid);
         }
 
         /// <summary>플레이어 머리 위 표시. 화면 밖이거나 카메라 뒤면 숨깁니다.</summary>
@@ -269,9 +270,12 @@ namespace N3.Client.Battle
             if (visible && RectTransformUtility.ScreenPointToLocalPointInRectangle(_area, screen, null, out var at)) marker.localPosition = at;
         }
 
-        static void Fade(Graphic graphic, float alpha)
+        // 초 → ms. 아직 없음(±무한대)·잘못된 값은 범위 끝으로 잘라 지난 연출로 보고 넘어감
+        static int Ms(float seconds) => float.IsNaN(seconds) ? -1 : (int)Math.Round(Math.Clamp(seconds * 1000d, -1d, 1e9));
+
+        static void Fade(Graphic graphic, byte alpha)
         {
-            var color = graphic.color;
+            Color32 color = graphic.color;
             color.a = alpha;
             graphic.color = color;
         }

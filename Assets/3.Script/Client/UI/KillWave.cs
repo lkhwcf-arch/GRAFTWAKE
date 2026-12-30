@@ -4,194 +4,70 @@ using UnityEngine.UI;
 namespace N3.Client.UI
 {
     /// <summary>
-    /// 전투 HUD는 붉은 세 가닥과 잔광, 독립 미리보기는 물결 고리 4겹. 매 프레임 점과 색만 다시 채웁니다 (이미지 없음).
-    /// 독립 미리보기는 50킬마다 단계가 올라 색이 바뀌고 커지며, 처치가 늘 때마다 한 번 튑니다. 200킬에서 물결이 가장 거셉니다.
-    /// 크기는 RectTransform 320 x 216 기준으로 비례해 늘어납니다. 숫자보다 먼저 그려지게 계층에서 위에 둡니다.
-    /// BattleHud가 SetKills·ResetKills로 연속 처치 수를 넣습니다.
+    /// 전투 HUD 킬 숫자 둘레의 콤보 시간 고리: 붉은 세 가닥과 잔광 (BC02). 남은 시간만큼 12시에서 시계 방향으로 줄고, 처치가 늘면 빛살이 튀며 숫자가 흔들립니다.
+    /// 매 프레임 점과 색만 다시 채웁니다 (이미지 없음). 크기는 RectTransform 320 x 216 기준으로 비례해 늘어납니다. 숫자보다 먼저 그려지게 계층에서 위에 둡니다.
+    /// BattleHud가 Share(남은 시간)·SetKills·ResetKills·Flash 를 넣습니다. 프리팹 편집 화면에서는 가득 찬 고리로 보입니다.
+    /// 계산은 정수로만 합니다: 시간 ms, 비율 천분율, 각 한 바퀴 = Turn, 세기·sin 1 = One, 길이 1/Dot 픽셀. 실수는 유니티에 넘기는 마지막 좌표뿐입니다.
+    /// 연출은 프레임마다 쌓지 않고 처치 시각부터 지난 시간으로 그립니다. 프레임이 끊기면 그 구간은 건너뛰고, 시간이 지났으면 바로 끝난 모습입니다.
     /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class KillWave : MaskableGraphic
     {
-        // 단계별 색: 0·50·100·150·200킬
-        static readonly Color[] TierColors =
-        {
-            new Color32(226, 39, 61, 255), new Color32(255, 98, 32, 255), new Color32(255, 182, 48, 255),
-            new Color32(219, 69, 255, 255), new Color32(255, 36, 109, 255),
-        };
-        const int KillsPerTier = 50, FullKills = 200; // FullKills: 물결 세기가 가득 차는 처치 수
-        const float GrowthPerTier = 0.048f, KickGrowth = 0.074f; // 단계당 / 처치 반동 순간 커지는 비율
-        const float BlendSeconds = 0.333f, KickFade = 7f; // 단계·색이 따라가는 시간, 반동이 줄어드는 빠르기
-        const float BaseWidth = 320f, BaseHeight = 216f;
-        const int Segments = 160, Rings = 4, Strips = 5; // Strips: 고리 단면 띠 수 (바깥 번짐·빛·선·빛·바깥 번짐)
-        const int Across = Strips + 1; // 단면 꼭짓점 수
+        const int Turn = 1 << 16, Radian = 10430, One = 1 << 14, Dot = 256, Full = 1000; // Radian: 1 라디안, Full: 천분율 1
+        const int BaseWidth = 320, BaseHeight = 216, Radius = 201 * Dot / 2; // 반지름 100.5
+        const int KickMs = 400, RayMs = 360; // 숫자 흔들림 / 가장 긴 빛살이 사라지는 시간
+        const int Segments = 160, Strands = 3, Strips = 5; // Strips: 단면 띠 수 (바깥 번짐·빛·선·빛·바깥 번짐)
+        const int Across = Strips + 1, Lines = Strands + 1; // Across: 단면 꼭짓점 수, Lines: 잔광 1 + 가닥
+        const int Rays = 28, RayStart = Lines * Segments * Across;
 
-        // 둘레 각 a 의 배수각 sin·cos. 꼭짓점마다 하던 삼각함수를 덧셈정리로 바꿔 고리마다 12번만 계산
-        struct Angle { public float C1, S1, C2, S2, C3, S3, C5, S5, C6, S6, C9, S9; }
-        static readonly Angle[] Angles = BuildAngles();
+        static readonly int[] Sine = BuildSine();
+        static readonly int[] HitFade = BuildFade(9), KickFade = BuildFade(12); // 처치 뒤 ms 별 빛 / 흔들림 세기
 
-        readonly Vector2[] _points = new Vector2[Segments];
-        readonly Vector3[] _vertices = new Vector3[RayStart + RayCount * 3];
-        readonly Color32[] _colors = new Color32[RayStart + RayCount * 3];
+        readonly Vector3[] _vertices = new Vector3[RayStart + Rays * 3];
+        readonly Color32[] _colors = new Color32[RayStart + Rays * 3];
         Mesh _mesh; // 면 구성은 늘 같아 한 번만 만듦
-        int _kills;
-        float _stage, _phase, _kick, _strength; // _stage: 단계를 부드럽게 따라가는 값, _kick: 처치 반동 1 → 0, _strength: 물결 세기 0 ~ 1
-        Color _tint;
-
-        // 전투에서는 기존 Fill의 시간만 읽는다. 미리보기 등 연결되지 않은 경우 기존 물결 유지.
-        const int RayCount = 28, RayStart = Rings * Segments * Across;
-        Image _timer;
         RectTransform _number;
         Vector2 _home;
         Vector3 _size;
-        float _age = 1f, _clock;
+        int _kills, _flash;
+        int _killAt, _age = KickMs; // 마지막 처치 시각, 그 뒤 지난 시간 (KickMs = 끝남)
 
-        internal void BindTimer(Image timer, RectTransform number)
+        /// <summary>콤보가 끊길 때까지 남은 시간의 천분율 (1000 → 0).</summary>
+        internal int Share { get; set; } = Full;
+        internal int Kills => _kills;
+        internal bool Kicking => _age < KickMs;
+        /// <summary>실시간 ms. 게임 시간은 긴 프레임을 잘라 세어, 끊긴 뒤 연출이 늦게 이어지므로 쓰지 않음.</summary>
+        internal static int Now => (int)(Time.unscaledTimeAsDouble * 1000);
+
+        /// <summary>처치할 때 같이 흔들 숫자.</summary>
+        internal void Bind(RectTransform number)
         {
-            if (!_timer && _mesh)
-            {
-                if (Application.isPlaying) Destroy(_mesh);
-                else DestroyImmediate(_mesh);
-                _mesh = null;
-            }
             RestoreNumber();
-            _timer = timer;
             _number = number;
             _home = number.anchoredPosition;
             _size = number.localScale;
-            _age = 1f;
-            SetVerticesDirty();
         }
 
-        void RestoreNumber()
-        {
-            if (!_number || _age >= 0.4f) return;
-            _number.anchoredPosition = _home;
-            _number.localScale = _size;
-        }
+        /// <summary>50킬 달성 색 전환의 천분율 (1000 → 0).</summary>
+        internal void Flash(int share) => _flash = share;
 
-        protected override void OnDisable()
-        {
-            RestoreNumber();
-            _age = 1f;
-            base.OnDisable();
-        }
-
-        void AnimateTimer(float dt)
-        {
-            _clock = Mathf.Repeat(_clock + dt, 10f * Mathf.PI);
-            if (_age < 0.4f)
-            {
-                float t = _age + dt;
-                if (t >= 0.4f) RestoreNumber();
-                else if (_number)
-                {
-                    float kick = Mathf.Exp(-12f * t);
-                    _number.anchoredPosition = _home + kick * new Vector2(
-                        7f * Mathf.Sin(87f * t + 1f) * ((_kills & 1) == 0 ? 1 : -1),
-                        4.5f * Mathf.Sin(106f * t - 0.65f));
-                    _number.localScale = _size * (1f + 0.17f * kick);
-                }
-                _age = t;
-            }
-            SetVerticesDirty();
-        }
-
-        static float Smooth(float v) => Mathf.SmoothStep(0f, 1f, v);
-
-        void DrawTimer(Vector2 center, float unit)
-        {
-            float fill = _timer.fillAmount, t = _clock;
-            float length = 2f * Mathf.PI * fill;
-            float flash = Mathf.Exp(-9f * _age);
-            float power = Smooth(fill / 0.062f) * color.a * (1f + 0.4f * flash);
-            float radius = 0.402f * Mathf.Min(_timer.rectTransform.rect.width, _timer.rectTransform.rect.height);
-            var red = Color.Lerp(new Color(1f, 0.035f, 0.115f), new Color(1f, 0.29f, 0.21f), flash + 0.5f * (1f - _timer.color.g));
-            for (int i = 0; i < Segments; i++)
-            {
-                float tail = length * (Segments - 1 - i) / (Segments - 1);
-                float q = 2f * Mathf.PI - tail;
-                float d = length - tail;
-                var dir = new Vector2(Mathf.Sin(q), Mathf.Cos(q));
-                // 각도만 줄이고 양 끝의 흔들림과 알파를 함께 감쇠한다.
-                float taper = Smooth(d / 0.41f) * Smooth(tail / 0.34f);
-                float u = Mathf.Sin(5*q - 3.6f*t) + 0.43f*Mathf.Sin(9*q + 2*t) + 0.15f*Mathf.Cos(18*q - 5*t);
-                float mid = radius + unit * taper * (1.3f*u + 0.7f*Mathf.Sin(4*q + t));
-                float light = power * taper * (0.83f + 0.17f*Mathf.Sin(5*q + 4*t + 0.7f*u) + 0.09f*Mathf.Cos(9*q - 4*t));
-                for (int j = 0; j < Rings; j++)
-                {
-                    bool halo = j == 0;
-                    int k = j - 1;
-                    float shift = halo ? 0f : (2.3f + k*0.325f)*Mathf.Sin(6*q + 5*t + k*2.094f + 0.7f*u)
-                        + 0.875f*Mathf.Sin(11*q - 6*t + k);
-                    var v = center + dir * (mid + unit * shift * taper);
-                    int at = (j * Segments + i) * Across;
-                    var normal = dir * unit;
-                    float outer = halo ? 17f : 4.6f;
-                    float inner = halo ? 6f : 1.5f;
-                    float core = halo ? 1.6f : 0.52f;
-                    _vertices[at] = v - normal * outer;
-                    _vertices[at+1] = v - normal * inner;
-                    _vertices[at+2] = v - normal * core;
-                    _vertices[at+3] = v + normal * core;
-                    _vertices[at+4] = v + normal * inner;
-                    _vertices[at+5] = v + normal * outer;
-                    var tint = red;
-                    tint.a = 0f;
-                    _colors[at] = _colors[at+5] = tint;
-                    tint.a = light * (halo ? 0.19f : 0.14f);
-                    _colors[at+1] = _colors[at+4] = tint;
-                    tint.a = light * (halo ? 0.35f : 0.83f - k*0.13f);
-                    if (!halo) tint.g += 0.09f;
-                    _colors[at+2] = _colors[at+3] = tint;
-                }
-            }
-            for (int i = 0; i < RayCount; i++)
-            {
-                int at = RayStart + i*3;
-                float h = Mathf.Clamp01(_age / (0.18f + 0.03f*(i%7)));
-                float angle = i*2.39996f + (_kills%31)*0.5f;
-                var dir = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
-                float reach = unit * (10 + (i*17)%26);
-                var root = center + dir*(radius + reach*h*h);
-                var side = new Vector2(-dir.y, dir.x) * (1.8f*unit*(1f-h));
-                _vertices[at] = root - side;
-                _vertices[at+1] = root + side;
-                _vertices[at+2] = center + dir*(radius + reach*(1f - Mathf.Pow(1f-h, 5)));
-                red.a = power * (1f-h) * (1f-h);
-                _colors[at] = _colors[at+1] = red;
-                red.a = 0f;
-                _colors[at+2] = red;
-            }
-        }
-
-        internal int Kills => _kills;
-        int Tier => Mathf.Clamp(_kills / KillsPerTier, 0, TierColors.Length - 1);
-
-        /// <summary>연속 처치 수를 바꿉니다. 늘면 한 번 튀고, 줄면 반동을 멈춥니다. 단계·색은 천천히 따라갑니다.</summary>
+        /// <summary>연속 처치 수를 바꿉니다. 늘면 한 번 튀고, 줄면 반동을 멈춥니다.</summary>
         internal void SetKills(int total)
         {
             total = Mathf.Max(0, total);
-            if (_timer && total != _kills)
-            {
-                RestoreNumber();
-                _age = total > _kills ? 0f : 1f;
-                SetVerticesDirty();
-            }
-            if (total != _kills) _kick = total > _kills ? 1f : 0f;
+            if (total == _kills) return;
+            RestoreNumber();
+            _age = total > _kills ? 0 : KickMs;
+            _killAt = Now;
             _kills = total;
-            _strength = Mathf.Clamp01((float)_kills / FullKills);
         }
 
-        /// <summary>반동·전환 없이 바로 맞춥니다 (처음, 미리보기 복귀, 콤보가 끊겼을 때).</summary>
+        /// <summary>반동 없이 바로 맞춥니다 (처음, 미리보기 복귀, 콤보가 끊겼을 때).</summary>
         internal void ResetKills(int total = 0)
         {
             SetKills(total);
             RestoreNumber();
-            _age = 1f;
-            _kick = 0f;
-            _stage = Tier;
-            _tint = TierColors[Tier];
-            SetVerticesDirty();
+            _age = KickMs;
         }
 
         protected override void OnEnable()
@@ -201,21 +77,10 @@ namespace N3.Client.UI
             ResetKills(_kills);
         }
 
-        void Update()
+        protected override void OnDisable()
         {
-            var dt = Time.deltaTime;
-            if (!Application.isPlaying || dt <= 0f) return;
-            if (_timer)
-            {
-                AnimateTimer(dt);
-                return;
-            }
-            var follow = 1f - Mathf.Exp(-dt / BlendSeconds);
-            _stage = Mathf.Lerp(_stage, Tier, follow);
-            _tint = Color.Lerp(_tint, TierColors[Tier], follow);
-            _phase = Mathf.Repeat(_phase + dt * (2.25f + 3.25f * _strength), 20f * Mathf.PI); // 20π: 위상 배수(1.3·1.6·1.7)가 모두 한 바퀴 도는 주기
-            _kick *= Mathf.Exp(-KickFade * dt);
-            SetVerticesDirty();
+            ResetKills(_kills);
+            base.OnDisable();
         }
 
         protected override void OnDestroy()
@@ -225,100 +90,153 @@ namespace N3.Client.UI
             base.OnDestroy();
         }
 
+        void Update()
+        {
+            if (!Application.isPlaying) return;
+            Step(Now);
+            SetVerticesDirty();
+        }
+
+        /// <summary>처치 뒤 지난 시간을 맞추고 숫자를 흔듭니다. 이미 지난 시간이면 중간을 건너뛰고 끝냅니다.</summary>
+        internal void Step(int now)
+        {
+            if (!Kicking) return;
+            var age = now - _killAt;
+            _age = age < 0 || age > KickMs ? KickMs : age; // 시계가 되돌아가도 끝난 것으로
+            if (Kicking) ShakeNumber();
+            else RestoreNumber();
+        }
+
+        // 좌우 7, 상하 4.5 픽셀로 떨며 1.17배에서 돌아옴. 각속도 87·106 라디안/초
+        void ShakeNumber()
+        {
+            if (!_number) return;
+            var kick = KickFade[_age];
+            var side = (_kills & 1) == 0 ? 7 : -7;
+            int x = side * (kick * Sin(907 * _age + Radian) / One), y = 9 * (kick * Sin(1106 * _age - 6780) / One) / 2;
+            _number.anchoredPosition = _home + new Vector2(x, y) / One;
+            _number.localScale = _size * (One + kick * 170 / Full) / One;
+        }
+
+        void RestoreNumber()
+        {
+            if (!_number) return;
+            _number.anchoredPosition = _home;
+            _number.localScale = _size;
+        }
+
         // VertexHelper 는 쓰지 않는 채널까지 꼭짓점마다 복사해 느려서 메시에 직접 씀.
         // shortcut: 메시를 고치는 컴포넌트(Shadow·Outline 등 IMeshModifier)는 적용되지 않음. 붙이게 되면 OnPopulateMesh 로 되돌림
         protected override void UpdateGeometry()
         {
-            var box = rectTransform.rect;
-            var unit = Mathf.Min(box.width / BaseWidth, box.height / BaseHeight);
-            if (_timer) DrawTimer(box.center, unit);
-            else
-            {
-                var scale = unit * (1f + GrowthPerTier * _stage + KickGrowth * _kick);
-                for (int ring = 0; ring < Rings; ring++)
-                {
-                    PlaceRing(ring, box.center, scale);
-                    FillRing(ring, unit);
-                }
-            }
+            var hit = HitFade[_age];
+            var power = Ease(Share, 62) * ((Color32)color).a / 255 * (One + hit * 400 / Full) / One;
+            var mix = Mathf.Min(One, hit + _flash * 350 / Full * One / Full);
+            var red = new Color32(255, (byte)(9 + 65 * mix / One), (byte)(29 + 25 * mix / One), 0); // 처치·50킬 순간 주황빛으로
+            PlaceLines(power, red);
+            PlaceRays(power, red);
+            Fit();
             if (!_mesh) _mesh = BuildMesh();
             _mesh.SetVertices(_vertices);
             _mesh.SetColors(_colors);
             canvasRenderer.SetMesh(_mesh);
         }
 
-        // 고리 하나의 둘레 점. 모양 수치는 디자인 원본 그대로 (가로 86, 세로 35, 기울기 -0.195)
-        void PlaceRing(int ring, Vector2 center, float scale)
+        // 정수 좌표(1 / (Dot * One) 픽셀)를 실제 칸 크기로
+        void Fit()
         {
-            var swell = 1f + 1.35f * _strength + 0.65f * _kick;
-            var ripple = 0.012f + 0.015f * _strength;
-            var radius = 1f + 0.034f * (ring - 1.5f);
-            var p = _phase - 0.33f * ring;
-            // 각 항의 위상 쪽: sin(3a - 1.3p), sin(5a + 1.7p), cos(9a - (2p - 0.5ring)), sin(3a + (p + 0.5ring)), cos(6a - 1.6p)
-            float c13 = Mathf.Cos(1.3f * p), s13 = Mathf.Sin(1.3f * p), c17 = Mathf.Cos(1.7f * p), s17 = Mathf.Sin(1.7f * p);
-            float c20 = Mathf.Cos(2f * p - ring * 0.5f), s20 = Mathf.Sin(2f * p - ring * 0.5f);
-            float c10 = Mathf.Cos(p + ring * 0.5f), s10 = Mathf.Sin(p + ring * 0.5f);
-            float c16 = Mathf.Cos(1.6f * p), s16 = Mathf.Sin(1.6f * p);
+            var box = rectTransform.rect;
+            var scale = Mathf.Min(box.width / BaseWidth, box.height / BaseHeight) / (Dot * One);
+            Vector3 center = box.center;
+            var count = _age < RayMs ? _vertices.Length : RayStart; // 숨긴 빛살은 그대로 둠
+            for (int i = 0; i < count; i++) _vertices[i] = center + _vertices[i] * scale;
+        }
+
+        // 잔광 한 겹과 서로 꼬이는 세 가닥. at: 12시부터 시계 방향 각
+        void PlaceLines(int power, Color32 red)
+        {
+            var t = (int)(Now * (long)Radian / 1000 % (5 * Turn)); // 1초에 1 라디안. 시간 배수(1·2·3.6·4·5·6)가 모두 한 바퀴 도는 주기
+            var length = Turn * Mathf.Clamp(Share, 0, Full) / Full;
+            var line = red;
+            line.g += 23; // 가닥의 가운데 선만 조금 밝게
             for (int i = 0; i < Segments; i++)
             {
-                var a = Angles[i];
-                var r = radius + swell * (0.058f * (a.S3 * c13 - a.C3 * s13) + 0.033f * (a.S5 * c17 + a.C5 * s17) + ripple * (a.C9 * c20 + a.S9 * s20));
-                var x = 86f * r * a.C1;
-                var y = 35f * r * a.S1 - 0.195f * x + swell * (5f * (a.S3 * c10 + a.C3 * s10) + 2.2f * (a.C6 * c16 + a.S6 * s16));
-                _points[i] = center + scale * new Vector2(x, -y);
+                int along = length * i / (Segments - 1), at = Turn - length + along;
+                var taper = Ease(along, 4276) * Ease(length - along, 3546) / One; // 양 끝(0.41·0.34 라디안)은 흔들림과 빛을 함께 줄임
+                var u = Sin(5 * at - 36 * t / 10) + (430 * Sin(9 * at + 2 * t) + 150 * Cos(18 * at - 5 * t)) / Full;
+                var bend = u * 7301 / One; // 0.7 라디안
+                var light = power * taper / One * ((830 * One + 170 * Sin(5 * at + 4 * t + bend) + 90 * Cos(9 * at - 4 * t)) / Full) / One;
+                int sin = Sin(at), cos = Cos(at);
+                var middle = Radius + Bend((1300 * u + 700 * Sin(4 * at + t)) / Full, taper);
+                Section(i, sin, cos, middle, 4352, 1536, 410, red, light * 190 / Full, red, light * 350 / Full);
+                for (int k = 0; k < Strands; k++)
+                {
+                    var shift = ((2300 + 325 * k) * Sin(6 * at + 5 * t + bend + 21841 * k) + 875 * Sin(11 * at - 6 * t + Radian * k)) / Full;
+                    Section((k + 1) * Segments + i, sin, cos, middle + Bend(shift, taper), 1178, 384, 133, red, light * 140 / Full, line, light * (830 - 130 * k) / Full);
+                }
             }
         }
 
-        // 둘레를 따라 도는 밝은 띠가 있는 선. 단면은 꼭짓점 6개: 바깥 번짐 - 빛 - 선 - 선 - 빛 - 바깥 번짐
-        void FillRing(int ring, float unit)
-        {
-            var main = ring == 1; // 둘째 고리가 주 선
-            var half = main ? 0.65f : 0.4f;
-            var lineAlpha = _tint.a * color.a * (main ? 1f : 0.73f);
-            var glowColor = _tint * color;
-            var n = _phase - ring * 0.5f; // 밝은 띠 cos(2a - n)
-            float cn = Mathf.Cos(n), sn = Mathf.Sin(n);
-            var clear = glowColor;
-            clear.a = 0f;
-            Color32 fade = clear;
-            var at = ring * Segments * Across;
-            for (int i = 0; i < Segments; i++)
-            {
-                var along = (_points[(i + 1) % Segments] - _points[(i + Segments - 1) % Segments]).normalized;
-                var normal = new Vector2(-along.y, along.x) * unit;
-                var band = 0.5f + 0.5f * (Angles[i].C2 * cn + Angles[i].S2 * sn);
-                band *= band;
-                var line = Color.Lerp(_tint, Color.white, 0.08f + 0.54f * band + 0.21f * _kick) * color;
-                line.a = lineAlpha * (0.51f + 0.39f * band);
-                var glow = glowColor;
-                glow.a *= 0.23f + 0.12f * band;
+        // One 단위 픽셀에 끝 줄임을 곱해 Dot 단위로
+        static int Bend(int pixels, int taper) => pixels * taper / One * Dot / One;
 
-                var v = _points[i];
-                _vertices[at] = v - normal * 10f;
-                _vertices[at + 1] = v - normal * (half + 0.75f);
-                _vertices[at + 2] = v - normal * half;
-                _vertices[at + 3] = v + normal * half;
-                _vertices[at + 4] = v + normal * (half + 0.75f);
-                _vertices[at + 5] = v + normal * 10f;
-                _colors[at] = _colors[at + 5] = fade;
-                _colors[at + 1] = _colors[at + 4] = glow;
-                _colors[at + 2] = _colors[at + 3] = line;
-                at += Across;
+        // 단면 하나: 바깥 번짐 - 빛 - 선 - 선 - 빛 - 바깥 번짐. middle 은 가운데에서의 거리, outer·inner·core 는 거기서 벌어지는 폭
+        void Section(int index, int sin, int cos, int middle, int outer, int inner, int core, Color32 soft, int softLight, Color32 line, int lineLight)
+        {
+            var v = index * Across;
+            _vertices[v] = At(sin, cos, middle - outer);
+            _vertices[v + 1] = At(sin, cos, middle - inner);
+            _vertices[v + 2] = At(sin, cos, middle - core);
+            _vertices[v + 3] = At(sin, cos, middle + core);
+            _vertices[v + 4] = At(sin, cos, middle + inner);
+            _vertices[v + 5] = At(sin, cos, middle + outer);
+            soft.a = 0;
+            _colors[v] = _colors[v + 5] = soft;
+            soft.a = Alpha(softLight);
+            _colors[v + 1] = _colors[v + 4] = soft;
+            line.a = Alpha(lineLight);
+            _colors[v + 2] = _colors[v + 3] = line;
+        }
+
+        // 처치 순간 바깥으로 튀는 빛살. 다 사라진 뒤에는 투명하게만 둠
+        void PlaceRays(int power, Color32 tint)
+        {
+            if (_age >= RayMs)
+            {
+                System.Array.Clear(_colors, RayStart, Rays * 3);
+                return;
+            }
+            for (int i = 0; i < Rays; i++)
+            {
+                var at = RayStart + i * 3;
+                var life = 180 + 30 * (i % 7);
+                var left = One * Mathf.Max(0, life - _age) / life;
+                int gone = One - left, square = left * left / One;
+                var angle = i * 25032 + _kills % 31 * (Radian / 2); // 황금각이라 고르게 흩어짐
+                int sin = Sin(angle), cos = Cos(angle);
+                var reach = (10 + i * 17 % 26) * Dot;
+                var root = Radius + reach * (gone * gone / One) / One;
+                var half = 461 * left / One; // 굵기 1.8 픽셀
+                _vertices[at] = new Vector3(sin * root + cos * half, cos * root - sin * half);
+                _vertices[at + 1] = new Vector3(sin * root - cos * half, cos * root + sin * half);
+                _vertices[at + 2] = At(sin, cos, Radius + reach * (One - square * square / One * left / One) / One);
+                tint.a = Alpha(power * square / One);
+                _colors[at] = _colors[at + 1] = tint;
+                tint.a = 0;
+                _colors[at + 2] = tint;
             }
         }
 
-        // 이웃한 단면끼리 잇는 띠. 점 위치는 UpdateGeometry 가 채움
+        // 이웃한 단면끼리 잇는 띠와 빛살. 열린 호라 처음과 끝은 잇지 않음. 점 위치는 UpdateGeometry 가 채움
         Mesh BuildMesh()
         {
-            // 타이머는 열린 호이므로 처음과 끝을 잇는 삼각형을 만들지 않는다.
-            int edges = _timer ? Segments - 1 : Segments;
-            var triangles = new int[Rings * edges * Strips * 6 + (_timer ? RayCount * 3 : 0)];
+            var triangles = new int[Lines * (Segments - 1) * Strips * 6 + Rays * 3];
             var n = 0;
-            for (int ring = 0; ring < Rings; ring++)
-                for (int i = 0; i < edges; i++)
+            for (int line = 0; line < Lines; line++)
+                for (int i = 0; i < Segments - 1; i++)
                     for (int s = 0; s < Strips; s++)
                     {
-                        int first = ring * Segments * Across, here = first + i * Across + s, next = first + (i + 1) % Segments * Across + s;
+                        int here = (line * Segments + i) * Across + s, next = here + Across;
                         triangles[n++] = here;
                         triangles[n++] = here + 1;
                         triangles[n++] = next;
@@ -326,26 +244,38 @@ namespace N3.Client.UI
                         triangles[n++] = here + 1;
                         triangles[n++] = next + 1;
                     }
-            if (_timer)
-                for (int i = 0; i < RayCount * 3; i++) triangles[n++] = RayStart + i;
+            for (int i = 0; i < Rays * 3; i++) triangles[n++] = RayStart + i;
             var mesh = new Mesh { name = "KillWave", hideFlags = HideFlags.HideAndDontSave, vertices = _vertices, uv = new Vector2[_vertices.Length], triangles = triangles };
             mesh.MarkDynamic();
             return mesh;
         }
 
-        static Angle[] BuildAngles()
+        static Vector3 At(int sin, int cos, int distance) => new Vector3(sin * distance, cos * distance);
+        static int Sin(int angle) => Sine[(angle & (Turn - 1)) / 4];
+        static int Cos(int angle) => Sin(angle + Turn / 4);
+        static byte Alpha(int light) => (byte)((Mathf.Clamp(light, 0, One) * 255 + One / 2) / One);
+
+        // 0 ~ full 을 부드러운 0 ~ One 으로 (SmoothStep)
+        static int Ease(int value, int full)
         {
-            var table = new Angle[Segments];
-            for (int i = 0; i < Segments; i++)
-            {
-                var a = i * (2f * Mathf.PI / Segments);
-                table[i] = new Angle
-                {
-                    C1 = Mathf.Cos(a), S1 = Mathf.Sin(a), C2 = Mathf.Cos(2f * a), S2 = Mathf.Sin(2f * a),
-                    C3 = Mathf.Cos(3f * a), S3 = Mathf.Sin(3f * a), C5 = Mathf.Cos(5f * a), S5 = Mathf.Sin(5f * a),
-                    C6 = Mathf.Cos(6f * a), S6 = Mathf.Sin(6f * a), C9 = Mathf.Cos(9f * a), S9 = Mathf.Sin(9f * a),
-                };
-            }
+            if (value <= 0) return 0;
+            if (value >= full) return One;
+            var v = value * One / full;
+            return v * v / One * (3 * One - 2 * v) / One;
+        }
+
+        static int[] BuildSine()
+        {
+            var table = new int[Turn / 4];
+            for (int i = 0; i < table.Length; i++) table[i] = Mathf.RoundToInt(Mathf.Sin(i * 2 * Mathf.PI / table.Length) * One);
+            return table;
+        }
+
+        // 1초에 e^-rate 배로 줄어듦. 끝난 뒤(마지막 칸)는 0
+        static int[] BuildFade(int rate)
+        {
+            var table = new int[KickMs + 1];
+            for (int i = 0; i < KickMs; i++) table[i] = Mathf.RoundToInt(Mathf.Exp(-rate * i / 1000f) * One);
             return table;
         }
     }
