@@ -7,7 +7,7 @@ namespace N3.Client.Lan
     // 같은 공유기(LAN)에서 두 PC 가 직접 주고받는 메시지. battle.proto 와 관계없는 클라이언트끼리의 형식이라, 두 PC 의 빌드가 같아야 합니다.
     // 플레이어 번호: 1 = 방을 만든 사람, 2 = 들어온 사람.
 
-    public enum MonsterKind : byte { Melee, Ranged, Laser } // 레이저는 1-2 에만 있음
+    public enum MonsterKind : byte { Melee, Ranged, Laser, Charger, Grabber } // 레이저는 1-2 부터, 돌진·포획은 2스테이지에만 있음
 
     public enum LanPhase : byte
     {
@@ -67,7 +67,7 @@ namespace N3.Client.Lan
         public uint TeamKills;
         public float UltimatePoints, UltimateSecondsLeft;
         public string FailReason;
-        public byte Room; // 지금 방 (1 = 1-1, 2 = 1-2, LAN 만 3 = 2스테이지)
+        public byte Room; // 지금 방 (1 = 1-1, 2 = 1-2, 3 = 2-1, 4 = 2-2, 5 = 2-3)
     }
 
     public struct LanPlayerState
@@ -80,8 +80,11 @@ namespace N3.Client.Lan
         public bool Reloading;
         public uint AttackCount, Kills;
         public float ReviveSecondsLeft, ReviveSecondsDone, Rage;
+        public float BoundSecondsLeft; // 포획형에게 붙잡힌 동안 남은 시간. 0 이면 자유로움
+        public byte EscapePresses;     // 붙잡힌 동안 번갈아 누른 수 (GrabHold.Needed 만큼이면 풀림)
 
         public bool Downed => Hp <= 0f;
+        public bool Bound => BoundSecondsLeft > 0f && Hp > 0f;
     }
 
     public struct LanMonsterState

@@ -4,6 +4,7 @@ using System.Linq;
 using N3.Client.Auth;
 using N3.Client.Lan;
 using N3.Protocol.V1;
+using N3.Shared.Content;
 using UnityEngine;
 using LanKind = N3.Client.Lan.MonsterKind;
 using ServerKind = N3.Protocol.V1.MonsterKind;
@@ -125,15 +126,25 @@ namespace N3.Client.Battle
             Reloading = p.Reloading,
             AttackCount = p.AttackCount,
             Kills = p.Kills,
-            ReviveSecondsLeft = p.ReviveSecondsLeft,
-            ReviveSecondsDone = p.ReviveSecondsDone,
+            ReviveSecondsLeft = p.Hp > 0f ? 0f : p.ReviveSecondsLeft,
+            ReviveSecondsDone = p.Hp > 0f ? 0f : p.ReviveSecondsDone,
+            // 서 있는 동안은 같은 두 값이 포획형에게 붙잡힌 상태 (ServerPlayer.ToState)
+            BoundSecondsLeft = p.Hp > 0f ? p.ReviveSecondsLeft : 0f,
+            EscapePresses = (byte)(p.Hp > 0f ? Mathf.Clamp(p.ReviveSecondsDone, 0f, byte.MaxValue) : 0f),
             Rage = p.Rage,
         };
 
         static LanMonsterState Monster(MonsterState m) => new LanMonsterState
         {
             Id = m.Id,
-            Kind = m.Kind == ServerKind.Ranged ? LanKind.Ranged : m.Kind == ServerKind.Laser ? LanKind.Laser : LanKind.Melee,
+            Kind = m.Kind switch
+            {
+                ServerKind.Ranged => LanKind.Ranged,
+                ServerKind.Laser => LanKind.Laser,
+                MonsterKinds.Charger => LanKind.Charger,
+                MonsterKinds.Grabber => LanKind.Grabber,
+                _ => LanKind.Melee,
+            },
             X = LanMonsterState.Pack(m.Position.X),
             Y = LanMonsterState.Pack(m.Position.Y),
             Z = LanMonsterState.Pack(m.Position.Z),

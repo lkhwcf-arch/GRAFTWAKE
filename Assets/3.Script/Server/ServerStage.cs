@@ -12,7 +12,6 @@ namespace N3.Server
     /// 방 씬(전투 씬 사본)에서 1-1·1-2 전투에 쓰는 위치와 문 콜라이더. 클라이언트 LAN 판정(LanStage)과 같은 물체 이름으로 찾습니다.
     /// 서버 빌드에는 클라이언트 스크립트(문 콜라이더 제어·테스트 큐브 이동)가 빠져 있어, 판정에 끼어드는 것을 여기서 정리합니다.
     /// 1-1 스폰 위치는 기획 JSON 에 앵커가 없어 아레나 범위에서 정하고, 1-2 는 방 JSON 의 anchorName 과 같은 이름의 씬 물체(GW_Stage1_1_2 아래 MonsterSpawn_*)를 씁니다.
-    /// shortcut: Stage1 격벽 교대(클라이언트 Stage1ArenaPreview)는 서버에서 움직이지 않음, 격벽 판정이 정해지면 서버 상태로 보냄
     /// </summary>
     public sealed class ServerStage
     {
@@ -35,7 +34,7 @@ namespace N3.Server
         Bounds _lift;
         bool _two;
         Collider[] _connector, _exitDoor;
-        readonly List<(string name, Vector3 at)> _hallAnchors = new List<(string, Vector3)>(); // 2스테이지: 방마다 같은 이름이 있을 수 있음
+        List<(string name, Vector3 at)> _hallAnchors; // 2스테이지: 방마다 같은 이름이 있음
         readonly Dictionary<string, Vector3> _anchors = new Dictionary<string, Vector3>();
 
         /// <summary>참가자 순서(1, 2)별로 서는 바닥 위치.</summary>
@@ -49,13 +48,13 @@ namespace N3.Server
         public bool OnLift(Vector3 p) => Inside(_lift, p, 1f);
 
         /// <summary>방의 스폰 앵커 바닥 위치. 2스테이지는 그 방 바닥 안의 씬 앵커, 없으면 임시 자리(StageTwoLayout.DefaultAnchor). 둘 다 없으면 예외.</summary>
-        public Vector3 Anchor(int room, string name)
+        public Vector3 Anchor(int room, string name) => _two ? StageTwoLayout.Anchor(_hallAnchors, room, name) : Anchor(name);
+
+        /// <summary>방의 앵커 자리 전부를 into 에 더함 (포획형 자리 후보).</summary>
+        public void AnchorsIn(int room, List<Vector3> into)
         {
-            if (!_two) return Anchor(name);
-            var arena = RoomArena(room);
-            foreach (var (anchor, at) in _hallAnchors)
-                if (anchor == name && Inside(arena, at, 1f)) return at;
-            return arena.center + (StageTwoLayout.DefaultAnchor(name) ?? throw new InvalidOperationException($"스폰 앵커 '{name}' 이 씬에도 임시 자리에도 없습니다."));
+            if (_two) StageTwoLayout.AnchorsIn(_hallAnchors, room, into);
+            else into.AddRange(_anchors.Values);
         }
 
         /// <summary>1-2 스폰 앵커의 바닥 위치. 씬에 없으면 예외.</summary>
@@ -77,8 +76,8 @@ namespace N3.Server
             foreach (var collider in _exitDoor) collider.enabled = false;
         }
 
-        /// <summary>2-1 을 깨면: 2-2 로 가는 문 충돌을 끔.</summary>
-        public void OpenHallExit() => StageTwoLayout.OpenExit(Root.gameObject.scene);
+        /// <summary>2스테이지의 room 을 깨면: 다음 방으로 가는 문 충돌을 끔.</summary>
+        public void OpenHallExit(int room) => StageTwoLayout.OpenExit(Root.gameObject.scene, room);
 
         /// <summary>씬을 연 직후(Start 전): Stage2 의 검수용 반복 재생(바닥을 움직이고 충돌을 껐다 켬)을 멈춥니다. 플레이 어셈블리 밖이라 이름으로 찾습니다 (클라이언트 StageTwo.Install 과 같음).</summary>
         internal static void StopPreviews(Scene scene)
@@ -107,10 +106,7 @@ namespace N3.Server
             StageTwoLayout.Ground(scene);
             var root = new GameObject("Server Battle Bodies");
             SceneManager.MoveGameObjectToScene(root, scene);
-            var stage = new ServerStage { Root = root.transform, Arena = StageTwoLayout.Arena, _two = true, _connector = new Collider[0], _exitDoor = new Collider[0] };
-            foreach (var anchor in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith(AnchorPrefix, StringComparison.Ordinal)))
-                stage._hallAnchors.Add((anchor.name, anchor.position));
-            return stage;
+            return new ServerStage { Root = root.transform, Arena = StageTwoLayout.Arena, _two = true, _hallAnchors = StageTwoLayout.FindAnchors(scene), _connector = new Collider[0], _exitDoor = new Collider[0] };
         }
 
         /// <summary>필요한 물체가 없으면 예외. 몸통을 만들기 전에 한 번 부릅니다.</summary>

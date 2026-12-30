@@ -9,9 +9,9 @@ namespace N3.Client.Stage
 {
     /// <summary>
     /// 1-2 에서 승강기로 내려온 2스테이지 도착 준비 (1인 테스트·LAN·전용 서버 접속). 씬에는 플레이어·전투 카메라·다리 충돌이 없어 여기서 한 번 놓습니다:
-    /// 전투 조작 묶음(BattleAssets.battleRig: Stage1 의 플레이어와 카메라), 도착 승강기·다리 바닥, 2-1 둘레 투명 벽.
+    /// 전투 조작 묶음(BattleAssets.battleRig: Stage1 의 플레이어와 카메라), 도착 승강기·다리 바닥, 방 둘레 투명 벽.
     /// 2-1 은 +Z 로 나아가 카메라를 1-2(-Z)와 앞뒤로 뒤집어 놓습니다. 승강기를 타는 동안 같은 만큼 돌려(LiftRide) 씬이 바뀌어도 구도가 이어집니다.
-    /// shortcut: 2-1 웨이브·스폰 데이터가 없어 도착해 움직이고 쏘는 데까지, 데이터가 오면 전투를 이어 붙임. 구조물 충돌도 그때.
+    /// shortcut: 방 안 구조물(탱크·밸브)에는 충돌이 없음, 구조물 충돌이 정해지면 StageTwoLayout.Ground 에 더함
     /// </summary>
     static class StageTwo
     {
@@ -55,7 +55,7 @@ namespace N3.Client.Stage
             rig.name = rigPrefab.name;
             SceneManager.MoveGameObjectToScene(rig, scene);
             var body = rig.GetComponentInChildren<CharacterController>();
-            body.tag = "Player"; // StageLiftRoute(2-2 → 3-1)가 승강기 가까이에 있을 때만 E 를 받게
+            body.tag = "Player"; // StageLiftRoute(2-3 → 3-1)가 승강기 가까이에 있을 때만 E 를 받게
             var enabled = body.enabled;
             body.enabled = false; // 켜진 채로 옮기면 다음 Move 가 예전 자리에서 시작함
             body.transform.position = PlayerStart(playerId) + Vector3.up * (Lan.LanPlayer.Height * 0.5f + 0.03f);
@@ -64,13 +64,14 @@ namespace N3.Client.Stage
             return body.transform;
         }
 
-        /// <summary>2-1 을 깸: 2-2 로 가는 문을 엽니다 (2-1 출구와 2-2 입구 문짝을 숨기고 충돌을 끔). 여러 번 불러도 됩니다.</summary>
-        internal static void OpenExit(Scene scene)
+        /// <summary>room 을 깸: 다음 방으로 가는 문을 엽니다 (그 방 출구와 다음 방 입구 문짝을 숨기고 충돌을 끔). 여러 번 불러도 됩니다.</summary>
+        internal static void OpenExit(Scene scene, int room)
         {
+            float from = StageTwoLayout.RoomArena(room).center.z, to = StageTwoLayout.RoomArena(room + 1).center.z;
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var part in root.GetComponentsInChildren<Transform>())
-                    if (part.name == "GW_S2_Exit_Doors" && part.position.z < 1f || part.name == "GW_S2_Entry_Doors" && part.position.z > 1f) part.gameObject.SetActive(false);
-            StageTwoLayout.OpenExit(scene);
+                    if (part.name == "GW_S2_Exit_Doors" && Mathf.Abs(part.position.z - from) < 1f || part.name == "GW_S2_Entry_Doors" && Mathf.Abs(part.position.z - to) < 1f) part.gameObject.SetActive(false);
+            StageTwoLayout.OpenExit(scene, room);
         }
 
         static Transform FindPlayer(GameObject[] roots)

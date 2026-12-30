@@ -67,6 +67,8 @@ namespace N3.Server
         uint _steps, _nextMonster = 1, _nextShot = 1, _teamKills;
         int _wave, _room = 1, _tier = -1, _nextTier = -1;
         float _phaseUntil, _spawnAt, _pressureAt, _ultimatePoints, _ultimateUntil, _tierSince;
+        float _noSpotSince = -1f; // 포획형이 나올 자리를 못 찾기 시작한 시각 (음수 = 아님)
+        readonly List<Vector3> _spots = new List<Vector3>(), _standing = new List<Vector3>(); // SpotFor 가 매번 다시 채움
 
         public ServerBattle(MapDesignJson map, PlayerBalance players, MonsterBalance monsters, ServerStage stage, System.Random random, StageMapJson next = null)
         {
@@ -255,6 +257,7 @@ namespace N3.Server
         void BeginWave(int index)
         {
             _wave = index;
+            _noSpotSince = -1f;
             _left.Clear();
             if (_room == 1)
             {
@@ -274,18 +277,24 @@ namespace N3.Server
         void UpdateWave()
         {
             var wave = Pace;
-            int alive = 0, ranged = 0;
+            int alive = 0, ranged = 0, grabbers = 0;
             foreach (var monster in _monsters)
             {
                 if (monster.Pressure) continue;
                 alive++;
                 if (monster.Ranged) ranged++;
+                if (monster.Kind == MonsterKinds.Grabber) grabbers++;
             }
             if (_left.Exists(e => e.Left > 0))
             {
                 // 막혀 있는 동안 밀린 횟수를 쌓지 않음: 자리가 나면 바로 하나 스폰한 뒤 간격을 다시 셈 (onCapacityReleased)
                 if (Now < _spawnAt || alive >= wave.maxConcurrentMonsters) return;
-                var open = _left.FindAll(e => e.Left > 0 && (e.Kind != MonsterKind.Ranged || ranged < wave.maxConcurrentRanged));
+                // 포획형은 한 번에 한 마리이고 나올 자리가 있을 때만. 막혀 있으면 다른 종류를 먼저 (grabber_rules.json)
+                var grabber = grabbers > 0 ? null : _left.Find(e => e.Left > 0 && e.Kind == MonsterKinds.Grabber);
+                Vector3 spot = default;
+                ServerPlayer prey = null;
+                if (grabber != null && !SpotFor(grabber.Anchor, out spot, out prey)) grabber = null;
+                var open = _left.FindAll(e => e.Left > 0 && (e.Kind != MonsterKind.Ranged || ranged < wave.maxConcurrentRanged) && (e.Kind != MonsterKinds.Grabber || grabber != null));
                 if (open.Count == 0) return;
                 // 남은 수에 비례해 고르되 상한에 걸린 종류는 뺌 (selectEntry: weighted_remaining_count_excluding_capped_types). 레이저는 동시 수 상한이 데이터에 없음
                 var pick = open[0];
@@ -299,7 +308,12 @@ namespace N3.Server
                     }
                 }
                 pick.Left--;
-                Spawn(pick.Anchor == null ? WaveSpawnPoint() : AnchorPoint(pick.Anchor), pick.Kind, false);
+                if (pick.Kind == MonsterKinds.Grabber)
+                {
+                    Spawn(spot, pick.Kind, false).Aim(prey);
+                    _noSpotSince = -1f;
+                }
+                else Spawn(pick.Anchor == null ? WaveSpawnPoint() : AnchorPoint(pick.Anchor), pick.Kind, false);
                 // 스텝 간격 때문에 느려지지 않게 예정 시각에서 이어 셈
                 _spawnAt = Mathf.Max(_spawnAt, Now - StepSeconds) + wave.globalSpawnIntervalSeconds;
                 return;
@@ -314,18 +328,11 @@ namespace N3.Server
             {
                 if (_room - FirstStageTwoRoom + 1 >= _rooms.Length)
                 {
-                    Phase = BattlePhase.Complete; // shortcut: 2-2 → 3-1 승강기와 스테이지 3 씬이 연결되지 않아 마지막 방을 깨면 성공, 연결되면 승강기로 이어감
-                    return;
-                }
-                if (_stage.RoomArena(_room + 1) == RoomArena)
-                {
-                    _room++; // 같은 자리에서 이어 하는 방(2-3): 이동할 곳이 없으니 어디에 서 있든 바로 시작 대기
-                    Phase = BattlePhase.StartDelay;
-                    _phaseUntil = Now + _map.startDelaySeconds;
+                    Phase = BattlePhase.Complete; // shortcut: 2-3 → 3-1 승강기와 스테이지 3 씬이 연결되지 않아 마지막 방을 깨면 성공, 연결되면 승강기로 이어감
                     return;
                 }
                 Phase = BattlePhase.Cleared;
-                _stage.OpenHallExit();
+                _stage.OpenHallExit(_room);
             }
             else
             {
@@ -395,6 +402,29 @@ namespace N3.Server
 
         Vector3 AnchorPoint(string anchor) => _stage.Anchor(_room, anchor) + ServerMath.Forward(RandomValue() * 360f) * (RandomValue() * AnchorSpread);
 
+        /// <summary>포획형이 나올 자리와 노릴 사람 (GrabHold.PickSpot). 3초 동안 없으면 지정 앵커에 그냥 나와 다가감. 아직이면 false.</summary>
+        bool SpotFor(string anchor, out Vector3 spot, out ServerPlayer prey)
+        {
+            _spots.Clear();
+            _stage.AnchorsIn(_room, _spots);
+            _standing.Clear();
+            foreach (var player in _players)
+                if (!player.Downed) _standing.Add(player.Position);
+            var named = _stage.Anchor(_room, anchor);
+            var up = Vector3.up * ServerPlayer.ShotHeight;
+            var found = GrabHold.PickSpot(_spots, named, _standing, _monsterData.Find("grabber").attack.rangeUnits, (from, to) =>
+            {
+                var way = ServerMath.Flat(to - from);
+                return ClearDistance(from + up, way.normalized, way.magnitude) >= way.magnitude;
+            }, out spot, out var index);
+            prey = found ? _players.FindAll(p => !p.Downed)[index] : null;
+            if (found) return true;
+            if (_noSpotSince < 0f) _noSpotSince = Now;
+            if (Now - _noSpotSince < GrabHold.SpotWaitSeconds) return false;
+            spot = AnchorPoint(anchor);
+            return true;
+        }
+
         internal ServerMonster Spawn(Vector3 position, MonsterKind kind, bool pressure)
         {
             if (_physics.Raycast(position + Vector3.up * 3f, Vector3.down, out var floor, 10f, _coverMask, QueryTriggerInteraction.Ignore)) position = floor.point;
@@ -419,6 +449,12 @@ namespace N3.Server
                     if (!_monsters[i].Dead && !_monsters[j].Dead)
                         ServerMonster.Separate(_monsters[i], _monsters[j], Nearest(_monsters[i].Position)?.Position ?? _monsters[i].Position, SeparateSpeed * StepSeconds);
         }
+
+        /// <summary>포획 시도는 한 번에 하나 (추적 시작부터 해방·빗나감까지).</summary>
+        internal bool Grabbing => _monsters.Exists(m => m.Kind == MonsterKinds.Grabber && m.Attacking);
+        /// <summary>서 있는 사람이 한 명뿐 (포획 탈출이 쉬워짐).</summary>
+        internal bool OneStanding => _players.FindAll(p => !p.Downed).Count == 1;
+        internal bool HasFloor(Vector3 at) => _physics.Raycast(at, Vector3.down, 3f, _coverMask, QueryTriggerInteraction.Ignore);
 
         bool Fell(Vector3 position) => position.y < RoomArena.center.y - FallLimit;
 
@@ -510,13 +546,26 @@ namespace N3.Server
             {
                 ServerMonster first = null;
                 var nearest = float.PositiveInfinity;
+                var arm = false; // 몸이 아니라 붙잡은 팔에 맞음
                 foreach (var monster in _monsters)
                 {
+                    if (monster.Arm(shot.Owner, out var from, out var to) && GrabHold.Crosses(shot.Position, next, from, to, out var cross) && cross < nearest)
+                    {
+                        nearest = cross;
+                        first = monster;
+                        arm = true;
+                    }
                     if (monster.Dead || monster.Invulnerable || ServerMath.SegmentDistance(shot.Position, next, monster.Back, monster.Front) > monster.Radius) continue;
                     var along = Vector3.Dot(monster.Position - shot.Position, shot.Direction);
                     if (along < 0f || along >= nearest) continue; // 등 뒤에 붙은 몬스터는 안 맞음
                     nearest = along;
                     first = monster;
+                    arm = false;
+                }
+                if (arm)
+                {
+                    first.HurtArm(shot.Weapon.DamageAt(shot.Travelled + nearest) * (1f + RageBonus(shot.Owner, _playerData.rage.damageBonusFractions)), false);
+                    return End(shot, shot.Position + shot.Direction * nearest, false);
                 }
                 if (first != null)
                 {

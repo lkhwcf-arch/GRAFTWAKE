@@ -33,7 +33,7 @@ namespace N3.Server
         // 상태. 시각은 모두 ServerBattle.Now 기준
         int _weapon;
         float _readyAt, _reloadUntil, _stunUntil, _invulnerableUntil, _staminaSpentAt = -100f, _dashUntil, _dashReadyAt;
-        float _swingAt = -100f, _swingSeen, _fallSpeed;
+        float _swingAt = -100f, _swingSeen, _fallSpeed, _grabImmuneUntil;
         Vector3 _dash;
 
         internal ServerPlayer(string id, int index, ServerBattle battle, PlayerBalance data, Vector3 floor)
@@ -70,6 +70,12 @@ namespace N3.Server
         /// <summary>쓰러진 동안: 이 시각까지 소생이 끝나야 합니다.</summary>
         internal float ReviveDeadline { get; private set; }
         internal float ReviveDone { get; set; }
+        /// <summary>포획형에게 붙잡혀 있는 동안의 진행. null 이면 자유로움.</summary>
+        internal GrabHold Hold { get; private set; }
+        /// <summary>막 풀려나 다시 붙잡히지 않는 동안.</summary>
+        internal bool GrabImmune => _battle.Now < _grabImmuneUntil;
+        /// <summary>대시 무적으로도 피할 수 있음.</summary>
+        internal bool CanBeGrabbed => !Downed && Hold == null && !GrabImmune && _battle.Now >= _invulnerableUntil;
 
         /// <summary>입력을 받습니다. 누름 횟수가 바뀐 것은 다음 스텝에서 한 번 실행합니다. 유한하지 않은 값이 있으면 통째로 버립니다.
         /// 쓰러진 동안은 누름 횟수 기준만 갱신해 소생 뒤에 다시 실행하지 않습니다.</summary>
@@ -79,6 +85,7 @@ namespace N3.Server
             if (!Downed)
             {
                 _move = Vector2.ClampMagnitude(new Vector2(input.MoveX, input.MoveZ), 1f);
+                Hold?.Press(_move);
                 Yaw = Mathf.Repeat(input.AimYaw, 360f);
                 _fireHeld = input.Fire;
                 Interacting = input.Interact;
@@ -115,12 +122,17 @@ namespace N3.Server
             _move = Vector2.zero;
             _dash = Vector3.zero;
             _dashUntil = 0f;
+            Hold = null;
             _swingHits.Clear();
             _counted = false; // 새 화면은 누름 횟수를 0부터 셈: 첫 입력을 기준으로만 씀
             _fireHeld = Interacting = _firePressed = _reloadPressed = _dashPressed = _ultimatePressed = false;
         }
 
-        internal void Remove() => ServerBattle.DestroyBody(_body);
+        internal void Remove()
+        {
+            Hold = null; // 붙잡힌 채 나가면 팔이 없어진 몸을 가리키지 않게
+            ServerBattle.DestroyBody(_body);
+        }
 
         internal void Step(float dt)
         {
@@ -133,7 +145,11 @@ namespace N3.Server
                 _reloadUntil = 0f;
             }
             var velocity = Vector3.zero;
-            if (!Downed)
+            if (Hold != null) // 붙잡힘: 이동·대시·공격·재장전·교체를 막음 (끌려가는 것은 Pull)
+            {
+                if (_ultimatePressed) _battle.UseUltimate();
+            }
+            else if (!Downed)
             {
                 Select(Array.FindIndex(_data.weapons, w => w.slot == _slot));
                 if (_reloadPressed) Reload();
@@ -234,6 +250,7 @@ namespace N3.Server
             if (elapsed >= blade.damageStartSeconds)
                 foreach (var monster in _battle.Monsters)
                 {
+                    if (monster.Arm(this, out var arm, out var hand) && ServerMath.InSector(Position, Forward, blade.radiusUnits, blade.arcDegrees, arm, hand, GrabHold.ArmRadius)) monster.HurtArm(blade.damagePerSwing, true);
                     if (monster.Dead || _swingHits.Contains(monster)) continue;
                     if (!ServerMath.InSector(Position, Forward, blade.radiusUnits, blade.arcDegrees, monster.Back, monster.Front, monster.Radius)) continue;
                     _swingHits.Add(monster);
@@ -250,13 +267,41 @@ namespace N3.Server
             return ServerMath.InSector(Position, Forward, blade.guardRadiusUnits, blade.guardArcDegrees, point, point, 0.2f);
         }
 
-        internal void Hit(float amount)
+        /// <summary>붙잡힘: 하던 동작을 끊고, 끌려가는 동안과 도착 직후에는 무적.</summary>
+        internal void Bind()
+        {
+            Hold = new GrabHold(_battle.Now, _move);
+            _reloadUntil = _dashUntil = 0f;
+            _swingAt = -100f;
+            _invulnerableUntil = Mathf.Max(_invulnerableUntil, _battle.Now + GrabHold.PullSeconds + GrabHold.ArrivalInvulnerableSeconds);
+        }
+
+        internal void Unbind()
+        {
+            Hold = null;
+            _move = Vector2.zero; // 번갈아 누르던 방향으로 걷지 않게
+            _invulnerableUntil = Mathf.Max(_invulnerableUntil, _battle.Now + GrabHold.ReleaseInvulnerableSeconds);
+            _grabImmuneUntil = _battle.Now + GrabHold.RecaptureImmunitySeconds;
+        }
+
+        /// <summary>goal 로 seconds 안에 닿게 한 스텝 끌려감. 벽에 걸리거나 앞에 바닥이 없으면 false.</summary>
+        internal bool Pull(Vector3 goal, float seconds)
+        {
+            var step = ServerMath.Flat(goal - Position) * Mathf.Min(1f, ServerBattle.StepSeconds / Mathf.Max(ServerBattle.StepSeconds, seconds));
+            if (!_battle.HasFloor(Position + step)) return false;
+            var before = Position;
+            _body.Move(step);
+            return ServerMath.Flat(Position - before).magnitude >= step.magnitude * 0.5f - 0.001f;
+        }
+
+        /// <param name="certain">무적과 상관없이 맞음 (속박 시간 초과)</param>
+        internal void Hit(float amount, bool certain = false)
         {
             var now = _battle.Now;
-            if (Downed || now < _invulnerableUntil) return;
+            if (Downed || !certain && now < _invulnerableUntil) return;
             var health = _data.health;
             Hp = Mathf.Max(0f, Hp - Mathf.Max(0f, amount * health.incomingDamageMultiplier - health.defense));
-            _invulnerableUntil = now + health.hitInvulnerabilitySeconds;
+            _invulnerableUntil = Mathf.Max(certain ? _invulnerableUntil : 0f, now + health.hitInvulnerabilitySeconds);
             _stunUntil = now + health.hitStunSeconds;
             if (Downed) Down(_battle.ReviveWindowSeconds);
         }
@@ -273,6 +318,7 @@ namespace N3.Server
         {
             _reloadUntil = _dashUntil = 0f;
             _swingAt = -100f;
+            Hold = null;
             _move = Vector2.zero;
             _fireHeld = Interacting = false;
             _firePressed = _reloadPressed = _dashPressed = _ultimatePressed = false;
@@ -307,8 +353,9 @@ namespace N3.Server
             Reloading = Reloading,
             AttackCount = AttackCount,
             Kills = Kills,
-            ReviveSecondsLeft = Downed ? Mathf.Max(0f, ReviveDeadline - _battle.Now) : 0f,
-            ReviveSecondsDone = Downed ? ReviveDone : 0f,
+            // shortcut: PlayerState 에 붙잡힘 필드가 없어 서 있는 동안(hp > 0)은 소생 두 값에 남은 속박 시간과 탈출 누름 수를 실음, N3 proto 에 필드가 생기면 옮김
+            ReviveSecondsLeft = Downed ? Mathf.Max(0f, ReviveDeadline - _battle.Now) : Hold != null ? Mathf.Max(0.01f, Hold.SecondsLeft(_battle.Now, _battle.OneStanding)) : 0f,
+            ReviveSecondsDone = Downed ? ReviveDone : Hold?.Presses ?? 0f,
             Rage = Rage,
         };
     }

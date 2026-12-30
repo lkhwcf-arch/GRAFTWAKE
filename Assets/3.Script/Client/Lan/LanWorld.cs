@@ -17,6 +17,7 @@ namespace N3.Client.Lan
     /// <summary>
     /// LAN 전투 화면. 두 PC 가 똑같이 씁니다: 내 입력을 방(LanHost)에 보내고, 받은 스냅샷을 0.1초 늦게 이어서 그립니다.
     /// 씬의 플레이어(CharacterController + PlayerWeapons, 테스트 큐브)는 카메라가 따라가는 기준점으로만 남기고(움직임·충돌 끔) 내 캐릭터 위치로 옮깁니다.
+    /// 포획형에게 붙잡히면 A·D 를 번갈아 눌러 풀려납니다 (화면 아래 게이지).
     /// 조작: WASD 이동, 마우스 조준, 왼쪽 클릭 공격(재장전 중에는 타이밍 재장전), R 재장전, 왼쪽 Shift 대시, Q 궁극기, 1~3 무기, E 문·소생(누르고 있기).
     /// 이동은 스테이지 준비 확인(StageGate)을 통과한 뒤부터 받습니다. 그 전에도 스냅샷·이벤트 수신, 표시 초기화, 멈춤 입력 보내기는 계속합니다.
     /// 책임: 입력 LanInputReader, 탄 ShotTracers, 몬스터 MonsterViews. 여기서는 받기·재생·플레이어·HUD·스테이지 연출만.
@@ -76,7 +77,7 @@ namespace N3.Client.Lan
         StageGate _gate;
         LanSnapshot _now;     // 지금 보여 주는 상태
         uint _latestTick;
-        bool _received, _localDown, _areaOpened;
+        bool _received, _localDown, _localBound, _areaOpened;
         List<Renderer> _nextArea;
         Transform[] _nextRoots;
         double _timeline;     // 지난 프레임의 재생 시각
@@ -86,7 +87,8 @@ namespace N3.Client.Lan
         GWShadowPool _shadows;
         GraftLink _link;
         Stage.LiftRide _ride; // 1-2 → 2스테이지 승강기를 타는 중
-        bool _rode, _hallOpened;
+        bool _rode;
+        int _hall = StageTwoLayout.Room; // 다음에 출구를 열 2스테이지 방
 
         void Awake()
         {
@@ -187,6 +189,8 @@ namespace N3.Client.Lan
             _latestTick = snapshot.Tick;
             // 순서 지난 것은 위에서 버림: 가장 최근 받은 상태에서 쓰러짐 또는 내 플레이어 없음. Players 가 null 이면 LocalDowned 결과 그대로
             _localDown = LocalDowned(snapshot.Players, LocalId) || snapshot.Players != null && IndexOf(snapshot.Players, LocalId) < 0;
+            var me = snapshot.Players == null ? -1 : IndexOf(snapshot.Players, LocalId);
+            _localBound = me >= 0 && snapshot.Players[me].Bound;
             FollowReload(snapshot.Players);
             _playback.Add(snapshot, snapshot.Tick, Time.unscaledTimeAsDouble);
         }
@@ -221,8 +225,6 @@ namespace N3.Client.Lan
 
         void Play()
         {
-            // 전용 서버 전투: 격벽 교대·연결문 시연을 돌리지 않음 (서버 콜라이더와 어긋남). 시작문만 열린 채로 두고 연결문은 기믹 상태로 엶
-            if (Lan) _preview?.Advance(Time.deltaTime);
             ReadInput();
             if (_ride) // 판정이 끝난 상태라 그대로 두고, 자리는 LiftRide 가 발판과 같이 내림
             {
@@ -252,11 +254,7 @@ namespace N3.Client.Lan
                 StageDressing.Hide(_nextRoots, _nextArea); // 처음 찾아 둔 1-2 뿌리 재사용 (씬을 다시 훑지 않음)
             }
             if (done && to.Room >= 2) _preview?.OpenExit();
-            if (!_hallOpened && (to.Room > StageTwoLayout.Room || to.Room == StageTwoLayout.Room && to.Phase == LanPhase.Cleared))
-            {
-                _hallOpened = true;
-                Stage.StageTwo.OpenExit(gameObject.scene);
-            }
+            if (_hall < to.Room || _hall == to.Room && to.Phase == LanPhase.Cleared) Stage.StageTwo.OpenExit(gameObject.scene, _hall++);
             if (to.Phase == LanPhase.Complete && to.Room == 2) Ride();
             _shots.Move(played, _timeScale);
             while (_events.Count > 0 && _playback.Reached(_events.Peek().Tick)) Show(_events.Dequeue());
@@ -364,7 +362,7 @@ namespace N3.Client.Lan
             // 막힌 동안 키·마우스를 안 읽음 (이동 0, 누름 횟수·무기·조준 그대로). 보내기·Sequence 는 계속해 연결 유지
             var blocked = LocalBlocked || !Application.isFocused;
             var clicks = _reader.Input.FireCount;
-            var send = _reader.Read(_view, _cube.position, blocked, NetworkClient.isConnected, Time.unscaledDeltaTime);
+            var send = _reader.Read(_view, _cube.position, blocked, _localBound, NetworkClient.isConnected, Time.unscaledDeltaTime);
             if (_reader.Input.FireCount != clicks) _reload.Click(Time.unscaledTime);
             if (!send) return;
             if (Lan) NetworkClient.Send(_reader.Input, Channels.Unreliable);
@@ -394,12 +392,23 @@ namespace N3.Client.Lan
             if (!_received || _now.Players == null) return;
             _hud.Show(_now, LocalId, _playerData, Time.time);
             _hud.ShowReload(_reload, Time.unscaledTime);
+            var mine = IndexOf(_now.Players, LocalId);
+            if (mine >= 0 && _now.Players[mine].Bound) _hud.ShowEscape(_now.Players[mine].EscapePresses, GrabHold.Needed(OneStanding(_now.Players)), _reader.NextEscape);
+            else _hud.ShowEscape(0, 0, "");
             _hud.Flash(Time.unscaledTime - _combat.MilestoneAt);
             for (int id = 1; id <= LanSession.MaxPlayers; id++)
             {
                 var here = _players.TryGetValue(id, out var player);
                 _hud.PlaceMarker(id, here ? _view.WorldToScreenPoint(player.Root.position + Vector3.up * 1.6f) - (Vector3)_combat.ShakePixels : Vector3.zero, here);
             }
+        }
+
+        static bool OneStanding(LanPlayerState[] players)
+        {
+            var standing = 0;
+            for (int i = 0; i < players.Length; i++)
+                if (!players[i].Downed) standing++;
+            return standing == 1;
         }
 
         /// <summary>내가 쓰러진 동안 띠의 둘째 줄: 실패 사유와 다음 안내, 소생 진행. null = 띠의 기본 안내(남은 시간).</summary>
@@ -416,13 +425,14 @@ namespace N3.Client.Lan
             foreach (var player in _players.Values)
             {
                 var state = player.State;
+                if (player.Id != LocalId && state.Bound) return $"P{player.Id} 가 붙잡혔습니다. 팔을 쏘거나 베어 구하세요.";
                 if (player.Id == LocalId || !state.Downed || _now.Phase == LanPhase.Failed) continue; // 나는 띠(DownNotice)
                 var progress = state.ReviveSecondsDone > 0f ? $"소생 중 {state.ReviveSecondsDone:0.0} / {_playerData.revive.holdSeconds:0.0}초" : $"남은 시간 {state.ReviveSecondsLeft:0.0}초";
                 return $"P{player.Id} 가 쓰러졌습니다. 옆에서 E 를 누르고 있으세요. {progress}";
             }
             switch (_now.Phase)
             {
-                case LanPhase.Waiting: return Lan && _now.Room == 3 ? "2스테이지에 도착했습니다." : "아레나로 들어가면 시작합니다.";
+                case LanPhase.Waiting: return "아레나로 들어가면 시작합니다.";
                 case LanPhase.StartDelay: return $"{_now.PhaseSecondsLeft:0.0}초 뒤 시작";
                 case LanPhase.Objective: return $"문 앞에서 E: 문 열기. 남은 시간 {_now.PhaseSecondsLeft:0.0}초";
                 case LanPhase.Cleared: return _now.Room == 2 ? "출구가 열렸습니다. 둘 다 다리 끝 승강기에 타세요." : "문이 열렸습니다. 다음 방으로 가세요.";
@@ -452,6 +462,11 @@ namespace N3.Client.Lan
         readonly PlayerBalance _data;
         float _timer;
         Hold _latched = Hold.All;
+        bool _bound;
+        int _escape; // 붙잡힌 동안 마지막으로 누른 쪽 (-1 = A, 1 = D, 0 = 아직)
+
+        /// <summary>붙잡힌 동안 다음에 누를 키.</summary>
+        internal string NextEscape => _escape == 0 ? "A 또는 D" : _escape < 0 ? "D" : "A";
 
         internal LanInputReader(PlayerBalance data)
         {
@@ -461,8 +476,9 @@ namespace N3.Client.Lan
 
         /// <param name="body">화면에 보이는 내 위치 (조준 기준: 탄 이벤트도 같은 지연으로 재생돼 화면 위 커서와 맞음)</param>
         /// <param name="blocked">키·마우스를 읽지 않음</param>
+        /// <param name="bound">포획형에게 붙잡힘: 이동 키는 탈출용 A·D 만, 공격·재장전·대시·교체는 읽지 않음</param>
         /// <returns>지금 보낼 차례 (Sequence 를 올림)</returns>
-        internal bool Read(Camera view, Vector3 body, bool blocked, bool connected, float deltaTime)
+        internal bool Read(Camera view, Vector3 body, bool blocked, bool bound, bool connected, float deltaTime)
         {
             var keys = Keyboard.current;
             var mouse = Mouse.current;
@@ -470,7 +486,17 @@ namespace N3.Client.Lan
             var move = Vector2.zero;
             Input.Fire = Input.Interact = false;
             _latched = blocked ? Hold.All : _latched & Held(keys, mouse);
-            if (!blocked && keys != null)
+            if (bound != _bound) _escape = 0;
+            _bound = bound;
+            if (!blocked && bound && keys != null)
+            {
+                bool left = keys.aKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame, right = keys.dKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame;
+                if (left || right) { _escape = left ? -1 : 1; pressed = true; }
+                var held = _escape < 0 ? keys.aKey.isPressed || keys.leftArrowKey.isPressed : keys.dKey.isPressed || keys.rightArrowKey.isPressed;
+                if (_escape != 0 && held) move.x = _escape;
+                if (keys.qKey.wasPressedThisFrame) { Input.UltimateCount++; pressed = true; }
+            }
+            else if (!blocked && keys != null)
             {
                 static float Axis(bool plus, bool minus) => (plus ? 1f : 0f) - (minus ? 1f : 0f);
                 if ((_latched & Hold.Move) == 0)
@@ -485,7 +511,7 @@ namespace N3.Client.Lan
             }
             if (!blocked && mouse != null)
             {
-                if ((_latched & Hold.Fire) == 0)
+                if (!bound && (_latched & Hold.Fire) == 0)
                 {
                     Input.Fire = mouse.leftButton.isPressed;
                     if (mouse.leftButton.wasPressedThisFrame) { Input.FireCount++; pressed = true; }
@@ -494,8 +520,8 @@ namespace N3.Client.Lan
             }
             var camera = view.transform;
             var forward = BattleMath.Flat(camera.forward).normalized;
-            var right = BattleMath.Flat(camera.right).normalized;
-            var direction = Vector3.ClampMagnitude(right * move.x + forward * move.y, 1f);
+            var side = BattleMath.Flat(camera.right).normalized;
+            var direction = Vector3.ClampMagnitude(side * move.x + forward * move.y, 1f);
             Input.MoveX = direction.x;
             Input.MoveZ = direction.z;
 
@@ -687,6 +713,7 @@ namespace N3.Client.Lan
             _before.Clear();
             foreach (var state in from.Monsters) _before[state.Id] = state;
             _alive.Clear();
+            var held = Held(from.Players, to.Players, t);
             foreach (var state in to.Monsters)
             {
                 _alive.Add(state.Id);
@@ -700,7 +727,7 @@ namespace N3.Client.Lan
                     nearest = distance;
                     threat = player.Position;
                 }
-                view.Show(_before.TryGetValue(state.Id, out var previous) ? previous : state, state, t, seconds, timeScale, threat);
+                view.Show(_before.TryGetValue(state.Id, out var previous) ? previous : state, state, t, seconds, timeScale, threat, held);
             }
             _gone.Clear();
             foreach (var id in _views.Keys)
@@ -710,6 +737,20 @@ namespace N3.Client.Lan
                 _views[id].Die(Killer(from.Players, to.Players, _views[id].Position));
                 _views.Remove(id);
             }
+        }
+
+        // 붙잡힌 사람의 가슴 위치. 포획 시도는 팀에 하나뿐이라 한 명만 있음
+        static Vector3? Held(LanPlayerState[] before, LanPlayerState[] now, float t)
+        {
+            for (int i = 0; i < now.Length; i++)
+            {
+                if (!now[i].Bound) continue;
+                var at = now[i].Position;
+                for (int j = 0; j < before.Length; j++)
+                    if (before[j].Id == now[i].Id) at = Vector3.Lerp(before[j].Position, at, t);
+                return at + Vector3.up * (LanPlayer.ShotHeight - LanPlayer.Height * 0.5f);
+            }
+            return null;
         }
 
         // 죽인 사람 위치: 이번 스냅샷에 처치 수가 오른 사람(둘이면 가까운 쪽), 없으면 가장 가까운 사람. 누가 죽였는지는 스냅샷에 없음

@@ -23,8 +23,9 @@ namespace N3.Client.Lan
             var second = Stage.StageTwo.Is(gameObject.scene);
             // 1-1 → 1-2 이어 하기는 전용 서버(BattleRoom)와 같은 조건
             var next = !second && map.mapId == "stage_01_01" ? StageMapJson.Load("stage_01_02") : null;
-            _battle = new LanBattle(map, players, monsters, second ? LanStage.StageTwo(gameObject.scene) : LanStage.Find(gameObject.scene, map.GimmickKind), new System.Random(), next);
-            Debug.Log($"[LAN] 전투 준비: {(second ? "2스테이지" : map.mapId + (next == null ? "" : " → " + next.map.mapId))}, {players.sourceRevision}, {monsters.sourceRevision}");
+            var rooms = second ? StageMapJson.LoadStageTwo() : null;
+            _battle = new LanBattle(map, players, monsters, second ? LanStage.StageTwo(gameObject.scene) : LanStage.Find(gameObject.scene, map.GimmickKind), new System.Random(), next, rooms);
+            Debug.Log($"[LAN] 전투 준비: {(second ? $"2스테이지 방 {rooms.Length}개" : map.mapId + (next == null ? "" : " → " + next.map.mapId))}, {players.sourceRevision}, {monsters.sourceRevision}");
         }
 
         internal void Receive(int playerId, LanInput input) => _battle?.Find(playerId)?.Receive(input);

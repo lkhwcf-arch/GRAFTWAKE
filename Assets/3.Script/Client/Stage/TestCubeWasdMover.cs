@@ -66,7 +66,7 @@ namespace N3.Client.Testing
 
             _moveAction.Enable();
 
-            // First creation stays in Start; re-enables after Start build a fresh phase-0 preview.
+            // First creation stays in Start; re-enables after Start build a fresh preview.
             if (_started && _arenaPreview == null)
             {
                 _arenaPreview = Stage1ArenaPreview.Create(gameObject);
@@ -116,7 +116,6 @@ namespace N3.Client.Testing
                 return;
             }
 
-            _arenaPreview?.Advance(Time.deltaTime);
             _arenaPreview?.UpdateThemeExit(Time.deltaTime, transform.position);
             Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
             Vector3 feet = new Vector3(transform.position.x, _body ? _body.bounds.min.y : transform.position.y, transform.position.z);
@@ -163,8 +162,6 @@ namespace N3.Client.Testing
 
         private void Move(Vector3 step)
         {
-            Vector3 position = transform.position;
-            step = (_arenaPreview?.Restrict(position, position + step) ?? position + step) - position;
             // A small constant push keeps the body on ramps; off the floor it falls.
             _fallSpeed = _body.isGrounded ? -2f : _fallSpeed + Physics.gravity.y * Time.deltaTime;
             step.y = _fallSpeed * Time.deltaTime;

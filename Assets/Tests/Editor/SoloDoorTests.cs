@@ -59,6 +59,51 @@ namespace N3.Client.Tests
             Assert.IsNull(SoloTestRunner.NextRoom(new MapDesignJson { mapId = "stage_01_02" }), "다른 맵은 1-2 로 이어지지 않음");
         }
 
+        // 빌드에 든 2스테이지 데이터: 방 3개, 앵커가 씬의 두 방에 모두 있고, 몬스터 수치·모델이 있음
+        [Test]
+        public void StageTwoData_HasAnchorsStatsAndModels()
+        {
+            var rooms = StageMapJson.LoadStageTwo();
+            Assert.AreEqual(3, rooms.Length);
+            var monsters = BalanceJson.LoadMonsters();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene(N3.Client.Stage.StageTwo.ScenePath);
+            try
+            {
+                var anchors = N3.Shared.Maps.StageTwoLayout.FindAnchors(scene);
+                Assert.IsNotNull(N3.Client.Battle.BattleAssets.Get.Monster("grabber").GetComponent<N3.Client.Battle.GrabberArm>(), "포획형 팔");
+                for (int i = 0; i < rooms.Length; i++)
+                {
+                    var placed = new System.Collections.Generic.List<Vector3>();
+                    var arena = N3.Shared.Maps.StageTwoLayout.RoomArena(3 + i);
+                    N3.Shared.Maps.StageTwoLayout.AnchorsIn(anchors, 3 + i, placed);
+                    Assert.AreEqual(5, placed.Count, "방마다 앵커 5개");
+                    foreach (var wave in rooms[i].map.waves)
+                        foreach (var spawn in wave.monsters)
+                        {
+                            Assert.IsTrue(placed.Contains(N3.Shared.Maps.StageTwoLayout.Anchor(anchors, 3 + i, spawn.anchorName)), spawn.anchorName + " 이 씬에 있음");
+                            Assert.IsNotNull(monsters.Find(spawn.monsterType), spawn.monsterType);
+                            Assert.IsNotNull(N3.Client.Battle.BattleAssets.Get.Monster(spawn.monsterType), spawn.monsterType);
+                        }
+                }
+            }
+            finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        // 포획형 자리: 가까우면 벌리는 쪽, 멀면 좁히는 쪽, 5m 안과 가려진 자리는 뺌
+        [Test]
+        public void GrabSpot_ChangesTheDistance()
+        {
+            var anchors = new[] { new Vector3(-9f, 0f, 0f), new Vector3(9f, 0f, 0f) };
+            bool Clear(Vector3 from, Vector3 to) => true;
+            Assert.IsTrue(GrabHold.PickSpot(anchors, anchors[0], new[] { new Vector3(-1f, 0f, 0f), new Vector3(1f, 0f, 0f) }, 20f, Clear, out var at, out var who));
+            Assert.That(Mathf.Abs(at.x + (who == 0 ? 9f : -9f)), Is.LessThan(0.01f), "가까우면 바깥으로 당김");
+            var far = new[] { new Vector3(-3f, 0f, 9f), new Vector3(12f, 0f, 9f) };
+            Assert.IsTrue(GrabHold.PickSpot(anchors, anchors[0], far, 20f, Clear, out at, out who));
+            Assert.That((far[1 - who] - (at + (far[who] - at).normalized * GrabHold.HoldDistance)).magnitude, Is.LessThan(15f), "멀면 좁힘");
+            Assert.IsFalse(GrabHold.PickSpot(anchors, anchors[0], new[] { new Vector3(-6f, 0f, 0f), new Vector3(6f, 0f, 0f) }, 20f, Clear, out _, out _), "모두 5m 안");
+            Assert.IsFalse(GrabHold.PickSpot(anchors, anchors[0], new[] { Vector3.zero }, 20f, (a, b) => false, out _, out _), "가려짐");
+        }
+
         [Test]
         public void SecondRoomWaves_KeepJsonKindsCountsAnchors()
         {

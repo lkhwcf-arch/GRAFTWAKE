@@ -587,11 +587,10 @@ namespace N3.Client.Tests
                 StageMapJson Hall(string monsters) => StageMapJson.Parse("{\"map\":{\"mapId\":\"t\",\"waves\":[{\"waveNumber\":1,\"monsters\":[" + monsters + "]}]}}", out _);
                 var halls = new[]
                 {
-                    Hall("{\"monsterType\":\"melee\",\"spawnCount\":2,\"anchorName\":\"MonsterSpawn_West\"},{\"monsterType\":\"charger\",\"spawnCount\":4,\"anchorName\":\"MonsterSpawn_East\"}"),
+                    Hall("{\"monsterType\":\"melee\",\"spawnCount\":2,\"anchorName\":\"MonsterSpawn_West\"},{\"monsterType\":\"charger\",\"spawnCount\":1,\"anchorName\":\"MonsterSpawn_East\"}"),
                     Hall("{\"monsterType\":\"laser\",\"spawnCount\":1,\"anchorName\":\"MonsterSpawn_North\"}"),
                     Hall("{\"monsterType\":\"ranged\",\"spawnCount\":1,\"anchorName\":\"MonsterSpawn_NorthEast\"}"),
                 };
-                Assert.AreEqual(4, halls[0].Skipped, "판정이 없는 종류는 뺌");
                 _battle.EnterStageTwo(_stage, halls);
                 Assert.AreEqual(BattlePhase.Waiting, _battle.Phase);
                 P1.Receive(new PlayerInput { MoveZ = 1f, WeaponSlot = 1, FireCount = 0 });
@@ -607,7 +606,7 @@ namespace N3.Client.Tests
                 Assert.AreEqual(before.Players[0].AttackCount, after.Players[0].AttackCount, "저절로 쏘지 않음");
                 Assert.AreEqual(BattlePhase.Waiting, _battle.Phase, "방에 들어가기 전에는 시작하지 않음");
 
-                // 2-1 → 문 → 다리 → 2-2 → 같은 자리에서 2-3 → 성공
+                // 2-1 → 문 → 다리 → 2-2 → 문 → 다리 → 2-3 → 성공
                 var spawned = new System.Collections.Generic.List<(int room, N3.Protocol.V1.MonsterKind kind)>();
                 void StepAndWatch(bool kill)
                 {
@@ -617,7 +616,7 @@ namespace N3.Client.Tests
                         if (seen.Add(monster.Id)) // 스폰된 스텝에 바로 자리를 잼
                         {
                             spawned.Add((_battle.Room, monster.Kind));
-                            var name = monster.Kind == N3.Protocol.V1.MonsterKind.Melee ? "MonsterSpawn_West" : monster.Kind == N3.Protocol.V1.MonsterKind.Laser ? "MonsterSpawn_North" : "MonsterSpawn_NorthEast";
+                            var name = monster.Kind == N3.Protocol.V1.MonsterKind.Melee ? "MonsterSpawn_West" : monster.Kind == MonsterKinds.Charger ? "MonsterSpawn_East" : monster.Kind == N3.Protocol.V1.MonsterKind.Laser ? "MonsterSpawn_North" : "MonsterSpawn_NorthEast";
                             Assert.That(ServerMath.Flat(monster.Position - _stage.Anchor(_battle.Room, name)).magnitude, Is.LessThan(2.6f), $"방 {_battle.Room} {monster.Kind} 자리");
                             Assert.That(monster.Position.y, Is.InRange(-0.1f, 2f), "바닥 위");
                         }
@@ -650,23 +649,239 @@ namespace N3.Client.Tests
                 Walk(6f);
                 Stop();
                 Assert.AreEqual(4, _battle.Room, "걸어서 2-2 에 들어감 " + P1.Position);
-                Fight(() => _battle.Room == 5);
-                Assert.AreEqual(5, _battle.Room, "2-3 은 벽에 붙어 있어도 같은 자리에서 이어 함 " + P1.Position);
-                Assert.AreNotEqual(BattlePhase.Complete, _battle.Phase);
+                foreach (var player in _battle.Players) player.Place(new Vector3(player.Index == 1 ? -0.8f : 0.8f, 0f, 62f));
+                Walk(0.6f);
+                Stop();
+                Assert.That(P1.Position.z, Is.LessThan(65.3f), "2-2 도 깨기 전에는 문이 막음");
+                Fight(() => _battle.Phase == BattlePhase.Cleared);
+                Assert.AreEqual((4, BattlePhase.Cleared), (_battle.Room, _battle.Phase), "2-2");
+                Walk(6f);
+                Stop();
+                Assert.AreEqual(5, _battle.Room, "걸어서 2-3 에 들어감 " + P1.Position);
+                Assert.That(P1.Position.z, Is.GreaterThan(86f), "2-3 바닥 위");
+                Assert.That(P1.Position.y, Is.InRange(0.9f, 1.1f));
                 Fight(() => _battle.Finished);
                 Assert.AreEqual(BattlePhase.Complete, _battle.Phase, "마지막 방을 깨면 성공");
-                CollectionAssert.AreEqual(new[] { (3, N3.Protocol.V1.MonsterKind.Melee), (3, N3.Protocol.V1.MonsterKind.Melee), (4, N3.Protocol.V1.MonsterKind.Laser), (5, N3.Protocol.V1.MonsterKind.Ranged) }, spawned);
+                CollectionAssert.AreEquivalent(new[] { (3, N3.Protocol.V1.MonsterKind.Melee), (3, N3.Protocol.V1.MonsterKind.Melee), (3, MonsterKinds.Charger), (4, N3.Protocol.V1.MonsterKind.Laser), (5, N3.Protocol.V1.MonsterKind.Ranged) }, spawned);
                 Assert.Throws<System.InvalidOperationException>(() => _battle.EnterStageTwo(_stage, halls), "두 번 옮기지 않음");
             }
             finally { EditorSceneManager.ClosePreviewScene(second); }
+        }
+
+        // 돌진: 조준 뒤 고정한 길로 사거리 끝까지 달리며 한 사람을 한 번만 맞힘. 벽이 있으면 앞에서 멈춤
+        [Test]
+        public void Charger_RunsItsLaneAndHitsOnce()
+        {
+            Begin(Empty());
+            var data = _monsters.Find("charger");
+            var center = _stage.Arena.center;
+            P1.Place(center + Vector3.left * 1f);
+            P2.Place(center + new Vector3(6f, 0f, 6f));
+            var charger = _battle.Spawn(center + Vector3.left * 7f, MonsterKinds.Charger, false);
+            P1.Receive(Idle());
+            var hp = P1.Hp;
+            for (int i = 0; i < 6 * Hz && charger.AttackCount == 0; i++) Run(1f / Hz);
+            Assert.AreEqual(1u, charger.AttackCount);
+            var from = charger.Position;
+            Run(data.attack.WindupSeconds - 0.1f);
+            Assert.That(Flat(charger.Position - from), Is.LessThan(0.05f), "준비 동안 제자리");
+            Assert.AreEqual(hp, P1.Hp);
+            Run(data.attack.rangeUnits / data.attack.speedUnitsPerSecond + 0.3f);
+            Assert.AreEqual(hp - data.attack.damagePerHit, P1.Hp, 0.001f, "지나가며 한 번");
+            Assert.AreEqual(_players.health.initialHp, P2.Hp, "길 밖은 안 맞음");
+            Assert.That(Flat(charger.Position - from), Is.EqualTo(data.attack.rangeUnits).Within(0.6f), "사거리 끝까지");
+            var stopped = charger.Position;
+            Run(data.attack.recoverySeconds - 0.4f);
+            Assert.That(Flat(charger.Position - stopped), Is.LessThan(0.05f), "회복 동안 제자리");
+            Assert.AreEqual(1u, charger.AttackCount);
+            _battle.DamageMonster(P1, charger, 10000f, false);
+
+            // 벽 앞의 사람에게: 벽을 넘지 않음
+            var wall = center.x + _stage.Arena.extents.x;
+            P1.Place(new Vector3(center.x + 8f, center.y, center.z));
+            P2.Place(center + new Vector3(-8f, 0f, 6f));
+            var second = _battle.Spawn(center + Vector3.right * 1f, MonsterKinds.Charger, false);
+            Run(6f);
+            Assert.That(second.Position.x, Is.LessThan(wall + 1f), "벽에서 멈춤 " + second.Position);
+            Assert.That(second.Position.y, Is.EqualTo(from.y).Within(0.1f));
+        }
+
+        ServerMonster Caught(out Vector3 center)
+        {
+            Begin(Empty());
+            center = _stage.Arena.center;
+            P1.Place(center + Vector3.right * 5f);
+            P2.Place(center + new Vector3(-2f, 0f, 7f));
+            var grabber = _battle.Spawn(center + Vector3.left * 5f, MonsterKinds.Grabber, false);
+            grabber.Aim(P1);
+            P1.Receive(Idle());
+            P2.Receive(Idle());
+            for (int i = 0; i < 6 * Hz && P1.Hold == null; i++) Run(1f / Hz);
+            Assert.IsNotNull(P1.Hold, "붙잡힘");
+            Assert.AreEqual(_players.health.initialHp - _monsters.Find("grabber").attack.damagePerHit, P1.Hp, 0.001f);
+            return grabber;
+        }
+
+        // 붙잡힘: 앞 2.9m 로 끌려오고 이동·발사가 막힘. 좌우를 번갈아 8번 눌러야 풀리고, 누르고 있는 것은 세지 않음. 풀린 뒤 4초는 다시 안 잡힘
+        [Test]
+        public void Grabber_PullsBindsAndEscapes()
+        {
+            var grabber = Caught(out _);
+            var attacks = P1.AttackCount;
+            var input = Idle();
+            input.Fire = true;
+            P1.Receive(input);
+            Run(GrabHold.PullSeconds + 0.1f);
+            Assert.That(Flat(P1.Position - grabber.Position), Is.EqualTo(GrabHold.HoldDistance).Within(0.2f), "포획형 앞으로");
+            Assert.That(Bound(P1), Is.InRange(2.7f, 3f), "화면에 남은 시간");
+            var at = P1.Position;
+            for (int press = 1; press <= 7; press++)
+            {
+                P1.Receive(Side(press % 2 == 0 ? 1f : -1f, press));
+                P1.Receive(Side(press % 2 == 0 ? 1f : -1f, press)); // 같은 쪽을 누르고 있음
+                Run(0.1f);
+                Assert.AreEqual(press, P1.Hold.Presses);
+            }
+            Assert.That(Flat(P1.Position - at), Is.LessThan(0.05f), "이동 막힘");
+            Assert.AreEqual(attacks, P1.AttackCount, "발사 막힘");
+            P1.Receive(Side(1f, 8));
+            Run(0.1f);
+            Assert.IsNull(P1.Hold, "8번이면 풀림");
+            Assert.AreEqual(0f, Bound(P1));
+            P1.Receive(Idle());
+            for (int i = 0; i < 3 * Hz; i++)
+            {
+                Run(1f / Hz);
+                Assert.IsNull(P1.Hold, "막 풀려난 사람은 다시 안 잡힘");
+            }
+        }
+
+        [Test]
+        public void Grabber_TimesOutWithDamage_ButNotWhenAlone()
+        {
+            Caught(out _);
+            var hp = P1.Hp;
+            Run(GrabHold.PullSeconds + 2.9f);
+            Assert.IsNotNull(P1.Hold);
+            Run(0.3f);
+            Assert.IsNull(P1.Hold, "3초 뒤 자동 해방");
+            Assert.AreEqual(hp - GrabHold.TimeoutDamage, P1.Hp, 0.001f, "피해 한 번");
+
+            Caught(out _);
+            hp = P1.Hp;
+            P2.Hit(1000000f, true);
+            Run(GrabHold.PullSeconds + 1.7f);
+            Assert.IsNull(P1.Hold, "혼자면 1.5초");
+            Assert.AreEqual(hp, P1.Hp, 0.001f, "혼자면 피해 없음");
+        }
+
+        // 동료가 팔을 쏘거나 베면 풀림. 몸을 맞히지 않아도 되고, 죽이면 바로 풀림
+        [TestCase(1u)]
+        [TestCase(3u)]
+        [TestCase(0u)]
+        public void Grabber_MateFreesByArmOrKill(uint slot)
+        {
+            var grabber = Caught(out _);
+            Run(GrabHold.PullSeconds + 0.1f);
+            var arm = (P1.Position + grabber.Position) * 0.5f;
+            P2.Place(new Vector3(arm.x + 0.5f, _stage.Arena.center.y, arm.z + 1.6f));
+            var hp = grabber.Hp;
+            if (slot == 0) _battle.DamageMonster(P2, grabber, 10000f, false);
+            else
+            {
+                var input = Idle();
+                input.WeaponSlot = slot;
+                input.AimYaw = 180f;
+                P2.Receive(input);
+                Run(0.3f);
+                Assert.IsNotNull(P1.Hold);
+                input.FireCount++;
+                input.Fire = slot == 1;
+                P2.Receive(input);
+            }
+            Run(1f);
+            Assert.IsNull(P1.Hold, "풀려남");
+            Assert.IsFalse(P1.Downed);
+            if (slot == 1) Assert.That(grabber.Hp, Is.EqualTo(hp), "팔에 맞은 탄은 몸 피해가 아님");
+        }
+
+        // 붙잡힌 사람이 나간 바로 그 스텝에 동료가 팔을 베어도 전투가 계속됨
+        [Test]
+        public void Grabber_HeldPlayerLeaves()
+        {
+            var grabber = Caught(out _);
+            Run(GrabHold.PullSeconds + 0.1f);
+            var arm = (P1.Position + grabber.Position) * 0.5f;
+            P2.Place(new Vector3(arm.x + 0.5f, _stage.Arena.center.y, arm.z + 1.6f));
+            var input = Idle();
+            input.WeaponSlot = 3;
+            input.AimYaw = 180f;
+            P2.Receive(input);
+            Run(0.3f);
+            input.FireCount++;
+            P2.Receive(input);
+            Run(1f / Hz);
+            _battle.RemovePlayer(P1.Id);
+            Assert.DoesNotThrow(() => Run(1f));
+            Assert.AreEqual(1, _battle.Players.Count);
+            Assert.IsFalse(_battle.Grabbing && P2.Hold == null && grabber.AttackCount == 1, "나간 사람을 계속 붙잡고 있지 않음");
+        }
+
+        // 포획형은 한 번에 한 마리, 가까이에는 안 나옴
+        [Test]
+        public void Grabber_OneAtATime()
+        {
+            var map = Empty();
+            map.spawnPolicy.waves = new[] { new MapDesignJson.Wave { waveNumber = 1, totalCount = 1, globalSpawnIntervalSeconds = 0.1f, maxConcurrentMonsters = 20, maxConcurrentRanged = 5 } };
+            map.validation.normalMeleeCount = 1;
+            map.startDelaySeconds = 0.1f;
+            var hall = StageMapJson.Parse("{\"map\":{\"mapId\":\"t\",\"waves\":[{\"waveNumber\":1,\"monsters\":[{\"monsterType\":\"grabber\",\"spawnCount\":2,\"anchorName\":\"MonsterSpawn_North\"},{\"monsterType\":\"melee\",\"spawnCount\":3,\"anchorName\":\"MonsterSpawn_West\"}]}]}}", out var error);
+            Assert.IsNull(error);
+            BeginSecond(map, hall);
+            int most = 0, melee = 0;
+            var seen = new System.Collections.Generic.HashSet<uint>();
+            for (int i = 0; i < 12 * Hz; i++)
+            {
+                _battle.Step(++_tick);
+                var grabbers = 0;
+                foreach (var monster in _battle.Monsters.ToArray())
+                {
+                    if (monster.Kind == MonsterKinds.Grabber) grabbers++;
+                    if (!seen.Add(monster.Id)) continue;
+                    if (monster.Kind != MonsterKinds.Grabber) { melee++; continue; }
+                    foreach (var player in _battle.Players) Assert.That(Flat(player.Position - monster.Position), Is.GreaterThan(4.9f), "사람과 5m 이상");
+                }
+                most = Mathf.Max(most, grabbers);
+                if (i == 6 * Hz)
+                {
+                    Assert.AreEqual(3, melee, "막혀 있는 동안 다른 종류가 먼저 다 나옴");
+                    foreach (var monster in _battle.Monsters.ToArray())
+                        if (monster.Kind == MonsterKinds.Grabber) _battle.DamageMonster(P1, monster, 10000f, false);
+                }
+            }
+            Assert.AreEqual(1, most);
+            Assert.AreEqual(5, seen.Count, "두 번째는 첫째가 죽은 뒤");
+        }
+
+        static PlayerInput Idle() => new PlayerInput { WeaponSlot = 1 };
+        static PlayerInput Side(float x, int seq) => new PlayerInput { WeaponSlot = 1, MoveX = x };
+        static float Flat(Vector3 v) => ServerMath.Flat(v).magnitude;
+        float Bound(ServerPlayer player) => _battle.Snapshot(_tick).Players.First(p => p.PlayerId == player.Id).ReviveSecondsLeft;
+
+        void BeginSecond(MapDesignJson map, StageMapJson next)
+        {
+            Begin(map, false, next);
+            typeof(ServerBattle).GetField("_room", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(_battle, 2);
+            P1.Place(_stage.SecondArena.center);
+            P2.Place(_stage.SecondArena.center + Vector3.right * 2f);
         }
 
         // 메인 서버의 실제 2스테이지 데이터가 옆 저장소에 있으면: 모든 방을 읽을 수 있고 앵커 자리가 있음
         [Test]
         public void StageTwoContent_IsReadable()
         {
-            var folder = System.IO.Path.Combine(Application.dataPath, "../../N3_Server/content/n3.v1.MapDefinition");
-            if (!System.IO.Directory.Exists(folder)) Assert.Ignore("N3_Server 가 옆에 없음");
+            var folder = new[] { "N3_tsServer", "N3_Server" }.Select(repo => System.IO.Path.Combine(Application.dataPath, "../../" + repo + "/content/n3.v1.MapDefinition")).FirstOrDefault(System.IO.Directory.Exists);
+            if (folder == null) Assert.Ignore("N3_tsServer 가 옆에 없음");
             var stage = new StageMaps { StageId = "stage_02" };
             foreach (var file in System.IO.Directory.GetFiles(folder, "stage_02_*.json").OrderBy(f => f))
             {

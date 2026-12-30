@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using N3.Shared.Gimmicks;
+using N3.Shared.Maps;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,7 +10,7 @@ namespace N3.Client.Lan
 {
     /// <summary>
     /// Stage1 씬에서 1-1·1-2 전투에 쓰는 위치들. 전용 서버(ServerStage)와 같은 물체 이름으로 찾습니다. 문 콜라이더는 문 연출(DoorCollider)이 여닫습니다.
-    /// 1-2 스폰은 방 JSON 의 anchorName 과 같은 이름의 씬 물체(MonsterSpawn_*). 2스테이지는 도착해 움직일 자리만 있습니다 (StageTwo).
+    /// 1-2 스폰은 방 JSON 의 anchorName 과 같은 이름의 씬 물체(MonsterSpawn_*). 2스테이지의 방 바닥과 앵커는 전용 서버와 같은 StageTwoLayout 을 씁니다.
     /// shortcut: 1-1 스폰 위치가 기획 JSON 에 없어 아레나 범위에서 정함, 앵커 좌표가 정해지면 그 값을 씀
     /// </summary>
     public sealed class LanStage
@@ -25,24 +26,36 @@ namespace N3.Client.Lan
         public Vector3 Gimmick => Door.transform.position;
         /// <summary>1-2 바닥.</summary>
         public Bounds SecondArena { get; private set; }
-        /// <summary>처음 방 번호 (1 = 1-1, 3 = 2스테이지).</summary>
+        /// <summary>처음 방 번호 (1 = 1-1, 3 = 2-1).</summary>
         public int FirstRoom { get; private set; } = 1;
 
         Bounds _nextRoom, _lift;
         Vector3 _start;
+        List<(string name, Vector3 at)> _hallAnchors; // 2스테이지일 때만
         readonly Dictionary<string, Vector3> _anchors = new Dictionary<string, Vector3>();
 
         /// <summary>플레이어 번호(1, 2)별로 서는 바닥 위치.</summary>
-        public Vector3 PlayerStart(int playerId) => FirstRoom == 3 ? Stage.StageTwo.PlayerStart(playerId) : _start + Vector3.right * (playerId == 1 ? -1.5f : 1.5f);
-        public bool InArena(Vector3 p) => Inside(Arena, p, 0.9f);
+        public Vector3 PlayerStart(int playerId) => _hallAnchors != null ? StageTwoLayout.PlayerStart(playerId) : _start + Vector3.right * (playerId == 1 ? -1.5f : 1.5f);
         public bool InNextRoom(Vector3 p) => Inside(_nextRoom, p, 1f);
-        public bool InSecondArena(Vector3 p) => Inside(SecondArena, p, 0.9f);
+        /// <summary>방 번호별 바닥 (1 = 1-1, 2 = 1-2, 3부터 2스테이지).</summary>
+        public Bounds RoomArena(int room) => _hallAnchors != null ? StageTwoLayout.RoomArena(room) : room == 1 ? Arena : SecondArena;
+        public bool InRoom(int room, Vector3 p) => Inside(RoomArena(room), p, 0.9f);
         /// <summary>1-2 다리 끝, 2스테이지로 가는 승강기 위.</summary>
         public bool OnLift(Vector3 p) => Inside(_lift, p, 1f);
 
-        /// <summary>1-2 스폰 앵커의 바닥 위치. 씬에 없으면 예외.</summary>
-        public Vector3 Anchor(string name) =>
+        /// <summary>방의 스폰 앵커 바닥 위치 (ServerStage 와 같음). 없으면 예외.</summary>
+        public Vector3 Anchor(int room, string name) => _hallAnchors != null ? StageTwoLayout.Anchor(_hallAnchors, room, name) :
             _anchors.TryGetValue(name, out var at) ? at : throw new InvalidOperationException($"씬의 {SecondArea} 아래에 스폰 앵커 '{name}' 이 없습니다.");
+
+        /// <summary>방의 앵커 자리 전부를 into 에 더함 (포획형 자리 후보).</summary>
+        public void AnchorsIn(int room, List<Vector3> into)
+        {
+            if (_hallAnchors != null) StageTwoLayout.AnchorsIn(_hallAnchors, room, into);
+            else into.AddRange(_anchors.Values);
+        }
+
+        /// <summary>2스테이지의 room 을 깨면: 다음 방으로 가는 문을 엶 (화면의 문짝과 충돌).</summary>
+        public void OpenHallExit(int room) => Stage.StageTwo.OpenExit(Root.gameObject.scene, room);
 
         static bool Inside(Bounds area, Vector3 p, float share) =>
             Mathf.Abs(p.x - area.center.x) < area.extents.x * share && Mathf.Abs(p.z - area.center.z) < area.extents.z * share;
@@ -80,7 +93,7 @@ namespace N3.Client.Lan
         }
 
         /// <summary>승강기로 도착한 2스테이지 (StageTwo.Install 뒤).</summary>
-        public static LanStage StageTwo(Scene scene) => new LanStage { Root = Bodies(scene), Arena = Stage.StageTwo.Arena, FirstRoom = 3 };
+        public static LanStage StageTwo(Scene scene) => new LanStage { Root = Bodies(scene), Arena = StageTwoLayout.Arena, FirstRoom = StageTwoLayout.Room, _hallAnchors = StageTwoLayout.FindAnchors(scene) };
 
         static Transform Bodies(Scene scene)
         {

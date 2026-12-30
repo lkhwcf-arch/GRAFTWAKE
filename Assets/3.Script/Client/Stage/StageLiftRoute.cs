@@ -25,7 +25,7 @@ namespace N3.Client.Stage
             SceneManager.sceneLoaded += Install;
         }
 
-        private const string DepartureLift = "2-2 to 3-1 | Departure";
+        private const string DepartureLift = "2-2 to 3-1 | Departure"; // 2-3 이 생겨 2-3 뒤로 옮김. 물체 이름은 그대로
         private const string PlatformName = "Moving Elevator Platform";
 
         private static void Install(Scene scene, LoadSceneMode mode)
@@ -33,7 +33,7 @@ namespace N3.Client.Stage
             bool fromTwo = scene.name == "Stage2_Perfusion_Hall";
             if (!fromTwo && scene.name != "Stage3_Neural_Severance") return;
             var roots = scene.GetRootGameObjects();
-            // 2→3은 씬에 배치된 2-2 출발 리프트를 그대로 사용 (새로 만들지 않음, 도착 리프트는 건드리지 않음)
+            // 2→3은 씬에 배치된 2-3 뒤 출발 리프트를 그대로 사용 (새로 만들지 않음, 도착 리프트는 건드리지 않음)
             var platform = fromTwo ? FindDeparturePlatform(roots) : SpawnFreightLift(scene, roots);
             if (!platform)
             {

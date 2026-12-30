@@ -20,7 +20,7 @@ namespace N3.Client.Testing
     /// 플레이어가 아레나에 들어옴 → startDelaySeconds → 일반 웨이브(총수·간격·동시 수·원거리 상한) → 이후는 맵에 따라 다름:
     /// stage_01_01 은 마지막 일반 웨이브 정리 시 문이 자동으로 열리고(AutoOpens, Success), 1-2 아레나에 들어가면 한 번만 1-2(_room = 2) 로 넘어가
     /// Resources/Balance/stage_01_02.json(StageMapJson) 웨이브를 앵커(MonsterSpawn_*)에서 스폰, 다 정리하면 S1_1_2_ExitGate 기믹 + Door_ExitGate 콜라이더를 엶 (ServerBattle 과 같은 흐름).
-    /// 1-2 를 다 깨고 다리 끝 승강기에 타면 한 번만 내려가(LiftRide) 2스테이지(StageTwo)에 도착하고, 거기서도 이동·공격이 됩니다 (_room = 3, 웨이브 데이터 없음).
+    /// 1-2 를 다 깨고 다리 끝 승강기에 타면 한 번만 내려가(LiftRide) 2스테이지(StageTwo)에 도착하고, 2-1 → 2-2 → 2-3 웨이브를 이어 합니다 (_room = 3, 4, 5. ServerBattle 과 같은 흐름).
     /// 그 밖의 맵은 목표 타이머 + 압박 스폰 → 문 기믹(E) 해결 시 성공, 시간 초과 시 실패.
     /// 플레이어·몬스터 수치 JSON 도 등록돼 있으면 그 값으로 전투합니다(SoloPlayer, SoloMonster). 없으면 전투 없이 Space 로 처치합니다.
     /// shortcut: 1-1 스폰 앵커가 JSON 에 없어 아레나 바닥 위 임의 위치.
@@ -30,7 +30,6 @@ namespace N3.Client.Testing
     {
         const string MeleePrefabPath = "Assets/2.Model/Prefabs/Monster_3/Monster_Melee.prefab";
         const string RangedPrefabPath = "Assets/2.Model/Prefabs/Monster_2/Monster_Ranged.prefab";
-        const string ChargerPrefabPath = "Assets/2.Model/Prefabs/Monster_4/Monster04_Heavy/HeavyCharger.prefab";
         const string TrialGroup = "GW_Stage1_1_1_Monsters_Trial";
         const string ArenaDeck = "GW_S1_01_Arena_Deck";
         const string ConnectorDoor = "Door_ConnectorGate"; // 1-1→1-2 통로 콜라이더 (ServerStage 와 같은 물체)
@@ -51,7 +50,10 @@ namespace N3.Client.Testing
 
         MapDesignJson _map;
         StageMapJson _next; // 1-2 방 데이터, 없으면 1-1 에서 끝
-        int _room = 1;      // 1 = 1-1(또는 등록 맵), 2 = 1-2, 3 = 2스테이지
+        StageMapJson[] _rooms = new StageMapJson[0]; // 2스테이지의 방 (방 번호 3부터)
+        List<(string name, Vector3 at)> _hallAnchors;
+        float _noSpotSince = -1f; // 포획형이 나올 자리를 못 찾기 시작한 시각 (음수 = 아님)
+        int _room = 1;      // 1 = 1-1(또는 등록 맵), 2 = 1-2, 3 = 2-1, 4 = 2-2, 5 = 2-3
         static bool _descending; // 승강기로 2스테이지에 가는 중. 그 씬이 열릴 때 한 번만 이어받음
         Stage.LiftRide _ride;
         Collider _lift;
@@ -62,7 +64,7 @@ namespace N3.Client.Testing
         MonsterBalance _monsterData;
         SoloPlayer _combat;
         Transform _player;
-        GameObject _meleePrefab, _rangedPrefab, _chargerPrefab;
+        GameObject _meleePrefab, _rangedPrefab;
         Gimmick _gimmick;
         Bounds _arena;
         float _floorY;
@@ -113,7 +115,11 @@ namespace N3.Client.Testing
             if (arriving) Stage.StageTwo.Install(scene);
             var runner = new GameObject("N3 Solo Test").AddComponent<SoloTestRunner>();
             runner._map = map;
-            if (arriving) runner._room = 3;
+            if (arriving)
+            {
+                runner._room = StageTwoLayout.Room;
+                runner._rooms = StageMapJson.LoadStageTwo();
+            }
             else runner._next = NextRoom(map);
             runner._playerData = File.Exists(BalanceJson.PlayerPath)
                 ? Load(BalanceJson.PlayerPath, BalanceJson.ParsePlayer) : BalanceJson.LoadPlayer();
@@ -154,7 +160,6 @@ namespace N3.Client.Testing
             var mover = FindAnyObjectByType<TestCubeWasdMover>();
             _meleePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(MeleePrefabPath);
             _rangedPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(RangedPrefabPath);
-            _chargerPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(ChargerPrefabPath);
             if (mover == null || _meleePrefab == null || _rangedPrefab == null)
             {
                 Debug.LogError("[1인 테스트] 플레이어(TestCubeWasdMover) 또는 몬스터 프리팹(" + MeleePrefabPath + ", " + RangedPrefabPath + ")이 없어 시작하지 않습니다.");
@@ -177,13 +182,13 @@ namespace N3.Client.Testing
                 _combat.HudShown = _hud;
                 _aura = RageAura.Create(_player, _playerData.rage);
             }
-            if (_room == 3) // 2스테이지: Stage1 의 문·앵커가 없음
+            if (_room >= StageTwoLayout.Room) // 2스테이지: Stage1 의 문·앵커가 없음
             {
-                _arena = Stage.StageTwo.Arena;
+                _hallAnchors = StageTwoLayout.FindAnchors(gameObject.scene);
+                _arena = StageTwoLayout.RoomArena(_room);
                 _floorY = _arena.center.y;
-                _phase = Phase.Success;
-                _note = "2스테이지 도착. 웨이브 데이터가 없어 이동·공격만 확인합니다";
-                Debug.Log("[1인 테스트] 2스테이지 도착");
+                _phase = _rooms.Length > 0 ? Phase.WaitingForPlayer : Phase.Success;
+                Debug.Log($"[1인 테스트] 2스테이지 도착: 방 {_rooms.Length}개");
                 return;
             }
             var all = _all = StageDressing.Walk(gameObject.scene); // 씬은 한 번만 훑음
@@ -269,6 +274,7 @@ namespace N3.Client.Testing
                     // 1-1 성공 뒤 1-2 바닥에 실제로 들어가야 한 번만 넘어감 (_room 이 2 가 되면 다시 안 옴)
                     if (_room == 1 && _next != null && Inside(_secondArena, _player.position)) EnterSecondRoom();
                     if (_room == 2) Descend();
+                    if (_room >= StageTwoLayout.Room && HasNextHall && Inside(StageTwoLayout.RoomArena(_room + 1), _player.position)) EnterNextHall();
                     break;
             }
             if (_phase == Phase.Success) CombatFx.ShowNextArea(_nextArea);
@@ -317,6 +323,11 @@ namespace N3.Client.Testing
             }
             // 1인 HP 0 = 전원 쓰러짐 실패와 같아 10_Down. 사망(10_Death)은 미리보기 사유가 있을 때만
             me.Rage = _previewRage;
+            if (_combat && _combat.Hold != null)
+            {
+                me.BoundSecondsLeft = Mathf.Max(0.01f, _combat.Hold.SecondsLeft(Time.time, true));
+                me.EscapePresses = (byte)_combat.Hold.Presses;
+            }
             if (_previewDeath == CharacterMotion.RageDeathReason) me.Rage = _playerData != null ? _playerData.rage.maxGauge : 100f;
             var state = new LanSnapshot
             {
@@ -332,6 +343,7 @@ namespace N3.Client.Testing
             state.Tick = (uint)(Time.timeSinceLevelLoad * BattleNetwork.SimulationHz); // HUD 경과 시간
             _hud.Show(state, 1, _playerData, Time.time, !_combat || !_combat.CanDash);
             if (_combat) _hud.ShowReload(_combat.ReloadTimer, Time.time);
+            _hud.ShowEscape(me.EscapePresses, me.Bound ? GrabHold.Needed(true) : 0, _combat ? _combat.NextEscape : "");
             _hud.Flash(Time.unscaledTime - _camera.MilestoneAt);
             // 머리 위 1P: LanWorld 와 같은 높이·흔들림 보정. 쓰러짐(실제·미리보기 HP 0)이면 숨김
             _hud.PlaceMarker(1, _mover.ViewCamera.WorldToScreenPoint(_player.position + Vector3.up * 1.6f) - (Vector3)_camera.ShakePixels, me.Hp > 0f);
@@ -404,17 +416,20 @@ namespace N3.Client.Testing
 
         string Record() => _combat == null ? "" : $"{RoomId} 웨이브 {_wave + 1}, 처치 {_combat.Kills}, 준 피해 {_combat.DamageDealt:0}, 받은 피해 {_combat.DamageTaken:0}({_combat.HitsTaken}회), 가드 {_combat.Guarded}, 회복 {_combat.Healed:0}";
 
-        string RoomId => _room == 3 ? "2스테이지" : _room == 2 ? _next.map.mapId : _map.mapId;
-        int WaveCount => _room == 2 ? _next.map.waves.Length : _map.spawnPolicy.waves.Length;
-        // shortcut: 1-2 방 JSON 에 스폰 간격·동시 수가 없어 1-1 의 같은 번호 웨이브 값(없으면 마지막)을 씀 (ServerBattle.Pace 와 같음), 값이 오면 그 값
+        /// <summary>1-1 이 아닌 방의 데이터 (ServerBattle.RoomJson 과 같음).</summary>
+        StageMapJson RoomJson => _room == 2 ? _next : _room - StageTwoLayout.Room < _rooms.Length ? _rooms[_room - StageTwoLayout.Room] : null;
+        bool HasNextHall => _room - StageTwoLayout.Room + 1 < _rooms.Length;
+        string RoomId => _room == 1 ? _map.mapId : RoomJson?.map.mapId ?? "2스테이지";
+        int WaveCount => _room == 1 ? _map.spawnPolicy.waves.Length : RoomJson.map.waves.Length;
+        // shortcut: 1-2 부터의 방 JSON 에 스폰 간격·동시 수가 없어 1-1 의 같은 번호 웨이브 값(없으면 마지막)을 씀 (ServerBattle.Pace 와 같음), 값이 오면 그 값
         MapDesignJson.Wave Pace => _map.spawnPolicy.waves[Mathf.Min(_wave, _map.spawnPolicy.waves.Length - 1)];
         int Remaining(string kind) => _left.Where(e => e.Kind == kind).Sum(e => e.Left);
 
-        /// <summary>웨이브 index 의 스폰 목록. 1-1(room 1)은 총수를 원거리 비율로 나눔, 1-2(room 2)는 방 JSON 의 종류·수·앵커 그대로 (ServerBattle.BeginWave 와 같음).</summary>
+        /// <summary>웨이브 index 의 스폰 목록. 1-1(room 1)은 총수를 원거리 비율로 나눔, 1-2 부터(room 2~)는 방 JSON(next)의 종류·수·앵커 그대로 (ServerBattle.BeginWave 와 같음).</summary>
         internal static List<WaveEntry> WaveEntries(MapDesignJson map, StageMapJson next, int room, int index)
         {
             var entries = new List<WaveEntry>();
-            if (room == 2)
+            if (room >= 2)
             {
                 foreach (var spawn in next.map.waves[index].monsters)
                     entries.Add(new WaveEntry { Kind = spawn.monsterType, Left = spawn.spawnCount, Anchor = spawn.anchorName });
@@ -432,8 +447,9 @@ namespace N3.Client.Testing
             Debug.Log($"[1인 테스트] {RoomId} 웨이브 {index + 1}/{WaveCount} 시작 ({Time.timeSinceLevelLoad:0.0}초). " + Record());
             _wave = index;
             _left.Clear();
-            _left.AddRange(WaveEntries(_map, _next, _room, index));
+            _left.AddRange(WaveEntries(_map, RoomJson, _room, index));
             _spawnClock = 0f;
+            _noSpotSince = -1f;
             _timer = 0f;
             _phase = Phase.Waves;
         }
@@ -449,7 +465,11 @@ namespace N3.Client.Testing
                 if (_spawnClock > 0f || normals.Count >= wave.maxConcurrentMonsters) return;
                 // 원거리 상한은 원거리만 (레이저는 데이터에 상한 없음, ServerBattle 과 같음)
                 var rangedAlive = normals.Count(m => m.Kind == "ranged");
-                var open = _left.FindAll(e => e.Left > 0 && (e.Kind != "ranged" || rangedAlive < wave.maxConcurrentRanged));
+                // 포획형은 한 번에 한 마리이고 나올 자리가 있을 때만 (ServerBattle 과 같음)
+                var grabber = normals.Exists(m => m.Kind == "grabber") ? null : _left.Find(e => e.Left > 0 && e.Kind == "grabber");
+                Vector3 spot = default;
+                if (grabber != null && !SpotFor(grabber.Anchor, out spot)) grabber = null;
+                var open = _left.FindAll(e => e.Left > 0 && (e.Kind != "ranged" || rangedAlive < wave.maxConcurrentRanged) && (e.Kind != "grabber" || grabber != null));
                 if (open.Count == 0) return;
                 // 남은 수에 비례해 고르되 상한에 걸린 종류는 뺌 (selectEntry: weighted_remaining_count_excluding_capped_types)
                 var roll = Random.Range(0, open.Sum(e => e.Left));
@@ -460,7 +480,8 @@ namespace N3.Client.Testing
                     if ((roll -= entry.Left) < 0) break;
                 }
                 pick.Left--;
-                Spawn(pick.Anchor == null ? NormalSpawnPoint() : AnchorPoint(pick.Anchor), pick.Kind, false);
+                if (pick.Kind == "grabber") _noSpotSince = -1f;
+                Spawn(pick.Kind == "grabber" ? spot : pick.Anchor == null ? NormalSpawnPoint() : AnchorPoint(pick.Anchor), pick.Kind, false);
                 _spawnClock = wave.globalSpawnIntervalSeconds;
                 return;
             }
@@ -470,10 +491,50 @@ namespace N3.Client.Testing
                 if ((_timer += dt) >= _map.interWaveDelaySeconds) BeginWave(_wave + 1);
                 return;
             }
-            if (_room == 2) OpenExit();
+            if (_room >= StageTwoLayout.Room) FinishHall();
+            else if (_room == 2) OpenExit();
             else if (AutoOpens(_map)) OpenDoor(_next != null ? "웨이브 정리: 1-1 문 자동 개방, 1-2 아레나에 들어가면 1-2 시작" : "웨이브 정리: 1-1 문 자동 개방, 1-2 로 이동 가능");
             else BeginObjective();
         }
+
+        // 2스테이지 방을 다 깸: 다음 방으로 가는 문을 엶. 마지막이면 성공
+        void FinishHall()
+        {
+            _phase = Phase.Success;
+            if (HasNextHall) Stage.StageTwo.OpenExit(gameObject.scene, _room);
+            _note = HasNextHall ? $"문이 열렸습니다. 다리를 건너 2-{_room - StageTwoLayout.Room + 2} 로 가세요" : "2스테이지 마지막 방까지 정리";
+            Debug.Log($"[1인 테스트] 성공: {RoomId}. " + Record());
+        }
+
+        void EnterNextHall()
+        {
+            _room++;
+            _arena = StageTwoLayout.RoomArena(_room);
+            _wave = 0;
+            _left.Clear();
+            _phase = Phase.WaitingForPlayer;
+            _note = "";
+            Debug.Log($"[1인 테스트] {RoomId} 진입: 웨이브 {WaveCount}개. " + Record());
+        }
+
+        // 포획형이 나올 자리 (ServerBattle.SpotFor 와 같음, 노릴 사람은 나뿐)
+        bool SpotFor(string anchor, out Vector3 spot)
+        {
+            var spots = new List<Vector3>();
+            if (_hallAnchors != null) StageTwoLayout.AnchorsIn(_hallAnchors, _room, spots);
+            else spots.AddRange(_anchors.Values);
+            var named = _hallAnchors != null ? StageTwoLayout.Anchor(_hallAnchors, _room, anchor) : AnchorPoint(anchor);
+            var up = Vector3.up * SoloPlayer.ShotHeight;
+            if (GrabHold.PickSpot(spots, named, new[] { _player.position }, MonsterData("grabber").attack.rangeUnits, (from, to) =>
+                BattleMath.ClearDistance(from + up, Flat(to - from).normalized, Flat(to - from).magnitude) >= Flat(to - from).magnitude, out spot, out _)) return true;
+            if (_noSpotSince < 0f) _noSpotSince = Time.time;
+            if (Time.time - _noSpotSince < GrabHold.SpotWaitSeconds) return false;
+            spot = AnchorPoint(anchor);
+            return true;
+        }
+
+        // 예전에 등록한 수치 사본에 없는 종류는 빌드에 든 값
+        MonsterBalance.Monster MonsterData(string kind) => _monsterData.Find(kind) ?? BalanceJson.LoadMonsters().Find(kind);
 
         // 1-1 Success 에서 1-2 바닥에 들어왔을 때 한 번. 아레나를 1-2 로 바꿔 기존 대기 → 시작 지연 → 웨이브 흐름을 그대로 탐
         void EnterSecondRoom()
@@ -499,6 +560,7 @@ namespace N3.Client.Testing
         }
 
         Vector3 AnchorPoint(string anchor) =>
+            _hallAnchors != null ? StageTwoLayout.Anchor(_hallAnchors, _room, anchor) + Flat(Random.insideUnitSphere).normalized * Random.Range(0f, AnchorSpread) :
             _anchors.TryGetValue(anchor, out var at) ? at + Flat(Random.insideUnitSphere).normalized * Random.Range(0f, AnchorSpread) : NormalSpawnPoint();
 
         // shortcut: 서버 testGate(BattleRoom.Begin)와 같은 조건. 로컬 1-1 은 기믹 판정 없이 열림, 기믹 판정이 준비되면 서버와 함께 제거
@@ -570,12 +632,12 @@ namespace N3.Client.Testing
         void Spawn(Vector3 position, string kind, bool pressure)
         {
             position.y = _floorY;
-            var go = MonsterArrival.Model(kind == "melee" ? _meleePrefab : kind == "charger" ? _chargerPrefab : kind == "laser" ? BattleAssets.Get.laserMonster : _rangedPrefab, position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f),
-                null, _shadows, kind == "ranged" || kind == "laser", out var arrival).gameObject;
+            var go = MonsterArrival.Model(kind == "melee" ? _meleePrefab : kind == "ranged" ? _rangedPrefab : BattleAssets.Get.Monster(kind), position, Quaternion.LookRotation(Flat(_player.position - position) + Vector3.forward * 0.001f),
+                null, _shadows, SoloMonster.IsRanged(kind), out var arrival).gameObject;
             go.name = "Solo_" + kind + (pressure ? "_Pressure" : "");
             var monster = go.AddComponent<SoloMonster>();
             monster.Init(_player, kind, pressure, arrival);
-            if (_combat) monster.Fight(_combat, kind == "charger" ? SoloMonster.ChargerData : _monsterData.Find(kind), _monsterData.common);
+            if (_combat) monster.Fight(_combat, MonsterData(kind), _monsterData.common);
             _monsters.Add(monster);
         }
 
@@ -651,7 +713,7 @@ namespace N3.Client.Testing
                 case Phase.WaitingForPlayer: GUILayout.Label($"대기: {RoomId} 아레나 안으로 들어가면 시작"); break;
                 case Phase.StartDelay: GUILayout.Label($"{RoomId} 시작까지 {_timer:0.0}초"); break;
                 case Phase.Waves:
-                    GUILayout.Label($"{RoomId} 웨이브 {_wave + 1}/{WaveCount}  남은 스폰 근거리 {Remaining("melee")} · 원거리 {Remaining("ranged")} · 레이저 {Remaining("laser")}");
+                    GUILayout.Label($"{RoomId} 웨이브 {_wave + 1}/{WaveCount}  남은 스폰 근거리 {Remaining("melee")} · 원거리 {Remaining("ranged")} · 레이저 {Remaining("laser")} · 돌진 {Remaining("charger")} · 포획 {Remaining("grabber")}");
                     GUILayout.Label($"동시 상한 {Pace.maxConcurrentMonsters} (원거리 {Pace.maxConcurrentRanged}), 간격 {Pace.globalSpawnIntervalSeconds}초");
                     break;
                 case Phase.Objective:
@@ -661,7 +723,7 @@ namespace N3.Client.Testing
                 case Phase.Success: GUILayout.Label(_room == 1 && _next != null ? "1-1 성공: 1-2 아레나로 들어가면 1-2 시작" : $"{RoomId} 성공"); break;
                 case Phase.Failure: GUILayout.Label($"{RoomId} 실패"); break;
             }
-            GUILayout.Label($"생존 {alive.Count} (근거리 {alive.Count(m => m.Kind == "melee")}, 원거리 {alive.Count(m => m.Kind == "ranged")}, 레이저 {alive.Count(m => m.Kind == "laser")}, 압박 {alive.Count(m => m.Pressure)})");
+            GUILayout.Label($"생존 {alive.Count} (근거리 {alive.Count(m => m.Kind == "melee")}, 원거리 {alive.Count(m => m.Kind == "ranged")}, 레이저 {alive.Count(m => m.Kind == "laser")}, 돌진 {alive.Count(m => m.Kind == "charger")}, 포획 {alive.Count(m => m.Kind == "grabber")}, 압박 {alive.Count(m => m.Pressure)})");
             if (_note.Length > 0) GUILayout.Label(_note);
             // HUD 에 없는 시험 기록만 (HP·탄·궁극기·처치는 HUD). HUD 가 없으면 SoloPlayer 가 전부 그림
             if (_combat && _hud)
@@ -677,12 +739,12 @@ namespace N3.Client.Testing
                     _floorY = _player.GetComponent<Collider>().bounds.min.y;
                     Spawn(NormalSpawnPoint(), "laser", true);
                 }
-                // 돌진형은 수치 JSON·통신 규격(MonsterKind)에 없어 1인 테스트에서만
-                if (_chargerPrefab && GUILayout.Button("돌진 몬스터 1마리 부르기"))
-                {
-                    _floorY = _player.GetComponent<Collider>().bounds.min.y;
-                    Spawn(NormalSpawnPoint(), "charger", true);
-                }
+                foreach (var (kind, label) in new[] { ("charger", "돌진"), ("grabber", "포획") }) // 2스테이지에만 나와 따로 불러 확인
+                    if (GUILayout.Button(label + " 몬스터 1마리 부르기"))
+                    {
+                        _floorY = _player.GetComponent<Collider>().bounds.min.y;
+                        Spawn(NormalSpawnPoint(), kind, true);
+                    }
                 GUILayout.Label($"광폭화 연출 {_previewRage:0} (단계 {RageAura.StageOf(_playerData.rage, _previewRage)})");
                 _previewRage = GUILayout.HorizontalSlider(_previewRage, 0f, _playerData.rage.maxGauge);
             }
@@ -704,8 +766,7 @@ namespace N3.Client.Testing
         // 원거리 모델(Monster02 3배)은 길이 약 3m, 폭 약 1.8m
         const float RangedRadius = 0.9f, RangedHalfLength = 0.6f;
         // 돌진형(Monster04 3.6배)은 폭 4.1m(팔 포함), 길이 2.3m
-        const float ChargerRadius = 1.4f, ChargerHalfLength = 0.2f, ChargerStride = 2.7f;
-        const float ChargeStartSeconds = 0.6f, ChargerBite = 1.8f; // ChargeStart 클립 길이, Attack 클립에서 주먹이 가장 앞에 나오는 시점
+        const float ChargerRadius = 1.4f, ChargerHalfLength = 0.2f;
         // 재생 속도 1일 때 Run 클립의 이동 속도(Unity_KR.txt 값 × 프리팹 배율). 실제 속도에 맞춰 재생 속도를 바꿈
         const float MeleeStride = 0.66f * 4.5f, RangedStride = 1.05f * 3f;
         const float SeparateSpeed = 6f;
@@ -715,26 +776,11 @@ namespace N3.Client.Testing
         const float BiteSeconds = 0.45f; // Attack 클립에서 입이 가장 앞에 나오는 시점. 판정(발사) 순간에 맞춤
         static readonly int SpeedId = Animator.StringToHash("Speed");
 
-        // shortcut: 돌진형 수치가 기획 JSON 에 없어 임시 값, 수치가 오면 monster.json 의 charger 로 바꿈
-        /// <summary>돌진형: 멀면 돌진(charge: 폭 fullWidthUnits, 거리 rangeUnits, 벽까지), 가까우면 Swipe.</summary>
-        internal static readonly MonsterBalance.Monster ChargerData = new MonsterBalance.Monster
-        {
-            id = "charger", maxHp = 120, moveSpeedUnitsPerSecond = 3.5f, attackStartRangeUnits = 10f, requiresLineOfSight = true,
-            attack = new MonsterBalance.Attack
-            {
-                kind = "charge", damagePerHit = 20f, trackingSeconds = 0.5f, directionLockedSeconds = 0.5f, rangeUnits = 12f, speedUnitsPerSecond = 14f,
-                fullWidthUnits = ChargerRadius * 2f, recoverySeconds = 1f, minWindupStartToStartSeconds = 4f,
-            },
-        };
-        static readonly MonsterBalance.Attack Swipe = new MonsterBalance.Attack
-        {
-            kind = "sector", damagePerHit = 15f, trackingSeconds = 1.2f, directionLockedSeconds = 0.6f, radiusUnits = 1.8f, arcDegrees = 110f, activeSeconds = 0.15f, recoverySeconds = 0.8f,
-        };
-
         /// <summary>궁극기 동안 몬스터와 몬스터 탄에만 걸리는 시간 배율.</summary>
         internal static float TimeScale = 1f;
 
-        internal string Kind { get; private set; } // melee·ranged·laser·charger
+        internal string Kind { get; private set; } // melee·ranged·laser·charger·grabber
+        internal static bool IsRanged(string kind) => kind == "ranged" || kind == "laser" || kind == "grabber";
         internal bool Ranged { get; private set; }
         internal bool Pressure { get; private set; }
         internal bool Dead { get; private set; }
@@ -744,7 +790,8 @@ namespace N3.Client.Testing
         float HalfLength => Ranged ? RangedHalfLength : Charger ? ChargerHalfLength : SpaceHalfLength;
         bool Charger => Kind == "charger";
         bool Laser => Kind == "laser";
-        float Stride => Laser ? LanMonsterView.LaserStride : Ranged ? RangedStride : Charger ? ChargerStride : MeleeStride;
+        bool Grabber => Kind == "grabber";
+        float Stride => Laser ? LanMonsterView.LaserStride : Grabber ? LanMonsterView.GrabberStride : Ranged ? RangedStride : Charger ? LanMonsterView.ChargerStride : MeleeStride;
         internal (Vector3, Vector3) Body => (transform.position - transform.forward * HalfLength, transform.position + transform.forward * HalfLength);
 
         Transform _target;
@@ -756,11 +803,12 @@ namespace N3.Client.Testing
         MonsterBalance.Monster _data;
         MonsterBalance.Common _common;
         BattleLine _line;
+        GrabberArm _arm; // 포획형만
         float _clock, _attackAt = -1f, _readyAt, _lineUntil;
         MonsterBalance.Attack _attack; // 지금 하는 공격
-        Vector3 _lane, _lunge;         // 돌진 출발점, 이번 프레임 돌진 이동
-        float _laneLength, _recoverAt;
-        bool _bit, _struck, _warned, _charging;
+        Vector3 _lunge;                // 이번 프레임 돌진 이동
+        float _reach, _recoverAt, _stunUntil, _reachAt; // 돌진한 거리 또는 뻗은 팔 길이, 돌진 뒤 회복이 끝나는 시각(음수 = 달리는 중), 기절이 풀리는 시각, 팔을 뻗기 시작하는 시각
+        bool _bit, _struck, _warned, _charging, _holding;
         Transform _mouth;
         float _hitShownAt = -1f;
 
@@ -771,7 +819,7 @@ namespace N3.Client.Testing
         {
             _arrival = arrival;
             _target = target;
-            var ranged = kind == "ranged" || kind == "laser";
+            var ranged = IsRanged(kind);
             Kind = kind;
             Ranged = ranged;
             Pressure = pressure;
@@ -797,6 +845,7 @@ namespace N3.Client.Testing
             _common = common;
             Hp = data.maxHp;
             _line = new BattleLine(transform);
+            _arm = GetComponentInChildren<GrabberArm>();
             _readyAt = common.spawnWarningSeconds + EmergeSeconds + common.postEmergenceAttackDelaySeconds
                 + Random.Range(data.attack.initialDelayMinSeconds, data.attack.initialDelayMaxSeconds);
             SetVisible(false);
@@ -851,7 +900,7 @@ namespace N3.Client.Testing
         {
             var dt = Time.deltaTime * TimeScale;
             _clock += dt;
-            _animator.speed = TimeScale;
+            _animator.speed = LanMonsterView.ArmPinned(_arm, _clock - _reachAt) ? 0f : TimeScale;
             if (_clock < _common.spawnWarningSeconds)
             {
                 _arrival.Warn(dt);
@@ -882,9 +931,10 @@ namespace N3.Client.Testing
                     if (distance > 0.01f) transform.rotation = Quaternion.LookRotation(to);
                     var sees = !_data.requiresLineOfSight || distance < 0.01f
                         || BattleMath.ClearDistance(SoloPlayer.Chest(transform), to / distance, distance) >= distance;
-                    if (distance <= start + 0.02f && sees) // 아주 짧은 이동은 CharacterController 가 무시해 경계에 걸려 멈출 수 있음
+                    if (_clock < _stunUntil) { }
+                    else if (distance <= start + 0.02f && sees) // 아주 짧은 이동은 CharacterController 가 무시해 경계에 걸려 멈출 수 있음
                     {
-                        if (_clock >= _readyAt) BeginAttack(Charger && distance < Swipe.radiusUnits + BodyFront ? Swipe : _data.attack);
+                        if (_clock >= _readyAt && (!Grabber || !_player.GrabImmune)) BeginAttack(_data.attack);
                     }
                     else if (distance > 0.01f)
                     {
@@ -897,6 +947,8 @@ namespace N3.Client.Testing
             else if (_player.Downed)
             {
                 _attackAt = -1f;
+                if (_holding) Release(0f);
+                if (_arm) _arm.Return();
                 StopCharge();
                 _line.Hide();
             }
@@ -916,6 +968,66 @@ namespace N3.Client.Testing
             _attackAt = _clock;
             _readyAt = _clock + attack.CycleSeconds;
             _bit = _struck = false;
+            _reach = 0f;
+            _recoverAt = -1f;
+            _reachAt = _clock + attack.WindupSeconds;
+            if (_arm) _animator.SetTrigger("Warn");
+        }
+
+        // 팔을 곧게 뻗어 붙잡고 끌어옴. 혼자라 구출은 없고 A·D 네 번이나 1.5초면 풀림 (피해 없음)
+        void Grab(float elapsed, float dt, Color color)
+        {
+            var attack = _attack;
+            var chest = SoloPlayer.Chest(transform);
+            var forward = transform.forward;
+            if (elapsed < attack.WindupSeconds)
+            {
+                var floor = transform.position + Vector3.up * 0.1f;
+                _line.Lane(floor, floor + forward * BattleMath.ClearDistance(chest, forward, attack.rangeUnits + BodyFront), GrabHold.ArmRadius * 2f, color);
+                return;
+            }
+            _line.Hide();
+            if (_holding)
+            {
+                var hold = _player.Hold;
+                _arm.Reach(SoloPlayer.Chest(_target));
+                if (hold.Escaped(true)) Release(GrabHold.EscapeStunSeconds);
+                else if (hold.Pulling(Time.time))
+                {
+                    if (!_player.Pull(transform.position + forward * GrabHold.HoldDistance, hold.PullLeft(Time.time))) Release(0f);
+                }
+                else if (hold.TimedOut(Time.time, true)) Release(0f);
+                return;
+            }
+            var tip = chest + forward * (BodyFront + _reach);
+            var step = Mathf.Min(attack.speedUnitsPerSecond * dt, attack.rangeUnits - _reach);
+            var clear = BattleMath.ClearDistance(tip, forward, step);
+            _arm.Reach(tip + forward * clear);
+            if (_player.CanBeGrabbed && BattleMath.SegmentDistance(tip, tip + forward * clear, _target.position, _target.position) <= GrabHold.ArmRadius + SoloPlayer.BodyRadius)
+            {
+                _player.Hit(attack.damagePerHit);
+                if (_player.Downed) return;
+                _holding = true;
+                _player.Bind();
+                return;
+            }
+            _reach += clear;
+            if (clear < step - 0.0001f || _reach >= attack.rangeUnits - 0.0001f) Stun(GrabHold.MissStunSeconds);
+        }
+
+        void Release(float stunSeconds)
+        {
+            _holding = false;
+            _player.Unbind();
+            Stun(Mathf.Max(stunSeconds, _data.attack.recoverySeconds));
+        }
+
+        void Stun(float seconds)
+        {
+            _attackAt = -1f;
+            _stunUntil = _clock + seconds;
+            _line.Hide();
+            if (_arm) _arm.Return();
         }
 
         // 돌진이 끝남 (거리·벽·대상 쓰러짐): 멈추는 동작 한 번
@@ -927,32 +1039,34 @@ namespace N3.Client.Testing
             _animator.SetTrigger("Impact");
         }
 
-        // 준비 동안 경로를 보이고(노랑 조준, 빨강 고정), 그 경로 그대로 달림. 경로 위에서 한 번만 맞음
+        // 준비 동안 경로를 보이고(노랑 조준, 빨강 고정), 그 경로 그대로 사거리 끝이나 벽까지 달림. 경로 위에서 한 번만 맞음 (ServerMonster.Charge 와 같음)
         void Charge(float elapsed, float dt, Color color)
         {
             var attack = _attack;
             if (elapsed < attack.WindupSeconds)
             {
-                _lane = transform.position;
-                var chest = SoloPlayer.Chest(transform);
-                _laneLength = Mathf.Max(0f, BattleMath.ClearDistance(chest, transform.forward, attack.rangeUnits + Radius) - Radius);
-                _line.Lane(_lane + Vector3.up * 0.1f, _lane + transform.forward * (_laneLength + Radius) + Vector3.up * 0.1f, attack.fullWidthUnits, color);
+                var floor = transform.position + Vector3.up * 0.1f;
+                _line.Lane(floor, floor + transform.forward * BattleMath.ClearDistance(SoloPlayer.Chest(transform), transform.forward, attack.rangeUnits + Radius), attack.radiusUnits * 2f, color);
                 return;
             }
-            if (!_struck)
+            _line.Hide();
+            if (_recoverAt >= 0f)
             {
-                var gone = Vector3.Dot(transform.position - _lane, transform.forward);
-                _lunge = transform.forward * Mathf.Clamp(_laneLength - gone, 0f, attack.speedUnitsPerSecond * dt);
-                var hit = BattleMath.SegmentDistance(transform.position, transform.position + _lunge, _target.position, _target.position) <= attack.fullWidthUnits * 0.5f + SoloPlayer.BodyRadius;
-                var late = elapsed > attack.WindupSeconds + _laneLength / attack.speedUnitsPerSecond + 0.2f; // 무언가에 걸려 못 나감
-                if (!hit && !late && gone < _laneLength - 0.05f) return;
-                if (hit) _player.Hit(attack.damagePerHit);
-                _struck = true;
-                _recoverAt = _clock + attack.recoverySeconds;
-                StopCharge();
-                _line.Hide();
+                if (_clock >= _recoverAt) _attackAt = -1f;
+                return;
             }
-            if (_clock >= _recoverAt) _attackAt = -1f;
+            var step = Mathf.Min(attack.speedUnitsPerSecond * dt, attack.rangeUnits - _reach);
+            var clear = Mathf.Clamp(BattleMath.ClearDistance(SoloPlayer.Chest(transform), transform.forward, step + BodyRadius) - BodyRadius, 0f, step);
+            _lunge = transform.forward * clear;
+            if (!_struck && BattleMath.SegmentDistance(transform.position, transform.position + _lunge, _target.position, _target.position) <= attack.radiusUnits + SoloPlayer.BodyRadius)
+            {
+                _struck = true;
+                _player.Hit(attack.damagePerHit);
+            }
+            _reach += clear;
+            if (clear >= step - 0.0001f && _reach < attack.rangeUnits - 0.0001f) return;
+            _recoverAt = _clock + attack.recoverySeconds;
+            StopCharge();
         }
 
         void UpdateAttack(Vector3 to, float dt)
@@ -961,7 +1075,7 @@ namespace N3.Client.Testing
             var elapsed = _clock - _attackAt;
             if (elapsed < attack.TurnSeconds && to.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(to);
             var charge = attack.kind == "charge";
-            if (!_bit && elapsed >= attack.WindupSeconds - (charge ? ChargeStartSeconds : Charger ? ChargerBite : Laser ? LanMonsterView.LaserFireSeconds : BiteSeconds))
+            if (!_bit && elapsed >= attack.WindupSeconds - (charge ? LanMonsterView.ChargeStartSeconds : Laser ? LanMonsterView.LaserFireSeconds : Grabber ? 0f : BiteSeconds))
             {
                 _bit = true;
                 _charging = charge; // 여기서부터 끝날 때 Impact 가 있어야 돌진 반복 동작에서 빠져나옴
@@ -978,6 +1092,9 @@ namespace N3.Client.Testing
             }
             switch (attack.kind)
             {
+                case "grab":
+                    Grab(elapsed, dt, color);
+                    return;
                 case "sector":
                     var radius = attack.radiusUnits + BodyFront;
                     if (elapsed <= attack.WindupSeconds + attack.activeSeconds) _line.Sector(chest, transform.forward, radius, attack.arcDegrees, color);
@@ -1087,6 +1204,7 @@ namespace N3.Client.Testing
             if (Dead) return;
             _arrival.Stop();
             Dead = true;
+            if (_holding) _player.Unbind();
             _line?.Hide();
             var chest = SoloPlayer.Chest(transform);
             var push = MonsterDeath.Away(transform, _target.position);
@@ -1097,6 +1215,11 @@ namespace N3.Client.Testing
             _animator.SetFloat(SpeedId, 0f);
             _animator.ResetTrigger("Attack"); // 죽은 뒤 공격·돌진 동작이 나오지 않게
             if (Charger) _animator.ResetTrigger("ChargeStart");
+            if (_arm)
+            {
+                _animator.ResetTrigger("Warn");
+                _arm.Return();
+            }
             _animator.SetInteger("DeathIndex", MonsterDeath.Clip(Kind, transform.InverseTransformDirection(push)));
             _animator.SetTrigger("Die");
             _body.enabled = false; // 밀려나는 동안 자리를 되돌리지 않게

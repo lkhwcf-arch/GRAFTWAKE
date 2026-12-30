@@ -69,6 +69,8 @@ MonoBehaviour:
   meleeMonster: {fileID: 6406202643687873198, guid: 3bb1e1c5bef7c9c4b8b328fdab9062bb, type: 3}
   rangedMonster: {fileID: 1941309767458483207, guid: 97eb776421d03314daaebd936d2ecfc1, type: 3}
   laserMonster: {fileID: 3350366320570317110, guid: 2b0fb8598edfdea43b355c1bb898e235, type: 3}
+  chargerMonster: {fileID: 8054026997308359133, guid: c4b8a099c802481898df9bb7c550de90, type: 3}
+  grabberMonster: {fileID: 5969571889709580940, guid: ef4d68c7173d7ae4ea75311aa860e14a, type: 3}
   ember: {fileID: 8139122672733581983, guid: be4d4c410a98fc14086a1a0cb30ac026, type: 3}
   furnace: {fileID: 4982787179398947148, guid: 2b54eccd7152ff3439d50c0df2dd0092, type: 3}
   crescent: {fileID: 1253900422828790860, guid: a9603b8f047b91a43a206f861d5253c5, type: 3}

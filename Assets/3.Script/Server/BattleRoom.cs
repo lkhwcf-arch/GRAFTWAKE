@@ -150,14 +150,9 @@ namespace N3.Server
         /// <summary>2스테이지의 방 전부(2-1, 2-2, 2-3 …)를 받은 순서대로 읽습니다. 하나라도 쓸 수 없으면 예외.</summary>
         internal static StageMapJson[] ReadRooms(StageMaps stage) => stage.Maps.Select(ReadRoom).ToArray();
 
-        static StageMapJson ReadRoom(StageMap map)
-        {
-            var room = StageMapJson.Parse(Google.Protobuf.JsonFormatter.Default.Format(MapDefinition.Parser.ParseFrom(map.MapData)), out var error)
-                       ?? throw new System.InvalidOperationException($"맵 {map.MapId}을 전투에 쓸 수 없음: {error}");
-            if (room.Skipped > 0)
-                UnityEngine.Debug.LogWarning($"[BattleServer] 맵 {map.MapId}: 판정이 없는 몬스터({string.Join("·", StageMapJson.PendingTypes)}) {room.Skipped}마리를 스폰하지 않습니다.");
-            return room;
-        }
+        static StageMapJson ReadRoom(StageMap map) =>
+            StageMapJson.Parse(Google.Protobuf.JsonFormatter.Default.Format(MapDefinition.Parser.ParseFrom(map.MapData)), out var error)
+            ?? throw new System.InvalidOperationException($"맵 {map.MapId}을 전투에 쓸 수 없음: {error}");
 
         // 값이 0·false인 필드도 JSON에 남깁니다. 빠지면 PlayerBalance의 기본값(예: 배율 1)이 대신 들어가는 항목이 있습니다.
         static readonly Google.Protobuf.JsonFormatter BalanceFormatter =

@@ -95,13 +95,14 @@ namespace N3.Client.Tests
             InScene("Stage2_Perfusion_Hall", scene =>
             {
                 var all = Transforms(scene);
-                foreach (var room in new[] { "2-1 Perfusion Hall", "2-2 Return Gallery" })
+                foreach (var room in new[] { "2-1 Perfusion Hall", "2-2 Return Gallery", "2-3 Return Gallery" })
                     Assert.AreEqual(1, all.Count(t => t.name == room), room);
                 Assert.AreEqual(1, all.Count(t => t.name == "1-2 to 2-1 | Arrival"), "도착 리프트");
 
                 var departures = all.Where(t => t.name == "2-2 to 3-1 | Departure").ToArray();
                 Assert.AreEqual(1, departures.Length, "StageLiftRoute 가 쓰는 출발 리프트는 하나");
                 Assert.IsTrue(departures[0].gameObject.activeInHierarchy);
+                Assert.Greater(departures[0].position.z, all.First(t => t.name == "2-3 Return Gallery").position.z, "마지막 방 뒤");
                 var platform = departures[0].Find("Moving Elevator Platform");
                 Assert.IsTrue(platform && platform.gameObject.activeInHierarchy, "출발 리프트 플랫폼");
                 Assert.IsNotEmpty(platform.GetComponentsInChildren<Renderer>());

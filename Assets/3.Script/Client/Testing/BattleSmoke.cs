@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using N3.Client.Battle;
 using N3.Client.Lan;
 using N3.Protocol.V1;
+using N3.Shared.Content;
 using UnityEngine;
 using UnityEngine.UI;
 using MonsterKind = N3.Protocol.V1.MonsterKind;
@@ -38,6 +39,9 @@ namespace N3.Client.Testing
             float savedAt = 0f; // 소생된 시각 (0 = 아직)
             uint revivedAttacks = 0; // 소생 직후 공격 횟수
             bool foughtAgain = false; // 소생 뒤에도 공격이 나감
+            bool grabSeen = false; // 누구든 한 번이라도 붙잡힘
+            float boundAt = 0f; // 포획형에게 붙잡힌 시각 (0 = 자유로움)
+            int caught = 0, freed = 0; // 붙잡힌 횟수, 산 채로 풀려난 횟수
             bool fell = false, lying = false; // 누구든 한 번이라도 쓰러짐, 나는 지금 쓰러져 있음
             var shots = new List<(Vector3 origin, Vector3 velocity, float born, float life)>(); // 피할 몬스터 탄
             void OnEvents(BattleEvents events)
@@ -68,7 +72,9 @@ namespace N3.Client.Testing
                     var inside = state.Room >= 3 ? Mathf.Abs(at.z - center.z) < 13f : at.z <= 16f; // 전투하는 방 안 (2스테이지는 도착 다리·연결 다리 밖)
                     var goal = center + new Vector3(index == 0 ? -3.5f : 3.5f, 0f, 0f);
                     var enemies = state.Monsters.Where(m => m.Emerged && m.Hp > 0f).OrderBy(m => (V(m.Position) - at).sqrMagnitude).ToList();
-                    var enemy = enemies.FirstOrDefault();
+                    grabSeen |= state.Players.Any(p => p.Hp > 0f && p.ReviveSecondsLeft > 0f);
+                    var targets = mode == "win" && !grabSeen ? enemies.FindAll(m => m.Kind != MonsterKinds.Grabber) : enemies; // 붙잡기·탈출·구출이 한 번은 나오게, 그 전에는 포획형을 쏘지 않음
+                    var enemy = targets.FirstOrDefault();
                     var other = state.Players.FirstOrDefault(p => p.PlayerId != id && p.Hp <= 0f);
                     var rescue = other != null && mode == "win" && inside; // 문이 열린 뒤에도 동료부터
                     var before = down;
@@ -94,13 +100,24 @@ namespace N3.Client.Testing
                         clearedAt = Time.realtimeSinceStartup;
                         Debug.Log($"[Smoke] 진행 {phase}: {state.Tick / 30f:0.0}초, 팀 처치 {state.TeamKills}, HP {string.Join("/", state.Players.Select(p => p.Hp))}, 광폭화 {string.Join("/", state.Players.Select(p => p.Rage.ToString("0")))}");
                     }
+                    var bound = me.Hp > 0f && me.ReviveSecondsLeft > 0f; // 살아 있는 동안의 이 칸은 붙잡힘 남은 시간 (ServerPlayer.ToState)
+                    if (bound && boundAt == 0f) { boundAt = Time.realtimeSinceStartup; caught++; }
+                    if (!bound && boundAt > 0f)
+                    {
+                        Debug.Log($"[Smoke] 붙잡힘 끝: {Time.realtimeSinceStartup - boundAt:0.0}초, HP {me.Hp:0}");
+                        boundAt = 0f;
+                        if (me.Hp > 0f) freed++;
+                    }
                     // 쏘기 전에 끊을 수 있게, 바로 앞에 근거리가 없으면 원거리 몬스터부터
-                    if (mode == "win" && gap > 4.5f) enemy = enemies.FirstOrDefault(m => m.Kind != MonsterKind.Melee && (V(m.Position) - at).sqrMagnitude < 15f * 15f) ?? enemy;
+                    if (mode == "win" && gap > 4.5f) enemy = targets.FirstOrDefault(m => m.Kind != MonsterKind.Melee && (V(m.Position) - at).sqrMagnitude < 15f * 15f) ?? enemy;
+                    var held = state.Players.FirstOrDefault(p => p.PlayerId != id && p.Hp > 0f && p.ReviveSecondsLeft > 0f); // 붙잡힌 동료: 포획형과 동료 사이의 팔을 쏨
+                    var grabber = held == null ? null : enemies.FirstOrDefault(m => m.Kind == MonsterKinds.Grabber);
+                    if (grabber != null) enemy = grabber;
                     if (rescue && !idle) goal = V(other.Position);
                     else if (state.Phase == BattlePhase.Cleared && state.Room >= 3)
                     {
-                        var lane = index == 0 ? -0.8f : 0.8f; // 2-1 북쪽 문 앞에 선 뒤 다리를 건너 2-2 로
-                        goal = at.z < 12f && Mathf.Abs(at.x - lane) > 0.8f ? new Vector3(lane, at.y, 11f) : new Vector3(lane, at.y, 50f);
+                        var lane = index == 0 ? -0.8f : 0.8f; // 북쪽 문 앞에 선 뒤 다리를 건너 다음 방으로
+                        goal = at.z < center.z + 12f && Mathf.Abs(at.x - lane) > 0.8f ? new Vector3(lane, at.y, center.z + 11f) : new Vector3(lane, at.y, center.z + 50f);
                     }
                     else if (state.Phase == BattlePhase.Cleared)
                     {
@@ -135,12 +152,18 @@ namespace N3.Client.Testing
                     if (direction == Vector3.zero && heading.magnitude < 0.2f) heading = Vector3.zero;
                     input.MoveX = heading.x;
                     input.MoveZ = heading.z;
+                    if (bound) // 사람처럼 0.8초 뒤부터 좌우를 번갈아 누름
+                    {
+                        var pressing = Time.realtimeSinceStartup - boundAt - 0.8f;
+                        input.MoveX = pressing < 0f ? 0f : (int)(pressing / 0.15f) % 2 == 0 ? -1f : 1f;
+                        input.MoveZ = 0f;
+                    }
                     if (enemy != null && float.IsPositiveInfinity(fightingSince)) fightingSince = Time.realtimeSinceStartup;
                     input.Fire = enemy != null && !bait && !idle && (!baiting || gap < 4f) && (mode == "win" || Time.realtimeSinceStartup - fightingSince < 8f);
                     input.Interact = other != null && mode == "win" && !idle;
                     if (enemy != null)
                     {
-                        var aim = V(enemy.Position) - at;
+                        var aim = (grabber != null ? (V(grabber.Position) + V(held.Position)) * 0.5f : V(enemy.Position)) - at;
                         input.AimYaw = Mathf.MoveTowardsAngle(input.AimYaw, Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg, 30f); // 초당 약 600도
                     }
                     if (mode == "win" && !bait && !idle && (other != null ? (V(other.Position) - at).magnitude > 6f : gap < 2.8f) && Time.realtimeSinceStartup >= dashAt)
@@ -157,6 +180,7 @@ namespace N3.Client.Testing
             }
             BattleClient.EventsReceived -= OnEvents;
             if (down != null) Debug.Log($"[Smoke] 동료 소생 실패: {down}");
+            if (mode == "win") Debug.Log($"[Smoke] 붙잡힘 {caught}번, 풀려남 {freed}번");
             if (mode == "win") Debug.Log($"[Smoke] 소생: 살림 {rescues}번, 살아남 {revived}번");
             Debug.Log($"[Smoke] 타이밍 재장전 성공 {perfects}/{tries}회, 왕복 {Mirror.NetworkTime.rtt * 1000:0}ms");
             var record = BattleClient.FinalResult;
@@ -244,7 +268,7 @@ namespace N3.Client.Testing
                 var score = 0f;
                 foreach (var enemy in enemies)
                 {
-                    var reach = enemy.Kind != MonsterKind.Melee ? 4f : 7f;
+                    var reach = enemy.Kind == MonsterKind.Melee || enemy.Kind == MonsterKinds.Charger ? 7f : 4f;
                     var near = Mathf.Min(BattleMath.Flat(next - V(enemy.Position)).magnitude, BattleMath.Flat(at + step * 1.5f - V(enemy.Position)).magnitude);
                     if (near < reach) score -= (reach - near) * (reach - near);
                 }

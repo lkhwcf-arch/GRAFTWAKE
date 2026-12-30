@@ -37,9 +37,15 @@ namespace N3.Client.Testing
         /// <summary>연출 미리보기 쓰러짐 (실제 HP 와 무관). 복귀 버튼이 끔.</summary>
         internal bool Held { get; set; }
         /// <summary>쓰러진 동안(실제·미리보기)과 스테이지 준비 확인 전(TestCubeWasdMover.StageReady) 이동·조준·대시·공격·재장전·교체·궁극기·상호작용 모두 막음.</summary>
-        internal bool CanAct => !Downed && !Held && (!_mover || _mover.StageReady);
+        internal bool CanAct => !Downed && !Held && Hold == null && (!_mover || _mover.StageReady);
         /// <summary>스태미나를 빼고 지금 대시를 받는지 (Velocity 의 조건 그대로: 대시 중·후딜·경직이면 false). HUD 대시 칸 잠금.</summary>
         internal bool CanDash => CanAct && Time.time >= _dashReadyAt && Time.time >= _stunUntil;
+        /// <summary>포획형에게 붙잡혀 있는 동안의 진행 (GrabHold). null 이면 자유로움.</summary>
+        internal GrabHold Hold { get; private set; }
+        internal bool GrabImmune => Time.time < _grabImmuneUntil;
+        internal bool CanBeGrabbed => !Downed && !Held && Hold == null && !GrabImmune && Time.time >= _invulnerableUntil;
+        /// <summary>붙잡힌 동안 다음에 누를 키.</summary>
+        internal string NextEscape => _escape == 0 ? "A 또는 D" : _escape < 0 ? "D" : "A";
         internal bool UltimateActive => Time.unscaledTime < _ultimateUntil;
         internal float UltimateLeft => Mathf.Max(0f, _ultimateUntil - Time.unscaledTime);
         /// <summary>내 공격이 몬스터에 실제로 맞은 횟수 (카메라 타격 흔들림).</summary>
@@ -72,7 +78,8 @@ namespace N3.Client.Testing
         int[] _ammo;
         int _weapon;
         float _readyAt, _reloadUntil, _stunUntil, _invulnerableUntil, _staminaSpentAt = -100f, _dashUntil, _dashReadyAt, _ultimateUntil;
-        float _swingAt = -100f, _swingSeen;
+        float _swingAt = -100f, _swingSeen, _grabImmuneUntil;
+        int _escape; // 붙잡힌 동안 마지막으로 누른 쪽 (-1 = A, 1 = D, 0 = 아직)
         Vector3 _dash;
         bool _fireHeld = true; // 막힌 동안(로딩·쓰러짐) 누르고 있던 왼쪽 클릭: 한 번 뗄 때까지 무시
 
@@ -148,12 +155,46 @@ namespace N3.Client.Testing
             if (Time.unscaledTime - _staminaSpentAt >= Data.stamina.regenDelaySeconds)
                 Stamina = Mathf.Min(Data.stamina.maximum, Stamina + Data.stamina.regenPerRealSecond * Time.unscaledDeltaTime);
             SoloMonster.TimeScale = UltimateActive ? Data.ultimate.monsterTimeScale : 1f;
+            if (Hold != null) ReadEscape();
             if (!CanAct) Freeze();
             if (_reloadUntil > 0f && Time.time >= _reloadUntil) FinishReload();
             if (CanAct) ReadInput();
             Swing();
             MoveShots();
             CollectFlesh();
+        }
+
+        void ReadEscape()
+        {
+            var keys = Keyboard.current;
+            if (keys == null) return;
+            if (keys.aKey.wasPressedThisFrame) Hold.Press(Vector2.right * (_escape = -1));
+            if (keys.dKey.wasPressedThisFrame) Hold.Press(Vector2.right * (_escape = 1));
+            if (keys.qKey.wasPressedThisFrame) UseUltimate();
+        }
+
+        internal void Bind()
+        {
+            Hold = new GrabHold(Time.time, Vector2.zero);
+            _escape = 0;
+            _invulnerableUntil = Mathf.Max(_invulnerableUntil, Time.time + GrabHold.PullSeconds + GrabHold.ArrivalInvulnerableSeconds);
+        }
+
+        internal void Unbind()
+        {
+            Hold = null;
+            _invulnerableUntil = Mathf.Max(_invulnerableUntil, Time.time + GrabHold.ReleaseInvulnerableSeconds);
+            _grabImmuneUntil = Time.time + GrabHold.RecaptureImmunitySeconds;
+        }
+
+        /// <summary>goal 로 seconds 안에 닿게 이번 프레임만큼 끌려감. 벽에 걸리거나 앞에 바닥이 없으면 false.</summary>
+        internal bool Pull(Vector3 goal, float seconds)
+        {
+            var step = BattleMath.Flat(goal - transform.position) * Mathf.Min(1f, Time.deltaTime / Mathf.Max(0.001f, seconds));
+            if (!Physics.Raycast(transform.position + step, Vector3.down, 3f, BattleMath.CoverMask, QueryTriggerInteraction.Ignore)) return false;
+            var before = transform.position;
+            GetComponent<CharacterController>().Move(step);
+            return BattleMath.Flat(transform.position - before).magnitude >= step.magnitude * 0.5f - 0.001f;
         }
 
         // 진행 중인 대시·베기·재장전을 끊음 (쓰러진 뒤 이어지지 않게)
@@ -235,7 +276,7 @@ namespace N3.Client.Testing
 
         internal void UseUltimate()
         {
-            if (!CanAct || UltimateActive || UltimatePoints < Data.ultimate.cost) return;
+            if (!CanAct && Hold == null || UltimateActive || UltimatePoints < Data.ultimate.cost) return;
             UltimatePoints -= Data.ultimate.cost;
             _ultimateUntil = Time.unscaledTime + Data.ultimate.durationRealSeconds;
         }

@@ -8,7 +8,7 @@ namespace N3.Client.Battle
     {
         static BattleAssets _loaded;
 
-        public GameObject meleeMonster, rangedMonster, laserMonster;
+        public GameObject meleeMonster, rangedMonster, laserMonster, chargerMonster, grabberMonster;
         [Header("Assets/GW_FX03")]
         public GameObject ember, furnace, crescent;
         [Tooltip("탄·살점 구슬에 쓰는 단색 재질")]
@@ -43,6 +43,16 @@ namespace N3.Client.Battle
         [Header("몬스터 피격 피")]
         [Tooltip("몬스터 몸에서 튀는 피 색. 알파 = 밝기, 0이면 원본 혈액 재질 그대로")]
         public Color32 monsterBlood = new Color32(226, 11, 22, 255);
+
+        /// <summary>몬스터 모델. id 는 수치 JSON 의 id (melee·ranged·laser·charger·grabber).</summary>
+        internal GameObject Monster(string id) => id switch
+        {
+            "ranged" => rangedMonster,
+            "laser" => laserMonster,
+            "charger" => chargerMonster,
+            "grabber" => grabberMonster,
+            _ => meleeMonster,
+        };
 
         internal static BattleAssets Get => _loaded != null ? _loaded : _loaded = Resources.Load<BattleAssets>("BattleAssets");
     }

@@ -33,7 +33,7 @@ namespace N3.Client.Battle
         Image _rage, _combo;
         RectTransform _rageMarker, _messageBox, _area;
         TMP_Text _ammo, _kills, _elapsed;
-        Text _ultimate, _message, _info;
+        Text _ultimate, _message, _info, _escape;
         float _comboSeconds, _comboUntil = float.NegativeInfinity;
         Color _killsColor, _comboColor;
         uint _lastKills, _comboKills; // _lastKills: 마지막 누적 팀 처치, _comboKills: 표시하는 연속 처치
@@ -108,6 +108,23 @@ namespace N3.Client.Battle
         {
             _message.text = text;
             _messageBox.gameObject.SetActive(text.Length > 0);
+        }
+
+        /// <summary>붙잡힌 동안 화면 아래에 다음 키와 누른 칸을 보임. needed 가 0 이면 숨김.</summary>
+        internal void ShowEscape(int presses, int needed, string nextKey)
+        {
+            if (!_escape)
+            {
+                if (needed == 0) return;
+                var box = Instantiate(_messageBox, _messageBox.parent); // 안내 상자를 화면 아래에 하나 더
+                box.name = "EscapeBox";
+                box.anchorMin = box.anchorMax = new Vector2(0.5f, 0f);
+                box.anchoredPosition = new Vector2(0f, 190f);
+                _escape = box.GetComponentInChildren<Text>(true);
+            }
+            var shown = _escape.transform.parent.gameObject;
+            if (shown.activeSelf != needed > 0) shown.SetActive(needed > 0);
+            if (needed > 0) _escape.text = $"붙잡혔습니다! 다음 키: {nextKey}\n" + new string('■', Mathf.Min(presses, needed)) + new string('□', Mathf.Max(0, needed - presses));
         }
 
         internal void SetInfo(string text) => _info.text = text;
