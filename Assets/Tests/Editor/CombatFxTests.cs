@@ -138,7 +138,7 @@ namespace N3.Client.Tests
                 Assert.IsNotNull(wave, "BattleHud 프리팹에 킬 물결이 있어야 함");
                 int Kills() => wave.Kills;
                 var data = N3.Shared.Content.BalanceJson.LoadPlayer();
-                Lan.LanSnapshot At(uint kills) => new Lan.LanSnapshot { TeamKills = kills, Players = new Lan.LanPlayerState[0] };
+                Lan.LanSnapshot At(uint kills) => new Lan.LanSnapshot { TeamKills = kills, Phase = Lan.LanPhase.Waves, Players = new Lan.LanPlayerState[0] };
 
                 hud.Show(At(120), 1, data, 1f);
                 Assert.AreEqual(120, Kills(), "처음: 누적값으로 맞춤");

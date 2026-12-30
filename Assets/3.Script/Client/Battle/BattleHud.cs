@@ -38,6 +38,8 @@ namespace N3.Client.Battle
         Color _killsColor, _comboColor;
         uint _lastKills, _comboKills; // _lastKills: 마지막 누적 팀 처치, _comboKills: 표시하는 연속 처치
         bool _rebaseKills; // ResetKills 뒤 첫 상태: 누적값을 기준으로만 삼음
+        const int MoveGrace = 2; // 다음 방 웨이브가 시작되면 콤보 시간의 이 배만큼 남기고 다시 셈 (첫 몬스터에게 닿을 시간)
+        static uint _rideKills, _rideCombo; // 승강기로 씬이 바뀔 때 새 HUD 가 이어받을 누적 처치와 콤보
 
         internal static BattleHud Create(Transform parent)
         {
@@ -132,7 +134,7 @@ namespace N3.Client.Battle
         /// <summary>내 재장전 게이지. now 는 timer 와 같은 시계.</summary>
         internal void ShowReload(ReloadTimer timer, float now) => _reload.Show(timer, now);
 
-        /// <summary>미리보기 복귀: 다음 상태의 누적 처치 수를 기준으로만 삼아 콤보·물결을 0 에서 반동 없이 다시 시작.</summary>
+        /// <summary>새 화면·미리보기 복귀: 다음 상태의 누적 처치 수를 기준으로만 삼아 콤보·물결을 0 에서 반동 없이 다시 시작. 승강기로 내려온 직후면 타기 전 콤보를 이어감.</summary>
         internal void ResetKills()
         {
             _waveReady = false;
@@ -151,13 +153,17 @@ namespace N3.Client.Battle
                 : $"Q 궁극기 {Mathf.FloorToInt(state.UltimatePoints)} / {data.ultimate.cost:0}";
             // 숫자·물결: 콤보 시간(맵 JSON) 안에 이어진 팀 처치 수. 링: 마지막 처치 뒤 콤보가 끊길 때까지 남은 시간
             var kills = state.TeamKills;
-            if (_rebaseKills) // 복귀: 누적 처치를 새 콤보로 보지 않고, 옛 콤보도 되살리지 않음
+            // 방 사이(문 열림~다음 웨이브 전)에는 잡을 몬스터가 없어 콤보 시간을 멈춤
+            var moving = state.Phase != LanPhase.Waves && state.Phase != LanPhase.Objective && state.Phase != LanPhase.Failed;
+            if (_rebaseKills) // 복귀: 누적 처치를 새 콤보로 보지 않고, 옛 콤보도 되살리지 않음 (승강기로 이어진 전투만 예외)
             {
                 _lastKills = kills;
-                _comboKills = 0;
-                _comboUntil = float.NegativeInfinity;
+                _comboKills = kills > 0 && kills == _rideKills ? _rideCombo : 0;
+                _rideKills = _rideCombo = 0;
+                moving |= _comboKills > 0;
                 _rebaseKills = false;
             }
+            if (moving) _comboUntil = now + _comboSeconds * MoveGrace;
             var before = _comboKills;
             var broken = false;
             if (kills < _lastKills || now >= _comboUntil) // 끊김(시간 초과·다시 시작). 같은 수가 이어져도 지움
@@ -171,7 +177,12 @@ namespace N3.Client.Battle
                 _comboUntil = now + _comboSeconds;
             }
             _lastKills = kills;
-            _combo.fillAmount = _comboKills > 0 ? (_comboUntil - now) / _comboSeconds : 0f;
+            if (state.Phase == LanPhase.Complete)
+            {
+                _rideKills = kills;
+                _rideCombo = _comboKills;
+            }
+            _combo.fillAmount = _comboKills > 0 ? Mathf.Clamp01((_comboUntil - now) / _comboSeconds) : 0f;
             _kills.text = _comboKills.ToString(); // 끊겨도 "0" 을 보여 줌
             if (_wave)
             {

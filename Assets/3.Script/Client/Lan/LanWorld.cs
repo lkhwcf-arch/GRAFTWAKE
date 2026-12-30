@@ -122,7 +122,7 @@ namespace N3.Client.Lan
             LocalId = LanSession.LocalPlayerId;
             if (LanSession.IsHost) _addresses = LanSession.LocalAddresses();
             _hud = BattleHud.Create(transform);
-            _hud.ResetKills(); // 2스테이지처럼 처치가 쌓인 채 새 화면이 떠도, 누적 처치를 새 콤보로 세지 않음
+            _hud.ResetKills(); // 2스테이지처럼 처치가 쌓인 채 새 화면이 떠도, 누적 처치를 새 콤보로 세지 않음 (타기 전 콤보는 이어짐)
             _link = GraftLink.Create(transform);
             // 카메라에 따로 붙여 결과 화면에서 이 화면이 꺼져도 사망 확대를 마치고 유지함
             _combat = _view.gameObject.AddComponent<CombatCamera>();

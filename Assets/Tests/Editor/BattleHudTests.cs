@@ -23,7 +23,7 @@ namespace N3.Client.Tests
                 hud.Prepare(8f);
                 var state = new LanSnapshot
                 {
-                    Tick = 30 * 198, TeamKills = 42, UltimatePoints = 45f,
+                    Tick = 30 * 198, TeamKills = 42, Phase = LanPhase.Waves, UltimatePoints = 45f,
                     Players = new[]
                     {
                         new LanPlayerState { Id = 1, Hp = data.health.maxHp * 0.5f, Stamina = data.dash.cost * 1.5f, WeaponSlot = 1, Ammo = 24, Rage = data.rage.maxGauge * 0.25f },
@@ -132,7 +132,7 @@ namespace N3.Client.Tests
                 int aura = 0;
                 void Show(uint teamKills, float now)
                 {
-                    hud.Show(new LanSnapshot { TeamKills = teamKills, Players = new LanPlayerState[0] }, 1, data, now);
+                    hud.Show(new LanSnapshot { TeamKills = teamKills, Phase = LanPhase.Waves, Players = new LanPlayerState[0] }, 1, data, now);
                     shown = Panels.Child<TMP_Text>(hud, "Kills").text;
                     ring = Panels.Child<Image>(hud, "Kills_Ring_Fill").fillAmount;
                     aura = wave.Kills;
@@ -175,6 +175,55 @@ namespace N3.Client.Tests
                 Assert.AreEqual("0", shown, "시간 지난 옛 콤보를 되살리지 않음");
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void Combo_HoldsBetweenRooms_AndAcrossLiftSceneChange()
+        {
+            var hud = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
+            var next = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
+            var fresh = Object.Instantiate(Resources.Load<BattleHud>("UI/BattleHud"));
+            try
+            {
+                var data = BalanceJson.LoadPlayer();
+                string Show(BattleHud on, LanPhase phase, uint kills, float now)
+                {
+                    on.Show(new LanSnapshot { TeamKills = kills, Phase = phase, Players = new LanPlayerState[0] }, 1, data, now);
+                    return Panels.Child<TMP_Text>(on, "Kills").text;
+                }
+
+                hud.Prepare(8f);
+                Assert.AreEqual("0", Show(hud, LanPhase.Waves, 0, 0f));
+                Assert.AreEqual("30", Show(hud, LanPhase.Waves, 30, 1f));
+                Assert.AreEqual("30", Show(hud, LanPhase.Cleared, 30, 5f));
+                Assert.AreEqual("30", Show(hud, LanPhase.Cleared, 30, 60f), "문이 열린 뒤 다음 방까지: 멈춤");
+                Assert.AreEqual("30", Show(hud, LanPhase.StartDelay, 30, 62f));
+                Assert.AreEqual(1f, Panels.Child<Image>(hud, "Kills_Ring_Fill").fillAmount, 0.001f, "링은 가득 찬 채");
+                Assert.AreEqual("30", Show(hud, LanPhase.Waves, 30, 77f), "첫 몬스터에게 닿을 16초");
+                Assert.AreEqual("33", Show(hud, LanPhase.Waves, 33, 77.5f));
+                Assert.AreEqual("0", Show(hud, LanPhase.Waves, 33, 85.5f), "웨이브 중에는 그대로 8초");
+                Assert.AreEqual("7", Show(hud, LanPhase.Waves, 40, 86f));
+                Assert.AreEqual("7", Show(hud, LanPhase.Complete, 40, 90f), "승강기 탑승");
+
+                next.Prepare(8f);
+                next.ResetKills();
+                Assert.AreEqual("7", Show(next, LanPhase.Waiting, 40, 120f), "2스테이지 새 HUD 가 이어받음");
+                Assert.AreEqual("9", Show(next, LanPhase.Waves, 42, 130f));
+
+                fresh.Prepare(8f);
+                fresh.ResetKills();
+                Assert.AreEqual("0", Show(fresh, LanPhase.Waiting, 40, 140f), "한 번만 이어받음");
+
+                Show(next, LanPhase.Complete, 42, 141f);
+                fresh.ResetKills();
+                Assert.AreEqual("0", Show(fresh, LanPhase.Waiting, 0, 142f), "새 전투는 0 부터");
+            }
+            finally
+            {
+                Object.DestroyImmediate(hud.gameObject);
+                Object.DestroyImmediate(next.gameObject);
+                Object.DestroyImmediate(fresh.gameObject);
+            }
         }
 
         [Test]
