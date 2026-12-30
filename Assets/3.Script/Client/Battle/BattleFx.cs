@@ -84,7 +84,8 @@ namespace N3.Client.Battle
     }
 
     /// <summary>
-    /// 보이는 탄만: 총구에서 나와 판정 탄도(가슴 높이 출발점 + 방향 × 거리)가 첫 벽에 닿는 자리까지 한 직선으로 납니다. 판정·네트워크 값은 그대로.
+    /// 보이는 탄만: 총구에서 나와 판정 탄도(총구 선 위의 가슴 높이 출발점 GunAim.Origin + 방향 × 거리)와 나란히 첫 벽까지 한 직선으로 납니다. 판정·네트워크 값은 그대로.
+    /// 높이·좌우 차이는 끝까지 그대로: 도중에 판정 탄도로 옮겨 가면 화면에서 커서를 비켜 감 (2인은 뛰면서 쏘면 서버 한 스텝만큼 좌우로도 차이 남). 앞쪽 차이만 벽에서 0.
     /// 날아가는 도중(조준점 등)에 합류하면 그 자리에서 탄 선이 꺾여 보임.
     /// </summary>
     static class ShotTrail
@@ -104,8 +105,8 @@ namespace N3.Client.Battle
         }
 
         /// <summary>판정 탄 위치(path)에서 지금 보일 위치.</summary>
-        internal static Vector3 At(Vector3 path, Vector3 offset, float travelled, float join) =>
-            travelled >= join ? path : path + offset * (1f - travelled / join);
+        internal static Vector3 At(Vector3 path, Vector3 direction, Vector3 offset, float travelled, float join) =>
+            path + offset - direction * (Vector3.Dot(offset, direction) * (travelled >= join ? 1f : travelled / join));
     }
 
     /// <summary>선 표시(공격 범위·스폰 경고·레이저).</summary>
@@ -180,12 +181,12 @@ namespace N3.Client.Battle
         /// <summary>작은 불꽃: 맞은 자리, 원거리 몬스터 발사.</summary>
         internal static void Spark(Vector3 at, Vector3 forward, float size = 0.55f, float lift = 0f) => Play(BattleAssets.Get.ember, at - View * lift, Along(forward), size);
 
-        /// <summary>몬스터 피격 피 (카메라 쪽 1 당김): CreatureHit 줄기를 monsterBlood 색(알파 = 밝기)으로 칠함.</summary>
+        /// <summary>몬스터 피격 피 (카메라 쪽 1 당김): Gush 줄기를 monsterBlood 색(알파 = 밝기)으로 칠함. 플레이어는 몸에서 피가 튀지 않음 (화면 피 BloodScreen).</summary>
         /// <param name="kill">처치: 일반 피격보다 크게 (KillGush 배), 옆으로 한 줄기 더.</param>
         internal static GameObject MonsterHit(Vector3 at, Vector3 direction, bool kill = false)
         {
             if (kill) MonsterHit(at, Quaternion.Euler(0f, Random.value < 0.5f ? 40f : -40f, 0f) * direction);
-            var effect = Gush(at, direction, 1, 1, kill ? GushSize * KillGush : GushSize); // 풀 변형 1: 몬스터 색이 플레이어 피에 섞이지 않게
+            var effect = Gush(at - View, direction, kill ? GushSize * KillGush : GushSize);
             if (!effect) return null;
             var blood = BattleAssets.Get.monsterBlood;
             var stream = effect.GetComponentInChildren<BFX_ManualAnimationUpdate>(true);
@@ -200,19 +201,16 @@ namespace N3.Client.Battle
         static MaterialPropertyBlock _bloodProps;
 
         /// <summary>실제 피해 때 몸에서 direction 쪽(맞은 면 바깥)으로 한 줄기 왈칵 튀는 피. 수평 성분이 없으면 아무 쪽. 바닥에는 자국을 남기지 않음 (프리팹 바닥 데칼은 끔).</summary>
-        internal static GameObject CreatureHit(Vector3 at, Vector3 direction, float lift = 0f) => Gush(at, direction, lift, 0, GushSize);
-
-        static GameObject Gush(Vector3 at, Vector3 direction, float lift, int variant, float size)
+        static GameObject Gush(Vector3 at, Vector3 direction, float size)
         {
             var gush = BattleAssets.Get.bloodGush;
             if (gush == null || gush.Length == 0) return null;
             var prefab = gush[Random.Range(0, gush.Length)];
             if (!prefab) return null;
-            at -= View * lift;
             var flat = BattleMath.Flat(direction);
             // 피 메시는 로컬 +X 로 흐름 (KriptoFX Readme 의 Euler(0, atan2 + 270) 와 같음)
             var yaw = flat.sqrMagnitude > 1e-6f ? Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg - 90f : Random.Range(0f, 360f);
-            var effect = FxPool.Take(prefab, variant, at, Quaternion.Euler(0f, yaw, 0f), size, GushSeconds); // 편집 모드(테스트)는 부른 쪽이 지움
+            var effect = FxPool.Take(prefab, 0, at, Quaternion.Euler(0f, yaw, 0f), size, GushSeconds); // 편집 모드(테스트)는 부른 쪽이 지움
             var decal = effect.GetComponentInChildren<BFX_DecalSettings>(true);
             if (decal) decal.gameObject.SetActive(false);
             return effect;
@@ -272,9 +270,11 @@ namespace N3.Client.Battle
         }
 
         /// <summary>플레이어 탄이 맵 콜라이더(CoverMask: 캐릭터·몬스터 제외)에 맞았으면 맞은 면에 금속 불꽃과 탄흔. 허공·몬스터면 false, 아무것도 없음.</summary>
-        internal static bool GunHit(Vector3 from, Vector3 direction, float distance)
+        /// <param name="offset">보이는 탄과 판정 탄의 차이 (ShotTrail). 보이는 탄 앞에 벽이 없으면 판정 자리에 남김</param>
+        internal static bool GunHit(Vector3 from, Vector3 direction, float distance, Vector3 offset = default)
         {
-            if (!Physics.Raycast(from, direction, out var hit, distance, BattleMath.CoverMask, QueryTriggerInteraction.Ignore)) return false;
+            if (!Physics.Raycast(from + Vector3.ProjectOnPlane(offset, direction), direction, out var hit, distance, BattleMath.CoverMask, QueryTriggerInteraction.Ignore)
+                && !Physics.Raycast(from, direction, out hit, distance, BattleMath.CoverMask, QueryTriggerInteraction.Ignore)) return false;
             var assets = BattleAssets.Get;
             Play(assets.gunImpact, hit.point, Quaternion.LookRotation(hit.normal), GunSize); // +Z 가 면 바깥
             // +Z 가 면 바깥 (단면 메시, RVFX 예제도 hit.normal 을 앞으로). 살짝 띄워 면과 겹쳐 깜빡이지 않게
@@ -589,10 +589,12 @@ namespace N3.Client.Battle
     sealed class BulletTrails
     {
         internal const float Length = 1.4f, Width = 0.10f; // 가늘고 짧게: 날렵한 탄
+        const float GlowWidth = 0.75f; // 탄 선을 감싸는 빛. 앞뒤로도 절반만큼 더 나감
         // 노란 탄: 원본 HDR 흰색(16,16,16)은 블룸에서 하얗게 날아가므로 노란 끼가 남는 밝기로 낮춤 (리니어 값, B 는 거의 0)
-        internal static readonly Vector4 Tint = new Vector4(2.4f, 1.6f, 0.1f, 1f);
+        internal static readonly Vector4 Tint = new Vector4(4.5f, 2.8f, 0.18f, 1f);
         static readonly int TrailLengthId = Shader.PropertyToID("_TrailLength");
         readonly System.Collections.Generic.Stack<LineRenderer> _free = new System.Collections.Generic.Stack<LineRenderer>();
+        readonly System.Collections.Generic.Dictionary<LineRenderer, LineRenderer> _glows = new System.Collections.Generic.Dictionary<LineRenderer, LineRenderer>();
         readonly MaterialPropertyBlock _props = new MaterialPropertyBlock();
         readonly Material _material;
         internal Transform Root { get; }
@@ -616,31 +618,45 @@ namespace N3.Client.Battle
             while (!line && _free.Count > 0) line = _free.Pop(); // 밖에서 지워진 것은 건너뜀
             if (!line)
             {
-                line = new GameObject("BulletTrail").AddComponent<LineRenderer>();
-                line.transform.SetParent(Root, false);
-                line.sharedMaterial = _material;
-                line.positionCount = 2;
-                line.widthMultiplier = Width;
-                line.textureMode = LineTextureMode.Stretch;
-                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                line.receiveShadows = false;
+                line = Line("BulletTrail", Root, _material, Width);
+                var glow = BattleAssets.Get.gunGlow;
+                if (glow) _glows[line] = Line("Glow", line.transform, glow, GlowWidth);
             }
             line.enabled = false; // 첫 Show 전에 지난 탄 자리가 보이지 않게
+            if (_glows.TryGetValue(line, out var around)) around.enabled = false;
             line.gameObject.SetActive(true);
+            return line;
+        }
+
+        static LineRenderer Line(string title, Transform parent, Material material, float width)
+        {
+            var line = new GameObject(title).AddComponent<LineRenderer>();
+            line.transform.SetParent(parent, false);
+            line.sharedMaterial = material;
+            line.positionCount = 2;
+            line.widthMultiplier = width;
+            line.textureMode = LineTextureMode.Stretch;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
             return line;
         }
 
         /// <summary>판정 탄(path·travelled)과 총구 합류(offset·join) 그대로. 점 0 = 탄 머리, 점 1 = 꼬리.</summary>
         internal void Show(LineRenderer line, Vector3 path, Vector3 direction, Vector3 offset, float travelled, float join)
         {
-            var head = ShotTrail.At(path, offset, travelled, join);
+            var head = ShotTrail.At(path, direction, offset, travelled, join);
             var back = Mathf.Min(Length, travelled);
-            var tail = ShotTrail.At(path - direction * back, offset, travelled - back, join);
+            var tail = ShotTrail.At(path - direction * back, direction, offset, travelled - back, join);
             line.SetPosition(0, head);
             line.SetPosition(1, tail);
             _props.SetFloat(TrailLengthId, Vector3.Distance(head, tail));
             line.SetPropertyBlock(_props);
             line.enabled = true;
+            if (!_glows.TryGetValue(line, out var glow)) return;
+            var reach = direction * (GlowWidth * 0.5f);
+            glow.SetPosition(0, head + reach);
+            glow.SetPosition(1, tail - reach);
+            glow.enabled = true;
         }
 
         /// <summary>탄 끝. 두 번 불러도 한 번만 돌려받음.</summary>
@@ -659,6 +675,7 @@ namespace N3.Client.Battle
         internal void Dispose()
         {
             _free.Clear();
+            _glows.Clear();
             if (Application.isPlaying)
             {
                 if (_material) Object.Destroy(_material);

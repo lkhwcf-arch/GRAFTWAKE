@@ -238,9 +238,12 @@ namespace N3.Client.Tests
             Run(0.3f);
             var monster = _battle.Spawn(P1.Position + Vector3.back * 5f, MonsterKind.Melee, false); // 등장 전이라 스스로 안 움직임
             var start = monster.Position;
+            while (_battle.TryTakeEvents(out _)) { }
             P1.Receive(new PlayerInput { WeaponSlot = 2, AimYaw = 180f, FireCount = 1 });
             Run(0.4f);
             Assert.AreEqual(1u, P1.AttackCount);
+            Assert.IsTrue(_battle.TryTakeEvents(out var events));
+            Assert.Less((new Vector3(events.Shots[0].Origin.X, events.Shots[0].Origin.Y, events.Shots[0].Origin.Z) - GunAim.Origin(P1.Chest, P1.Forward)).magnitude, 1e-3f, "탄은 총구 선에서 나감 (조준 보정과 짝, LAN 과 같음)");
             Assert.That(start.z - monster.Position.z, Is.InRange(0.5f, ServerBattle.ShotgunKnockback + 0.01f), "맞은 방향으로 펠릿 합쳐 1.2m 안");
             Assert.That(Mathf.Abs(monster.Position.x - start.x), Is.LessThan(0.3f));
 

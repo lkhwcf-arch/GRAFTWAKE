@@ -164,7 +164,7 @@ namespace N3.Client.Testing
                     if (enemy != null)
                     {
                         var aim = (grabber != null ? (V(grabber.Position) + V(held.Position)) * 0.5f : V(enemy.Position)) - at;
-                        input.AimYaw = Mathf.MoveTowardsAngle(input.AimYaw, Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg, 30f); // 초당 약 600도
+                        input.AimYaw = Mathf.MoveTowardsAngle(input.AimYaw, GunAim.Yaw(aim), 30f); // 초당 약 600도
                     }
                     if (mode == "win" && !bait && !idle && (other != null ? (V(other.Position) - at).magnitude > 6f : gap < 2.8f) && Time.realtimeSinceStartup >= dashAt)
                     { input.DashCount++; dashAt = Time.realtimeSinceStartup + 1f; }

@@ -26,6 +26,8 @@ namespace N3.Client.Battle
         public GameObject gunDecal;
         [Tooltip("MuzzleFlash_BulletTrail.mat: 플레이어 탄 선 (복사해서 씀). 비우면 단색 구")]
         public Material gunTrail;
+        [Tooltip("BulletGlow.mat: 플레이어 탄 선을 감싸는 번지는 빛 (더하기). 비우면 생략")]
+        public Material gunGlow;
         [Header("Assets/GW_CombatFX")]
         [Tooltip("01_DashBurst: 대시 1회 (0.59초, +Z 가 대시 방향, 발 기준)")]
         public GameObject dashBurst;
@@ -40,6 +42,11 @@ namespace N3.Client.Battle
         [Header("Assets/1.Scene/Stage1")]
         [Tooltip("BattleRig: Stage1 의 플레이어(테스트 큐브)와 따라가는 카메라 묶음. 플레이어가 없는 씬(2스테이지)에 도착할 때 놓음")]
         public GameObject battleRig;
+        [Header("화면 피 (BloodScreen)")]
+        [Tooltip("Screen Damage 의 Bloody Frame: 체력이 낮을 때 테두리. 비우면 화면 피 생략")]
+        public Texture2D bloodFrame;
+        [Tooltip("ScreenSplat: 피격 때 튀는 핏자국 (2 x 2칸, 색 포함). 비우면 화면 피 생략")]
+        public Texture2D bloodSplat;
         [Header("몬스터 피격 피")]
         [Tooltip("몬스터 몸에서 튀는 피 색. 알파 = 밝기, 0이면 원본 혈액 재질 그대로")]
         public Color32 monsterBlood = new Color32(226, 11, 22, 255);

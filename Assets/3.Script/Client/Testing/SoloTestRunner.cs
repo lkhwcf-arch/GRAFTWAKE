@@ -174,6 +174,7 @@ namespace N3.Client.Testing
             if (mover.ViewCamera) _camera = mover.ViewCamera.gameObject.AddComponent<CombatCamera>(); // 전투 화면(LanWorld)과 같은 연출
             if (_playerData != null && _monsterData != null)
             {
+                if (_camera) _camera.MaxHp = _playerData.health.maxHp;
                 _combat = mover.gameObject.AddComponent<SoloPlayer>();
                 _combat.Init(_playerData, _monsters);
                 mover.Drive = _combat.Velocity;
@@ -386,11 +387,7 @@ namespace N3.Client.Testing
         internal void PreviewCamera(int index)
         {
             if (!_camera) return;
-            if (index <= 2)
-            {
-                _camera.Preview(index, Time.unscaledTime);
-                if (index == 1 && _player) BattleFx.CreatureHit(SoloPlayer.Chest(_player), _player.forward, 0.5f); // 피격 미리보기: 실제 피격과 같은 피
-            }
+            if (index <= 2) _camera.Preview(index, Time.unscaledTime);
             else if (index == 3 || index == 5 || index == 8) // 5 쓰러짐(10_Down), 3 사망(소생 시간 초과, 10_Death), 8 광폭화 100% 사망(10_Death)
             {
                 _previewDowned = true;
@@ -424,8 +421,8 @@ namespace N3.Client.Testing
 
         string Record() => _combat == null ? "" : $"{RoomId} 웨이브 {_wave + 1}, 처치 {_combat.Kills}, 준 피해 {_combat.DamageDealt:0}, 받은 피해 {_combat.DamageTaken:0}({_combat.HitsTaken}회), 가드 {_combat.Guarded}, 회복 {_combat.Healed:0}";
 
-        /// <summary>1-1 이 아닌 방의 데이터 (ServerBattle.RoomJson 과 같음).</summary>
-        StageMapJson RoomJson => _room == 2 ? _next : _room - StageTwoLayout.Room < _rooms.Length ? _rooms[_room - StageTwoLayout.Room] : null;
+        /// <summary>1-1 이 아닌 방의 데이터 (ServerBattle.RoomJson 과 같음). 1-1 은 _map 을 쓰므로 null.</summary>
+        StageMapJson RoomJson => _room == 1 ? null : _room == 2 ? _next : _room - StageTwoLayout.Room < _rooms.Length ? _rooms[_room - StageTwoLayout.Room] : null;
         bool HasNextHall => _room - StageTwoLayout.Room + 1 < _rooms.Length;
         string RoomId => _room == 1 ? _map.mapId : RoomJson?.map.mapId ?? "2스테이지";
         int WaveCount => _room == 1 ? _map.spawnPolicy.waves.Length : RoomJson.map.waves.Length;

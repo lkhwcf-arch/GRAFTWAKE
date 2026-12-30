@@ -290,16 +290,69 @@ namespace N3.Client.Tests
         [Test]
         public void Blood_OnMyHpDropOnly_FadesOut()
         {
+            _a.Combat.MaxHp = 100;
+            var blood = _a.Combat.Blood;
+            Assert.IsTrue(blood, "BattleAssets 에 bloodFrame·bloodSplat 연결 필요");
+            int Shown(float now) { blood.Step(_a.Combat.HpShare, true, now); return blood.Shown; }
             _a.Feed(S(1, P(1), P(2)), 1f);
             _a.Feed(S(2, P(1), P(2, 50f)), 2f);
-            Assert.AreEqual(0f, _a.Combat.BloodShare(2.01f), "동료 피격은 없음");
-            _a.Feed(S(3, P(1, 80f), P(2, 50f)), 3f);
-            Assert.AreEqual(1f, _a.Combat.BloodShare(3.03f));
-            Assert.That(_a.Combat.BloodShare(3.3f), Is.GreaterThan(0f).And.LessThan(1f));
-            Assert.AreEqual(0f, _a.Combat.BloodShare(3.6f), "0.51초 뒤 사라짐");
+            Assert.AreEqual(0, Shown(2.01f), "동료 피격은 없음");
+            _a.Feed(S(3, P(1, 95f), P(2, 50f)), 3f);
+            Assert.AreEqual(2, Shown(3.03f), "약한 피격: 두 방울");
+            Assert.AreEqual(0, Shown(4.5f), "1.4초 뒤 사라짐");
+            _a.Feed(S(4, P(1, 50f), P(2, 50f)), 5f);
+            Assert.AreEqual(4, Shown(5.03f), "큰 피격: 네 방울까지");
+            for (uint i = 0; i < 9; i++) _a.Feed(S(5 + i, P(1, 49f - i), P(2, 50f)), 5.1f);
+            Assert.AreEqual(8, Shown(5.2f), "연속 피격도 여덟 방울까지");
             _a.Combat.Restart();
-            _a.Feed(S(10, P(1, 10f), P(2)), 4f);
-            Assert.AreEqual(0f, _a.Combat.BloodShare(4.01f), "다시 시작한 첫 스냅샷은 기준만");
+            _a.Feed(S(20, P(1, 45f), P(2)), 5.3f);
+            Assert.AreEqual(0, Shown(5.31f), "다시 시작한 첫 스냅샷은 기준만");
+            var hud = Resources.Load<N3.Client.Battle.BattleHud>("UI/BattleHud").GetComponent<Canvas>();
+            Assert.Less(blood.GetComponent<Canvas>().sortingOrder, hud.sortingOrder, "HUD 를 가리지 않음");
+        }
+
+        [Test]
+        public void BloodFrame_FlashesOnMyHit_AtAnyHp()
+        {
+            _a.Combat.MaxHp = 100;
+            var blood = _a.Combat.Blood;
+            float Frame(float now) { blood.Step(_a.Combat.HpShare, true, now); return blood.Frame; }
+            _a.Feed(S(1, P(1), P(2)), 1f);
+            _a.Feed(S(2, P(1), P(2, 50f)), 2f);
+            Assert.AreEqual(0f, Frame(2f), "동료 피격은 없음");
+            _a.Feed(S(3, P(1, 95f), P(2, 50f)), 2f);
+            var weak = Frame(2.01f);
+            Assert.Greater(weak, 0.4f, "체력이 높아도 바로 보임");
+            Assert.That(Frame(2.11f), Is.GreaterThan(0f).And.LessThan(weak), "서서히 옅어짐");
+            for (int i = 0; i < 10; i++) Frame(2.2f + i * 0.1f);
+            Assert.AreEqual(0f, blood.Frame, "체력이 높으면 완전히 사라짐");
+            for (uint i = 0; i < 9; i++) _a.Feed(S(4 + i, P(1, 90f - i * 5f), P(2, 50f)), 3.2f);
+            Assert.Less(Frame(3.21f), 0.66f, "연속 피격은 쌓이지 않음");
+            _a.Combat.Restart();
+            Assert.AreEqual(0f, Frame(3.22f), "다시 시작하면 지움");
+        }
+
+        [Test]
+        public void BloodFrame_DeepensWithLowHp_ClearsWhenHealed()
+        {
+            var blood = _a.Combat.Blood;
+            uint tick = 0;
+            float now = 0f;
+            float Frame(float hp)
+            {
+                _a.Feed(S(++tick, P(1, hp)), now);
+                for (int i = 0; i < 20; i++) blood.Step(_a.Combat.HpShare, true, now += 0.1f);
+                return blood.Frame;
+            }
+
+            Assert.AreEqual(0f, Frame(10f), "최대 체력을 모르면 그리지 않음");
+            _a.Combat.MaxHp = 100;
+            Assert.AreEqual(0f, Frame(41f));
+            var low = Frame(35f);
+            Assert.That(low, Is.GreaterThan(0.2f).And.LessThan(0.5f));
+            Assert.Greater(Frame(22f), low, "낮을수록 짙게");
+            Assert.AreEqual(0.75f, Frame(0f), 1e-4f, "쓰러짐: 맥박 없이 가장 짙게");
+            Assert.AreEqual(0f, Frame(80f), "회복하면 사라짐");
         }
 
         [Test]

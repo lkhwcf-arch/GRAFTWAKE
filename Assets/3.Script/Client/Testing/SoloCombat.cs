@@ -303,7 +303,7 @@ namespace N3.Client.Testing
                 return;
             }
             _ammo[_weapon]--;
-            var origin = Chest(transform);
+            var origin = GunAim.Origin(Chest(transform), transform.forward);
             Vector3? muzzle = null;
             if (_visual != null && _visual.TryGetMuzzle(out var tip))
             {
@@ -382,7 +382,7 @@ namespace N3.Client.Testing
                     _shots.RemoveAt(i);
                     continue;
                 }
-                var at = ShotTrail.At(shot.Position, shot.Offset, shot.Travelled, shot.Join);
+                var at = ShotTrail.At(shot.Position, shot.Direction, shot.Offset, shot.Travelled, shot.Join);
                 if (shot.Orb) shot.Orb.transform.position = at;
                 else if (shot.Trail) _trails.Show(shot.Trail, shot.Position, shot.Direction, shot.Offset, shot.Travelled, shot.Join);
                 else Graphics.DrawMesh(_ball, Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * (shot.Weapon == null ? 0.3f : 0.12f)),
@@ -435,7 +435,7 @@ namespace N3.Client.Testing
                     if (shot.Weapon.Pellets > 1) first.Knock(shot.Direction * (ShotgunKnockback / shot.Weapon.Pellets)); // 산탄만, 맞은 방향으로
                     return false;
                 }
-                if (wall) BattleFx.GunHit(shot.Position, shot.Direction, far); // 맵에 막힘 (비행 한도 끝은 step 이 이미 짧음)
+                if (wall) BattleFx.GunHit(shot.Position, shot.Direction, far, shot.Offset); // 맵에 막힘 (비행 한도 끝은 step 이 이미 짧음)
             }
             shot.Position = next;
             shot.Travelled += clear;
@@ -464,11 +464,7 @@ namespace N3.Client.Testing
             DamageTaken += amount;
             HitsTaken++;
             BattleFx.Spark(Chest(transform), transform.forward, 0.8f);
-            if (amount > 0f)
-            {
-                HitFlash.Play(gameObject);
-                BattleFx.CreatureHit(Chest(transform), transform.forward, 0.5f); // 쓰러진 피해도 이 한 번만
-            }
+            if (amount > 0f) HitFlash.Play(gameObject);
             _invulnerableUntil = Time.time + health.hitInvulnerabilitySeconds;
             _stunUntil = Time.time + health.hitStunSeconds;
             if (!Downed)

@@ -1,6 +1,7 @@
 using N3.Client.Battle;
 using N3.Client.Testing;
 using N3.Client.View;
+using N3.Shared.Content;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -74,6 +75,62 @@ namespace N3.Client.Tests
             }
         }
 
+        // 어느 방향·거리의 커서든 총구 선(= 판정 탄도)이 조준점을 지남. 서버·LAN 이 받는 yaw 하나로 다시 계산해도 같음
+        [Test]
+        public void GunAim_MuzzleLinePassesThroughTheAimPoint()
+        {
+            var chest = new Vector3(3f, 1.3f, -2f);
+            for (int angle = 0; angle < 360; angle += 30)
+                for (int distance = 1; distance <= 16; distance *= 2)
+                {
+                    var aim = chest + BattleMath.Forward(angle) * distance;
+                    var yaw = GunAim.Yaw(aim - chest);
+                    Assert.That(yaw, Is.InRange(0f, 360f));
+                    var forward = BattleMath.Forward(yaw);
+                    var origin = GunAim.Origin(chest, forward);
+                    Assert.AreEqual(GunAim.Side, Vector3.Dot(origin - chest, Quaternion.Euler(0f, yaw, 0f) * Vector3.right), 1e-4f, "몸 오른쪽");
+                    Assert.Less(Vector3.Cross(aim - origin, forward).magnitude, 1e-3f, angle + "도 " + distance + "m");
+                }
+            Assert.Less(GunAim.Side, N3.Client.Lan.LanPlayer.BodyRadius, "출발점이 몸통 안");
+        }
+
+        // 2인·LAN 입력: 총은 총구 높이의 총구 선이, 칼은 몸 가운데가 커서를 향함
+        [TestCase(1, true)]
+        [TestCase(2, true)]
+        [TestCase(3, false)]
+        public void LanInput_AimsTheMuzzleLineAtTheCursor(int slot, bool gun)
+        {
+            var go = new GameObject("AimTest");
+            var target = new RenderTexture(1920, 1080, 0);
+            try
+            {
+                var view = go.AddComponent<UnityEngine.Camera>();
+                view.targetTexture = target;
+                go.transform.position = Camera;
+                go.transform.LookAt(Player);
+                var reader = new N3.Client.Lan.LanInputReader(BalanceJson.LoadPlayer());
+                reader.Input.WeaponSlot = (byte)slot;
+                var point = typeof(N3.Client.Lan.LanInputReader).GetMethod("Point", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var body = Player + Vector3.up * (N3.Client.Lan.LanPlayer.Height * 0.5f);
+                foreach (var cursor in new[] { new Vector2(1500f, 700f), new Vector2(400f, 800f), new Vector2(700f, 200f), new Vector2(1300f, 250f) })
+                {
+                    point.Invoke(reader, new object[] { view, cursor, body });
+                    var forward = BattleMath.Forward(reader.Input.AimYaw);
+                    var from = gun ? GunAim.Origin(Player, forward) + Vector3.up * GunAim.MuzzleHeight : Player + Vector3.up * N3.Client.Lan.LanPlayer.ShotHeight;
+                    Vector2 a = view.WorldToScreenPoint(from), b = view.WorldToScreenPoint(from + forward * 2f);
+                    var line = (b - a).normalized;
+                    var gap = cursor - a;
+                    Assert.Less(Mathf.Abs(gap.x * line.y - gap.y * line.x), 0.5f, cursor + " 에서 화면의 탄 선과 커서 거리(픽셀)");
+                    Assert.Greater(Vector2.Dot(gap, line), 0f, "커서 쪽");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(target);
+            }
+        }
+
         [Test]
         public void ShotTrail_LeavesTheMuzzle_FliesStraightToTheWall()
         {
@@ -82,16 +139,17 @@ namespace N3.Client.Tests
             var muzzle = origin + new Vector3(0.2f, -0.15f, 0.7f);
             var (offset, join) = ShotTrail.Start(origin, direction, muzzle, 5f);
             Assert.AreEqual(5f, join, "첫 벽에서 합류");
-            Assert.Less((ShotTrail.At(origin, offset, 0f, join) - muzzle).magnitude, 1e-4f, "보이는 탄은 총구에서 출발");
-            Assert.AreEqual(origin + direction * 5f, ShotTrail.At(origin + direction * 5f, offset, 5f, join), "벽에서는 판정 탄 자리(탄흔)");
-            Assert.Less(Vector3.Angle(ShotTrail.At(origin + direction, offset, 1f, join) - muzzle, origin + direction * 5f - muzzle), 0.1f, "총구에서 벽까지 꺾이지 않음");
-            Assert.Less(Vector3.Angle(ShotTrail.At(origin + direction * 4f, offset, 4f, join) - muzzle, origin + direction * 5f - muzzle), 0.1f, "총구에서 벽까지 꺾이지 않음");
+            Assert.Less((ShotTrail.At(origin, direction, offset, 0f, join) - muzzle).magnitude, 1e-4f, "보이는 탄은 총구에서 출발");
+            var end = origin + direction * 5f + Vector3.up * offset.y + Vector3.right * offset.x;
+            Assert.Less((ShotTrail.At(origin + direction * 5f, direction, offset, 5f, join) - end).magnitude, 1e-4f, "벽에서는 판정 탄과 같은 거리, 높이·좌우는 총구 그대로");
+            Assert.Less(Vector3.Angle(ShotTrail.At(origin + direction, direction, offset, 1f, join) - muzzle, direction), 0.1f, "총구 방향 그대로");
+            Assert.Less(Vector3.Angle(ShotTrail.At(origin + direction * 4f, direction, offset, 4f, join) - muzzle, direction), 0.1f, "총구 방향 그대로");
             var (_, open) = ShotTrail.Start(origin, direction, muzzle, float.PositiveInfinity);
-            Assert.AreEqual(muzzle + direction * 20f, ShotTrail.At(origin + direction * 20f, offset, 20f, open), "벽이 없으면 판정 탄도와 나란히 직진");
+            Assert.AreEqual(muzzle + direction * 20f, ShotTrail.At(origin + direction * 20f, direction, offset, 20f, open), "벽이 없으면 판정 탄도와 나란히 직진");
             var last = float.NegativeInfinity;
             for (var s = 0f; s <= 6f; s += 0.25f)
             {
-                var z = ShotTrail.At(origin + direction * s, offset, s, join).z;
+                var z = ShotTrail.At(origin + direction * s, direction, offset, s, join).z;
                 Assert.Greater(z, last, "뒤로 가지 않음");
                 last = z;
             }
@@ -100,7 +158,7 @@ namespace N3.Client.Tests
             Assert.AreEqual(0.7f + ShotTrail.MinJoin, close, 1e-4f, "총구보다 가까운 벽: 총구 바로 앞에서 합류");
             var (none, _) = ShotTrail.Start(origin, direction, null, 5f);
             Assert.AreEqual(Vector3.zero, none, "칼·맨손: 판정 탄 그대로");
-            Assert.AreEqual(origin, ShotTrail.At(origin, none, 0f, 0f));
+            Assert.AreEqual(origin, ShotTrail.At(origin, direction, none, 0f, 0f));
 
             var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
             try

@@ -176,6 +176,7 @@ namespace N3.Client.Tests
             Assert.AreEqual(1u, P1.AttackCount);
             Assert.IsTrue(_battle.TryTakeEvents(out var events));
             Assert.AreEqual(8, events.Shots.Single().Yaws.Length);
+            Assert.Less((events.Shots.Single().Origin - GunAim.Origin(P1.Chest, P1.Forward)).magnitude, 1e-3f, "탄은 총구 선에서 나감 (조준 보정과 짝)");
         }
 
         // 산탄 자동: 누르고 있으면 연사, 마지막 탄을 쏘면 추가 입력 없이 재장전. 누르고 있는 것은 타이밍 클릭이 아님 (ServerBattleTests 와 같음)

@@ -1,4 +1,5 @@
 using N3.Client.Battle;
+using N3.Shared.Content;
 using N3.Shared.Maps;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -185,12 +186,13 @@ namespace N3.Client.Testing
             else if (keys.digit3Key.wasPressedThisFrame) _weapons.Toggle(PlayerWeapons.Kind.Shotgun);
         }
 
-        // Turns the character toward the mouse cursor at the height bullets fly (feet + shot height), so shots pass under the cursor.
+        // Turns the character toward the mouse cursor. With a gun: the line of the muzzle, not the middle of the body, passes under the cursor (GunAim).
         private void FaceMouse()
         {
             Mouse mouse = Mouse.current;
             float feet = _body != null ? _body.bounds.min.y : transform.position.y;
-            if (mouse == null || !BattleMath.AimPoint(viewCamera, mouse.position.ReadValue(), feet + Lan.LanPlayer.ShotHeight, out Vector3 aim))
+            bool gun = _weapons != null && _weapons.Armed is PlayerWeapons.Kind.Rifle or PlayerWeapons.Kind.Shotgun;
+            if (mouse == null || !BattleMath.AimPoint(viewCamera, mouse.position.ReadValue(), feet + (gun ? GunAim.MuzzleHeight : Lan.LanPlayer.ShotHeight), out Vector3 aim))
             {
                 return;
             }
@@ -199,7 +201,7 @@ namespace N3.Client.Testing
             look.y = 0f;
             if (look.sqrMagnitude > 0.01f)
             {
-                transform.rotation = Quaternion.LookRotation(look);
+                transform.rotation = gun ? Quaternion.Euler(0f, GunAim.Yaw(look), 0f) : Quaternion.LookRotation(look);
             }
         }
 

@@ -70,7 +70,6 @@ namespace N3.Client.Lan
             if (_shown && to.Hp < before.Hp)
             {
                 BattleFx.Spark(Chest, Root.forward, 0.8f);
-                BattleFx.CreatureHit(Chest, Root.forward, 0.5f); // 쓰러진 피해도 이 한 번만 (쓰러짐에 따로 없음)
                 HitFlash.Play(Root.gameObject);
                 if (!to.Downed) _motion.ShowHit();
             }

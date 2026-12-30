@@ -126,6 +126,7 @@ namespace N3.Client.Lan
             _link = GraftLink.Create(transform);
             // 카메라에 따로 붙여 결과 화면에서 이 화면이 꺼져도 사망 확대를 마치고 유지함
             _combat = _view.gameObject.AddComponent<CombatCamera>();
+            _combat.MaxHp = _playerData.health.maxHp;
             _nextRoots = StageDressing.NextAreaRoots(all);
             _nextArea = StageDressing.Hide(_nextRoots); // 1-1 동안 1-2 모습만 숨김
             StageDressing.Haze(all);
@@ -545,12 +546,14 @@ namespace N3.Client.Lan
             return held;
         }
 
-        // 탄이 나는 높이(LanPlayer.Chest, 서버도 같음)에서 마우스가 가리키는 곳을 봄: 탄이 커서 아래를 지나감
+        // 총은 보이는 탄이 나는 총구 높이에서 마우스가 가리키는 곳을 총구 선이 지나게(GunAim), 칼은 몸 가운데가 그쪽을 봄
         void Point(Camera view, Vector2 pointer, Vector3 body)
         {
-            if (!BattleMath.AimPoint(view, pointer, body.y + LanPlayer.ShotHeight - LanPlayer.Height * 0.5f, out var aim)) return;
+            var slot = Input.WeaponSlot;
+            var gun = !(Array.Find(_data.weapons, w => w.slot == slot) ?? _data.weapons[0]).IsBlade;
+            if (!BattleMath.AimPoint(view, pointer, body.y + (gun ? GunAim.MuzzleHeight : LanPlayer.ShotHeight) - LanPlayer.Height * 0.5f, out var aim)) return;
             var look = BattleMath.Flat(aim - body);
-            if (look.sqrMagnitude > 0.01f) Input.AimYaw = Quaternion.LookRotation(look).eulerAngles.y;
+            if (look.sqrMagnitude > 0.01f) Input.AimYaw = gun ? GunAim.Yaw(look) : Quaternion.LookRotation(look).eulerAngles.y;
         }
     }
 
@@ -643,7 +646,7 @@ namespace N3.Client.Lan
                 if (tracer.Id != end.ShotId) continue;
                 if (end.Guarded) BattleFx.Spark(end.Position, -tracer.Direction);
                 // ShotEnd 에 벽 여부가 없어 끝점 앞뒤만 맵 콜라이더 확인: 몬스터 명중(캐릭터 레이어)·허공은 탄흔 없음
-                else if (!tracer.FromMonster) BattleFx.GunHit(end.Position - tracer.Direction * BattleFx.WallProbe, tracer.Direction, BattleFx.WallProbe * 2f);
+                else if (!tracer.FromMonster) BattleFx.GunHit(end.Position - tracer.Direction * BattleFx.WallProbe, tracer.Direction, BattleFx.WallProbe * 2f, tracer.Offset);
                 Remove(i);
                 return;
             }
@@ -666,7 +669,7 @@ namespace N3.Client.Lan
                     Remove(i);
                     continue;
                 }
-                var at = ShotTrail.At(tracer.Position, tracer.Offset, tracer.Travelled, tracer.Join);
+                var at = ShotTrail.At(tracer.Position, tracer.Direction, tracer.Offset, tracer.Travelled, tracer.Join);
                 if (tracer.Orb) tracer.Orb.transform.position = at;
                 else if (tracer.Trail) _trails.Show(tracer.Trail, tracer.Position, tracer.Direction, tracer.Offset, tracer.Travelled, tracer.Join);
                 else Ball(_ball, at, tracer.FromMonster ? 0.3f : 0.12f, tracer.FromMonster ? _monsterShot : _playerShot);

@@ -478,7 +478,7 @@ namespace N3.Server
         internal void Fire(ServerPlayer shooter, float[] yaws)
         {
             var weapon = shooter.Weapon;
-            var origin = shooter.Chest;
+            var origin = GunAim.Origin(shooter.Chest, shooter.Forward);
             AddShots(origin, yaws, weapon.projectileSpeedUnitsPerSecond, FlightRange(origin, yaws),
                 shot => { shot.Owner = shooter; shot.Weapon = weapon; }, shooter.Id, 0);
         }

@@ -82,6 +82,7 @@ MonoBehaviour:
   gunImpact: {fileID: 8135875047387895122, guid: 05672c5835215dc41a893593309c11e2, type: 3}
   gunDecal: {fileID: 2217861451425581658, guid: aef37562dd1b04947a0bd422fc000b37, type: 3}
   gunTrail: {fileID: 2100000, guid: 9a94a64fff161ab439ef657f6aa61300, type: 2}
+  gunGlow: {fileID: 2100000, guid: 49926972539a4b5409bc6a3a0e8e0cf1, type: 2}
   dashBurst: {fileID: 6848702734374755121, guid: fa91151985690f44f9dc05b8cd0f49a1, type: 3}
   monsterOrb: {fileID: 4425941075539524170, guid: e9c7ab73c0beff048ba0d710917e739a, type: 3}
   bloodGush:
@@ -96,6 +97,8 @@ MonoBehaviour:
   - {fileID: 3034872428933141512, guid: 52d94bfe44b09ff4b9e9788e9a86a778, type: 3}
   graftLink: {fileID: 4101345471922553910, guid: a1ed6b573d2da3e4abf39a05fe38ed74, type: 3}
   battleRig: {fileID: 9211445098467798615, guid: 34c2414deadfb014caaf5388fd40b3f9, type: 3}
+  bloodFrame: {fileID: 2800000, guid: 1f02fd09ab99fc543aee1cf37385e06b, type: 3}
+  bloodSplat: {fileID: 2800000, guid: a64111e23c2cc9c4d9e6fce701a30b38, type: 3}
   monsterBlood:
     serializedVersion: 2
     rgba: 4279634914

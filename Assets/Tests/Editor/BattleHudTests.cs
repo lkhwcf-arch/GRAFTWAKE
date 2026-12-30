@@ -227,7 +227,7 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void CreatureHit_GushesOneWay_TowardDirection_WithoutFloorDecal()
+        public void MonsterHit_GushesOneWay_TowardDirection_WithoutFloorDecal()
         {
             var gush = BattleAssets.Get.bloodGush;
             Assert.IsNotEmpty(gush, "BattleAssets.bloodGush 연결");
@@ -238,7 +238,7 @@ namespace N3.Client.Tests
                 Assert.AreEqual(1, prefab.GetComponentsInChildren<BFX_ManualAnimationUpdate>(true).Length, prefab.name + ": 사방으로 터지지 않게 줄기 하나만");
             }
 
-            var effect = BattleFx.CreatureHit(new Vector3(0f, 2f, 0f), new Vector3(-1f, 0.3f, 0f));
+            var effect = BattleFx.MonsterHit(new Vector3(0f, 2f, 0f), new Vector3(-1f, 0.3f, 0f));
             try
             {
                 Assert.IsNotNull(effect);
@@ -252,38 +252,31 @@ namespace N3.Client.Tests
         }
 
         [Test]
-        public void MonsterHit_TintsOnlyTheStream_AndLeavesPlayerBloodUnchanged()
+        public void MonsterHit_TintsOnlyTheStream()
         {
             var assets = BattleAssets.Get;
             var original = assets.monsterBlood;
             var props = new MaterialPropertyBlock();
-            GameObject monster = null, player = null;
+            GameObject monster = null;
             try
             {
                 assets.monsterBlood = new Color32(200, 20, 30, 128);
                 monster = BattleFx.MonsterHit(Vector3.up, Vector3.right);
-                player = BattleFx.CreatureHit(Vector3.up, Vector3.right);
                 var stream = monster.GetComponentInChildren<BFX_ManualAnimationUpdate>(true).GetComponent<Renderer>();
                 stream.GetPropertyBlock(props);
                 Assert.AreEqual(assets.monsterBlood, (Color32)props.GetColor("_MonsterBlood"), "rgb = 색, 알파 = 밝기");
-                var effects = new[] { monster, player };
-                for (int e = 0; e < effects.Length; e++)
+                var renderers = monster.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < renderers.Length; i++)
                 {
-                    Assert.IsEmpty(effects[e].GetComponentsInChildren<BFX_DecalSettings>(), "바닥 혈흔 없음");
-                    var renderers = effects[e].GetComponentsInChildren<Renderer>(true);
-                    for (int i = 0; i < renderers.Length; i++)
-                    {
-                        if (renderers[i] == stream) continue;
-                        renderers[i].GetPropertyBlock(props);
-                        Assert.IsFalse(props.HasColor("_MonsterBlood"), "줄기 말고는 색 없음");
-                    }
+                    if (renderers[i] == stream) continue;
+                    renderers[i].GetPropertyBlock(props);
+                    Assert.IsFalse(props.HasColor("_MonsterBlood"), "줄기 말고는 색 없음");
                 }
             }
             finally
             {
                 assets.monsterBlood = original;
                 Object.DestroyImmediate(monster);
-                Object.DestroyImmediate(player);
             }
         }
 

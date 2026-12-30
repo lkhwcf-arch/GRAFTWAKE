@@ -107,10 +107,10 @@ namespace N3.Client.Tests
                 // 총구 합류: 머리·꼬리 모두 ShotTrail.At 위
                 var offset = new Vector3(0.3f, 0.2f, 0f);
                 trails.Show(a, origin + Vector3.forward * 2f, Vector3.forward, offset, 2f, 3f);
-                Assert.Less(Vector3.Distance(ShotTrail.At(origin + Vector3.forward * 2f, offset, 2f, 3f), a.GetPosition(0)), 1e-4f);
+                Assert.Less(Vector3.Distance(ShotTrail.At(origin + Vector3.forward * 2f, Vector3.forward, offset, 2f, 3f), a.GetPosition(0)), 1e-4f);
                 // 꼬리 = 머리 이동거리 2 에서 탄 길이만큼 뒤
                 var tail = 2f - BulletTrails.Length;
-                Assert.Less(Vector3.Distance(ShotTrail.At(origin + Vector3.forward * tail, offset, tail, 3f), a.GetPosition(1)), 1e-4f);
+                Assert.Less(Vector3.Distance(ShotTrail.At(origin + Vector3.forward * tail, Vector3.forward, offset, tail, 3f), a.GetPosition(1)), 1e-4f);
 
                 trails.Give(a);
                 Assert.IsFalse(a.gameObject.activeSelf);

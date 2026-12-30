@@ -19,7 +19,7 @@ namespace N3.Client.View
     /// shortcut: 50킬 감속(0.65배)은 서버가 정한 시작 시점이 없어 줌·HUD 만 (기획서 첫 빌드 기준), 서버 동기 시간 제어가 생기면 그쪽에서.
     /// shortcut: 맵 밖이 보일 때 확대 폭 제한은 맵 경계 자료가 없어 생략, 경계가 오면 Zoom 에서 제한.
     /// 화면 덧그림 (Overlay 가 켜진 동안, 결과 화면에서는 LanWorld 가 끔):
-    /// - 내 HP 감소: 가장자리 피(BloodSplash). 내가 쓰러짐(팀이 살아 있어도): 사망 확대와 같은 확대·초점 + 쓰러짐 안내, 소생·재시작이면 사라짐.
+    /// - 내 HP 감소: 가장자리에 튀는 피, 체력이 낮으면 피 테두리 (BloodScreen, HUD 뒤). 내가 쓰러짐(팀이 살아 있어도): 사망 확대와 같은 확대·초점 + 쓰러짐 안내, 소생·재시작이면 사라짐.
     /// - 궁극기 시작(UltimateSecondsLeft 0 → 양수): 순간 흑백 뒤 천천히 원래 색. 비네트는 씬 전역 볼륨(0.4) 하나만 있어 같은 효과를 덮어써 조정 (겹치지 않음).
     /// shortcut: 궁극기는 팀 공유 값이라 누가 썼는지 스냅샷에 없어 두 화면 모두 흑백, 사용자 번호가 생기면 내 것만.
     /// shortcut: 쓰러짐 안내는 IMGUI, HUD 프리팹에 자리가 생기면 그쪽으로.
@@ -36,7 +36,7 @@ namespace N3.Client.View
         const float DeathZoom = 1.6f, DeathHold = 1f, DeathReturn = 1.5f;
         const uint KillStep = 50;
         const float KillWidth = 1.08f, KillIn = 0.18f, KillHoldUntil = 0.26f, KillOutUntil = 0.41f;
-        const float BloodHold = 0.06f, BloodFade = 0.45f, GrayHold = 0.12f, GrayReturn = 0.9f;
+        const float GrayHold = 0.12f, GrayReturn = 0.9f;
         const float VignetteIntensity = 0.32f, VignetteSmoothness = 0.45f; // 씬 0.4 / 0.5: 피·흑백과 겹쳐 가장자리가 너무 어두워 살짝 낮춤
         /// <summary>50킬 줌 전체 길이 (실시간 초). 1인 테스트 감속이 같은 길이를 씁니다.</summary>
         internal const float KillSeconds = KillOutUntil;
@@ -45,21 +45,24 @@ namespace N3.Client.View
 
         Camera _camera;
         int _me;
-        bool _has, _failing, _dying, _focused, _custom, _flip;
+        bool _has, _failing, _dying, _focused, _custom;
         uint _killStage;
         long _lastAttack = -1; // 이미 흔든 공격 번호 (늘어나기만 함)
         LanSnapshot _last;
         Kind _kind;
         float _shakeAt = float.NegativeInfinity, _hitAt = float.NegativeInfinity, _killAt = float.NegativeInfinity, _deathAt;
-        float _bloodAt = float.NegativeInfinity, _grayAt = float.NegativeInfinity;
+        float _grayAt = float.NegativeInfinity;
         Vector3 _shakeDirection, _focus, _kickDirection;
         (float amplitude, float seconds) _kick;
         float _kickAt = float.NegativeInfinity, _blurAt = float.NegativeInfinity;
         GameObject _post;
         Volume _gray, _blur;
+        BloodScreen _blood;
 
         /// <summary>피·흑백·쓰러짐 안내를 그릴지. 결과 화면에서 끕니다.</summary>
         internal bool Overlay { get; set; } = true;
+        /// <summary>내 최대 체력. 0(모름)이면 낮은 체력 테두리를 그리지 않습니다.</summary>
+        internal int MaxHp { get; set; }
         /// <summary>쓰러짐·사망 띠의 둘째 줄 (LanWorld). 없으면 기본 안내.</summary>
         internal string Notice { get; set; }
 
@@ -88,7 +91,7 @@ namespace N3.Client.View
                         _lastAttack = mine.AttackCount;
                         Hit(-BattleMath.Forward(mine.Yaw), now);
                     }
-                    if (mine.Hp < was.Hp) Hurt(now); // 연속 피격은 진폭을 더하지 않고 다시 시작
+                    if (mine.Hp < was.Hp) Hurt(was.Hp - mine.Hp, now); // 연속 피격은 진폭을 더하지 않고 다시 시작
                     // 나만 쓰러짐(팀은 계속): 사망 확정과 같은 확대·초점을 나에게. 실패 화면 중이면 그쪽이 우선
                     if (mine.Downed && !was.Downed && !_failing)
                     {
@@ -152,12 +155,14 @@ namespace N3.Client.View
             return _kick.amplitude * (u < 0.15f ? Smooth(u / 0.15f) : 1f - Smooth((u - 0.15f) / 0.85f));
         }
 
-        void Hurt(float now)
+        void Hurt(float damage, float now)
         {
             Shake(Kind.Hurt, Vector3.zero, now);
-            _bloodAt = now;
-            _flip = !_flip; // 연속 피격은 좌우를 바꿔 같은 무늬가 반복돼 보이지 않게
+            if (Blood) _blood.Splash(MaxHp > 0 ? damage / MaxHp : 0f, now);
         }
+
+        /// <summary>화면 피. 카메라와 함께 꺼지고 지워짐.</summary>
+        internal BloodScreen Blood => _blood ? _blood : _blood = BloodScreen.Create(transform);
 
         /// <summary>연출을 지우고, 다음 스냅샷을 기준으로 다시 시작합니다 (1인 테스트 미리보기 복귀).</summary>
         internal void Restart()
@@ -165,7 +170,8 @@ namespace N3.Client.View
             _has = false;
             _kind = Kind.None;
             _dying = false;
-            _killAt = _bloodAt = _grayAt = _kickAt = _blurAt = float.NegativeInfinity;
+            _killAt = _grayAt = _kickAt = _blurAt = float.NegativeInfinity;
+            if (_blood) _blood.Clear();
             if (_blur) _blur.weight = 0f; // 꺼진 채 불리면 LateUpdate 가 없어 직접 0
         }
 
@@ -177,7 +183,7 @@ namespace N3.Client.View
                 _hitAt = now;
                 Shake(Kind.Hit, Find(_last, out var mine) ? -BattleMath.Forward(mine.Yaw) : Vector3.zero, now);
             }
-            else if (kind == 1) Hurt(now);
+            else if (kind == 1) Hurt(MaxHp * 0.15f, now);
             else if (kind == 2)
             {
                 MilestoneAt = now;
@@ -186,12 +192,8 @@ namespace N3.Client.View
             else if (kind == 3) _grayAt = now;
         }
 
-        /// <summary>화면 피 진하기 (1 → 0).</summary>
-        internal float BloodShare(float now)
-        {
-            var t = now - _bloodAt;
-            return t < 0f ? 0f : t < BloodHold ? 1f : 1f - Smooth((t - BloodHold) / BloodFade);
-        }
+        /// <summary>최대 체력 대비 내 체력. 아직 모르면 1.</summary>
+        internal float HpShare => MaxHp > 0 && _has && Find(_last, out var mine) ? Mathf.Clamp01(mine.Hp / MaxHp) : 1f;
 
         /// <summary>흑백 비율: 시작 순간 바로 1, 잠깐 유지 뒤 천천히 0.</summary>
         internal float GrayShare(float now)
@@ -297,6 +299,7 @@ namespace N3.Client.View
             var now = Time.unscaledTime;
             Apply(now);
             Post(now);
+            if (Blood) _blood.Step(HpShare, Overlay, now);
         }
 
         void OnDestroy()
@@ -339,9 +342,6 @@ namespace N3.Client.View
         {
             if (!Overlay || Event.current.type != EventType.Repaint) return;
             GUI.depth = 10; // 1인 테스트 패널보다 뒤
-            var now = Time.unscaledTime;
-            var blood = BloodShare(now);
-            if (blood > 0f) CombatFx.ScreenBlood(new Rect(0f, 0f, Screen.width, Screen.height), blood, _flip);
             if (!Downed(out var left)) return;
             // 위쪽 가운데 좁은 띠: 캐릭터(화면 중앙)·HP·킬 숫자를 가리지 않음
             var band = new Rect(Screen.width * 0.225f, Screen.height * 0.07f, Screen.width * 0.55f, Screen.height * 0.17f);

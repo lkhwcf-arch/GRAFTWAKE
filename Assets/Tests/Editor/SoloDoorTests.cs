@@ -104,6 +104,24 @@ namespace N3.Client.Tests
             Assert.IsFalse(GrabHold.PickSpot(anchors, anchors[0], new[] { Vector3.zero }, 20f, (a, b) => false, out _, out _), "가려짐");
         }
 
+        // 1-1 웨이브 시작: 2스테이지 방 목록을 읽지 않고 stage_01_01.json 의 수대로 스폰 목록이 참
+        [Test]
+        public void FirstRoom_BeginsWave()
+        {
+            const System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var map = MapDesignJson.Load();
+            var runner = new GameObject("Solo").AddComponent<SoloTestRunner>();
+            try
+            {
+                typeof(SoloTestRunner).GetField("_map", Private).SetValue(runner, map);
+                typeof(SoloTestRunner).GetMethod("BeginWave", Private).Invoke(runner, new object[] { 0 });
+                var left = (System.Collections.ICollection)typeof(SoloTestRunner).GetField("_left", Private).GetValue(runner);
+                Assert.AreEqual(2, left.Count, "근거리·원거리");
+                Assert.AreEqual("Waves", typeof(SoloTestRunner).GetField("_phase", Private).GetValue(runner).ToString());
+            }
+            finally { Object.DestroyImmediate(runner.gameObject); }
+        }
+
         [Test]
         public void SecondRoomWaves_KeepJsonKindsCountsAnchors()
         {

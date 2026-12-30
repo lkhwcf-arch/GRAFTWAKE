@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using N3.Shared.Characters;
+using N3.Shared.Content;
 using UnityEngine;
 
 namespace N3.Client.Testing
@@ -124,6 +125,7 @@ namespace N3.Client.Testing
         private float _aim, _legTurn;
         private float _reloadTime, _reloadSeconds; // seconds 0: not reloading
         private float _kick; // 1 right after a shot, falls to 0
+        private float _steady; // 0..1: how far the held gun is pinned to the muzzle line of GunAim
         private Slot _stowing, _grab; // battle weapon change: put away by the right hand / to be taken next, still on the body
         private bool _carrying, _hurried; // the new weapon is on its way up / faster, because of an attack
         private float _grabTime;
@@ -223,7 +225,9 @@ namespace N3.Client.Testing
             _kick *= Mathf.Exp(-Time.deltaTime / Kick.seconds);
             if (_kick < 0.01f) _kick = 0f;
             PoseBody(Time.deltaTime, swingAt);
-            if (holding && _inHand.twoHanded && _gliding == null) KickGun();
+            bool aiming = holding && _inHand.twoHanded && _gliding == null;
+            _steady = aiming ? Mathf.MoveTowards(_steady, 1f, Time.deltaTime / AimBlendSeconds) : 0f;
+            if (aiming) KickGun();
 
             // Guns: the right hand takes the handle just before the gun leaves the body and stays on it until it is put back.
             // Blade: the hand only meets the handle in the sheath, then the blade follows the hand.
@@ -301,12 +305,16 @@ namespace N3.Client.Testing
 
         private (float back, float muzzle, float chest, float seconds) Kick => _inHand != null && _inHand.kind == Kind.Shotgun ? ShotgunKick : RifleKick;
 
-        // Moves the held gun from its grip pose: back along the aim and muzzle up around the handle. The hands follow by IK.
+        // Moves the held gun from its grip pose: the muzzle onto the line shots leave from (GunAim), so running does not sway it off the cursor,
+        // then back along the aim and muzzle up around the handle. The hands follow by IK.
         private void KickGun()
         {
             Transform item = _inHand.item;
             item.localPosition = _inHand.gripPosition;
             item.localRotation = _inHand.gripRotation;
+            _inHand.muzzle ??= FindMuzzle(_inHand);
+            Vector3 fromFeet = item.TransformPoint(_inHand.muzzle.Value) - transform.position;
+            item.position += _steady * (transform.right * (GunAim.Side - Vector3.Dot(fromFeet, transform.right)) + transform.up * (GunAim.MuzzleHeight - Vector3.Dot(fromFeet, transform.up)));
             if (_kick <= 0f) return;
             item.RotateAround(item.TransformPoint(_inHand.rightPoint), transform.right, -Kick.muzzle * _kick);
             item.position -= transform.TransformVector(Vector3.forward * (Kick.back * _kick));

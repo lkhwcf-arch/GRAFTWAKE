@@ -6,28 +6,10 @@ using UnityEngine.SceneManagement;
 namespace N3.Client.Battle
 {
     /// <summary>
-    /// 전투 화면 연출 (클라이언트만, 판정·네트워크 없음): 화면 피, 다음 방 가리기, 심연 열기.
-    /// 피 텍스처(Resources/CombatFX/BloodSplash)는 흑백이라 빨강 채널을 투명도로 씁니다 (BloodMask.shader).
+    /// 전투 화면 연출 (클라이언트만, 판정·네트워크 없음): 다음 방 가리기, 심연 열기.
     /// </summary>
     static class CombatFx
     {
-        static Material _screen;
-
-        /// <summary>화면 가장자리 피 (OnGUI Repaint 에서). share 1 → 0.</summary>
-        internal static void ScreenBlood(Rect screen, float share, bool flip)
-        {
-            if (!_screen)
-            {
-                var shader = Shader.Find("GRAFTWAKE/Blood Mask");
-                var image = Resources.Load<Texture2D>("CombatFX/BloodSplash");
-                if (!shader || !image) return;
-                _screen = new Material(shader) { mainTexture = image, color = new Color(0.95f, 0.04f, 0.03f, 0.85f) };
-                _screen.SetFloat("_ZTest", (float)CompareFunction.Always);
-                _screen.SetFloat("_Edge", 1f);
-            }
-            Graphics.DrawTexture(screen, _screen.mainTexture, new Rect(flip ? 1f : 0f, 0f, flip ? -1f : 1f, 1f), 0, 0, 0, 0, new Color(1f, 1f, 1f, share), _screen);
-        }
-
         /// <summary>1-1 동안 다음 방(1-2)의 모습만 숨깁니다. 콜라이더·로직·enabled 는 그대로 (forceRenderingOff). 원래 숨겨 둔 것은 건드리지 않음. (StageDressing)</summary>
         internal static List<Renderer> HideNextArea(Scene scene) => StageDressing.Hide(StageDressing.NextAreaRoots(StageDressing.Walk(scene)));
 

@@ -98,6 +98,38 @@ namespace N3.Client.Tests
             Assert.IsTrue(state.timeParameterActive && state.timeParameter == "SwingTime", "재생 위치는 PlayerWeapons 가 정함");
         }
 
+        // 뛰면서 상체가 흔들려도 총구는 탄이 나가는 선(GunAim)에 그대로
+        [TestCase(PlayerWeapons.Kind.Rifle)]
+        [TestCase(PlayerWeapons.Kind.Shotgun)]
+        public void HeldGun_KeepsTheMuzzleOnTheShotLine_WhileTheBodySways(PlayerWeapons.Kind kind)
+        {
+            const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+            var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/2.Model/Prefabs/Player_Character/Player_Character.prefab"));
+            try
+            {
+                var weapons = player.GetComponentInChildren<PlayerWeapons>();
+                typeof(PlayerWeapons).GetMethod("Awake", Private).Invoke(weapons, null);
+                weapons.Equip(kind, 0f);
+                typeof(PlayerWeapons).GetField("_steady", Private).SetValue(weapons, 1f);
+                weapons.transform.rotation = Quaternion.Euler(0f, 130f, 0f);
+                var hips = player.GetComponentsInChildren<Transform>(true).First(t => t.name == "mixamorig:Hips");
+                var rest = hips.position;
+                foreach (var sway in new[] { Vector3.zero, new Vector3(0.12f, -0.05f, 0f), new Vector3(-0.1f, 0.03f, 0.05f) })
+                {
+                    hips.position = rest + sway;
+                    typeof(PlayerWeapons).GetMethod("LateUpdate", Private).Invoke(weapons, null);
+                    Assert.IsTrue(weapons.TryGetMuzzle(out var muzzle));
+                    var at = Quaternion.Inverse(weapons.transform.rotation) * (muzzle - weapons.transform.position);
+                    Assert.AreEqual(N3.Shared.Content.GunAim.Side, at.x, 1e-3f, "좌우 " + sway);
+                    Assert.AreEqual(N3.Shared.Content.GunAim.MuzzleHeight, at.y, 1e-3f, "높이 " + sway);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(player);
+            }
+        }
+
         // 전투 무기 교체: 총은 손이 닿을 때까지 등에 있고, 그 전에 쏘면 바로 조준 자세. 칼은 들지 않으면 오른쪽 허벅지 칼집
         [Test]
         public void Equip_TakesGunFromTheBack_BladeReturnsToTheRightSheath()
