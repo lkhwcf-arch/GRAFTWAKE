@@ -28,6 +28,7 @@ namespace N3.Client.Battle
         public CharacterMotion(Component root)
         {
             _root = root.gameObject;
+            _root.AddComponent<FogWake>();
             _body = root.GetComponentInChildren<PlayerWeapons>();
             foreach (var animator in root.GetComponentsInChildren<Animator>())
                 foreach (var parameter in animator.parameters)

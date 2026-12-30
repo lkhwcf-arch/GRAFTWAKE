@@ -345,6 +345,27 @@ namespace N3.Client.Tests
             Assert.AreNotEqual(MonsterDeath.Clip("laser", Vector3.forward), MonsterDeath.Clip("laser", Vector3.back));
         }
 
+        // 죽은 순간부터 흩어져, 사망 동작이 끝나기 전 (바닥에 쓰러질 즈음) 몸이 완전히 사라짐
+        [TestCase("melee")]
+        [TestCase("ranged")]
+        [TestCase("laser")]
+        [TestCase("charger")]
+        [TestCase("grabber")]
+        public void MonsterDeath_VanishesByTheTimeItLands(string kind)
+        {
+            var body = BattleAssets.Get.Monster(kind);
+            Assert.IsNotNull(body.GetComponentInChildren<SkinnedMeshRenderer>(), "흩어질 몸");
+            var falls = 0;
+            var clips = body.GetComponentInChildren<Animator>().runtimeAnimatorController.animationClips;
+            for (int i = 0; i < clips.Length; i++)
+            {
+                if (!clips[i].name.StartsWith("Death")) continue;
+                falls++;
+                Assert.That(MonsterDeath.FallSeconds(kind), Is.InRange(clips[i].length * 0.6f, clips[i].length), clips[i].name);
+            }
+            Assert.Greater(falls, 0);
+        }
+
         // 14: 스냅샷에는 누가 죽였는지 없어, 처치 수가 오른 사람 → 가까운 사람 순으로 고름
         [Test]
         public void Killer_IsWhoseKillsRose_ElseTheNearest()

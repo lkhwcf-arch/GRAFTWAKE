@@ -24,8 +24,12 @@ namespace N3.Client.Battle
         internal static int Clip(string kind, Vector3 local) =>
             kind == "grabber" ? 0 : kind == "melee" ? (local.x < -0.4f ? 1 : 0) : kind == "charger" ? (local.z > 0f ? 0 : 1) : kind == "laser" ? (local.z < 0f ? 0 : 1) : local.x < 0f ? 0 : 1;
 
-        internal static void Push(Transform body, Vector3 chest, Vector3 direction, float radius)
+        /// <summary>죽은 순간부터 몸이 바닥에 닿을 때까지 (사망 클립에서 몸 높이가 다 내려온 시각을 잰 값). 이동안 몸이 흩어져 사라집니다.</summary>
+        internal static float FallSeconds(string kind) => kind == "laser" || kind == "grabber" ? 1f : kind == "charger" ? 0.9f : 0.5f;
+
+        internal static void Push(Transform body, string kind, Vector3 chest, Vector3 direction, float radius)
         {
+            GWDeathBurst.Queue(body, chest, direction, radius, FallSeconds(kind));
             var reach = Reach(chest, direction, radius);
             if (reach <= 0f) return;
             var death = body.gameObject.AddComponent<MonsterDeath>();

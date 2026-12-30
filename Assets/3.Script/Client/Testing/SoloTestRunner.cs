@@ -1228,7 +1228,7 @@ namespace N3.Client.Testing
             _animator.SetInteger("DeathIndex", MonsterDeath.Clip(Kind, transform.InverseTransformDirection(push)));
             _animator.SetTrigger("Die");
             _body.enabled = false; // 밀려나는 동안 자리를 되돌리지 않게
-            MonsterDeath.Push(transform, chest, push, Radius);
+            MonsterDeath.Push(transform, Kind, chest, push, Radius);
             Destroy(gameObject, 2.5f);
         }
     }

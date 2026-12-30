@@ -36,6 +36,11 @@ Shader "GRAFTWAKE/Floor Fog"
                 float _Height, _Density, _MaxOpacity, _Scale, _Drift, _AbyssOpacity, _Puffiness, _LightGlow;
             CBUFFER_END
 
+            #define WAKES 32
+            #define WAKE_SECONDS 1.6 // 갈라졌다 다시 덮일 때까지
+            #define WAKE_SPREAD 3.6 // 쐐기 한쪽이 벌어지는 속도 (m/s). 클수록 넓은 V
+            #define WAKE_CLEAR 0.6 // 쐐기 안이 가장 많이 걷힌 정도
+            float4 _FogWakeFrom[WAKES], _FogWakeTo[WAKES]; // FogWake.cs: 지나온 선분의 양 끝(xz)과 시각. From.w 1 = 쓰는 칸
             float4 _FogGaps[2]; // FogGap.cs: 누운 몸 자리(xyz)와 걷힌 정도(w)
 
             struct Varyings
@@ -79,14 +84,42 @@ Shader "GRAFTWAKE/Floor Fog"
                 float thickness = clamp(below, 0.0, _Height); // 심연 위도 바닥과 같은 두께
                 float abyss = lerp(1.0, _AbyssOpacity, smoothstep(_Height + 0.5, _Height + 3.0, below));
 
-                float2 p = input.positionWS.xz * _Scale;
+                // 지나간 자리: 발밑을 꼭짓점으로 벌어지는 쐐기. 밀린 안개는 두 변에 옅게 쌓이고, 오래될수록 변이 풀어짐
+                float edge = 1e3, total = 0.0, wakeAge = 0.0; // edge: 쐐기 변까지의 거리 (안쪽 음수)
+                float2 push = 0.0;
+                for (int w = 0; w < WAKES; w++)
+                {
+                    float2 from = _FogWakeFrom[w].xy, path = _FogWakeTo[w].xy - from, away = surface.xz - from;
+                    float along = saturate(dot(away, path) / max(dot(path, path), 1e-4));
+                    float seconds = _Time.y - lerp(_FogWakeFrom[w].z, _FogWakeTo[w].z, along);
+                    if (_FogWakeFrom[w].w <= 0.0 || seconds < 0.0 || seconds >= WAKE_SECONDS) continue;
+                    away -= path * along;
+                    float far = length(away), gap = far - 0.25 - WAKE_SPREAD * seconds;
+                    float weight = exp(-3.0 * min(gap, 20.0)); // 가까운 선분 위주로 섞음: 방향을 틀 때 이음매가 보이지 않게
+                    edge = min(edge, gap);
+                    total += weight;
+                    wakeAge += weight * seconds / WAKE_SECONDS;
+                    push += weight * away / max(far, 0.01);
+                }
+                wakeAge = total > 0.0 ? wakeAge / total : 1.0;
+                push = total > 0.0 ? push / total : 0.0;
+                float fade = smoothstep(0.0, 1.0, 1.0 - wakeAge), soft = lerp(0.4, 2.0, wakeAge);
+                float open = (1.0 - smoothstep(-soft, 0.5 * soft, edge)) * fade;
+                float rim = 0.6 * smoothstep(-soft, 0.5 * soft, edge) * (1.0 - smoothstep(0.5 * soft, 0.5 * soft + 1.8, edge)) * fade * smoothstep(0.0, 0.2, wakeAge); // 꼭짓점 앞에는 쌓이지 않음
+                push *= exp(-0.7 * abs(edge)) * fade;
+
+                // 안개 전체가 한쪽으로 천천히 흐르고 (_Drift), 잔결은 조금 더 빨라 흐르는 동안 모양이 바뀜
+                float2 p = (input.positionWS.xz - push * 1.2) * _Scale;
                 float t = _Time.y * _Drift * _Scale;
-                float big = Noise(p + float2(t, -0.6 * t));
-                float mid = Noise(p * 2.3 + big * 1.5 + float2(-t, 0.8 * t));
-                float fine = Noise(p * 5.1 + mid * 2.0 - 1.4 * t);
+                float2 wind = float2(0.86, 0.5) * t;
+                p += 0.3 * float2(sin(1.7 * p.y + 0.8 * t), cos(1.5 * p.x - 0.7 * t));
+                float big = Noise(p - wind);
+                float mid = Noise(2.3 * (p - 1.3 * wind) + big * 1.5);
+                float fine = Noise(5.1 * (p - 1.7 * wind) + mid * 2.0);
                 float puff = 0.55 * big + 0.3 * mid + 0.15 * fine;
                 float amount = lerp(1.0, lerp(0.45, 1.3, puff), _Puffiness);
-                float haze = smoothstep(0.35, 0.85, puff) * _Puffiness;
+                amount *= 1.0 + rim;
+                float haze = saturate(smoothstep(0.35, 0.85, puff) * _Puffiness + 0.7 * rim);
 
                 half3 glow = 0;
                 #if defined(_ADDITIONAL_LIGHTS)
@@ -101,6 +134,7 @@ Shader "GRAFTWAKE/Floor Fog"
                 #endif
 
                 float opacity = (1.0 - exp(-thickness * _Density * amount)) * _MaxOpacity * abyss;
+                opacity *= 1.0 - WAKE_CLEAR * open * lerp(1.0, 0.75, puff);
                 float clear = lerp(0.9, 0.25, smoothstep(_Height * 0.7, _Height * 0.92, below)); // 바닥보다 솟은 몸은 거의 걷고, 바닥은 조금만
                 for (int i = 0; i < 2; i++)
                     opacity *= 1.0 - clear * _FogGaps[i].w * (1.0 - smoothstep(1.4, 3.2, distance(surface.xz, _FogGaps[i].xz)));

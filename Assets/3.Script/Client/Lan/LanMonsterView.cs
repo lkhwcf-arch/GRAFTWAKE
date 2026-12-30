@@ -257,7 +257,7 @@ namespace N3.Client.Lan
             if (_kind == MonsterKind.Charger) _animator.ResetTrigger("ChargeStart");
             _animator.SetInteger("DeathIndex", MonsterDeath.Clip(LanMonster.DataId(_kind), _root.InverseTransformDirection(push)));
             _animator.SetTrigger("Die");
-            MonsterDeath.Push(_root, Chest, push, Radius);
+            MonsterDeath.Push(_root, LanMonster.DataId(_kind), Chest, push, Radius);
             Object.Destroy(_root.gameObject, 2.5f);
         }
     }

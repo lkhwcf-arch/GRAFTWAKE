@@ -27,7 +27,7 @@ Material:
     m_Floats:
     - _AbyssOpacity: 0.35
     - _Density: 4.5
-    - _Drift: 0.35
+    - _Drift: 0.9
     - _Height: 0.85
     - _LightGlow: 0.4
     - _MaxOpacity: 0.95
