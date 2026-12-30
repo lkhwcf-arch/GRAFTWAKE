@@ -83,6 +83,7 @@ namespace N3.Client.Lan
         double _timeline;     // 지난 프레임의 재생 시각
         float _timeScale = 1f;
         string _addresses = "";
+        int _infoPlayers = -1; // 안내 문구를 만든 때의 인원. 바뀔 때만 다시 만듦
 
         GWShadowPool _shadows;
         GraftLink _link;
@@ -206,7 +207,7 @@ namespace N3.Client.Lan
                 return;
             }
             int slot = players[index].WeaponSlot;
-            var weapon = Array.Find(_playerData.weapons, w => w.slot == slot);
+            var weapon = _playerData.InSlot(slot);
             _reload.Follow(players[index].Reloading && weapon != null, slot, weapon == null ? 0f : weapon.reloadSeconds, now, Mathf.Clamp((float)NetworkTime.rtt, 0f, 0.5f));
         }
 
@@ -389,7 +390,11 @@ namespace N3.Client.Lan
             var down = _combat.Downed(out _);
             _combat.Notice = down ? DownNotice() : null;
             _hud.SetMessage(down ? "" : Message());
-            if (Lan) _hud.SetInfo((_players.Count < LanSession.MaxPlayers ? "상대를 기다리는 중\n" : "") + (LanSession.IsHost ? $"이 PC 의 IP: {_addresses}\nF5 다시 시작   " : "") + "F10 나가기");
+            if (Lan && _infoPlayers != _players.Count)
+            {
+                _infoPlayers = _players.Count;
+                _hud.SetInfo((_players.Count < LanSession.MaxPlayers ? "상대를 기다리는 중\n" : "") + (LanSession.IsHost ? $"이 PC 의 IP: {_addresses}\nF5 다시 시작   " : "") + "F10 나가기");
+            }
             if (!_received || _now.Players == null) return;
             _hud.Show(_now, LocalId, _playerData, Time.time);
             _hud.ShowReload(_reload, Time.unscaledTime);
@@ -549,8 +554,7 @@ namespace N3.Client.Lan
         // 총은 보이는 탄이 나는 총구 높이에서 마우스가 가리키는 곳을 총구 선이 지나게(GunAim), 칼은 몸 가운데가 그쪽을 봄
         void Point(Camera view, Vector2 pointer, Vector3 body)
         {
-            var slot = Input.WeaponSlot;
-            var gun = !(Array.Find(_data.weapons, w => w.slot == slot) ?? _data.weapons[0]).IsBlade;
+            var gun = !(_data.InSlot(Input.WeaponSlot) ?? _data.weapons[0]).IsBlade;
             if (!BattleMath.AimPoint(view, pointer, body.y + (gun ? GunAim.MuzzleHeight : LanPlayer.ShotHeight) - LanPlayer.Height * 0.5f, out var aim)) return;
             var look = BattleMath.Flat(aim - body);
             if (look.sqrMagnitude > 0.01f) Input.AimYaw = gun ? GunAim.Yaw(look) : Quaternion.LookRotation(look).eulerAngles.y;

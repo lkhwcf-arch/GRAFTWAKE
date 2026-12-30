@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace N3.Client.UI
 {
     /// <summary>
-    /// 전투 HUD 킬 숫자 뒤에서 도는 물결 고리 4겹. uGUI 메시를 매 프레임 다시 만듭니다 (이미지 없음).
+    /// 전투 HUD 킬 숫자 뒤에서 도는 물결 고리 4겹. 매 프레임 점과 색만 다시 채웁니다 (이미지 없음).
     /// 50킬마다 단계가 올라 색이 바뀌고 커지며, 처치가 늘 때마다 한 번 튑니다. 200킬에서 물결이 가장 거셉니다.
     /// 크기는 RectTransform 320 x 216 기준으로 비례해 늘어납니다. 숫자보다 먼저 그려지게 계층에서 위에 둡니다.
     /// BattleHud가 SetKills·ResetKills로 연속 처치 수를 넣습니다.
@@ -23,12 +23,16 @@ namespace N3.Client.UI
         const float BlendSeconds = 0.333f, KickFade = 7f; // 단계·색이 따라가는 시간, 반동이 줄어드는 빠르기
         const float BaseWidth = 320f, BaseHeight = 216f;
         const int Segments = 160, Rings = 4, Strips = 5; // Strips: 고리 단면 띠 수 (바깥 번짐·빛·선·빛·바깥 번짐)
+        const int Across = Strips + 1; // 단면 꼭짓점 수
 
         // 둘레 각 a 의 배수각 sin·cos. 꼭짓점마다 하던 삼각함수를 덧셈정리로 바꿔 고리마다 12번만 계산
         struct Angle { public float C1, S1, C2, S2, C3, S3, C5, S5, C6, S6, C9, S9; }
         static readonly Angle[] Angles = BuildAngles();
 
         readonly Vector2[] _points = new Vector2[Segments];
+        readonly Vector3[] _vertices = new Vector3[Rings * Segments * Across];
+        readonly Color32[] _colors = new Color32[Rings * Segments * Across];
+        Mesh _mesh; // 면 구성은 늘 같아 한 번만 만듦
         int _kills;
         float _stage, _phase, _kick, _strength; // _stage: 단계를 부드럽게 따라가는 값, _kick: 처치 반동 1 → 0, _strength: 물결 세기 0 ~ 1
         Color _tint;
@@ -74,17 +78,29 @@ namespace N3.Client.UI
             SetVerticesDirty();
         }
 
-        protected override void OnPopulateMesh(VertexHelper vh)
+        protected override void OnDestroy()
         {
-            vh.Clear();
+            if (Application.isPlaying) Destroy(_mesh);
+            else DestroyImmediate(_mesh);
+            base.OnDestroy();
+        }
+
+        // VertexHelper 는 쓰지 않는 채널까지 꼭짓점마다 복사해 느려서 메시에 직접 씀.
+        // shortcut: 메시를 고치는 컴포넌트(Shadow·Outline 등 IMeshModifier)는 적용되지 않음. 붙이게 되면 OnPopulateMesh 로 되돌림
+        protected override void UpdateGeometry()
+        {
             var box = rectTransform.rect;
             var unit = Mathf.Min(box.width / BaseWidth, box.height / BaseHeight);
             var scale = unit * (1f + GrowthPerTier * _stage + KickGrowth * _kick);
             for (int ring = 0; ring < Rings; ring++)
             {
                 PlaceRing(ring, box.center, scale);
-                AddRing(vh, ring, unit);
+                FillRing(ring, unit);
             }
+            if (!_mesh) _mesh = BuildMesh();
+            _mesh.SetVertices(_vertices);
+            _mesh.SetColors(_colors);
+            canvasRenderer.SetMesh(_mesh);
         }
 
         // 고리 하나의 둘레 점. 모양 수치는 디자인 원본 그대로 (가로 86, 세로 35, 기울기 -0.195)
@@ -110,7 +126,7 @@ namespace N3.Client.UI
         }
 
         // 둘레를 따라 도는 밝은 띠가 있는 선. 단면은 꼭짓점 6개: 바깥 번짐 - 빛 - 선 - 선 - 빛 - 바깥 번짐
-        void AddRing(VertexHelper vh, int ring, float unit)
+        void FillRing(int ring, float unit)
         {
             var main = ring == 1; // 둘째 고리가 주 선
             var half = main ? 0.65f : 0.4f;
@@ -118,7 +134,10 @@ namespace N3.Client.UI
             var glowColor = _tint * color;
             var n = _phase - ring * 0.5f; // 밝은 띠 cos(2a - n)
             float cn = Mathf.Cos(n), sn = Mathf.Sin(n);
-            var first = vh.currentVertCount;
+            var clear = glowColor;
+            clear.a = 0f;
+            Color32 fade = clear;
+            var at = ring * Segments * Across;
             for (int i = 0; i < Segments; i++)
             {
                 var along = (_points[(i + 1) % Segments] - _points[(i + Segments - 1) % Segments]).normalized;
@@ -129,23 +148,41 @@ namespace N3.Client.UI
                 line.a = lineAlpha * (0.51f + 0.39f * band);
                 var glow = glowColor;
                 glow.a *= 0.23f + 0.12f * band;
-                var fade = glow;
-                fade.a = 0f;
 
                 var v = _points[i];
-                vh.AddVert(v - normal * 10f, fade, Vector2.zero);
-                vh.AddVert(v - normal * (half + 0.75f), glow, Vector2.zero);
-                vh.AddVert(v - normal * half, line, Vector2.zero);
-                vh.AddVert(v + normal * half, line, Vector2.zero);
-                vh.AddVert(v + normal * (half + 0.75f), glow, Vector2.zero);
-                vh.AddVert(v + normal * 10f, fade, Vector2.zero);
-                for (int s = 0; s < Strips; s++)
-                {
-                    int here = first + i * (Strips + 1) + s, next = first + (i + 1) % Segments * (Strips + 1) + s;
-                    vh.AddTriangle(here, here + 1, next);
-                    vh.AddTriangle(next, here + 1, next + 1);
-                }
+                _vertices[at] = v - normal * 10f;
+                _vertices[at + 1] = v - normal * (half + 0.75f);
+                _vertices[at + 2] = v - normal * half;
+                _vertices[at + 3] = v + normal * half;
+                _vertices[at + 4] = v + normal * (half + 0.75f);
+                _vertices[at + 5] = v + normal * 10f;
+                _colors[at] = _colors[at + 5] = fade;
+                _colors[at + 1] = _colors[at + 4] = glow;
+                _colors[at + 2] = _colors[at + 3] = line;
+                at += Across;
             }
+        }
+
+        // 이웃한 단면끼리 잇는 띠. 점 위치는 UpdateGeometry 가 채움
+        Mesh BuildMesh()
+        {
+            var triangles = new int[Rings * Segments * Strips * 6];
+            var n = 0;
+            for (int ring = 0; ring < Rings; ring++)
+                for (int i = 0; i < Segments; i++)
+                    for (int s = 0; s < Strips; s++)
+                    {
+                        int first = ring * Segments * Across, here = first + i * Across + s, next = first + (i + 1) % Segments * Across + s;
+                        triangles[n++] = here;
+                        triangles[n++] = here + 1;
+                        triangles[n++] = next;
+                        triangles[n++] = next;
+                        triangles[n++] = here + 1;
+                        triangles[n++] = next + 1;
+                    }
+            var mesh = new Mesh { name = "KillWave", hideFlags = HideFlags.HideAndDontSave, vertices = _vertices, uv = new Vector2[_vertices.Length], triangles = triangles };
+            mesh.MarkDynamic();
+            return mesh;
         }
 
         static Angle[] BuildAngles()

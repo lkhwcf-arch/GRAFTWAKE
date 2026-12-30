@@ -87,6 +87,8 @@ namespace N3.Client.View
             if (style != null && style.builtFor != Screen.height) Build(style, Screen.height);
         }
 
+        void Awake() => useGUILayout = false; // GUILayout 을 쓰지 않음: 매 프레임 배치 단계 생략
+
         void OnDisable() => Cursor.visible = true;
 
         void OnDestroy()

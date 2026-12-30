@@ -124,7 +124,19 @@ namespace N3.Client.Lan
 
         void Awake() => _discovery = gameObject.AddComponent<LanDiscovery>();
 
-        static bool InLobby => SceneManager.GetActiveScene().path == SceneFlow.LobbyScene;
+        // 매 프레임 묻습니다: 씬 경로는 부를 때마다 새 문자열이라 씬이 바뀔 때만 읽음
+        static bool InLobby
+        {
+            get
+            {
+                var scene = SceneManager.GetActiveScene();
+                if (scene == _seen) return _inLobby;
+                _seen = scene;
+                return _inLobby = scene.path == SceneFlow.LobbyScene;
+            }
+        }
+        static Scene _seen;
+        static bool _inLobby;
 
         // ── 방 ──
 
@@ -308,6 +320,7 @@ namespace N3.Client.Lan
 
         void Update()
         {
+            useGUILayout = InLobby && !_room.Started && (!IsActive || IsHost) && LanRooms.Enabled; // 로비 임시 화면이 없으면 GUILayout 단계 생략
             if (!IsActive) return;
             // 상대가 나갔거나 접속에 실패하면 Mirror 가 연결을 닫음
             if (!NetworkClient.active)
@@ -326,7 +339,7 @@ namespace N3.Client.Lan
 
         void OnGUI()
         {
-            if (!InLobby || !LanRooms.Enabled || _room.Started || IsActive && !IsHost) return;
+            if (!useGUILayout) return;
             var scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             GUILayout.BeginArea(new Rect(Screen.width / scale / 2f + 133f, 40f, 300f, 60f), GUI.skin.box); // 로비 판의 오른쪽 위 빈 곳

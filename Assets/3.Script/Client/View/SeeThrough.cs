@@ -14,6 +14,7 @@ namespace N3.Client.View
         const float TallerThan = 1.75f;  // 대상 중심에서 물체 윗면까지 (미터). 다리 난간은 빼고 문·기둥은 넣는 값
         const float Margin = 0.75f;      // 대상 둘레로 이만큼 더 트이게 함 (미터)
         const float FadeSeconds = 0.2f;
+        const int BoundsEvery = 8;       // 물체 자리는 이 프레임 수마다 한 번 다시 읽음 (움직이는 것은 문뿐이라 늦어도 티가 안 남)
         const float ClearAlpha = 0.25f;  // 가리는 물체의 반투명 정도 (0 투명 ~ 1 불투명)
 
         static readonly int Surface = Shader.PropertyToID("_Surface");
@@ -27,10 +28,12 @@ namespace N3.Client.View
         {
             public Renderer Renderer;
             public Material[] Solid, Clear; // Clear는 처음 가릴 때 만듦
+            public Bounds Bounds;
             public float Shown = 1f;
         }
 
         readonly List<Occluder> _occluders = new List<Occluder>();
+        int _turn;
 
         void OnEnable()
         {
@@ -40,7 +43,7 @@ namespace N3.Client.View
                 var materials = renderer.sharedMaterials;
                 // URP Lit 계열의 불투명 재질만
                 if (System.Array.TrueForAll(materials, m => m != null && m.HasProperty(Surface) && m.HasProperty(BaseColor) && m.GetFloat(Surface) == 0f))
-                    _occluders.Add(new Occluder { Renderer = renderer, Solid = materials });
+                    _occluders.Add(new Occluder { Renderer = renderer, Solid = materials, Bounds = renderer.bounds });
             }
         }
 
@@ -66,11 +69,13 @@ namespace N3.Client.View
             var length = line.magnitude;
             var flat = new Vector2(line.x, line.z).magnitude / length;
             var ray = new Ray(camera, line);
-            foreach (var occluder in _occluders)
+            _turn = (_turn + 1) % BoundsEvery;
+            for (int i = 0; i < _occluders.Count; i++)
             {
-                if (occluder.Renderer == null) continue;
-                var goal = Hides(occluder.Renderer.bounds, aim.y, ray, length, flat) ? ClearAlpha : 1f;
-                if (goal != occluder.Shown) Show(occluder, Mathf.MoveTowards(occluder.Shown, goal, Time.deltaTime / FadeSeconds));
+                var occluder = _occluders[i];
+                if (i % BoundsEvery == _turn && occluder.Renderer != null) occluder.Bounds = occluder.Renderer.bounds;
+                var goal = Hides(occluder.Bounds, aim.y, ray, length, flat) ? ClearAlpha : 1f;
+                if (goal != occluder.Shown && occluder.Renderer != null) Show(occluder, Mathf.MoveTowards(occluder.Shown, goal, Time.deltaTime / FadeSeconds));
             }
         }
 

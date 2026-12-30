@@ -226,10 +226,15 @@ namespace N3.Client.View
 
         bool Find(in LanSnapshot s, out LanPlayerState player)
         {
-            var me = _me;
-            var i = me == 0 || s.Players == null ? -1 : System.Array.FindIndex(s.Players, p => p.Id == me);
-            player = i < 0 ? default : s.Players[i];
-            return i >= 0;
+            var count = _me == 0 || s.Players == null ? 0 : s.Players.Length;
+            for (int i = 0; i < count; i++)
+            {
+                if (s.Players[i].Id != _me) continue;
+                player = s.Players[i];
+                return true;
+            }
+            player = default;
+            return false;
         }
 
         // 쓰러진 사람들의 중점 (동시 사망이면 두 사람의 중점). 없으면 내 위치
@@ -337,6 +342,8 @@ namespace N3.Client.View
             volume.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>();
             return volume;
         }
+
+        void Awake() => useGUILayout = false; // GUILayout 을 쓰지 않음: 매 프레임 배치 단계 생략
 
         void OnGUI()
         {

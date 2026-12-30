@@ -37,7 +37,7 @@ namespace N3.Client.Lan
             _aura = RageAura.Create(Root, data.rage);
         }
 
-        internal PlayerBalance.Weapon Weapon => Array.Find(_data.weapons, w => w.slot == State.WeaponSlot) ?? _data.weapons[0];
+        internal PlayerBalance.Weapon Weapon => _data.InSlot(State.WeaponSlot) ?? _data.weapons[0];
         internal Vector3 Chest => Root.position + Vector3.up * (LanPlayer.ShotHeight - LanPlayer.Height * 0.5f);
 
         /// <param name="aimYaw">내 캐릭터는 마우스 방향을 바로 보여 줌. null 이면 받은 방향</param>

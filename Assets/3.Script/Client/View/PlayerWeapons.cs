@@ -537,7 +537,13 @@ namespace N3.Client.Testing
             _handSeconds = _glideSeconds = HurrySeconds;
         }
 
-        private Slot Find(Kind kind) => slots.FirstOrDefault(s => s.kind == kind && s.item != null && s.hand != null);
+        // Runs every frame: a loop, so nothing is allocated.
+        private Slot Find(Kind kind)
+        {
+            for (int i = 0; i < slots.Length; i++)
+                if (slots[i].kind == kind && slots[i].item != null && slots[i].hand != null) return slots[i];
+            return null;
+        }
 
         private void Begin(Slot slot, bool draw, bool swapping = false)
         {

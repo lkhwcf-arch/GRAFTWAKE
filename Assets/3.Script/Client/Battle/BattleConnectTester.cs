@@ -26,7 +26,7 @@ namespace N3.Client.Battle
             gameObject.AddComponent<BattleConnectTester>();
         }
 
-        void Awake() => _visible = false;
+        void Awake() => _visible = useGUILayout = false; // 닫혀 있는 동안 매 프레임 배치 단계 생략
 
         void LoadAddress()
         {
@@ -47,6 +47,7 @@ namespace N3.Client.Battle
             {
                 SetVisible(!_visible);
                 Event.current.Use();
+                return; // 켠 프레임에는 배치 단계가 없었음: 다음 프레임부터 그림
             }
             if (!_visible) return;
 
@@ -78,7 +79,7 @@ namespace N3.Client.Battle
 
         void SetVisible(bool visible)
         {
-            _visible = visible;
+            _visible = useGUILayout = visible;
             if (_visible && string.IsNullOrEmpty(_address))
                 LoadAddress();
             if (!_visible && BattleClient.IsActive)

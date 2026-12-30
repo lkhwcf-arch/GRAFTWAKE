@@ -92,6 +92,14 @@ namespace N3.Shared.Content
 
         [Serializable] public sealed class Revive { public float interactionRadiusUnits, holdSeconds, restoredHp, invulnerabilitySeconds, minimumDashChargesWorthOfStamina; }
 
+        /// <summary>슬롯 번호의 무기. 없으면 null. 매 프레임 불러 람다 할당 없이 찾습니다.</summary>
+        public Weapon InSlot(int slot)
+        {
+            for (int i = 0; i < weapons.Length; i++)
+                if (weapons[i].slot == slot) return weapons[i];
+            return null;
+        }
+
         /// <summary>광폭화 게이지와 단계별 보너스. 실제 보너스는 여기에 거리 단계의 rageBonusApplicationFraction 을 곱합니다.</summary>
         [Serializable]
         public sealed class Rage
