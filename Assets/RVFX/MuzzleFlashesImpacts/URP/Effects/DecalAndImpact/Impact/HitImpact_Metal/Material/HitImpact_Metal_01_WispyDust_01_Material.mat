@@ -129,7 +129,7 @@ Material:
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
-    - _LightIntensity: 0.65
+    - _LightIntensity: 2
     - _MainTex_Alpha_Intensity: 5.81
     - _MainTex_Alpha_Power: 1
     - _MainTex_HueShift: 0
