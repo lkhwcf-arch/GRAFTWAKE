@@ -4,8 +4,8 @@ using UnityEngine.UI;
 namespace N3.Client.UI
 {
     /// <summary>
-    /// 전투 HUD 킬 숫자 뒤에서 도는 물결 고리 4겹. 매 프레임 점과 색만 다시 채웁니다 (이미지 없음).
-    /// 50킬마다 단계가 올라 색이 바뀌고 커지며, 처치가 늘 때마다 한 번 튑니다. 200킬에서 물결이 가장 거셉니다.
+    /// 전투 HUD는 붉은 세 가닥과 잔광, 독립 미리보기는 물결 고리 4겹. 매 프레임 점과 색만 다시 채웁니다 (이미지 없음).
+    /// 독립 미리보기는 50킬마다 단계가 올라 색이 바뀌고 커지며, 처치가 늘 때마다 한 번 튑니다. 200킬에서 물결이 가장 거셉니다.
     /// 크기는 RectTransform 320 x 216 기준으로 비례해 늘어납니다. 숫자보다 먼저 그려지게 계층에서 위에 둡니다.
     /// BattleHud가 SetKills·ResetKills로 연속 처치 수를 넣습니다.
     /// </summary>
@@ -30,12 +30,139 @@ namespace N3.Client.UI
         static readonly Angle[] Angles = BuildAngles();
 
         readonly Vector2[] _points = new Vector2[Segments];
-        readonly Vector3[] _vertices = new Vector3[Rings * Segments * Across];
-        readonly Color32[] _colors = new Color32[Rings * Segments * Across];
+        readonly Vector3[] _vertices = new Vector3[RayStart + RayCount * 3];
+        readonly Color32[] _colors = new Color32[RayStart + RayCount * 3];
         Mesh _mesh; // 면 구성은 늘 같아 한 번만 만듦
         int _kills;
         float _stage, _phase, _kick, _strength; // _stage: 단계를 부드럽게 따라가는 값, _kick: 처치 반동 1 → 0, _strength: 물결 세기 0 ~ 1
         Color _tint;
+
+        // 전투에서는 기존 Fill의 시간만 읽는다. 미리보기 등 연결되지 않은 경우 기존 물결 유지.
+        const int RayCount = 28, RayStart = Rings * Segments * Across;
+        Image _timer;
+        RectTransform _number;
+        Vector2 _home;
+        Vector3 _size;
+        float _age = 1f, _clock;
+
+        internal void BindTimer(Image timer, RectTransform number)
+        {
+            if (!_timer && _mesh)
+            {
+                if (Application.isPlaying) Destroy(_mesh);
+                else DestroyImmediate(_mesh);
+                _mesh = null;
+            }
+            RestoreNumber();
+            _timer = timer;
+            _number = number;
+            _home = number.anchoredPosition;
+            _size = number.localScale;
+            _age = 1f;
+            SetVerticesDirty();
+        }
+
+        void RestoreNumber()
+        {
+            if (!_number || _age >= 0.4f) return;
+            _number.anchoredPosition = _home;
+            _number.localScale = _size;
+        }
+
+        protected override void OnDisable()
+        {
+            RestoreNumber();
+            _age = 1f;
+            base.OnDisable();
+        }
+
+        void AnimateTimer(float dt)
+        {
+            _clock = Mathf.Repeat(_clock + dt, 10f * Mathf.PI);
+            if (_age < 0.4f)
+            {
+                float t = _age + dt;
+                if (t >= 0.4f) RestoreNumber();
+                else if (_number)
+                {
+                    float kick = Mathf.Exp(-12f * t);
+                    _number.anchoredPosition = _home + kick * new Vector2(
+                        7f * Mathf.Sin(87f * t + 1f) * ((_kills & 1) == 0 ? 1 : -1),
+                        4.5f * Mathf.Sin(106f * t - 0.65f));
+                    _number.localScale = _size * (1f + 0.17f * kick);
+                }
+                _age = t;
+            }
+            SetVerticesDirty();
+        }
+
+        static float Smooth(float v) => Mathf.SmoothStep(0f, 1f, v);
+
+        void DrawTimer(Vector2 center, float unit)
+        {
+            float fill = _timer.fillAmount, t = _clock;
+            float length = 2f * Mathf.PI * fill;
+            float flash = Mathf.Exp(-9f * _age);
+            float power = Smooth(fill / 0.062f) * color.a * (1f + 0.4f * flash);
+            float radius = 0.402f * Mathf.Min(_timer.rectTransform.rect.width, _timer.rectTransform.rect.height);
+            var red = Color.Lerp(new Color(1f, 0.035f, 0.115f), new Color(1f, 0.29f, 0.21f), flash + 0.5f * (1f - _timer.color.g));
+            for (int i = 0; i < Segments; i++)
+            {
+                float tail = length * (Segments - 1 - i) / (Segments - 1);
+                float q = 2f * Mathf.PI - tail;
+                float d = length - tail;
+                var dir = new Vector2(Mathf.Sin(q), Mathf.Cos(q));
+                // 각도만 줄이고 양 끝의 흔들림과 알파를 함께 감쇠한다.
+                float taper = Smooth(d / 0.41f) * Smooth(tail / 0.34f);
+                float u = Mathf.Sin(5*q - 3.6f*t) + 0.43f*Mathf.Sin(9*q + 2*t) + 0.15f*Mathf.Cos(18*q - 5*t);
+                float mid = radius + unit * taper * (1.3f*u + 0.7f*Mathf.Sin(4*q + t));
+                float light = power * taper * (0.83f + 0.17f*Mathf.Sin(5*q + 4*t + 0.7f*u) + 0.09f*Mathf.Cos(9*q - 4*t));
+                for (int j = 0; j < Rings; j++)
+                {
+                    bool halo = j == 0;
+                    int k = j - 1;
+                    float shift = halo ? 0f : (2.3f + k*0.325f)*Mathf.Sin(6*q + 5*t + k*2.094f + 0.7f*u)
+                        + 0.875f*Mathf.Sin(11*q - 6*t + k);
+                    var v = center + dir * (mid + unit * shift * taper);
+                    int at = (j * Segments + i) * Across;
+                    var normal = dir * unit;
+                    float outer = halo ? 17f : 4.6f;
+                    float inner = halo ? 6f : 1.5f;
+                    float core = halo ? 1.6f : 0.52f;
+                    _vertices[at] = v - normal * outer;
+                    _vertices[at+1] = v - normal * inner;
+                    _vertices[at+2] = v - normal * core;
+                    _vertices[at+3] = v + normal * core;
+                    _vertices[at+4] = v + normal * inner;
+                    _vertices[at+5] = v + normal * outer;
+                    var tint = red;
+                    tint.a = 0f;
+                    _colors[at] = _colors[at+5] = tint;
+                    tint.a = light * (halo ? 0.19f : 0.14f);
+                    _colors[at+1] = _colors[at+4] = tint;
+                    tint.a = light * (halo ? 0.35f : 0.83f - k*0.13f);
+                    if (!halo) tint.g += 0.09f;
+                    _colors[at+2] = _colors[at+3] = tint;
+                }
+            }
+            for (int i = 0; i < RayCount; i++)
+            {
+                int at = RayStart + i*3;
+                float h = Mathf.Clamp01(_age / (0.18f + 0.03f*(i%7)));
+                float angle = i*2.39996f + (_kills%31)*0.5f;
+                var dir = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
+                float reach = unit * (10 + (i*17)%26);
+                var root = center + dir*(radius + reach*h*h);
+                var side = new Vector2(-dir.y, dir.x) * (1.8f*unit*(1f-h));
+                _vertices[at] = root - side;
+                _vertices[at+1] = root + side;
+                _vertices[at+2] = center + dir*(radius + reach*(1f - Mathf.Pow(1f-h, 5)));
+                red.a = power * (1f-h) * (1f-h);
+                _colors[at] = _colors[at+1] = red;
+                red.a = 0f;
+                _colors[at+2] = red;
+            }
+        }
 
         internal int Kills => _kills;
         int Tier => Mathf.Clamp(_kills / KillsPerTier, 0, TierColors.Length - 1);
@@ -44,6 +171,12 @@ namespace N3.Client.UI
         internal void SetKills(int total)
         {
             total = Mathf.Max(0, total);
+            if (_timer && total != _kills)
+            {
+                RestoreNumber();
+                _age = total > _kills ? 0f : 1f;
+                SetVerticesDirty();
+            }
             if (total != _kills) _kick = total > _kills ? 1f : 0f;
             _kills = total;
             _strength = Mathf.Clamp01((float)_kills / FullKills);
@@ -53,6 +186,8 @@ namespace N3.Client.UI
         internal void ResetKills(int total = 0)
         {
             SetKills(total);
+            RestoreNumber();
+            _age = 1f;
             _kick = 0f;
             _stage = Tier;
             _tint = TierColors[Tier];
@@ -70,6 +205,11 @@ namespace N3.Client.UI
         {
             var dt = Time.deltaTime;
             if (!Application.isPlaying || dt <= 0f) return;
+            if (_timer)
+            {
+                AnimateTimer(dt);
+                return;
+            }
             var follow = 1f - Mathf.Exp(-dt / BlendSeconds);
             _stage = Mathf.Lerp(_stage, Tier, follow);
             _tint = Color.Lerp(_tint, TierColors[Tier], follow);
@@ -91,11 +231,15 @@ namespace N3.Client.UI
         {
             var box = rectTransform.rect;
             var unit = Mathf.Min(box.width / BaseWidth, box.height / BaseHeight);
-            var scale = unit * (1f + GrowthPerTier * _stage + KickGrowth * _kick);
-            for (int ring = 0; ring < Rings; ring++)
+            if (_timer) DrawTimer(box.center, unit);
+            else
             {
-                PlaceRing(ring, box.center, scale);
-                FillRing(ring, unit);
+                var scale = unit * (1f + GrowthPerTier * _stage + KickGrowth * _kick);
+                for (int ring = 0; ring < Rings; ring++)
+                {
+                    PlaceRing(ring, box.center, scale);
+                    FillRing(ring, unit);
+                }
             }
             if (!_mesh) _mesh = BuildMesh();
             _mesh.SetVertices(_vertices);
@@ -166,10 +310,12 @@ namespace N3.Client.UI
         // 이웃한 단면끼리 잇는 띠. 점 위치는 UpdateGeometry 가 채움
         Mesh BuildMesh()
         {
-            var triangles = new int[Rings * Segments * Strips * 6];
+            // 타이머는 열린 호이므로 처음과 끝을 잇는 삼각형을 만들지 않는다.
+            int edges = _timer ? Segments - 1 : Segments;
+            var triangles = new int[Rings * edges * Strips * 6 + (_timer ? RayCount * 3 : 0)];
             var n = 0;
             for (int ring = 0; ring < Rings; ring++)
-                for (int i = 0; i < Segments; i++)
+                for (int i = 0; i < edges; i++)
                     for (int s = 0; s < Strips; s++)
                     {
                         int first = ring * Segments * Across, here = first + i * Across + s, next = first + (i + 1) % Segments * Across + s;
@@ -180,6 +326,8 @@ namespace N3.Client.UI
                         triangles[n++] = here + 1;
                         triangles[n++] = next + 1;
                     }
+            if (_timer)
+                for (int i = 0; i < RayCount * 3; i++) triangles[n++] = RayStart + i;
             var mesh = new Mesh { name = "KillWave", hideFlags = HideFlags.HideAndDontSave, vertices = _vertices, uv = new Vector2[_vertices.Length], triangles = triangles };
             mesh.MarkDynamic();
             return mesh;

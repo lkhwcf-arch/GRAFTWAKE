@@ -81,6 +81,13 @@ namespace N3.Client.Battle
             _combo = Panels.Child<Image>(this, "Kills_Ring_Fill");
             _ammo = Panels.Child<TMP_Text>(this, "Ammo");
             _kills = Panels.Child<TMP_Text>(this, "Kills");
+            if (_wave && Application.isPlaying)
+            {
+                _wave.BindTimer(_combo, _kills.rectTransform);
+                _combo.enabled = false; // 시간과 50킬 플래시 값은 기존처럼 갱신
+                var track = transform.Find("Kills_Ring_Track");
+                if (track && track.TryGetComponent<Image>(out var frame)) frame.enabled = false;
+            }
             _elapsed = Panels.Child<TMP_Text>(this, "Elapsed");
             _ultimate = Panels.Child<Text>(this, "Ultimate");
             _message = Panels.Child<Text>(this, "Message");
