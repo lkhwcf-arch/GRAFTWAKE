@@ -55,6 +55,7 @@ namespace N3.Client.Testing
         float _noSpotSince = -1f; // 포획형이 나올 자리를 못 찾기 시작한 시각 (음수 = 아님)
         int _room = 1;      // 1 = 1-1(또는 등록 맵), 2 = 1-2, 3 = 2-1, 4 = 2-2, 5 = 2-3
         static bool _descending; // 승강기로 2스테이지에 가는 중. 그 씬이 열릴 때 한 번만 이어받음
+        static int _rodeKills; // 그때까지의 처치 수
         Stage.LiftRide _ride;
         Collider _lift;
         Bounds _secondArena;
@@ -119,6 +120,7 @@ namespace N3.Client.Testing
             {
                 runner._room = StageTwoLayout.Room;
                 runner._rooms = StageMapJson.LoadStageTwo();
+                runner._previewKills = _rodeKills; // LAN 처럼 처치가 이어서 쌓임
             }
             else runner._next = NextRoom(map);
             runner._playerData = File.Exists(BalanceJson.PlayerPath)
@@ -179,6 +181,7 @@ namespace N3.Client.Testing
                 mover.CombatRunSpeed = _playerData.movement.baseSpeedUnitsPerSecond;
                 Debug.Log($"[1인 테스트] 수치 적용: {_playerData.sourceRevision}, {_monsterData.sourceRevision}");
                 _hud = BattleHud.Create(transform); // 전투 HUD 그대로 (킬 숫자·물결·50킬 색)
+                if (_room >= StageTwoLayout.Room) _hud.ResetKills();
                 _combat.HudShown = _hud;
                 _aura = RageAura.Create(_player, _playerData.rage);
             }
@@ -289,6 +292,7 @@ namespace N3.Client.Testing
             {
                 if (!_ride.Done || _descending) return;
                 _descending = true;
+                _rodeKills = (_combat ? _combat.Kills : 0) + _previewKills;
                 UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Stage.StageTwo.ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
                 return;
             }
@@ -332,7 +336,11 @@ namespace N3.Client.Testing
             var state = new LanSnapshot
             {
                 Tick = ++_tick, Players = new[] { me }, TeamKills = me.Kills + (uint)_previewKills,
-                Phase = _phase == Phase.Failure || _previewFailed ? LanPhase.Failed : LanPhase.Waves,
+                Phase = _phase == Phase.Failure || _previewFailed ? LanPhase.Failed
+                    : _phase == Phase.Success ? _ride ? LanPhase.Complete : LanPhase.Cleared
+                    : _phase == Phase.Objective ? LanPhase.Objective
+                    : _phase == Phase.Waves ? LanPhase.Waves
+                    : _phase == Phase.StartDelay ? LanPhase.StartDelay : LanPhase.Waiting, // 콤보가 방 사이를 알아야 함
                 FailReason = _previewDeath,
                 UltimateSecondsLeft = _combat ? _combat.UltimateLeft : 0f, UltimatePoints = _combat ? _combat.UltimatePoints : 0f,
             };

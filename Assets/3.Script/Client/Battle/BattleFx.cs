@@ -228,9 +228,11 @@ namespace N3.Client.Battle
         internal static void Shoot(Vector3 muzzle, Vector3 forward, bool heavy, Transform shooter)
         {
             var assets = BattleAssets.Get;
-            var flash = Play(heavy ? assets.shotgunFlash : assets.rifleFlash, muzzle, Quaternion.LookRotation(forward), GunSize * FlashScale); // +Z 앞, +Y 위
+            var flash = Play(heavy ? assets.shotgunFlash : assets.rifleFlash, muzzle, Quaternion.LookRotation(forward) * Quaternion.Euler(0f, 0f, Random.Range(0, 360)), // +Z 앞. 발마다 돌려 같은 모양이 반복되지 않게
+                GunSize * (heavy ? HeavyFlashScale : FlashScale));
             if (flash)
             {
+                flash.transform.localScale = Vector3.Scale(flash.transform.localScale, new Vector3(1f, 1f, FlashLength));
                 flash.transform.SetParent(shooter, true);
                 MuzzleLight.On(flash, Time.time); // 풀 화염 복제본의 빛 하나를 다시 켬
             }
@@ -240,7 +242,9 @@ namespace N3.Client.Battle
         // 에셋은 사람 키 기준이라 몸(2.55배)에 맞춤 (피 줄기와 같음)
         const float GunSize = GushSize, ShellBack = 0.5f, DecalSeconds = 6f;
         /// <summary>총구 화염만 더 크게 (탄피·명중·탄흔은 GunSize 그대로).</summary>
-        internal const float FlashScale = 1.2f;
+        internal const float FlashScale = 3f, HeavyFlashScale = 4.2f;
+        /// <summary>총구 화염을 쏘는 쪽으로 늘이는 배율.</summary>
+        internal const float FlashLength = 1.7f;
         /// <summary>LAN ShotEnd 끝점 앞뒤로 맵을 확인하는 거리 (미터).</summary>
         internal const float WallProbe = 0.3f;
         static readonly System.Collections.Generic.Dictionary<GameObject, ParticleSystem> Shells = new System.Collections.Generic.Dictionary<GameObject, ParticleSystem>();
@@ -449,7 +453,7 @@ namespace N3.Client.Battle
     /// </summary>
     sealed class MuzzleLight : MonoBehaviour
     {
-        internal const float Seconds = 0.08f, Peak = 1.8f, Range = 3.2f;
+        internal const float Seconds = 0.1f, Peak = 6f, Range = 7f;
         static readonly Color Warm = new Color(1f, 0.8f, 0.45f);
         float _start;
         internal Light Light { get; private set; }
@@ -462,7 +466,7 @@ namespace N3.Client.Battle
             {
                 glow.Light = flash.AddComponent<Light>();
                 glow.Light.type = LightType.Spot; // 화염 +Z(Shoot 의 LookRotation(forward)) 방향
-                glow.Light.spotAngle = 80f;
+                glow.Light.spotAngle = 120f; // 총구 앞 바닥까지 닿게
                 glow.Light.innerSpotAngle = 40f;
                 glow.Light.shadows = LightShadows.None;
                 glow.Light.range = Range;

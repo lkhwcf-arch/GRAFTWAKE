@@ -143,17 +143,17 @@ namespace N3.Client.Tests
                 var glow = MuzzleLight.On(flash, 0f);
                 var light = glow.Light;
                 Assert.AreEqual(LightType.Spot, light.type, "총구 앞을 비추는 원뿔");
-                Assert.AreEqual(80f, light.spotAngle, 1e-3f);
+                Assert.AreEqual(120f, light.spotAngle, 1e-3f);
                 Assert.AreEqual(40f, light.innerSpotAngle, 1e-3f);
                 Assert.AreEqual(LightShadows.None, light.shadows, "그림자 없음");
-                Assert.That(light.range, Is.InRange(3f, 3.5f));
-                Assert.That(MuzzleLight.Peak, Is.InRange(1.6f, 2f));
+                Assert.That(light.range, Is.InRange(6f, 8f));
+                Assert.That(MuzzleLight.Peak, Is.InRange(5f, 8f));
                 Assert.IsTrue(light.enabled);
                 Assert.AreEqual(MuzzleLight.Peak, light.intensity, 1e-5f, "첫 프레임 최고 밝기");
                 glow.Step(MuzzleLight.Seconds * 0.5f);
                 Assert.That(light.intensity, Is.GreaterThan(0f).And.LessThan(MuzzleLight.Peak), "부드럽게 줄어듦");
                 glow.Step(MuzzleLight.Seconds);
-                Assert.IsFalse(light.enabled, "0.08초 뒤 꺼짐");
+                Assert.IsFalse(light.enabled, "수명 뒤 꺼짐");
                 Assert.IsFalse(glow.enabled, "꺼진 뒤 매 프레임 비용 없음");
 
                 Assert.AreSame(glow, MuzzleLight.On(flash, 10f), "매 발 새로 만들지 않음");
