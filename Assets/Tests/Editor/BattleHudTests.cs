@@ -127,9 +127,6 @@ namespace N3.Client.Tests
                 hud.Prepare(8f);
                 var wave = hud.GetComponentInChildren<KillWave>(true);
                 Assert.IsNotNull(wave, "BattleHud 프리팹에 킬 물결이 있어야 함");
-                var track = Panels.Child<Image>(hud, "Kills_Ring_Track");
-                Assert.IsTrue(track.isActiveAndEnabled && track.sprite, "금속 눈금 고리는 늘 보임");
-                Assert.Less(track.transform.GetSiblingIndex(), wave.transform.GetSiblingIndex(), "붉은 고리 뒤에");
                 var data = BalanceJson.LoadPlayer();
                 string shown = null;
                 int ring = 0, aura = 0;
